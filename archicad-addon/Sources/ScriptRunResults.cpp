@@ -6,11 +6,24 @@
 #include "AddOnVersion.hpp"
 #include "VersionChecker.hpp"
 #include "WebLinks.hpp"
+#include "Config.hpp"
 
 
 GS::UniString LocalScriptText (Int32 index)
 {
     return RSGetIndString (ID_LOCAL_SCRIPT_STRINGS, index, ACAPI_GetOwnResModule ());
+}
+
+GS::UniString FixedSourceName (Int32 index)
+{
+    const Config& config = Config::Instance ();
+    if (index == ID_LOCAL_SCRIPT_STRINGS_BUILT_IN && !config.BuiltInScriptsDisplayName ().IsEmpty ()) {
+        return config.BuiltInScriptsDisplayName ();
+    }
+    if (index == ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS && !config.MyScriptsDisplayName ().IsEmpty ()) {
+        return config.MyScriptsDisplayName ();
+    }
+    return LocalScriptText (index);
 }
 
 static GS::UniString LowerCased (const GS::UniString& text)

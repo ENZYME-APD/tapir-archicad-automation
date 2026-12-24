@@ -45,6 +45,218 @@
     "EyeHidden"
 }
 
+'GICN' ID_SCRIPTMANAGER_TAB_MARKETPLACE_ICON "ManagerMarketplace" {
+    "ManagerMarketplace"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_INSTALLED_ICON "ManagerInstalled" {
+    "ManagerInstalled"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_PALETTE_ICON "ManagerPalette" {
+    "ManagerPalette"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_SETTINGS_ICON "ManagerSettings" {
+    "ManagerSettings"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_MARKETPLACE_OFF_ICON "ManagerMarketplaceOff" {
+    "ManagerMarketplaceOff"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_INSTALLED_OFF_ICON "ManagerInstalledOff" {
+    "ManagerInstalledOff"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_PALETTE_OFF_ICON "ManagerPaletteOff" {
+    "ManagerPaletteOff"
+}
+
+'GICN' ID_SCRIPTMANAGER_ADD_SCRIPT_ICON "ManagerAddScript" {
+    "ManagerAddScript"
+}
+
+'GICN' ID_SCRIPTMANAGER_REFRESH_ICON "ManagerRefresh" {
+    "ManagerRefresh"
+}
+
+'GICN' ID_SCRIPTMANAGER_RUN_SMALL_ICON "ManagerRunSmall" {
+    "ManagerRunSmall"
+}
+
+'GICN' ID_SCRIPTMANAGER_RUN_SMALL_OFF_ICON "ManagerRunSmallOff" {
+    "ManagerRunSmallOff"
+}
+
+'GICN' ID_SCRIPTMANAGER_STOP_SMALL_ICON "ManagerStopSmall" {
+    "ManagerStopSmall"
+}
+
+'GICN' ID_SCRIPTMANAGER_STOP_SMALL_OFF_ICON "ManagerStopSmallOff" {
+    "ManagerStopSmallOff"
+}
+
+'GICN' ID_SCRIPTMANAGER_TRASH_ICON "ManagerTrash" {
+    "ManagerTrash"
+}
+
+'GICN' ID_SCRIPTMANAGER_FOLDER_ICON "ManagerFolder" {
+    "ManagerFolder"
+}
+
+'GICN' ID_SCRIPTMANAGER_FILTER_ICON "ManagerFilter" {
+    "ManagerFilter"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_MARKETPLACE_ACTIVE_ICON "ManagerMarketplaceActive" {
+    "ManagerMarketplaceActive"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_INSTALLED_ACTIVE_ICON "ManagerInstalledActive" {
+    "ManagerInstalledActive"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_PALETTE_ACTIVE_ICON "ManagerPaletteActive" {
+    "ManagerPaletteActive"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE_GREY1_ICON "ShortcutBadgeGrey1" {
+    "ShortcutBadgeGrey1"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE_GREY2_ICON "ShortcutBadgeGrey2" {
+    "ShortcutBadgeGrey2"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE_GREY3_ICON "ShortcutBadgeGrey3" {
+    "ShortcutBadgeGrey3"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE_GREY4_ICON "ShortcutBadgeGrey4" {
+    "ShortcutBadgeGrey4"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE_GREY5_ICON "ShortcutBadgeGrey5" {
+    "ShortcutBadgeGrey5"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE_GREY6_ICON "ShortcutBadgeGrey6" {
+    "ShortcutBadgeGrey6"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE1_ICON "ShortcutBadge1" {
+    "ShortcutBadge1"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE2_ICON "ShortcutBadge2" {
+    "ShortcutBadge2"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE3_ICON "ShortcutBadge3" {
+    "ShortcutBadge3"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE4_ICON "ShortcutBadge4" {
+    "ShortcutBadge4"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE5_ICON "ShortcutBadge5" {
+    "ShortcutBadge5"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_BADGE6_ICON "ShortcutBadge6" {
+    "ShortcutBadge6"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_FREE1_ICON "ShortcutFree1" {
+    "ShortcutFree1"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_FREE2_ICON "ShortcutFree2" {
+    "ShortcutFree2"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_FREE3_ICON "ShortcutFree3" {
+    "ShortcutFree3"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_FREE4_ICON "ShortcutFree4" {
+    "ShortcutFree4"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_FREE5_ICON "ShortcutFree5" {
+    "ShortcutFree5"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_FREE6_ICON "ShortcutFree6" {
+    "ShortcutFree6"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_MINE1_ICON "ShortcutMine1" {
+    "ShortcutMine1"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_MINE2_ICON "ShortcutMine2" {
+    "ShortcutMine2"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_MINE3_ICON "ShortcutMine3" {
+    "ShortcutMine3"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_MINE4_ICON "ShortcutMine4" {
+    "ShortcutMine4"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_MINE5_ICON "ShortcutMine5" {
+    "ShortcutMine5"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_MINE6_ICON "ShortcutMine6" {
+    "ShortcutMine6"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_TAKEN1_ICON "ShortcutTaken1" {
+    "ShortcutTaken1"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_TAKEN2_ICON "ShortcutTaken2" {
+    "ShortcutTaken2"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_TAKEN3_ICON "ShortcutTaken3" {
+    "ShortcutTaken3"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_TAKEN4_ICON "ShortcutTaken4" {
+    "ShortcutTaken4"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_TAKEN5_ICON "ShortcutTaken5" {
+    "ShortcutTaken5"
+}
+
+'GICN' ID_SCRIPTMANAGER_SHORTCUT_TAKEN6_ICON "ShortcutTaken6" {
+    "ShortcutTaken6"
+}
+
+'GICN' ID_SCRIPTMANAGER_REFRESH_OFF_ICON "ManagerRefreshOff" {
+    "ManagerRefreshOff"
+}
+
+'GICN' ID_SCRIPTMANAGER_PLUS_ICON "ManagerPlus" {
+    "ManagerPlus"
+}
+
+'GICN' ID_SCRIPTMANAGER_RAIL_LOGO "TapirLogoRail" {
+    "TapirLogoRail"
+}
+
+'GICN' ID_SCRIPTMANAGER_WORDMARK "TapirWordmark" {
+    "TapirWordmark"
+}
+
 'GICN' ID_EDIT_BUTTON_ICON "Edit" {
     "Edit"
 }

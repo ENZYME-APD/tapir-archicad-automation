@@ -145,6 +145,13 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
                     break;
             }
             break;
+        case ID_ADDON_MENU_FOR_AUTO_UPDATE:
+            switch (menuParams->menuItemRef.itemIndex) {
+                case ID_ADDON_MENU_AUTO_UPDATE:
+                    TapirPalette::ToggleAutomaticUpdates ();
+                    break;
+            }
+            break;
         case ID_ADDON_MENU_FOR_SETTINGS:
             switch (menuParams->menuItemRef.itemIndex) {
                 case ID_ADDON_MENU_SETTINGS:
@@ -204,6 +211,7 @@ GSErrCode RegisterInterface (void)
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_PALETTE, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_UPDATE, 0, MenuCode_UserDef, MenuFlag_Default);
+    err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_AUTO_UPDATE, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU, 0, MenuCode_UserDef, MenuFlag_Default);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SETTINGS, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
     err |= ACAPI_MenuItem_RegisterMenu (ID_ADDON_MENU_FOR_SHARE, 0, MenuCode_UserDef, MenuFlag_SeparatorBefore);
@@ -231,6 +239,7 @@ GSErrCode Initialize (void)
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_PALETTE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_UPDATE, MenuCommandHandler);
+    err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_AUTO_UPDATE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SETTINGS, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SHARE, MenuCommandHandler);
@@ -3952,6 +3961,7 @@ GSErrCode Initialize (void)
     // starts after the first of a day ("daily", the default) or out of every start ("onRequest"): the result the last
     // lookup saved is shown instead, and Check for Updates looks up the latest release.
     TapirPalette::StartUpdateCheckAtStart ();
+    TapirPalette::ApplyAutomaticUpdateMenuItemState ();
 
     // Loading the palette singleton applies the custom shortcut menu labels and the enabled state
     // of the shortcut menu items at startup, rather than only when the user first opens the
@@ -3967,6 +3977,8 @@ GSErrCode Initialize (void)
     } catch (...) {
         // Intentionally ignored: the menu labels are cosmetic, the commands above are not.
     }
+    // At a start without a lookup, installs what an earlier lookup found; after a lookup UpdateLookupCompleted does.
+    TapirPalette::StartAutomaticUpdate ();
 
     SetInitializeTime (std::chrono::steady_clock::now () - initializeStart);
     return err;
@@ -3977,6 +3989,7 @@ GSErrCode FreeData (void)
     // A palette script still running at quit kept its output reader thread alive after the add-on was unloaded,
     // and Archicad crashed in that thread (GS::Process::GetStandardErrorChannel on the destroyed palette).
     TapirPalette::StopRunningScriptOnQuit ();
+    TapirPalette::StopAutomaticUpdateOnQuit ();
     // The version lookup may still wait for GitHub when Archicad quits right after starting.
     VersionChecker::StopOnQuit ();
     // Must run here, not left to the static GS::Ref's destructor at DLL/dylib unload time - see

@@ -222,7 +222,7 @@ sandbox/                 Experiments / scratch
   `updateChannel`, `askUpdatingAddOnAtStart`, `askUpdatingAddOnBeforeEachExecution`, `uvLocation` and `pythonLocation`),
   in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
-- **Update channel:** `updateChannel` of `config.json` (`stable` (default) or `beta`; *Updates* in Tapir > Settings...).
+- **Update channel:** `updateChannel` of `config.json` (`stable` (default) or `beta`; *Versions* under *Updates* in Tapir > Settings...).
   On Beta the `VersionChecker` looks up the newest of GitHub's releases, pre-releases included, and the installer gets
   `--betaVersions` instead of `--versions`, so one that does not know betas stops instead of installing the latest release.
   The Add-On (`TapirVersion.cpp`) and the installer (`ParseTapirVersion`) order versions the same way, `3.1.1-beta.<n>`
@@ -252,6 +252,14 @@ sandbox/                 Experiments / scratch
   `--finishUpdate <request>` to run at the next login (Windows: a `RunOnce` value of the
   user while it waits; macOS: a LaunchAgent when it is quit by a logout), so a shutdown
   with Archicad open does not lose the update.
+  *Update Tapir Automatically* in the Tapir menu (`autoUpdateAddOn` of `config.json`, on by default) does this by itself
+  (`StartAutomaticUpdate`, its rules in `AutomaticUpdateRules.cpp`): the start's online check or its saved result finds a
+  newer release, the installer is downloaded on a thread and started in the waiting mode with `--automatic`, which shows
+  no window and asks for no administrator rights; the marker gets `automatic=1`, and deleting it calls the update off. It
+  follows `onlineChecks` and the office policy, never touches an Add-On the user cannot replace (the update is offered as
+  before), and gives up on a release after three tries. Only a release build does it (`ADDON_RELEASE_BUILD`, a CMake
+  option the release workflow sets on a tag), and a beta while the Beta channel is chosen, so the build a tester runs
+  never replaces itself. Choosing another channel calls off the automatic update that waits.
   Already released Add-Ons instead download
   [Tools/update_addon_and_restart_archicad.py](archicad-addon/Tools/update_addon_and_restart_archicad.py)
   from `main` and run it with uv (`--port`, `--downloadUrl`, `--addOnLocation`), so
@@ -928,7 +936,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   lifts the park too, as the failure it found is the change's own; a failure outside the change that
   remains parks the fixed head again. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
-  hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
+  hands it over when #N is closed without one. What a person with write access, or the tester the bot asked to try
+  the build, asks for in the pull request's conversation blocks too, over every later head, until the head does it or a
+  person with write access says there to leave it out or move it to another issue: `.github/scripts/review_requests.py`
+  lists their comments, the review says in a marker what became of each, and a step without a model makes a clean
+  verdict blocking while one is open (#4444). It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
   drafts; a manual dispatch with `pr_number` can review a draft. It records its verdict on every PR
   as the `claude-review` commit status (set by a job without a model, from a nonce-tagged marker in
@@ -982,7 +994,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
-  as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
+  as nothing would merge it otherwise (#3676), except an INT failure whose every row `main` fails too (its status
+  says `FAIL 3/5 INT new 0, ...`, #4443): the sweep parks that head on the open `test-blocker` issue that names one
+  of its failing checks, or waits up to three days for one to be opened, unless the check is that of the
+  `test-blocker` issue the PR itself fixes; when such an issue was fixed after the `main` the head carries, it merges
+  `main` in at once. No PR stays parked, on an issue or another PR, longer than `BOT_PR_PARK_MAX_DAYS` (default 7): it is
+  handed over then, as the fix it waits for may itself wait for a person. Handed over too is a PR parked on an issue whose fix is parked on this PR's own
   issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split from before the
   issue bot stopped splitting (`Part <k> of <N> of #<n>`) parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
   once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
@@ -1042,7 +1059,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   API or runner error in a step before the model (#3161) at most 3 times, each at least
   6 hours after its last failure, and the steward neither counts
   failed review or fix runs as rounds nor starts one within 50 minutes of a
-  failure, nor a review within 50 minutes of one that recorded no verdict on
+  failure (a failed fix run older than the head commit does not count, as it pushed before it failed, #4443), nor a review within 50 minutes of one that recorded no verdict on
   the same head (`BOT_PR_MAX_EMPTY_REVIEWS`, default 8, such reviews hand the
   PR over). A review posts its summary from `.review-context/summary.md`, and
   a step after it posts that file when the review's own `gh pr comment` did
@@ -1175,6 +1192,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
   add `--merge` to run sequentially. Use one queue at a time; see `--help` for options.
   Results appear in PR comments and the `schema-report` download.
+- `cancel_closed_pr_builds.yml` — when a pull request of this repository is merged or closed, cancels the build
+  checks still queued or running on its branch, whatever started them (`.github/scripts/cancel_pr_builds.sh`, #4445);
+  never on `main`, a fork's branch, a commit pushed after the close or a branch another open pull request uses.
+  `auto_merge.sh` runs the same script, as a merge with `GITHUB_TOKEN` starts no workflow. No model.
 - `delete_merged_branches.yml` — deletes the head branch of every merged pull
   request of this repository, however it was merged, when its tip is still the
   merged head and no open pull request uses it; run by hand (dry run by default)

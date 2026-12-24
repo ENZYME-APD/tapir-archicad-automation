@@ -47,6 +47,14 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   The Script Manager's *Add scripts...* button adds either for you (*A folder of scripts...*,
   *A GitHub repository...*), keeping every other key of `config.json`; right-click the folder or
   repository in its *Installed* tab to take it out of the list again (nothing is deleted).
+
+  *Tapir > Settings...* lists them too, under *Script sources*, with Tapir's built-in scripts and
+  *My scripts* first: *Add folder...* and *Add GitHub repository...* add one, *Remove* takes one
+  out of the list, and *Rename...* (or a double click) changes the name the palette and the Script
+  Manager show for it, written as its `displayName` (left out when it is back to its default name).
+  The built-in scripts and *My scripts* are renamed with the optional top-level keys
+  `builtInScriptsDisplayName` and `myScriptsDisplayName`. A name is only shown: favourites,
+  shortcuts and hidden scripts are kept by the script's file, so renaming a source keeps them.
 - The `Documents/Tapir/custom-scripts` folder and the scripts added with the Script Manager's
   *Add scripts... > A script file...* (or dropped on its list). *New script...* writes a new
   script there, the website's first tutorial script, and opens it in your editor. To organize your scripts, put them in subfolders of `custom-scripts`:
@@ -106,8 +114,12 @@ for its own add-on file, so each keeps its own result). What you ask for always 
 setting: *Check for Updates...*, *Reload scripts...*, and opening the Script Manager. When each last
 succeeded is kept in `Documents/Tapir/online-checks.json`; delete it to make the next start go online.
 
-When an online check finds a newer Tapir, the update button and the *Update Tapir to ...* menu item
-say so. Under *When a Tapir update is found* in *Tapir > Settings...*, Tapir can also ask you: *Ask
+When an online check finds a newer Tapir, Tapir updates itself: it downloads the update in the
+background and installs it when you close Archicad, without asking. *Update Tapir Automatically* in
+the Tapir menu turns that off (`autoUpdateAddOn` in `config.json`, on by default). Tapir does not
+update itself when it is in a folder that only an administrator can change (installed for all users
+of the computer), with *Only when I ask*, or when the office policy leaves updates to the office.
+Then the update button and the *Update Tapir to ...* menu item say that there is a newer Tapir. Under *When a Tapir update is found* in *Tapir > Settings...*, Tapir can also ask you: *Ask
 when Archicad starts* (`askUpdatingAddOnAtStart`) once the start's online check found it, and *Ask
 before each script runs* (`askUpdatingAddOnBeforeEachExecution`). Both are off by default and
 unavailable with *Only when I ask*. With a customised Work Environment, *Settings...* may be missing

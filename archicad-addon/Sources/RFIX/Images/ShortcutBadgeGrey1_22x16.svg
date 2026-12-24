@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 22 16" width="22" height="16" xmlns="http://www.w3.org/2000/svg">
+<!-- The Shortcut column: shortcut 1, a grey badge (a row the filters leave out) -->
+<rect x="1.5" y="1.5" width="19" height="13" rx="3" fill="#92989B" stroke="#FFFFFF" stroke-width="1" />
+<path d="M 1.4,1.2 L 2.6,0 L 2.6,6" transform="translate(8.50,4.25) scale(1.250)" fill="none" stroke="#FFFFFF" stroke-width="1.200" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

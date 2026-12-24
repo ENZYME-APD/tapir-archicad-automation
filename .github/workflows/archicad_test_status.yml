@@ -40,7 +40,9 @@ name: Archicad Test Status
 # (#4003), so one computer with Archicad 30 GER and 30 INT posts both. The runner counts the
 # failing rows main passes in that same Archicad ("... tapir 2.2.1 new 2 ..."): such a failure
 # is the change's and fails the status; one main has there too is that Archicad's template or
-# language and is set as a success that is no pass ("...; informative only"). Only
+# language and is set as a success that is no pass ("...; informative only"). A failure in INT
+# stays a failure and says the count ("FAIL 3/5 INT new 0, ..."): with "new 0" the steward lets
+# the pull request wait for main's own failures instead of calling a person (#4443). Only
 # "PASS ... INT, ..., trusted tester" counts as a pass anywhere.
 #
 # Who counts: everyone (the maintainer's decision). Testers run the runner
@@ -209,6 +211,12 @@ jobs:
           # language gates); a check is made universal for them instead (CLAUDE.md).
           statusContext="archicad-test/AC$version"
           isInformative=false
+          # An INT failure stays one, also when main fails every one of its rows too ("new 0"): parking
+          # on a test-blocker issue reads a failed status, and a fix of such an issue that does not work
+          # fails with "new 0" as well. The count is for the steward's step 4 (#4443).
+          if [ "$language" = INT ] && [ "$status" = failure ] && [ -n "$newCount" ]; then
+            description=${description/ INT, tested by/ INT new $newCount, tested by}
+          fi
           if [ -n "$language" ] && [ "$language" != INT ]; then
             statusContext="archicad-test/AC$version-$language"
             if [ "$status" = failure ] && [ -n "$newCount" ] && [ "$newCount" -gt 0 ]; then

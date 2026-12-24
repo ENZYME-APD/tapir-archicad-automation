@@ -7,7 +7,8 @@
 // and what it remembers of the last time it did, in Documents/Tapir/online-checks.json:
 //   { "version": 2,
 //     "updateChecks": { "<Archicad main version>": { "checkedAt": <seconds since 1970>, "latestVersion": ...,
-//         "channel": "stable"|"beta", "latestVersionName": ..., "latestVersionDownloadUrl": ..., "latestInstallerDownloadUrl": ... }, ... },
+//         "channel": "stable"|"beta", "latestVersionName": ..., "latestVersionDownloadUrl": ..., "latestInstallerDownloadUrl": ...,
+//         "automaticVersion": ..., "automaticAttempts": <number> }, ... },
 //     "scriptDownloadedAt": <seconds since 1970> }
 // The update check is kept per Archicad version, because the release it found is read for that version's add-on file:
 // the Archicads of one user share the file but not their update results. The script download is shared, like the
@@ -38,6 +39,11 @@ void RecordScriptDownload ();
 // until they look again.
 void RecordUpdateCheck (const VersionChecker::Release& release);
 bool LastUpdateCheck (VersionChecker::Release& release);
+
+// How often the installer was started to install the release version automatically in this Archicad version
+// (AutomaticUpdateRules.hpp).
+int AutomaticUpdateAttempts (const GS::UniString& version);
+void SetAutomaticUpdateAttempts (const GS::UniString& version, int attempts);
 
 // What happened at this start: whether each check went online.
 struct StartDecisions {

@@ -73,6 +73,7 @@ like an existing one:
 | `--archicadPid <pid>` | Update mode, with `--archicadPort`: once the port has closed, also wait (up to 60 s) until this Archicad process has exited before replacing the add-on and starting Archicad again. On Windows the installer also lets this process bring its save prompt to the front. |
 | `--waitForArchicadExit` | Update mode, with `--archicadPid`: do not quit Archicad. Download now, wait (without a deadline, minimized, Cancel asks first) until that Archicad process, every other Archicad that registered in the pending marker and any running Archicad of the same version have exited, then replace the add-on and do not start Archicad again. |
 | `--pendingMarker <file>` | Update mode, with `--waitForArchicadExit`: the Add-On's marker of the pending update. The installer adds its process id to it and deletes it however the update ends. |
+| `--automatic` | Update mode: Tapir updates itself (*Update Tapir Automatically* in the Tapir menu). No window is shown and no administrator rights or password are asked for: an add-on that needs them stays as it is, and so it does when the update fails. While it waits (`--waitForArchicadExit`), deleting the `--pendingMarker` file calls the update off. |
 | `--finishUpdate <file>` | Finish an update that waited for Archicad to close but was ended by a shutdown or logout: run at the next login, it reads the add-on and the version from this request file (deleted once read) and updates that add-on without an Archicad to quit. It does nothing when the add-on is gone or an Archicad of its version runs already. |
 | `--noRestart` | Update mode: do not start Archicad again after the update (for testing). |
 | `--language <code>` | The language of the texts: a code of the Add-On's language versions (`INT`, `GER`, `FRA`, ...) or a language tag (`de-DE`). Default: the language of the operating system; English (`INT`) for a language without translation. The installer is in English, German (`GER`), French (`FRA`), Spanish (`SPA`), Italian (`ITA`), simplified Chinese (`CHI`) and Japanese (`JPN`), all in the one executable; see [LOCALIZATION.md](../Sources/LOCALIZATION.md#translating-the-tapir-installer). |
@@ -208,6 +209,10 @@ Once Archicad was quit, the update can only be started again from Archicad.
 When the installer runs as administrator on Windows, it does not see the
 network drives the user mapped to drive letters; for an add-on on such a drive
 it uses the network folder of the persistent mapping from the user's registry.
+With *Update Tapir Automatically* ticked in the Tapir menu (the default), the
+Add-On starts the installer by itself when an online check finds a newer
+release, in the waiting mode and with `--automatic`. It only does so for an
+add-on the user can replace; for any other it offers the update as before.
 Released Add-Ons that predate this download
 [update_addon_and_restart_archicad.py](../Tools/update_addon_and_restart_archicad.py)
 instead. It hands off to the installer only when the installer of the release

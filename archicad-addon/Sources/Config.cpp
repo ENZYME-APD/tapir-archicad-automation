@@ -87,6 +87,7 @@ void Config::GetDefaults ()
     localFolders.clear ();
     askUpdatingAddOnBeforeEachExecution = false;
     askUpdatingAddOnAtStart = false;
+    autoUpdateAddOn = true;
     uvLocationStr = GS::EmptyUniString;
     pythonLocationStr = GS::EmptyUniString;
     onlineChecksStr = "daily";
@@ -129,6 +130,9 @@ void Config::LoadFromFile (IO::File& file)
     // Optional: a config file written before this key existed does not ask at start.
     askUpdatingAddOnAtStart = false;
     os.Get ("askUpdatingAddOnAtStart", askUpdatingAddOnAtStart);
+    // Optional: with a config file written before this key existed Tapir updates itself.
+    autoUpdateAddOn = true;
+    os.Get ("autoUpdateAddOn", autoUpdateAddOn);
     os.Get ("uvLocation", uvLocationStr);
     os.Get ("pythonLocation", pythonLocationStr);
     // Only read, never written: a config file without it uses the default catalogue.
@@ -139,6 +143,13 @@ void Config::LoadFromFile (IO::File& file)
     os.Get ("onlineChecks", onlineChecksStr);
     updateChannelStr = "stable";
     os.Get ("updateChannel", updateChannelStr);
+    // Optional, written by Settings only when renamed (SaveToFile leaves them out, like marketplaceCatalogueUrl)
+    builtInScriptsDisplayNameStr = GS::EmptyUniString;
+    os.Get ("builtInScriptsDisplayName", builtInScriptsDisplayNameStr);
+    builtInScriptsDisplayNameStr.Trim ();
+    myScriptsDisplayNameStr = GS::EmptyUniString;
+    os.Get ("myScriptsDisplayName", myScriptsDisplayNameStr);
+    myScriptsDisplayNameStr.Trim ();
 }
 
 void Config::Reload ()
@@ -162,6 +173,7 @@ void Config::SaveToFile (IO::File& file) const
 
     os.Add ("askUpdatingAddOnBeforeEachExecution", askUpdatingAddOnBeforeEachExecution);
     os.Add ("askUpdatingAddOnAtStart", askUpdatingAddOnAtStart);
+    os.Add ("autoUpdateAddOn", autoUpdateAddOn);
     os.Add ("uvLocation", uvLocationStr);
     os.Add ("pythonLocation", pythonLocationStr);
     os.Add ("onlineChecks", onlineChecksStr);

@@ -29,6 +29,11 @@
 /* [  1] */        "Check for Updates...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
 }
 
+'STR#' ID_ADDON_MENU_FOR_AUTO_UPDATE "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Update Tapir Automatically^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
 'STR#' ID_ADDON_MENU_FOR_SETTINGS "Add-On Menu" {
 /* [   ] */        "Tapir"
 /* [  1] */        "Settings...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
@@ -282,7 +287,13 @@
 /* [ 56] */ "Tapir %T is ready and will be installed when you close Archicad (every Archicad that uses this Tapir)."
 /* [ 57] */ "You are using Tapir %s."
 /* [ 58] */ "Failed to arrange the update."
-/* [ 59] */ "Check for Updates..."
+/* [ 59] */ "Tapir looks for updates only when you ask, so it cannot update itself."
+/* [ 60] */ "To update automatically, choose another setting than Only when I ask for Online checks in Tapir > Settings..."
+/* [ 61] */ "Your office policy lets Tapir look for updates only when you ask, so it cannot update itself."
+/* [ 62] */ "Tapir %T is available. It is not installed automatically, because this Tapir is in a folder that only an administrator can change. Choose Tapir > Update Tapir to %T... to install it."
+/* [ 63] */ "Tapir %T could not be installed automatically: %T"
+/* [ 64] */ "Tapir %T could not be installed automatically in %d tries. Choose Tapir > Update Tapir to %T... to install it."
+/* [ 65] */ "Check for Updates..."
 }
 
 'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {
@@ -374,7 +385,7 @@
 /* [ 86] */ "Delete"
 /* [ 87] */ "Remove from list"
 /* [ 88] */ "Edit"
-/* [ 89] */ "Make my own copy"
+/* [ 89] */ "Edit a copy"
 /* [ 90] */ "Show in folder"
 /* [ 91] */ "Open on GitHub"
 /* [ 92] */ "Update all (%d)"
@@ -382,7 +393,7 @@
 /* [ 94] */ "%T was deleted."
 /* [ 95] */ "Tapir: %T was moved to %T; it is kept there until Archicad quits"
 /* [ 96] */ "Tapir: a copy of %T was written to %T"
-/* [ 97] */ "A script file..."
+/* [ 97] */ "Add a script file..."
 /* [ 98] */ "A folder of scripts..."
 /* [ 99] */ "A GitHub repository..."
 /* [100] */ "Open my scripts folder"
@@ -405,7 +416,7 @@
 /* [117] */ "%T %T: "
 /* [118] */ "Script: %T %T\nTapir %T, Archicad %d\n\nWhat happened, and what did you expect?\n"
 /* [119] */ "%T could not be read."
-/* [120] */ "Keep this version, also when Tapir is updated"
+/* [120] */ "Keep this version"
 /* [121] */ "Show in the Tapir palette"
 /* [122] */ "Hide in the Tapir palette"
 /* [123] */ "by %T - from the marketplace"
@@ -451,6 +462,95 @@
 /* [163] */ "Check for Tapir updates"
 /* [164] */ "This version needs Tapir %T or newer. Update Tapir first, then install it."
 /* [165] */ "All statuses"
+/* [166] */ "Shortcut"
+/* [167] */ "None"
+/* [168] */ "%d (%T)"
+/* [169] */ "%d - %T"
+/* [170] */ "Loading the catalogue..."
+/* [171] */ "Try again"
+/* [172] */ "%T (set by the office policy)"
+/* [173] */ "%T (marketplaceCatalogueUrl in config.json)"
+/* [174] */ "%T (Tapir's default address)"
+/* [175] */ "No scripts match these filters"
+/* [176] */ "Clear filters"
+/* [177] */ "Drag a row by its handle to move it."
+/* [178] */ "Double-click a folder to rename it."
+/* [179] */ "Click an eye to hide a script in the palette."
+/* [180] */ "Right-click a script for more actions."
+/* [181] */ "%T scripts to install several at once."
+/* [182] */ "%T filters to combine them."
+/* [183] */ "Ctrl-click"
+/* [184] */ "Cmd-click"
+/* [185] */ "today"
+/* [186] */ "yesterday"
+/* [187] */ "%d days ago"
+/* [188] */ "%d weeks ago"
+/* [189] */ "%d month ago"
+/* [190] */ "%d months ago"
+/* [191] */ "%d years ago"
+/* [192] */ "Search scripts"
+/* [193] */ "Palette"
+/* [194] */ "Marketplace"
+/* [195] */ "Installed"
+/* [196] */ "Settings"
+/* [197] */ "Add scripts..."
+/* [198] */ "Refresh"
+/* [199] */ "Folder name:"
+/* [200] */ "New folder"
+/* [201] */ "Rename folder"
+/* [202] */ "Delete folder"
+/* [203] */ "Move up"
+/* [204] */ "Move down"
+/* [205] */ "Move to:"
+/* [206] */ "Reset order..."
+/* [207] */ "Display name"
+/* [208] */ "Report a problem"
+/* [209] */ "Filters"
+/* [210] */ "Tapir GitHub"
+/* [211] */ "Update all"
+/* [212] */ "No category"
+/* [213] */ "Visible"
+/* [214] */ "All authors"
+/* [215] */ "All availability"
+/* [216] */ "Compatible"
+/* [217] */ "Incompatible"
+/* [218] */ "Created"
+/* [219] */ "%d of %d scripts"
+/* [220] */ "%d script"
+/* [221] */ "%d scripts"
+/* [222] */ "updates not checked"
+/* [223] */ "all up to date"
+/* [224] */ "%d update available"
+/* [225] */ "%d updates available"
+/* [226] */ "Update"
+/* [227] */ "Run Script Shortcut %d: "
+/* [228] */ "In the menu: %T"
+/* [229] */ "Set its key in Work Environment > Keyboard Shortcuts"
+/* [230] */ "Pick a number to run it from the Archicad menu."
+/* [231] */ "Delete \"%T\"?"
+/* [232] */ "The file goes to Tapir's removed scripts folder; Undo brings it back."
+/* [233] */ "Refreshing..."
+/* [234] */ "Refreshed"
+/* [235] */ "Filters (%d)"
+/* [236] */ "The rows arrange the palette's dropdown, below its favourites. A script dropped under a folder goes into it; a folder moves with its scripts; a folder's triangle folds or unfolds it. A search or a filter greys out the scripts it leaves out, which stay in their place. Hidden scripts are not listed. A script in no folder, added later or out of a deleted folder, goes into the folder \"Scripts\", made again when needed."
+/* [237] */ "Updates not checked: the Marketplace catalogue could not be read."
+/* [238] */ "Shortcut %d of this script. Click to free it."
+/* [239] */ "Shortcut %d: used by %T. Click to give it to this script."
+/* [240] */ "Shortcut %d: free. Click to give it to this script."
+/* [241] */ "Keep this version, also when Tapir is updated"
+/* [242] */ "New script, or add a script file"
+/* [243] */ "Updated %T, first version %T"
+/* [244] */ "Original name"
+/* [245] */ "All folders"
+/* [246] */ "Renamed"
+/* [247] */ "With a shortcut"
+/* [248] */ "in %d folder"
+/* [249] */ "in %d folders"
+/* [250] */ "Move to folder..."
+/* [251] */ "New folder %d"
+/* [252] */ "Reset the palette's order?"
+/* [253] */ "Your folders and the order of the scripts are replaced by the palette's own sections. Display names and shortcuts stay."
+/* [254] */ "Reset"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -548,17 +648,17 @@
 9    "Drag to make the palette wider or narrower"        ResizeHandle
 }
 
-'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
+'GDLG' ID_SCRIPT_MANAGER Palette | leftCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
 /* [  1] */ TextEdit                  58  10 172  22    LargePlain  128
 /* [  2] */ RadioButton              382  12 140  18    LargePlain  1  "Marketplace"
-/* [  3] */ Button                   640 400 143  24    LargePlain  "Make my own copy"
+/* [  3] */ Button                   640 400 143  24    LargePlain  "Edit a copy"
 /* [  4] */ CheckBox                 640 190 290  18    LargePlain  "Keep this version"
 /* [  5] */ LeftText                 684  12 142  18    SmallPlain  vCenter  ""
 /* [  6] */ Button                   830   9 100  24    LargePlain  "Refresh"
 /* [  7] */ MultiSelList              10  44 200 446    LargePlain  PartialItems  18
 /* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Compatible scripts only"
 /* [  9] */ MultiSelList             220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
-/* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
+/* [ 10] */ LeftText                 640  44 290  20    LargeBold   vCenter  ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
 /* [ 12] */ LeftText                 640 100 290  64    SmallPlain  ""
 /* [ 13] */ LeftText                 640 152 100  18    SmallPlain  vCenter  "What it changes"
@@ -605,6 +705,10 @@
 /* [ 54] */ LeftText                 640 132 100  18    SmallPlain  vCenter  "Category"
 /* [ 55] */ LeftText                 745 132 185  18    SmallPlain  vCenter  ""
 /* [ 56] */ LeftText                 640  84 290  16    SmallPlain  vCenter  ""
+/* [ 57] */ LeftText                 640 392 100  18    SmallPlain  vCenter  "Shortcut"
+/* [ 58] */ PopupControl              745 390 185  22    80  3
+/* [ 59] */ LeftText                 640 418 100  18    SmallPlain  vCenter  "Menu name"
+/* [ 60] */ TextEdit                 745 416 185  22    SmallPlain  60
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
@@ -664,6 +768,10 @@
 54   ""                                CategoryLabel
 55   ""                                CategoryValue
 56   ""                                VersionStateText
+57   ""                                ShortcutLabel
+58   "The shortcut slot that runs this script from the Tapir menu, and with the key it has in Work Environment. A slot another script holds moves to this one"   ShortcutPopUp
+59   ""                                MenuNameLabel
+60   "The name of the slot's item in the Tapir menu; leave it empty for Run Script Shortcut and its number"   MenuNameEdit
 }
 
 'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {
@@ -769,23 +877,32 @@
 }
 
 /* Tapir > Settings... (SettingsDialog.cpp): the settings of Documents/Tapir/config.json. */
-'GDLG' ID_SETTINGS_DIALOG Modal | noGrow    80   80  560  288  "Tapir Settings" {
-/* [  1] */ Button       370  254   85   24    LargePlain  "OK"
-/* [  2] */ Button       465  254   85   24    LargePlain  "Cancel"
-/* [  3] */ LeftText      10   14  140   20    LargePlain  vCenter  "Online checks:"
-/* [  4] */ PopupControl 160   13  300   22    80  3
-/* [  5] */ CheckBox     180  120  370   18    LargePlain  "Ask before each script runs"
-/* [  6] */ LeftText      10  156  140   20    LargePlain  vCenter  "uv location:"
-/* [  7] */ TextEdit     160  155  290   22    LargePlain  1024
-/* [  8] */ Button       460  154   90   24    LargePlain  "Browse..."
-/* [  9] */ LeftText      10  188  140   20    LargePlain  vCenter  "Python location:"
-/* [ 10] */ TextEdit     160  187  290   22    LargePlain  1024
-/* [ 11] */ Button       460  186   90   24    LargePlain  "Browse..."
-/* [ 12] */ LeftText     160  216  390   32    SmallPlain  "Leave a location empty to use the default. Python also takes a version, such as 3.12."
-/* [ 13] */ LeftText     160   76  390   18    LargePlain  vCenter  "When a Tapir update is found:"
-/* [ 14] */ CheckBox     180   98  370   18    LargePlain  "Ask when Archicad starts"
-/* [ 15] */ LeftText      10   46  140   20    LargePlain  vCenter  "Updates:"
-/* [ 16] */ PopupControl 160   45  300   22    80  3
+'GDLG' ID_SETTINGS_DIALOG Modal | grow    80   80  740  512  "Tapir Settings" {
+/* [  1] */ Button       552  478   85   24    LargePlain  "OK"
+/* [  2] */ Button       645  478   85   24    LargePlain  "Cancel"
+/* [  3] */ LeftText      10  214  140   20    LargePlain  vCenter  "Check online"
+/* [  4] */ PopupControl 160  213  300   22    80  3
+/* [  5] */ CheckBox     160  318  570   18    LargePlain  "Ask to update Tapir before a script runs"
+/* [  6] */ LeftText      10  396  140   20    LargePlain  vCenter  "uv location"
+/* [  7] */ TextEdit     160  395  486   22    LargePlain  1024
+/* [  8] */ Button       656  394   74   24    LargePlain  "Browse..."
+/* [  9] */ LeftText      10  428  140   20    LargePlain  vCenter  "Python location"
+/* [ 10] */ TextEdit     160  427  486   22    LargePlain  1024
+/* [ 11] */ Button       656  426   74   24    LargePlain  "Browse..."
+/* [ 12] */ LeftText     160  454  486   18    SmallPlain  "Empty: automatic (Tapir finds or installs uv). Python also takes a version, such as 3.12."
+/* [ 13] */ LeftText     160  240  570   18    SmallPlain  vCenter  "Checks for a new Tapir and downloads your GitHub repositories."
+/* [ 14] */ CheckBox     160  296  570   18    LargePlain  "Ask to update Tapir when Archicad starts"
+/* [ 15] */ LeftText      10   14  140   20    LargeBold   vCenter  "Script sources"
+/* [ 16] */ SingleSelList 160  14  570  112    LargePlain  PartialItems  20  HasHeader  20
+/* [ 17] */ Button       160  134  110   24    LargePlain  "Add folder..."
+/* [ 18] */ Button       276  134  170   24    LargePlain  "Add GitHub repository..."
+/* [ 19] */ Button       642  134   88   24    LargePlain  "Remove"
+/* [ 20] */ Button       602  134   32   24    LargePlain  ""
+/* [ 21] */ CheckBox     460  478   20   18    LargePlain  "Show Tapir's built-in scripts"
+/* [ 22] */ LeftText      10  186  140   20    LargeBold   vCenter  "Updates"
+/* [ 23] */ LeftText      10  364  140   20    LargeBold   vCenter  "Advanced"
+/* [ 24] */ LeftText      10  266  140   20    LargePlain  vCenter  "Versions"
+/* [ 25] */ PopupControl 160  265  300   22    80  3
 }
 
 'DLGH' ID_SETTINGS_DIALOG Tapir_Settings_Dialog {
@@ -793,7 +910,7 @@
 2    ""        CancelButton
 3    ""        OnlineChecksLabel
 4    "When Tapir looks for updates and downloads your script repositories by itself. Check for Updates, Reload scripts and the Script Manager always go online."        OnlineChecksPopUp
-5    "Before a palette script runs, ask whether to update Tapir when an online check found a newer release. Not available while Online checks is Only when I ask."        AskUpdateCheckBox
+5    "Before a palette script runs, ask whether to update Tapir when an online check found a newer release. Not available while Check online is Only when I ask."        AskUpdateCheckBox
 6    ""        UvLocationLabel
 7    "The uv program the palette runs scripts with; empty: Tapir finds or installs it"        UvLocationEdit
 8    ""        UvBrowseButton
@@ -803,8 +920,17 @@
 12   ""        LocationsHint
 13   ""        UpdateFoundLabel
 14   "Ask once whether to update Tapir when the online check of Archicad's start finds a newer release. The palette's update button and the Update Tapir menu item show it in any case."        AskUpdateAtStartCheckBox
-15   ""        UpdateChannelLabel
-16   "Stable offers the weekly releases. Beta also offers every newer build in between; a beta has not been tested in Archicad as a whole, so it is not for project work. Back on Stable, Tapir keeps a beta until a newer release is out."        UpdateChannelPopUp
+15   ""        SourcesLabel
+16   "The folders and GitHub repositories the palette lists scripts from, besides the marketplace and your own scripts"        SourcesList
+17   "List the scripts of a folder on this computer or a network drive; the folder stays where it is"        AddFolderButton
+18   "List the scripts of a GitHub repository; Tapir downloads them"        AddRepositoryButton
+19   "Stop listing the scripts of the selected source; nothing is deleted"        RemoveSourceButton
+20   "Open the selected source's folder (a GitHub repository: its page)"        OpenScriptsFolderButton
+21   ""        BuiltInCheckBox
+22   ""        UpdatesHeader
+23   ""        AdvancedHeader
+24   ""        UpdateChannelLabel
+25   "Stable offers the weekly releases. Beta also offers every newer build in between; a beta has not been tested in Archicad as a whole, so it is not for project work. Back on Stable, Tapir keeps a beta until a newer release is out."        UpdateChannelPopUp
 }
 
 'STR#' ID_SETTINGS_STRINGS "Settings Dialog Strings" {
@@ -817,8 +943,18 @@
 /* [  7] */        "Tapir Settings"
 /* [  8] */        "The settings could not be saved: %T could not be read or written. Check that it is valid JSON and not read-only."
 /* [  9] */        "OK"
-/* [ 10] */        "Stable (weekly releases)"
-/* [ 11] */        "Beta (every new build)"
+/* [ 10] */        "Name"
+/* [ 11] */        "Location"
+/* [ 12] */        "Rename..."
+/* [ 13] */        "Included with Tapir"
+/* [ 14] */        "Built-in scripts"
+/* [ 15] */        "Rename source"
+/* [ 16] */        "Name shown for this source (empty: its default name):"
+/* [ 17] */        "Another source is already named \"%T\". Choose another name: the palette and the Script Manager would not tell them apart."
+/* [ 18] */        "The built-in scripts come with Tapir and cannot be removed. Click their eye to hide them."
+/* [ 19] */        "My scripts, Documents/Tapir/custom-scripts, is always listed and cannot be removed."
+/* [ 20] */        "Stable (weekly releases)"
+/* [ 21] */        "Beta (every new build)"
 }
 
 'GDLG' ID_SHORTCUTS_DIALOG Modal | noGrow   80   80  640  270  "Script Shortcuts" {

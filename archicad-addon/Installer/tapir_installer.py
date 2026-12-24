@@ -1768,7 +1768,15 @@ def RemovePath (path):
         os.remove (path)
 
 
+# --automatic: Tapir updates itself, nobody asked for it just now. The installer
+# then shows no window and asks for no administrator rights or password: an
+# add-on it cannot replace without them stays as it is.
+IS_AUTOMATIC = False
+
+
 def RunShellCommandWithAdminPrivilegesMac (shellCommand):
+    if IS_AUTOMATIC:
+        raise InstallerError (GetText ('permissionDenied'))
     # Triggers the native macOS authentication dialog. The command is built
     # from shlex-quoted fixed paths only, never from arbitrary user input.
     appleScript = 'do shell script "{0}" with administrator privileges'.format (
@@ -3206,6 +3214,25 @@ def AppendToPendingMarker (markerPath, entries):
         return False
 
 
+def IsCalledOff (updateTarget):
+    # An automatic update is called off by deleting its marker: the Add-On does
+    # that when the user turns Update Tapir Automatically off in the Tapir menu
+    # or chooses another update channel while the installer waits. The update it
+    # arranges next has a marker of the same name, with its own installer in it.
+    return (IS_AUTOMATIC and updateTarget.waitForArchicadExit and updateTarget.pendingMarkerPath is not None
+        and (not os.path.isfile (updateTarget.pendingMarkerPath) or IsMarkerOfAnotherInstaller (updateTarget)))
+
+
+def IsMarkerOfAnotherInstaller (updateTarget):
+    try:
+        with open (updateTarget.pendingMarkerPath, 'r', encoding = 'utf-8') as markerFile:
+            entries = [line.rstrip ('\n').partition ('=') for line in markerFile]
+    except (OSError, ValueError):
+        return False
+    pids = [value for key, _, value in entries if key == MARKER_INSTALLER_PID_KEY]
+    return len (pids) > 0 and str (os.getpid ()) not in pids
+
+
 def RegisterWaitingInstaller (updateTarget):
     # Tells the Add-On which process waits, so that it can tell a pending
     # update from one whose installer was killed or crashed.
@@ -3329,7 +3356,8 @@ def WaitWhileArchicadVersionRuns (updateTarget, cancelEvent = None, reportStatus
 
 
 def RemovePendingMarker (updateTarget):
-    if updateTarget.pendingMarkerPath is not None:
+    # Not the marker of the update that replaced a called off one.
+    if updateTarget.pendingMarkerPath is not None and not IsMarkerOfAnotherInstaller (updateTarget):
         RemovePathQuietly (updateTarget.pendingMarkerPath)
 
 
@@ -3373,6 +3401,8 @@ def WriteFinishUpdateRequest (updateTarget):
     request = { 'addOnFile' : updateTarget.addOnFilePath, 'version' : updateTarget.version }
     if updateTarget.includeBetas:
         request['includeBetas'] = True
+    if IS_AUTOMATIC:
+        request['automatic'] = True
     with open (requestPath, 'w', encoding = 'utf-8') as requestFile:
         json.dump (request, requestFile)
     return requestPath
@@ -3396,6 +3426,8 @@ def GetFinishUpdateArguments (request, language = None):
     # The update mode options that finish the update of a request.
     versionsOption = '--betaVersions' if request.get ('includeBetas') else '--versions'
     arguments = ['--addOnFile', request['addOnFile'], versionsOption, str (request['version'])]
+    if request.get ('automatic') is True:
+        arguments.append ('--automatic')
     if language is not None:
         arguments += ['--language', language]
     return arguments
@@ -3462,7 +3494,7 @@ def GetFinishUpdateLaunchAgent (updateTarget, requestPath, plistPath):
 
 def RegisterFinishAtNextLoginMac (updateTarget, launchAgentsFolderPath = None):
     # Returns True when registered.
-    if GetFinishUpdateName (updateTarget) is None:
+    if GetFinishUpdateName (updateTarget) is None or IsCalledOff (updateTarget):
         return False
     try:
         requestPath = WriteFinishUpdateRequest (updateTarget)
@@ -3609,6 +3641,8 @@ def UpdateAddOnWhenArchicadExits (updateTarget, releaseInfo, downloadedFilePath,
             WaitWhileArchicadVersionRuns (updateTarget, cancelEvent, reportStatus)
         finally:
             onWaitingForArchicad (False)
+        if IsCalledOff (updateTarget):
+            raise UpdateCancelledError (GetText ('waitingCancelled'))
         return ReplaceAddOnAfterArchicadExited (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, reportStatus)
     finally:
         UnregisterFinishAtNextLogin (updateTarget)
@@ -3956,6 +3990,7 @@ def RunGuiInstaller (args):
     # Update mode shows the one add-on to update instead of the detected
     # installations, and starts as soon as the latest release is known.
     isUpdateMode = IsUpdateMode (args)
+    isAutomatic = IS_AUTOMATIC
 
     # Colors follow the Tapir branding: charcoal on white, green accent.
     COLORS = {
@@ -4303,6 +4338,9 @@ def RunGuiInstaller (args):
                 if IsUsingMacOS ():
                     self.createcommand ('::tk::mac::Quit', self.OnMacQuitRequested)
             self.UpdateButtonStates ()
+            if isAutomatic:
+                # Nobody asked for this update just now: the window is never shown.
+                self.withdraw ()
 
             threading.Thread (target = self.InitializeInBackground, daemon = True).start ()
 
@@ -4382,7 +4420,7 @@ def RunGuiInstaller (args):
                 # The waiting mode waits for Archicad to close by itself.
                 isWaitingForExit = isUpdateMode and len (self.rows) > 0 and self.rows[0].installation.waitForArchicadExit
                 self.ShowResult (GetText ('waitingForArchicadExitHint' if isWaitingForExit else 'waitingForArchicadHint'), 'busy')
-                if isWaitingForExit and not self.wasMinimizedForWaiting:
+                if isWaitingForExit and not self.wasMinimizedForWaiting and not isAutomatic:
                     # Out of the way while the user works on: the window only
                     # matters once Archicad closes.
                     self.wasMinimizedForWaiting = True
@@ -4446,7 +4484,17 @@ def RunGuiInstaller (args):
                 self.rows.append (InstallationRow (self, self.rowsFrame, installation))
             self.UpdateButtonStates ()
 
+        def GiveUpAutomaticUpdate (self):
+            # An automatic update that cannot start ends unseen; the Add-On
+            # tries again at a later start of Archicad.
+            if args.pendingMarkerPath is not None:
+                RemovePathQuietly (args.pendingMarkerPath)
+            self.destroy ()
+
         def ShowDetectionError (self, errorText):
+            if isAutomatic:
+                self.GiveUpAutomaticUpdate ()
+                return
             self.messageLabel.configure (text = errorText, fg = COLORS['error'], wraplength = Px (480))
             self.UpdateButtonStates ()
 
@@ -4491,6 +4539,9 @@ def RunGuiInstaller (args):
                 self.OnInstallClicked ()
 
         def ShowReleaseError (self, errorText):
+            if isAutomatic:
+                self.GiveUpAutomaticUpdate ()
+                return
             if not isUpdateMode:
                 self.FilterInstallations (CreateFallbackReleaseInfo ())
             self.releaseLabel.configure (text = errorText, fg = COLORS['error'], wraplength = Px (440), justify = 'left')
@@ -4743,6 +4794,11 @@ def RunGuiInstaller (args):
 
         def FinishWork (self, resultText, kind, canUpdateAgain = True):
             self.isWorking = False
+            if isAutomatic:
+                # Ends unseen, whatever happened: the Add-On sees at the next
+                # start of Archicad whether it is the new version.
+                self.destroy ()
+                return
             if isUpdateMode and (not canUpdateAgain or kind in ['success', 'warning'] or self.rows[0].installation.archicadWasQuit):
                 # Updating again would quit the Archicad that is starting,
                 # without waiting for its process, which is not known here.
@@ -4823,6 +4879,7 @@ def Main ():
     parser.add_argument ('--archicadPid', dest = 'archicadPid', type = int, default = None, help = 'update mode: also wait for this Archicad process to exit (requires --archicadPort)')
     parser.add_argument ('--waitForArchicadExit', dest = 'waitForArchicadExit', action = 'store_true', help = 'update mode: do not quit Archicad; replace the add-on once the --archicadPid process has exited, and do not start Archicad again')
     parser.add_argument ('--pendingMarker', dest = 'pendingMarkerPath', type = str, default = None, help = 'update mode: the marker file of the pending update (with --waitForArchicadExit); deleted when the update ended')
+    parser.add_argument ('--automatic', dest = 'automatic', action = 'store_true', help = 'update mode: Tapir updates itself; show no window, ask for no administrator rights, and give up when the --pendingMarker file is deleted while waiting')
     parser.add_argument ('--finishUpdate', dest = 'finishUpdatePath', type = str, default = None, help = 'update mode: finish an update that waited for Archicad to close, from the request file the waiting installer wrote (run at the next login)')
     parser.add_argument ('--noRestart', dest = 'noRestart', action = 'store_true', help = 'update mode: do not start Archicad again after the update (for testing)')
     parser.add_argument ('--language', dest = 'language', type = str, default = None,
@@ -4858,12 +4915,19 @@ def Main ():
     # Update mode shows its progress in the GUI, although --versions would
     # otherwise mean console mode.
     isUpdateMode = IsUpdateMode (args)
+    global IS_AUTOMATIC
+    IS_AUTOMATIC = args.automatic and isUpdateMode
     # An update of an add-on that the user cannot replace (one in the Add-Ons
     # folder) needs administrator rights: the installer starts itself again
     # with the administrator prompt. When that fails, it goes on with the
     # user's rights and reports the error of the replace.
     if (isUpdateMode and IsUsingWindows () and not args.dryRun and args.addOnFilePath
             and not IsRunningAsAdministratorWin () and NeedsAdministratorToReplaceWin (args.addOnFilePath)):
+        if IS_AUTOMATIC:
+            # The Add-On does not start one here; its folder changed since.
+            if args.pendingMarkerPath is not None:
+                RemovePathQuietly (args.pendingMarkerPath)
+            return 1
         try:
             StartAsAdministratorWin (sys.argv[1:])
             return 0

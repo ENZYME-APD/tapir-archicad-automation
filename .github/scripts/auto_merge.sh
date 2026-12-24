@@ -820,6 +820,13 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   fi
   echo "merged at $headOid"
 
+  # The builds still queued or running on its branch: a merge made with this
+  # token starts no workflow, so cancel_closed_pr_builds.yml does not see it (#4445).
+  if [ "$fromFork" != "true" ]; then
+    bash "$(dirname "${BASH_SOURCE[0]}")/cancel_pr_builds.sh" "$pr" \
+      || echo "::warning::could not cancel the builds left on $headName"
+  fi
+
   # Delete the merged head branch, as `gh pr merge --delete-branch`
   # did, but first move every open pull request stacked on it to
   # this pull request's base. Deleting a branch through the API
