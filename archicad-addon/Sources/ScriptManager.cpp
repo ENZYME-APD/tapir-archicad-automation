@@ -1602,7 +1602,7 @@ public:
         SetTitle (title);
         promptText.SetText (prompt);
         inputEdit.SetText (initial);
-        inputEdit.SelectAll ();
+        inputEdit.SetSelection (DG::CharRange (0, static_cast<Int32> (initial.GetLength ())));   // all of it (SelectAll is AC26+)
         okButton.SetStatus (allowsEmpty || !GetInput ().IsEmpty ());
         okButton.Attach (*this);
         cancelButton.Attach (*this);
