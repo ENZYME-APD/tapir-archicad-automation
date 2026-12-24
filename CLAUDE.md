@@ -1404,6 +1404,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   checks as done elsewhere.
 - Cross-platform: code must compile on both Windows and macOS; resources are compiled
   via `Tools/CompileResources.py`.
+- **A text or dialog item added to `archicad-addon/Sources/RINT/AddOn.grc` gets the same entry in
+  every other `R<code>/AddOn.grc`** (a translation: the English text until it is translated), at the
+  same place, with the same placeholders and dialog item types; otherwise
+  `tools/tests/test_localized_resources.py` fails. See
+  [archicad-addon/Sources/LOCALIZATION.md](archicad-addon/Sources/LOCALIZATION.md).
 - A file a tool writes (never by hand) is listed in [.gitattributes](.gitattributes) as
   `linguist-generated`, so GitHub collapses it in pull request diffs and leaves it out of the
   language statistics. Add a new generator's output there.

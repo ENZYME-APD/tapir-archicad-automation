@@ -2,7 +2,8 @@
 RINT/AddOn.grc, compiled into a resource module of its own (Tools/CompileResources.py, CompileLanguageModules). The
 code reads a text by its resource ID and its position in the list, and Printf fills the placeholders in their order,
 so a translation has the same resources, in each 'STR#' the same number of entries, each with the placeholders of the
-English one in the same order, and in each dialog ('GDLG', 'DLGH') the same items.
+English one in the same order, and in each dialog ('GDLG', 'DLGH') the same items, each dialog item of the same type
+(Button, PopupControl, ...): a change to RINT's layout that a translation does not copy fails here.
 
     python -m unittest discover tools/tests
 """
@@ -16,13 +17,14 @@ SOURCES = ROOT / 'archicad-addon' / 'Sources'
 LANGUAGE_FOLDER = re.compile (r'^R([A-Z]{3})$')
 HEADER = re.compile (r"^'(STR#|GDLG|DLGH)'\s+(\w+)")
 ENTRY = re.compile (r'^\s*(?:/\*\s*\[\s*\d+\]\s*\*/\s*)?"((?:[^"\\]|\\.)*)"')
-DIALOG_ITEM = re.compile (r'^\s*/\*\s*\[\s*\d+\]\s*\*/\s*\w')
+DIALOG_ITEM = re.compile (r'^\s*/\*\s*\[\s*\d+\]\s*\*/\s*(\w+)')
 HELP_ITEM = re.compile (r'^\s*\d+\s+"')
 PLACEHOLDER = re.compile (r'%%|%[-+ #0]*\d*(?:\.\d+)?(?:l|ll|h)?[sdTuxXfgcp]')
 
 
 def ReadResources (grcPath: pathlib.Path) -> dict:
-    """{(type, id): what is compared}: a 'STR#' its entries' placeholders, a dialog the number of its items."""
+    """{(type, id): what is compared}: a 'STR#' its entries' placeholders, a 'GDLG' its items' types, a 'DLGH' its
+    items."""
     resources = {}
     current = None
     for line in grcPath.read_text (encoding = 'utf-8').splitlines ():
@@ -43,7 +45,7 @@ def ReadResources (grcPath: pathlib.Path) -> dict:
             if entry:
                 resources[current].append (tuple (PLACEHOLDER.findall (entry.group (1))))
         elif kind == 'GDLG' and DIALOG_ITEM.match (line):
-            resources[current].append ('item')
+            resources[current].append (DIALOG_ITEM.match (line).group (1))
         elif kind == 'DLGH' and HELP_ITEM.match (line):
             resources[current].append ('item')
     return resources
@@ -74,6 +76,9 @@ class LocalizedResourcesTest (unittest.TestCase):
                     if key[0] == 'STR#':
                         for index, (want, got) in enumerate (zip (entries, other), start = 1):
                             self.assertEqual (got, want, f'{key} [{index}]: not the placeholders of RINT')
+                    elif key[0] == 'GDLG':
+                        for index, (want, got) in enumerate (zip (entries, other), start = 1):
+                            self.assertEqual (got, want, f'{key} [{index}]: not the item type of RINT')
 
     def test_parser_finds_a_changed_placeholder (self):
         import tempfile
@@ -81,6 +86,14 @@ class LocalizedResourcesTest (unittest.TestCase):
             path = pathlib.Path (folder) / 'AddOn.grc'
             path.write_text ("'STR#' ID_X \"x\" {\n/* [  1] */ \"%d of %T\"\n}\n", encoding = 'utf-8')
             self.assertEqual (ReadResources (path), {('STR#', 'ID_X'): [('%d', '%T')]})
+
+    def test_parser_reads_dialog_item_types (self):
+        import tempfile
+        with tempfile.TemporaryDirectory () as folder:
+            path = pathlib.Path (folder) / 'AddOn.grc'
+            path.write_text ("'GDLG' ID_D Modal 0 0 10 10 \"d\" {\n/* [  1] */ Button 1 1 2 2 LargePlain \"OK\"\n"
+                             "/* [  2] */ PopupControl 1 1 2 2 80 3\n}\n", encoding = 'utf-8')
+            self.assertEqual (ReadResources (path), {('GDLG', 'ID_D'): ['Button', 'PopupControl']})
 
 
 if __name__ == '__main__':

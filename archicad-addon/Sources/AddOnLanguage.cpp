@@ -6,6 +6,7 @@
 #include "BuiltInScriptsBundle.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
+#include "GSGuid.hpp"
 #include "MigrationHelper.hpp"
 
 // ACAPI::UI::Menu::MenuItem (Archicad 29 and later) names a menu item in Work Environment.
@@ -28,17 +29,35 @@ GS::UniString GetArchicadLanguageCode ()
     return info.language;
 }
 
+// A file of the module is written under a temporary name of its folder and renamed into place once whole: a start cut
+// off while writing, or a second Archicad starting at the same moment, never leaves a part of it under its name, which
+// every later start of this version would trust (WriteLanguageModule skips a file that is there).
 static bool WriteLanguageFile (const IO::Location& location, const std::vector<char>& bytes)
 {
     IO::Location folder = location;
     folder.DeleteLastLocalName ();
     IO::fileSystem.CreateFolderTree (folder);
-    IO::File file (location, IO::File::OnNotFound::Create);
-    if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
-        return false;
+    IO::Name name;
+    location.GetLastLocalName (&name);
+    GS::Guid guid;
+    guid.Generate ();
+    IO::Location temporary = folder;
+    temporary.AppendToLocal (IO::Name (name.ToString () + "." + guid.ToUniString () + ".tmp"));
+    bool written = false;
+    {
+        IO::File file (temporary, IO::File::OnNotFound::Create);
+        if (file.GetStatus () == NoError && file.Open (IO::File::WriteEmptyMode) == NoError) {
+            written = bytes.empty () || file.WriteBin (bytes.data (), static_cast<USize> (bytes.size ())) == NoError;
+            written = file.Close () == NoError && written;
+        }
     }
-    const bool written = bytes.empty () || file.WriteBin (bytes.data (), static_cast<USize> (bytes.size ())) == NoError;
-    return file.Close () == NoError && written;
+    if (written && IO::fileSystem.Rename (temporary, name) == NoError) {
+        return true;
+    }
+    IO::fileSystem.Delete (temporary);
+    // Another Archicad starting at the same moment put the whole file there first
+    bool exists = false;
+    return IO::fileSystem.Contains (location, &exists) == NoError && exists;
 }
 
 // Writes the files of the language's module out of the pack, into <Tapir temporary folder>/Languages/<pack id>/<code>,
@@ -96,8 +115,12 @@ static bool WriteLanguageModule (const GS::UniString& code, IO::Location& module
     return true;
 }
 
-void InitAddOnLanguage (const GS::UniString& code)
+void InitAddOnLanguage (const GS::UniString& languageCodeAsGiven)
 {
+    // Archicad's codes and the pack's folders are upper case; config.json may say "fra" (Settings compares them so too)
+    GS::UniString code = languageCodeAsGiven;
+    code.Trim ();
+    code.SetToUpperCase ();
     if (languageModule != InvalidResModule || code.IsEmpty () || code == "INT") {
         return;
     }
