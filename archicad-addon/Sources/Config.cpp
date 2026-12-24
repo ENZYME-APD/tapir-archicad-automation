@@ -87,7 +87,7 @@ void Config::GetDefaults ()
     localFolders.clear ();
     askUpdatingAddOnBeforeEachExecution = false;
     askUpdatingAddOnAtStart = false;
-    autoUpdateAddOn = true;
+    autoUpdateAddOn = false;
     uvLocationStr = GS::EmptyUniString;
     pythonLocationStr = GS::EmptyUniString;
     onlineChecksStr = "daily";
@@ -129,8 +129,8 @@ void Config::LoadFromFile (IO::File& file)
     // Optional: a config file written before this key existed does not ask at start.
     askUpdatingAddOnAtStart = false;
     os.Get ("askUpdatingAddOnAtStart", askUpdatingAddOnAtStart);
-    // Optional: with a config file written before this key existed Tapir updates itself.
-    autoUpdateAddOn = true;
+    // Optional: with a config file written before this key existed Tapir does not update itself.
+    autoUpdateAddOn = false;
     os.Get ("autoUpdateAddOn", autoUpdateAddOn);
     os.Get ("uvLocation", uvLocationStr);
     os.Get ("pythonLocation", pythonLocationStr);
