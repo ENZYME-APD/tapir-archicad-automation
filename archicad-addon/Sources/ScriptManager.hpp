@@ -1,8 +1,11 @@
 #pragma once
 
+#include <memory>
+#include <chrono>
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "DGModule.hpp"
+#include "UDImprovedSearchTextEdit.hpp"
 #include "DGBrowser.hpp"
 #include "MarketplaceInstalls.hpp"
 #include "LocalScripts.hpp"
@@ -11,6 +14,7 @@
 #include <ctime>
 #include <utility>
 #include <vector>
+#include <set>
 
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
@@ -61,7 +65,9 @@ class ScriptManager final : public DG::Palette,
     public DG::RadioItemObserver,
     public DG::PopUpObserver,
     public DG::StaticTextObserver,
-    public DG::SplitterObserver
+    public DG::ImageObserver,   // the rail's icons
+    public DG::SplitterObserver,
+    public UD::ImprovedSearchEditObserver   // the search field with the magnifier
 {
 public:
     // A version of a script, as in the catalogue. commit, url and sha256 are empty for a version that was never the
@@ -154,6 +160,8 @@ private:
 
     DG::TextEdit         searchEdit;
     DG::LeftText         searchLabel;    // "Search" before the search field, which cannot show a hint of its own
+    bool                 versionStateAddsInfo = false;   // 
+    UD::ImprovedSearchEdit searchBox;    // the native search field, magnifier and hint; searchEdit and searchLabel stay hidden
     DG::RadioButton      availableTab;   // Marketplace
     DG::Button           copyButton;     // Make my own copy, or Edit for the user's own file
     DG::CheckBox         keepCheckBox;   // Keep this version
@@ -189,7 +197,7 @@ private:
     DG::Browser          readmeBrowser;
     DG::RadioButton      scriptsTab;     // Installed
     DG::LeftText         resultText;     // how the last run of the selected script ended
-    DG::Button           runButton;
+    DG::Button           runButton;   // an icon with the text
     DG::Button           stopButton;
     DG::Button           outputButton;   // Details: the last lines of the script's output
     DG::Button           fixButton;      // Install uv, Try again or Report a problem
@@ -222,11 +230,135 @@ private:
     // Between the list and the details (wide layout): dragging it sets the details' width, a double-click gives it back
     // to the automatic layout (#4399). Made here, not in the resource, so the translations need no new item.
     DG::Splitter         detailsSplitter;
+    DG::Splitter         filtersSplitter;   // between the filters' column (the Palette tab's actions) and the list
+
+    // The Palette tab, made here, not in the resource. It arranges the palette's dropdown below the
+    // favourites: folders of the user's own and the order of the scripts, kept in palette.json (PaletteState::
+    // Arrangement). While it is shown every other item of the window is hidden, and shown again as it was when it is left.
+    struct PaletteNode {
+        bool                       isFolder = false;
+        GS::UniString              key;        // a script's arrangement key, or a folder's name
+        std::vector<GS::UniString> children;   // a folder's scripts, by their keys
+    };
+    struct PaletteRow {
+        size_t node = 0;
+        Int32  child = -1;   // -1: the node itself
+    };
+    DG::RadioButton      paletteTab;
+    DG::MultiSelListBox  paletteList;   // several scripts can be selected and moved together
+    DG::LeftText         paletteFolderLabel;
+    DG::TextEdit         paletteFolderEdit;
+    DG::Button           paletteNewFolderButton;
+    DG::Button           paletteRenameButton;
+    DG::Button           paletteDeleteFolderButton;
+    DG::Button           paletteUpButton;
+    DG::Button           paletteDownButton;
+    DG::LeftText         paletteMoveLabel;
+    DG::PopUp            paletteMovePopUp;   // Move to: the top level, then each folder
+    DG::Button           paletteResetButton;
+    DG::LeftText         paletteHintText;
+    DG::TextEdit         paletteInlineEdit;   // a folder's or a script's name, edited in its row after a double-click
+    // In the details of Installed and Palette, the name the palette shows for the script
+    DG::LeftText         paletteNameLabel;
+    DG::TextEdit         paletteNameEdit;
+    // The wide layout's tabs, a rail down the window's left edge: a tinted band, each tab a
+    // cell with its icon and name, the active one in the window's colour, open onto the content, with an accent bar;
+    // Settings at the bottom. The tabs select the radio buttons, which the narrow layout shows instead.
+    DG::CenterText       railBackground;
+    DG::CenterText       railMarketplaceCell;
+    DG::CenterText       railInstalledCell;
+    DG::CenterText       railPaletteCell;
+    DG::CenterText       railSettingsCell;
+    DG::CenterText       railAddCell;
+    DG::CenterText       railRefreshCell;
+    DG::Separator        railAccent;         // the active tab's contour: its left side,
+    DG::Separator        railContourTop;     // its top
+    DG::Separator        railContourBottom;  // and its bottom; the rail's line is broken beside it
+    DG::Separator        railLineTop;
+    DG::Separator        railLineBottom;
+    DG::IconItem         railMarketplaceIcon;
+    DG::IconItem         railInstalledIcon;
+    DG::IconItem         railPaletteIcon;
+    DG::IconItem         railSettingsIcon;
+    DG::IconItem         railAddIcon;
+    DG::IconItem         railRefreshIcon;
+    DG::IconItem         railLogo;   // Tapir's logo, at the bottom of the rail
+    DG::IconButton       plusButton;   // New script and Add a script file, on Installed
+    DG::LeftText         reportLink;   // Report a problem as a link (wide)
+    DG::LeftText         shortcutInfoText;
+    DG::RightText        recapText;   // the count in grey at the right of the bar above the list (Installed, Palette)
+    // Medium and Fine: the button that opens and closes the filter list, the title and Clear
+    // filters over the list when it takes the details' place, and the chosen filters' names with their x in the bar
+    DG::PushCheck        filtersToggle;
+    DG::LeftText         filtersTitle;
+    DG::LeftText         clearFiltersLink;
+    DG::RightText        activeFiltersText;   // right-aligned, just before its x
+    DG::CenterText       clearFiltersCross;
+    short                drawFreezeDepth = 0;
+    std::vector<bool>    mineRowsKept;      // Installed: by index in localScripts, kept by the search and the filters
+    std::vector<bool>    paletteRowsOut;    // Palette: by row - 1, greyed out by the search or the filters   // DrawFreeze, the window drawn again once at the end of a layout
+    int                  shownUpdateCount = 0;
+    std::vector<GS::UniString> paletteFilterFolders;   // the Palette tab's filters
+    std::vector<GS::UniString> paletteFilterFolderNames;
+    bool                 paletteFilterRenamed = false;
+    std::vector<short>   paletteFilterCategories;
+    std::vector<GS::UniString> mineSelectedCreators;   // Installed's authors picked, by key
+    bool                 paletteFilterShortcut = false;
+    bool                 paletteFiltering = false;   // what the menu shows for the shortcut, and where its key is set
+    GS::UniString        fileRowName;   // the file's whole name, cut to its row by LayoutDetails
+    bool                 shownLocalSummaryOnly = false;   // Installed: a short docstring under the title, no page
+    std::chrono::steady_clock::time_point refreshDoneAt;   // "Refreshed" in the rail for a few seconds
+    bool                 refreshFeedbackShown = false;
+    static constexpr short ShortcutBoxCount = 6;   // TapirPalette::ScriptShortcutSlotCount
+    std::unique_ptr<DG::IconButton> shortcutBoxes[ShortcutBoxCount];
+    GS::UniString        shortcutSlotNames[ShortcutBoxCount];
+    short                shortcutOwnSlot = -1;
+    bool                 shortcutRowShown = false;
+    bool                 removeAsIcon = false;   // Installed's remove button a bin
+    GS::UniString        removeTipText;
+    GS::UniString        folderTipText;
+    void LayoutRail ();
+    void ClickRail (const DG::Item* source);   // a cell or an icon of the rail
+    void TabChanged ();
+    GS::UniString        paletteNameKey;      // the arrangementKey of the script the field was filled for
+    GS::UniString        inlineScriptKey;     // the script whose name is edited in its row; empty: a folder's
+    std::vector<PaletteNode> paletteNodes;
+    std::vector<PaletteRow>  paletteRows;    // the row of each item of paletteList, from its first
+    std::vector<std::pair<DG::Item*, bool>> visibilityBeforePalette;   // the other items, as the Palette tab found them
+    bool                 isOnPaletteTab = false;
+    bool                 isFillingPalette = false;
+    bool                 isSavingPalette = false;
+    bool                 pendingPaletteRefresh = false;   // after a drag: the list is made again when the panel is idle,
+    bool                 pendingPaletteSelectFolder = false;   // as DG moves the dragged row itself after the event
+    GS::UniString        pendingPaletteKey;
+    bool                 isEditingInline = false;
+    bool                 pendingInlineRename = false;
+    std::set<GS::UniString> collapsedPaletteFolders;   // the folders shown folded, by name (this session only)
+    bool IsPaletteFolderCollapsed (const GS::UniString& name) const { return collapsedPaletteFolders.count (name) > 0; }
+    void TogglePaletteFolder (short row);   // a click on a folder's triangle
+    GS::Array<short>     paletteSelectionAtHandle;   // the selection when the mouse came over a handle: dragging keeps only the row   // a folder made by its + is named when the panel is idle
+    size_t               inlineFolderNode = 0;
+    short                inlineReturnKey = 0;
+    short                inlineEnterKey = 0;
+    short                inlineEscapeKey = 0;
 
     // The widths the user dragged (#4399), kept in palette.json (PaletteState): the details column, and the list's
     // second and status columns, and My scripts' shortcut column (#4416) (the name takes what they leave); 0: the
     // automatic layout. Reset columns sets them to 0.
     short                savedDetailsWidth = 0;
+    short                savedFiltersWidth = 0;   // 0: DefaultFiltersWidth
+    short                savedPaletteSourceWidth = 0;     // the Palette tab's columns as dragged; 0: by the list's width
+    short                savedPaletteCategoryWidth = 0;
+    short                shownPaletteNameWidth = 0;       // the widths shown last, for the header's drags
+    short                shownPaletteSourceWidth = 0;
+    short                shownPaletteCategoryWidth = 0;
+    short                layoutDepth = 0;   // layouts under way: the header's resize events then are not the user's
+    short                fittedPaletteSourceWidth = 0;    // what the values need, measured once the list is made
+    short                fittedPaletteCategoryWidth = 0;
+    bool                 paletteSourceHidden = false;     // too narrow: the values are kept here, the cells empty
+    bool                 paletteCategoryHidden = false;
+    std::vector<GS::UniString> paletteSourceValues;
+    std::vector<GS::UniString> paletteCategoryValues;
     short                savedSecondWidth = 0;
     short                savedStatusWidth = 0;
     short                savedShortcutWidth = 0;
@@ -239,15 +371,6 @@ private:
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
-    // The catalogue was asked for once, is being read (the empty list says so), and why and from where it could not
-    // be read, for the empty list
-    bool                catalogueTried = false;
-    bool                catalogueLoading = false;
-    GS::UniString       catalogueError;
-    GS::UniString       catalogueErrorUrl;
-    // The empty list's rows that answer a click: Try again, and No scripts match these filters with Clear filters
-    short               tryAgainRow = 0;
-    bool                noMatchRowShown = false;
     std::time_t         catalogueTime = 0;   // when the shown catalogue was fetched
     std::vector<size_t> shownScripts;       // Marketplace: the index in scripts of each row of scriptList
     GS::UniString       selectedSlug;       // the script selected last, selected again when the list is rebuilt
@@ -273,7 +396,28 @@ private:
     GS::UniString            licenceLabelText;  // the Licence label's own text
     GS::UniString            installLabelText;  // Install, the Install button's own text
     GS::UniString            keepLabelText;     // Keep this version, the check box's own text
-    bool                     isNarrow = false;   // the window is too narrow for three columns: the single column layout
+    // Three layouts. Wide: the rail with the pages' names, the filter list, the list and the
+    // details; Medium: the rail's icons only and the filters in a pop-up beside the search; Fine: as Medium, with the
+    // details under the list. The same items and the same code in all three, only placed otherwise.
+    enum class LayoutMode { Wide, Medium, Fine };
+    LayoutMode               layoutMode = LayoutMode::Wide;
+    bool                     filtersAsMenu = false;   // Medium and Fine
+    bool                     detailsBelow = false;    // Fine
+    // Fine: the rows a window too low leaves out (Licence, then Tapir needed, then Archicad), one bit each
+    unsigned                 fineRowsLeftOut = 0;
+    bool                     readmeWanted = false;   // the details have a README or a long description to show
+    bool                     filtersOpen = false;            // Medium and Fine: the filter list is shown (not saved)
+    bool                     filtersColumnLeft = false;      // Medium: open in a column left of the list
+    bool                     filtersReplaceDetails = false;  // open in the details' place (Fine, or Medium too narrow)
+    bool                     filterClickCommand = false;     // the click on the filter list had Ctrl (Cmd) down
+    bool                     noMatchRowShown = false;        // Marketplace's list shows "No scripts match these filters"
+    // What Marketplace's empty list says: the catalogue being loaded, or why it could not be
+    // (no copy kept either): the error and the address, with Try again on the row tryAgainRow
+    bool                     catalogueLoading = false;
+    bool                     catalogueTried = false;   // LoadCatalogue ran once since the window was built
+    GS::UniString            catalogueError;
+    GS::UniString            catalogueErrorUrl;
+    short                    tryAgainRow = 0;
     // The links of the details (#4426): the author's key (AuthorKey) the author line filters by, the category's index
     // into CategoryKeys the Category row selects, and the page the licence opens; empty or -1 when it is no link.
     GS::UniString            linkedCreator;
@@ -297,6 +441,7 @@ private:
     // creators; and the key of each item of the creators list and its pop-up.
     std::vector<GS::UniString> selectedCreators;
     std::vector<GS::UniString> shownCreators;
+    std::vector<GS::UniString> filterCreators;   // the creators of the filter list's creators group, by code
     bool                     isFillingCreators = false;
     // The item of the filter list the mouse went down on, 0 for none, and whether Shift was down (#4429): a click on
     // a group's All row clears that group only, and a Shift-click selects a range within the group of that item.
@@ -311,7 +456,8 @@ private:
         Author,     // by the author's name, then by name
         Updated,    // the newest version's day, the newest first, then by name; scripts without a day last
         Status,     // an update, New, kept, installed, then the others; then by name (#3480)
-        Favourite   // the star's header: the favourites first, then by name; no item of sortPopUp (#4412)
+        Favourite,  // the star's header: the favourites first, then by name; no item of sortPopUp (#4412)
+        Created     // the first version's day, the newest first
     };
     SortOrder                sortOrder = SortOrder::Name;
     // The Installed tab's order, by the column header clicked last (#3480).
@@ -321,7 +467,10 @@ private:
         Status,
         Shortcut,   // by the slot, the scripts on no slot last (#4416)
         Shown,      // the eye: the scripts in the palette's dropdown first, then the hidden ones (#4412)
-        Favourite   // the star: the favourites first (#4412)
+        Favourite,  // the star: the favourites first (#4412)
+        Author,     // the columns of #4433
+        Updated,
+        Created
     };
     MineSortOrder           mineSortOrder = MineSortOrder::Name;
     // A second click on the same column header reverses the order, on either tab.
@@ -373,6 +522,55 @@ private:
     void NotifyPalette () const;
 
     Tab GetCurrentTab () const;
+
+    // The Palette tab
+    std::vector<DG::Item*> GetStandardItems ();
+    void EnterPaletteTab ();
+    void LeavePaletteTab ();
+    void EnforcePaletteTab ();   // hides again what the other tabs' refreshes showed while the Palette tab is shown
+    void LayoutPaletteTab ();
+    short StripWidth () const;   // the left strip of tabs: with their names (Wide) or their icons only
+    // Where the list and the details are in this layout
+    short ListLeft () const;
+    short ListRight () const;
+    short ListTop () const;
+    short BarTop () const;       // the buttons' row above the list
+    short DetailsLeft () const;
+    LayoutMode ChooseLayoutMode (short width) const;
+    void PlaceDetails (short firstTop, short& topEnd, short& bottomStart);
+    void PlaceTopBar ();
+    int FilterRowGroup (DGUserData code) const;
+    bool IsDefaultFilters () const;
+    void ClearFilters ();
+    GS::UniString ActiveFilterNames () const;
+    void RefreshFiltersToggle ();
+    void SetFiltersOpen (bool open);
+    void EnforceStateVisibility ();
+    void BackfillInstallDates ();
+    bool IsPaletteRowOut (short row) const;
+    bool PlaceActiveFilters (short left, short right, short textTop);
+    void PlaceFiltersInDetails (short top);
+    std::vector<DG::Item*> GetPaletteHiddenItems ();
+    void StartPaletteInlineRename ();
+    void AddPaletteFolderAfter (short row);
+    std::vector<short> GetSelectedPaletteRows (bool* hasFolder, const GS::Array<short>* from = nullptr);
+    void EndPaletteInlineRename (bool apply);
+    void LoadPaletteArrangement ();
+    void SavePaletteArrangement ();
+    GS::UniString UniquePaletteFolderName (const GS::UniString& name, size_t except) const;   // no two folders of one name
+    void PlaceLooseScriptsInDefaultFolder ();   // the scripts of the top level into the folder "Scripts"
+    // The columns' widths by the values they show; a column too narrow shows none
+    void ForgetHiddenColumnValues ();
+    void CommitPaletteNameField ();   // the details' Palette name, for the script it was filled for
+    void FitScriptListColumns ();
+    void FitPaletteColumns ();
+    void ShowOrHideColumnValues (DG::ListBox& list, short column, bool hide, bool* hidden, std::vector<GS::UniString>* values);
+    void RefreshPaletteList (bool selectByKey, bool selectedIsFolder, const GS::UniString& selectedKey);
+    void RefreshPaletteButtons ();
+    const LocalScript* FindVisibleLocalScript (const GS::UniString& key) const;
+    bool HandlePaletteButton (const DG::ButtonClickEvent& ev);
+    void MovePaletteSelection (bool up);
+    void MovePaletteSelectionTo (Int32 folderNode);   // -1: the top level
     // Whether the script's newest version (or the given version) fits the running Archicad and Tapir; reason: why
     // not, empty when it fits.
     static bool FitsThisArchicad (const Script& script, GS::UniString& reason);
@@ -418,7 +616,6 @@ private:
     void RefreshAll ();          // the tab counts, the filters and the list
     void RefreshTabTexts ();
     void RefreshFilterList ();
-    void ClearFilters ();
     // The creators list and its pop-up, with the number of scripts of each with the search and the filter.
     void RefreshCreatorList ();
     void RefreshScriptList ();
@@ -461,6 +658,7 @@ private:
     // The details column's width in the wide layout: the one the user dragged, kept inside what the window leaves, else
     // the automatic one.
     short GetDetailsWidth () const;
+    short GetFiltersWidth () const;
     // Writes the dragged widths to palette.json.
     void SaveWidths ();
     // Reset columns: the automatic widths of the list's columns and of the details again.
@@ -484,6 +682,21 @@ private:
     void ShowRunResult ();
     void ShowLocalContextMenu (const LocalScript& script);
     void ShowAddMenu ();
+    void RefreshEverything ();
+    void LayoutListBottom ();
+    void ShowRunResultRows ();
+    void ShowShortcutBoxes (bool show);
+    void LayoutFilterColumns ();
+    void SyncReportLink ();
+    bool CountsInAvailability (const Script& script) const;
+    bool PaletteScriptMatches (const LocalScript& script, const GS::UniString& folder, int groupLeftOut);
+    GS::UniString LocalAuthorName (const LocalScript& script) const;
+    void RefreshPaletteFilterList ();
+    void PaletteFilterSelectionChanged ();
+    void MarkPaletteRowOut (short row);
+    GS::UniString PageHintText () const;
+    bool HandleShortcutBox (const DG::ButtonClickEvent& ev);
+    void PlaceCompactRemoveButton ();
     void ShowUndo (const GS::UniString& text);
     void Undo ();
     void ShowInPalette (const LocalScript& script, bool show);
@@ -501,8 +714,6 @@ private:
     void RemoveLocalScript (const LocalScript& script);   // Uninstall, Delete or Remove from list
     bool DeleteOwnFile (const LocalScript& script);
     void NewScript ();
-    void AddFolder ();
-    void AddRepository ();
     void RemoveSource (const LocalScript& script);
     void ReportProblem (const LocalScript* localScript, const Script* script) const;
     static GS::Array<IO::Location> GetDroppedScripts (const DG::ListBoxDropTargetEvent& ev);
@@ -514,6 +725,13 @@ private:
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual bool ListBoxSelectionChangeRequested (const DG::ListBoxMouseDownEvent& ev) override;
     virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev) override;
+    // A row of the Palette tab dragged by its handle
+    virtual void ListBoxItemDragged (const DG::ListBoxDragEvent& ev) override;
+    virtual void ListBoxMouseMoved (const DG::ListBoxMouseMoveEvent& ev, short* inArea) override;
+    virtual void ListBoxDoubleClicked (const DG::ListBoxDoubleClickEvent& ev) override;
+    virtual void PanelIdle (const DG::PanelIdleEvent& ev) override;
+    virtual void PanelHotkeyPressed (const DG::PanelHotKeyEvent& ev, bool* processed) override;
+    virtual void ItemFocusLost (const DG::ItemFocusEvent& ev) override;
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
     virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
     virtual void ListBoxMouseDown (const DG::ListBoxMouseDownEvent& ev, bool* processed) override;
@@ -530,10 +748,19 @@ private:
         DG::DragDrop::Feedback* denyFeedback) override;
     virtual void ListBoxDropped (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect) override;
     virtual void TextEditChanged (const DG::TextEditChangeEvent& ev) override;
+    virtual void SearchTextChanged (const DG::SearchEditChangeEvent& ev) override;
+    virtual void SearchEnded (const DG::SearchEditChangeEvent& ev) override;   // the clear button
+    // The columns of the script list
+    bool          IsScriptColumnVisible (short column) const;
+    short         GetStoredColumnWidth (short column) const;
+    void          SetStoredColumnWidth (short column, short width);
+    short         GetDefaultColumnWidth (short column) const;
+    GS::UniString GetColumnTitle (short column) const;
     virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
     virtual void RadioItemChanged (const DG::RadioItemChangeEvent& ev) override;
     virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
     virtual void StaticTextClicked (const DG::StaticTextClickEvent& ev) override;
+    virtual void ImageClicked (const DG::ImageClickEvent& ev) override;
     // A row's whole summary, the versions Compatible scripts only checks, and why a greyed out button is (#3480).
     virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
 

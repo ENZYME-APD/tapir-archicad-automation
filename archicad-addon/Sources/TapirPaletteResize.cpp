@@ -15,6 +15,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include "DGWin.h"
 #endif
 
 namespace {
@@ -245,4 +246,78 @@ void TapirPalette::SetPaletteWidth (short width)
     }
 #endif
     changingWidth = false;
+}
+
+// An item laid over another (the Script Manager's folder name edited in its row) gets the clicks
+// only when it is above it among the dialog's windows; DG has no call for that.
+void BringDialogItemToFront (short dialId, short itemId)
+{
+#if defined (WINDOWS)
+    const HWND itemWindow = DGGetDialogItemWindow (dialId, itemId);
+    if (itemWindow != nullptr) {
+        ::SetWindowPos (itemWindow, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+#else
+    (void) dialId;
+    (void) itemId;
+#endif
+}
+
+// The colour of the dialogs' background, for items that must look like it (the Script
+// Manager's active tab): the system's on Windows, Archicad's light grey elsewhere.
+void GetDialogBackgroundColor (unsigned char& red, unsigned char& green, unsigned char& blue)
+{
+#if defined (WINDOWS)
+    const DWORD color = ::GetSysColor (COLOR_BTNFACE);
+    red = GetRValue (color);
+    green = GetGValue (color);
+    blue = GetBValue (color);
+#else
+    red = 236;
+    green = 236;
+    blue = 236;
+#endif
+}
+
+// The width of a text in a dialog item's font, in DG's units (the screen's pixels divided by
+// the item's resolution factor). The DevKit has no text measure: on Windows the item's own font (else the system's
+// message font) measures it; elsewhere about 6.2 units a character, the width of the dialog font's average character.
+short MeasureDialogItemText (short dialId, short itemId, double resolutionFactor, const GS::UniString& text, bool bold)
+{
+    if (text.IsEmpty ()) {
+        return 0;
+    }
+    const double factor = resolutionFactor > 0.0 ? resolutionFactor : 1.0;
+#if defined (WINDOWS)
+    const HWND itemWindow = DGGetDialogItemWindow (dialId, itemId);
+    HDC dc = ::GetDC (itemWindow);
+    if (dc != nullptr) {
+        LOGFONTW logFont = {};
+        HFONT itemFont = itemWindow != nullptr ? reinterpret_cast<HFONT> (::SendMessageW (itemWindow, WM_GETFONT, 0, 0)) : nullptr;
+        if (itemFont == nullptr || ::GetObjectW (itemFont, sizeof (logFont), &logFont) == 0) {
+            NONCLIENTMETRICSW metrics = {};
+            metrics.cbSize = sizeof (metrics);
+            ::SystemParametersInfoW (SPI_GETNONCLIENTMETRICS, sizeof (metrics), &metrics, 0);
+            logFont = metrics.lfMessageFont;   // already in the screen's pixels
+        }
+        if (bold) {
+            logFont.lfWeight = FW_BOLD;
+        }
+        const HFONT font = ::CreateFontIndirectW (&logFont);
+        const HGDIOBJ previous = ::SelectObject (dc, font);
+        SIZE size = {};
+        const auto chars = text.ToUStr ();
+        ::GetTextExtentPoint32W (dc, reinterpret_cast<LPCWSTR> (chars.Get ()), static_cast<int> (text.GetLength ()), &size);
+        ::SelectObject (dc, previous);
+        ::DeleteObject (font);
+        ::ReleaseDC (itemWindow, dc);
+        if (size.cx > 0) {
+            return static_cast<short> (std::lround (size.cx / factor));
+        }
+    }
+#else
+    (void) dialId;
+    (void) itemId;
+#endif
+    return static_cast<short> (std::lround (text.GetLength () * (bold ? 6.8 : 6.2)));
 }

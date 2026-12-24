@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+<!-- The Script Manager's Marketplace tab: a shopping bag, not selected -->
+<path d="M 5,8 L 19,8 L 18,20 L 6,20 Z" fill="none" stroke="#999999" stroke-width="1.5" stroke-linejoin="round" />
+<path d="M 9,10.5 L 9,7 A 3,3 0 0 1 15,7 L 15,10.5" fill="none" stroke="#999999" stroke-width="1.5" stroke-linecap="round" />
+</svg>

@@ -113,6 +113,9 @@ State Load ()
         if (scriptOS.Contains ("builtIn")) {
             scriptOS.Get ("builtIn", script.builtIn);
         }
+        if (scriptOS.Contains ("date")) {
+            scriptOS.Get ("date", script.date);
+        }
         // Only what can be a path is kept: the file may have been edited by hand.
         if (!IsSafeName (script.slug) || !IsSafeName (script.version) || !IsSafeName (script.entry) || state.Find (script.slug) != nullptr) {
             continue;
@@ -144,6 +147,9 @@ bool Save (const State& state)
         }
         if (script.builtIn) {
             scriptOS.Add ("builtIn", true);
+        }
+        if (!script.date.IsEmpty ()) {
+            scriptOS.Add ("date", script.date);
         }
         scriptsList (scriptOS);
     }

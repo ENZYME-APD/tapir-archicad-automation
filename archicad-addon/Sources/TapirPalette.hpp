@@ -105,6 +105,8 @@ public:
     static void TickProgress ();
 
     static constexpr short ScriptShortcutSlotCount = 6;
+    // The folder that takes every script placed in no folder, made when one needs it
+    static constexpr const char* DefaultScriptFolderName = "Scripts";
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
 
     void GetAvailableScripts (GS::Array<std::pair<GS::UniString, IO::Location>>& outScripts);
@@ -329,6 +331,8 @@ private:
         Kind kind = Kind::Separator;
         GS::Ref<PopUpItemData> script;   // set for Kind::Script only
         GS::UniString headingText;       // Kind::Heading only; empty: the "Marketplace" heading
+        GS::UniString sectionKey;        // a heading that folds its section on a click; empty: not foldable
+        GS::UniString indent;            // spaces before a script's name in the dropdown, under its heading
 
         VisibleItem () = default;
         VisibleItem (Kind _kind, const GS::Ref<PopUpItemData>& _script = GS::Ref<PopUpItemData> ())
@@ -372,6 +376,9 @@ private:
     // The dropdown's items for the script list. forDropdown: the favourites first. Otherwise the layout every Tapir
     // version builds, without favourites, which the item index in the preferences counts in.
     VisibleItemList BuildVisibleItems (bool forDropdown) const;
+    // The dropdown's scripts by its sections, unfolded and with the favourites in their section, in
+    // palette.json's arrangement format (PaletteState::Arrangement): where the Script Manager's Palette tab starts.
+    GS::Array<GS::UniString> GetDefaultArrangement () const;
     // Fills scriptSelectionPopUp and visibleItems from the script list and selects scriptToSelect (SelectScript).
     void RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSelect);
     // Selects the item of the script with the same file, else the first script, else the first item that is no
