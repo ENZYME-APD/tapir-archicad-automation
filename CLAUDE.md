@@ -907,7 +907,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   lifts the park too, as the failure it found is the change's own; a failure outside the change that
   remains parks the fixed head again. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
-  hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
+  hands it over when #N is closed without one. What a person with write access, or the tester the bot asked to try
+  the build, asks for in the pull request's conversation blocks too, over every later head, until the head does it or a
+  person with write access says there to leave it out or move it to another issue: `.github/scripts/review_requests.py`
+  lists their comments, the review says in a marker what became of each, and a step without a model makes a clean
+  verdict blocking while one is open (#4444). It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
   drafts; a manual dispatch with `pr_number` can review a draft. It records its verdict on every PR
   as the `claude-review` commit status (set by a job without a model, from a nonce-tagged marker in
@@ -961,7 +965,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
-  as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
+  as nothing would merge it otherwise (#3676), except an INT failure whose every row `main` fails too (its status
+  says `FAIL 3/5 INT new 0, ...`, #4443): the sweep parks that head on the open `test-blocker` issue that names one
+  of its failing checks, or waits up to three days for one to be opened, unless the check is that of the
+  `test-blocker` issue the PR itself fixes; when such an issue was fixed after the `main` the head carries, it merges
+  `main` in at once. No PR stays parked, on an issue or another PR, longer than `BOT_PR_PARK_MAX_DAYS` (default 7): it is
+  handed over then, as the fix it waits for may itself wait for a person. Handed over too is a PR parked on an issue whose fix is parked on this PR's own
   issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split from before the
   issue bot stopped splitting (`Part <k> of <N> of #<n>`) parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
   once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
@@ -1021,7 +1030,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   API or runner error in a step before the model (#3161) at most 3 times, each at least
   6 hours after its last failure, and the steward neither counts
   failed review or fix runs as rounds nor starts one within 50 minutes of a
-  failure, nor a review within 50 minutes of one that recorded no verdict on
+  failure (a failed fix run older than the head commit does not count, as it pushed before it failed, #4443), nor a review within 50 minutes of one that recorded no verdict on
   the same head (`BOT_PR_MAX_EMPTY_REVIEWS`, default 8, such reviews hand the
   PR over). A review posts its summary from `.review-context/summary.md`, and
   a step after it posts that file when the review's own `gh pr comment` did
@@ -1154,6 +1163,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
   add `--merge` to run sequentially. Use one queue at a time; see `--help` for options.
   Results appear in PR comments and the `schema-report` download.
+- `cancel_closed_pr_builds.yml` — when a pull request of this repository is merged or closed, cancels the build
+  checks still queued or running on its branch, whatever started them (`.github/scripts/cancel_pr_builds.sh`, #4445);
+  never on `main`, a fork's branch, a commit pushed after the close or a branch another open pull request uses.
+  `auto_merge.sh` runs the same script, as a merge with `GITHUB_TOKEN` starts no workflow. No model.
 - `delete_merged_branches.yml` — deletes the head branch of every merged pull
   request of this repository, however it was merged, when its tip is still the
   merged head and no open pull request uses it; run by hand (dry run by default)

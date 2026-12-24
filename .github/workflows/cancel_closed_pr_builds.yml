@@ -1,0 +1,39 @@
+name: Cancel Builds of Closed Pull Requests
+
+# When a pull request is merged or closed, cancels the build checks still queued
+# or running on its branch, also those the steward started with workflow_dispatch,
+# which no `concurrency` cancels (#4445). The rules are in
+# .github/scripts/cancel_pr_builds.sh. A merge by claude_auto_merge.yml is made with
+# GITHUB_TOKEN and starts no run here, so auto_merge.sh runs the same script itself.
+#
+# Security: no model, and nothing of the pull request is checked out or run. On
+# pull_request_target this file and the script are the base branch's.
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read         # the script
+  pull-requests: read
+  actions: write         # cancel the runs
+
+jobs:
+  cancel:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Check out the script from main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/scripts/cancel_pr_builds.sh
+          sparse-checkout-cone-mode: false
+      - name: Cancel the builds of the closed pull request
+        run: bash .github/scripts/cancel_pr_builds.sh "$PR_NUMBER"
