@@ -1814,7 +1814,11 @@ ScriptManager::ScriptManager ()
     : DG::Palette (ACAPI_GetOwnResModule (), ID_SCRIPT_MANAGER, ACAPI_GetOwnResModule (), paletteGuid)
     , searchEdit (GetReference (), ID_SCRIPT_MANAGER_SEARCH)
     , searchLabel (GetReference (), ID_SCRIPT_MANAGER_SEARCH_LABEL)
+#ifdef ServerMainVers_2700
     , searchBox (GetReference (), DG::Rect (10, 10, 230, 32), ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEARCH_HINT))
+#else
+    , searchBox (searchEdit)
+#endif
     , availableTab (GetReference (), ID_SCRIPT_MANAGER_AVAILABLE_TAB)
     , copyButton (GetReference (), ID_SCRIPT_MANAGER_COPY)
     , keepCheckBox (GetReference (), ID_SCRIPT_MANAGER_KEEP)
@@ -1926,7 +1930,13 @@ ScriptManager::ScriptManager ()
     SetMinClientSize (MinWidth, MinHeight);
     // The shortcut slots as six boxes, in place of the Shortcut pop-up (wide). First: the layout and the details below use them
     for (short slot = 0; slot < ShortcutBoxCount; ++slot) {
-        shortcutBoxes[slot].reset (new DG::IconButton (GetReference (), DG::Rect (0, 0, 24, 24), DG::IconButton::SquaredEdge, DG::IconButton::NoFrame));
+        shortcutBoxes[slot].reset (new DG::IconButton (GetReference (), DG::Rect (0, 0, 24, 24),
+#ifdef ServerMainVers_2900
+            DG::IconButton::SquaredEdge,
+#else
+            DG::IconButton::BevelEdge,   // SquaredEdge is Archicad 29's
+#endif
+            DG::IconButton::NoFrame));
         shortcutBoxes[slot]->SetIcon (DG::Icon (ACAPI_GetOwnResModule (), static_cast<short> (ID_SCRIPTMANAGER_SHORTCUT_FREE1_ICON + slot)));
         shortcutBoxes[slot]->Hide ();
         shortcutBoxes[slot]->Attach (*this);
@@ -2066,7 +2076,9 @@ ScriptManager::ScriptManager ()
     // Attached once the controls are set up, so that setting them up sends no change events here.
     Attach (*this);
     searchEdit.Attach (*this);
+#ifdef ServerMainVers_2700
     searchBox.Attach (*this);
+#endif
     searchEdit.Hide ();
     searchLabel.Hide ();
     searchBox.Show ();
@@ -2205,7 +2217,9 @@ ScriptManager::~ScriptManager ()
     paletteMovePopUp.Detach (*this);
     paletteResetButton.Detach (*this);
     searchEdit.Detach (*this);
+#ifdef ServerMainVers_2700
     searchBox.Detach (*this);
+#endif
     availableTab.Detach (*this);
     scriptsTab.Detach (*this);
     copyButton.Detach (*this);
@@ -7911,6 +7925,7 @@ void ScriptManager::TextEditChanged (const DG::TextEditChangeEvent& ev)
 // end of a search refreshes too, when the text is not the one the list was last refreshed with.
 static GS::UniString lastSearchText;
 
+#ifdef ServerMainVers_2700
 void ScriptManager::SearchTextChanged (const DG::SearchEditChangeEvent&)
 {
     lastSearchText = searchBox.GetText ();
@@ -7924,6 +7939,7 @@ void ScriptManager::SearchEnded (const DG::SearchEditChangeEvent&)
         RefreshAll ();
     }
 }
+#endif
 
 void ScriptManager::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
 {
@@ -9521,7 +9537,14 @@ std::vector<short> ScriptManager::GetSelectedPaletteRows (bool* hasFolder, const
 {
     std::vector<short> rows;
     *hasFolder = false;
-    for (short row : from != nullptr ? *from : paletteList.GetSelectedItems ()) {
+    // Not a conditional expression: before Archicad 29 GS::Array cannot be copied from the const temporary it makes
+    GS::Array<short> selected;
+    if (from != nullptr) {
+        selected = *from;
+    } else {
+        selected = paletteList.GetSelectedItems ();
+    }
+    for (short row : selected) {
         if (row < 1 || static_cast<size_t> (row) > paletteRows.size ()) {
             continue;
         }

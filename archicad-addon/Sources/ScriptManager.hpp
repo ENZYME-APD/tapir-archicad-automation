@@ -5,7 +5,9 @@
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "DGModule.hpp"
+#ifdef ServerMainVers_2700
 #include "UDImprovedSearchTextEdit.hpp"
+#endif
 #include "DGBrowser.hpp"
 #include "MarketplaceInstalls.hpp"
 #include "LocalScripts.hpp"
@@ -66,8 +68,10 @@ class ScriptManager final : public DG::Palette,
     public DG::PopUpObserver,
     public DG::StaticTextObserver,
     public DG::ImageObserver,   // the rail's icons
-    public DG::SplitterObserver,
-    public UD::ImprovedSearchEditObserver   // the search field with the magnifier
+    public DG::SplitterObserver
+#ifdef ServerMainVers_2700
+    , public UD::ImprovedSearchEditObserver   // the search field with the magnifier
+#endif
 {
 public:
     // A version of a script, as in the catalogue. commit, url and sha256 are empty for a version that was never the
@@ -161,7 +165,11 @@ private:
     DG::TextEdit         searchEdit;
     DG::LeftText         searchLabel;    // "Search" before the search field, which cannot show a hint of its own
     bool                 versionStateAddsInfo = false;   // 
+#ifdef ServerMainVers_2700
     UD::ImprovedSearchEdit searchBox;    // the native search field, magnifier and hint; searchEdit and searchLabel stay hidden
+#else
+    DG::TextEdit&        searchBox;      // Archicad 25 and 26 have no native search field: the plain one, without its label
+#endif
     DG::RadioButton      availableTab;   // Marketplace
     DG::Button           copyButton;     // Make my own copy, or Edit for the user's own file
     DG::CheckBox         keepCheckBox;   // Keep this version
@@ -748,8 +756,10 @@ private:
         DG::DragDrop::Feedback* denyFeedback) override;
     virtual void ListBoxDropped (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect) override;
     virtual void TextEditChanged (const DG::TextEditChangeEvent& ev) override;
+#ifdef ServerMainVers_2700
     virtual void SearchTextChanged (const DG::SearchEditChangeEvent& ev) override;
     virtual void SearchEnded (const DG::SearchEditChangeEvent& ev) override;   // the clear button
+#endif
     // The columns of the script list
     bool          IsScriptColumnVisible (short column) const;
     short         GetStoredColumnWidth (short column) const;
