@@ -57,6 +57,22 @@
     {
      "text": "The Script Manager's My scripts list shows which script is on which shortcut slot, with its key, and the selected script's Shortcut pop-up and Menu name put it on a slot and name its Tapir menu item without opening Manage Script Shortcuts....",
      "highlight": false
+    },
+    {
+     "text": "Tapir Settings... lists the folders and GitHub repositories the palette takes scripts from, adds and removes them, and renames how each is shown, the built-in scripts and My scripts included.",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager's Marketplace says why its list is empty (the catalogue loading, not loaded with Try again, or no script matching with Clear filters).",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager has a side rail, adapts its layout to the window's width with a Filters button, shows Author, Updated and Created columns, and gets a Palette tab to arrange the palette's dropdown in your own folders.",
+     "highlight": false
+    },
+    {
+     "text": "Tapir updates itself when you close Archicad, without asking; Update Tapir Automatically in the Tapir menu turns it off.",
+     "highlight": false
     }
    ],
    "count": 0
