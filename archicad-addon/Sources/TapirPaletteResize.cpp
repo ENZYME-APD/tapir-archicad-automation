@@ -291,8 +291,8 @@ short MeasureDialogItemText (short dialId, short itemId, double resolutionFactor
     if (text.IsEmpty ()) {
         return 0;
     }
-    const double factor = resolutionFactor > 0.0 ? resolutionFactor : 1.0;
 #if defined (WINDOWS)
+    const double factor = resolutionFactor > 0.0 ? resolutionFactor : 1.0;
     const HWND itemWindow = DGGetDialogItemWindow (dialId, itemId);
     HDC dc = ::GetDC (itemWindow);
     if (dc != nullptr) {
@@ -322,6 +322,7 @@ short MeasureDialogItemText (short dialId, short itemId, double resolutionFactor
 #else
     (void) dialId;
     (void) itemId;
+    (void) resolutionFactor;
 #endif
     return static_cast<short> (std::lround (text.GetLength () * (bold ? 6.8 : 6.2)));
 }
