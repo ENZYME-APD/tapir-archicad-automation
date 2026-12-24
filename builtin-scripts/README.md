@@ -105,7 +105,7 @@ The built-in scripts are never downloaded. When it does that is the `onlineCheck
 | `"daily"` (the default, also when the key is missing) | at the first start of a day: when it last did so successfully 20 hours ago or more |
 | `"onRequest"` | never |
 
-The lookup finds the latest release, or, with *Updates: Beta* in *Tapir > Settings...*
+The lookup finds the latest release, or, with *Versions: Beta* in *Tapir > Settings...*
 (`"updateChannel": "beta"`), the newest build of Tapir, beta or release.
 
 At a start that does not go online, the palette lists the files downloaded the last time, and the

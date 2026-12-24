@@ -47,7 +47,7 @@ OnlineChecksSetting CurrentOnlineChecksSetting ()
     return ReadOnlineChecksSetting (Utf8Of (Config::Instance ().OnlineChecksValue ()));
 }
 
-// The items of the Updates pop-up: Stable, then Beta.
+// The items of the Versions pop-up: Stable, then Beta.
 constexpr short StableChannelItem = 1;
 constexpr short BetaChannelItem = 2;
 
