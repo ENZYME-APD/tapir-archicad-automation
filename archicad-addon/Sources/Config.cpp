@@ -147,6 +147,10 @@ void Config::LoadFromFile (IO::File& file)
     myScriptsDisplayNameStr = GS::EmptyUniString;
     os.Get ("myScriptsDisplayName", myScriptsDisplayNameStr);
     myScriptsDisplayNameStr.Trim ();
+    // Optional, only read (SaveToFile leaves it out, like marketplaceCatalogueUrl): empty is Archicad's language
+    languageStr = GS::EmptyUniString;
+    os.Get ("language", languageStr);
+    languageStr.Trim ();
 }
 
 void Config::Reload ()

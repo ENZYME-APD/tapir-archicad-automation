@@ -2,6 +2,7 @@
 #include <fstream>
 #include <cstdlib>
 #include "ScriptManager.hpp"
+#include "AddOnLanguage.hpp"
 #include "SettingsDialog.hpp"
 #include "ResourceIds.hpp"
 #include "AddOnVersion.hpp"
@@ -174,7 +175,7 @@ static short GetChangelogHeight (const GS::UniString& text, short width)
 // The texts of the user interface, from the localized resources (RINT/AddOn.grc, see LOCALIZATION.md)
 static GS::UniString ManagerText (Int32 index)
 {
-    return RSGetIndString (ID_SCRIPT_MANAGER_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_SCRIPT_MANAGER_STRINGS, index);   // the add-on's language, else English (#4400)
 }
 
 static GS::UniString PaletteText (Int32 index)
@@ -1811,7 +1812,7 @@ bool AskForName (const GS::UniString& title, const GS::UniString& prompt, const 
 }
 
 ScriptManager::ScriptManager ()
-    : DG::Palette (ACAPI_GetOwnResModule (), ID_SCRIPT_MANAGER, ACAPI_GetOwnResModule (), paletteGuid)
+    : DG::Palette (GetLocalizedResModule (), ID_SCRIPT_MANAGER, ACAPI_GetOwnResModule (), paletteGuid)   // its language's dialog (#4400)
     , searchEdit (GetReference (), ID_SCRIPT_MANAGER_SEARCH)
     , searchLabel (GetReference (), ID_SCRIPT_MANAGER_SEARCH_LABEL)
 #ifdef ServerMainVers_2700

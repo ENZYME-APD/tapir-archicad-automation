@@ -6,6 +6,8 @@
 
 #include "AddOnVersion.hpp"
 #include "ResourceIds.hpp"
+#include "AddOnLanguage.hpp"
+#include "Config.hpp"
 #include "DeveloperTools.hpp"
 
 #include "3DCutPlaneCommands.hpp"
@@ -235,6 +237,9 @@ GSErrCode Initialize (void)
 {
     const std::chrono::steady_clock::time_point initializeStart = std::chrono::steady_clock::now ();
     GSErrCode err = NoError;
+    // The language of config.json, else Archicad's, for the texts and dialogs when the add-on has it (#4400); else English
+    const GS::UniString configLanguage = Config::Instance ().Language ();
+    InitAddOnLanguage (!configLanguage.IsEmpty () ? configLanguage : GetArchicadLanguageCode ());
 
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_PALETTE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
@@ -3998,6 +4003,7 @@ GSErrCode FreeData (void)
     ScriptUIPalette::Release ();
     // The Script Manager has a browser control (its README) too, so it goes here for the same reason.
     ScriptManager::Release ();
+    FreeAddOnLanguage ();   // after the windows that read from it
     TapirPalette::Release ();
     // Deletes the files of the states CaptureElementState still holds.
     ReleaseAllElementStates ();
