@@ -3589,6 +3589,7 @@ struct LayoutGuard {
 };
 
 short MeasureDialogItemText (short dialId, short itemId, double resolutionFactor, const GS::UniString& text, bool bold);   // TapirPaletteResize.cpp
+void InvalidateItemWindow (short dialId, short itemId);   // TapirPaletteResize.cpp
 
 // The columns take the width their values need. The width that shows a column: its widest
 // value that is not much wider than the others (at most 1.5 times their median, so one long value is cut with "..."
@@ -3783,6 +3784,9 @@ void ScriptManager::LayoutScriptListColumns ()
     for (short column = ScriptEyeTab; column <= ScriptCreatedTab; ++column) {
         scriptList.SetHeaderItemArrowType (column, column != sortColumn ? DG::ListBox::NoArrow : (reversed ? DG::ListBox::Down : DG::ListBox::Up));
     }
+    // The header draws its new columns only where they changed: the rest of it stayed blank (on opening, after a
+    // splitter) until something else covered it
+    InvalidateItemWindow (GetId (), scriptList.GetId ());
 }
 
 void ScriptManager::RefreshScriptList ()
@@ -5471,12 +5475,18 @@ void ScriptManager::SetShortcutSlot (const LocalScript& script, short slot)
         palette.SetShortcutSlot (oldSlot, IO::Location ());
     }
     RefreshScriptList ();   // the Shortcut column, and the details of the script, which stays selected
+    if (isOnPaletteTab && !isSavingPalette) {   // the Palette tab's Shortcut column too: else it showed only later
+        RefreshPaletteList (false, false, GS::EmptyUniString);
+    }
 }
 
 void ScriptManager::ShortcutsChanged ()
 {
     if (IsVisible () && GetCurrentTab () == Tab::Mine) {
         RefreshScriptList ();
+        if (isOnPaletteTab && !isSavingPalette) {
+            RefreshPaletteList (false, false, GS::EmptyUniString);
+        }
     }
 }
 
@@ -6104,6 +6114,8 @@ void ScriptManager::PanelResized (const DG::PanelResizeEvent&)
 // A layout (a resize, another page or layout, the filters opened) draws nothing until it is
 // done, then the whole window is drawn again: DG repaints a moved item where it goes, never where it was, so the other
 // layout's text and frames stayed on screen ("a", "Pa" in the rail, a pop-up's frame behind the buttons)
+bool RepaintWindowNow (void* window);   // TapirPaletteResize.cpp
+
 class DrawFreeze {
 public:
     // Only a window on screen: on Windows, drawing enabled again (WM_SETREDRAW) also makes a hidden window visible, so
@@ -6120,7 +6132,11 @@ public:
         --depth;
         if (frozen) {
             dialog.EnableDraw ();
-            dialog.Redraw ();
+            // Erased and drawn again at once: Redraw only invalidates the window, which is erased first and its items
+            // drawn a moment later, so they vanished and came back each time a splitter or the window's edge moved
+            if (!RepaintWindowNow (dialog.GetWindow ())) {
+                dialog.Redraw ();
+            }
         }
     }
     DrawFreeze (const DrawFreeze&) = delete;
@@ -6875,14 +6891,18 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
             folderButton.Invalidate ();
         }
         y = static_cast<short> (y + 18 + RowGap);
-    } else if (whatIsNewTitle.IsVisible ()) {
+    }
+    short changelogTop = 0;   // the changelog's top and height when it is under its title, for the rows stacked below
+    short changelogHeight = 0;
+    if (!fileRow && whatIsNewTitle.IsVisible ()) {
         y = static_cast<short> (y + Spacing - RowGap);
         PlaceItem (whatIsNewTitle, x, y, w, 18);
         // On Installed, the folder button beside the file's name
         const bool folderBeside = GetCurrentTab () == Tab::Mine && folderButton.IsVisible ();
         const short textWidth = static_cast<short> (folderBeside ? w - 32 - ButtonGap : w);
-        const short changelogHeight = GetChangelogHeight (changelogText.GetText (), textWidth);   // the lines it needs (#3480)
-        PlaceItem (changelogText, x, static_cast<short> (y + 18 + RowGap), textWidth, changelogHeight);
+        changelogHeight = GetChangelogHeight (changelogText.GetText (), textWidth);   // the lines it needs (#3480)
+        changelogTop = static_cast<short> (y + 18 + RowGap);
+        PlaceItem (changelogText, x, changelogTop, textWidth, changelogHeight);
         if (folderBeside) {
             folderButton.Invalidate ();
             PlaceItem (folderButton, static_cast<short> (x + w - 32), static_cast<short> (y + 18 + RowGap - 4), 32, 24);
@@ -6983,6 +7003,24 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
         PlaceItem (reportLink, static_cast<short> (x + w - 96), static_cast<short> (bottomTop - 18), 96, 18);
         reportLink.Invalidate ();
         bottomTop = static_cast<short> (bottomTop - 18 - RowGap + Spacing);
+    }
+    // The changelog ends above the rows stacked under it: in a low window it ran under Display name and the shortcut
+    if (changelogHeight > 0 && changelogTop + changelogHeight > bottomTop - Spacing) {
+        changelogText.Invalidate ();
+        const short changelogRoom = static_cast<short> (bottomTop - Spacing - changelogTop);
+        changelogText.SetHeight (static_cast<short> (std::max (changelogRoom, static_cast<short> (1))));
+        changelogText.Invalidate ();
+        // Not one line of it: no title over nothing, and the folder button on the title's row, above the stacked rows
+        if (changelogRoom < 18) {
+            const short titleTop = static_cast<short> (changelogTop - 18 - RowGap);
+            whatIsNewTitle.Invalidate ();
+            whatIsNewTitle.SetHeight (1);
+            if (GetCurrentTab () == Tab::Mine && folderButton.IsVisible ()) {
+                folderButton.Invalidate ();
+                PlaceItem (folderButton, static_cast<short> (x + w - 32), static_cast<short> (titleTop - 4), 32, 24);
+                folderButton.Invalidate ();
+            }
+        }
     }
     // The README only with room for a few lines of it: squeezed, it covered the rows stacked under it (the summary
     // above says what the script does). It shows again when the window grows; Fine decides it in LayoutDetails.
@@ -9350,10 +9388,9 @@ void ScriptManager::RefreshPaletteList (bool selectByKey, bool selectedIsFolder,
                     kept += PaletteScriptMatches (*script, paletteNode.key, -1) ? 1 : 0;
                 }
             }
-            // With a search or a filter a folder without a result is shown folded; its own
-            // state (collapsedPaletteFolders, saved) is untouched and comes back with the filter's end
-            const bool folded = collapsedPaletteFolders.find (paletteNode.key) != collapsedPaletteFolders.end () ||
-                (paletteFiltering && kept == 0);
+            // With a search or a filter a folder without a result stays as it is, in light grey with its scripts: it is
+            // not folded, which hid the scripts it leaves out instead of showing them in grey like the others
+            const bool folded = collapsedPaletteFolders.find (paletteNode.key) != collapsedPaletteFolders.end ();
             appendRow (folded ? paletteNode.key + GS::UniString::Printf (" (%u)", (unsigned) shown) : paletteNode.key,
                 true, node, -1, true, paletteNode.key, nullptr);
             if (paletteFiltering && kept == 0) {
