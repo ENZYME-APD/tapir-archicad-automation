@@ -18965,7 +18965,7 @@
     },
     "ViewSettings": {
         "type": "object",
-        "description": "The settings of a navigator view",
+        "description": "The settings of a navigator view. SetViewSettings reads the view back and fails an item when Archicad did not keep a setting given, naming it with what the view still has; the other settings given are written. Archicad answers no error of its own when it ignores an empty name (a custom setting), an unknown graphicOverrideCombination or renovationFilterGuid, or a 3D setting on a view that has none.",
         "properties": {
             "modelViewOptions": {
                 "type": "string",
@@ -19012,7 +19012,7 @@
             },
             "saveFlags": {
                 "type": "object",
-                "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom.",
+                "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom. Archicad's API changes only zoom: a view that stores one of the other settings keeps storing it, so giving that flag as false fails the item.",
                 "properties": {
                     "zoom": {
                         "type": "boolean",

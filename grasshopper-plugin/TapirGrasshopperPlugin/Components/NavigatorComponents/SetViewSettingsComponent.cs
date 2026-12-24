@@ -31,28 +31,23 @@ namespace TapirGrasshopperPlugin.Components.NavigatorComponents
 
             InText(
                 nameof(ViewSettings.ModelViewOptions),
-                "The name of the model view options. " +
-                "If empty, the view has custom model view options.");
+                "The name of the model view options. If empty, it is left unchanged.");
 
             InText(
                 nameof(ViewSettings.LayerCombination),
-                "The name of the layer combination. " +
-                "If empty, the view has custom layer combination.");
+                "The name of the layer combination. If empty, it is left unchanged.");
 
             InText(
                 nameof(ViewSettings.DimensionStyle),
-                "The name of the dimension style. " +
-                "If empty, the view has custom dimension style.");
+                "The name of the dimension style. If empty, it is left unchanged.");
 
             InText(
                 nameof(ViewSettings.PenSetName),
-                "The name of the pen set. " +
-                "If empty, the view has custom pen set.");
+                "The name of the pen set. If empty, it is left unchanged.");
 
             InText(
                 nameof(ViewSettings.GraphicOverrideCombination),
-                "The name of the graphic override combination. " +
-                "If empty, the view has custom graphic override combination.");
+                "The name of the graphic override combination. If empty, it is left unchanged.");
 
             // Appended after the original inputs, so saved definitions keep their wiring.
             InText(
@@ -111,21 +106,21 @@ namespace TapirGrasshopperPlugin.Components.NavigatorComponents
                 return;
             }
 
-            var options = da.GetOptional(
+            var options = da.GetOptional<string>(
                 1,
-                "");
-            var layer = da.GetOptional(
+                null);
+            var layer = da.GetOptional<string>(
                 2,
-                "");
-            var style = da.GetOptional(
+                null);
+            var style = da.GetOptional<string>(
                 3,
-                "");
-            var pen = da.GetOptional(
+                null);
+            var pen = da.GetOptional<string>(
                 4,
-                "");
-            var graphic = da.GetOptional(
+                null);
+            var graphic = da.GetOptional<string>(
                 5,
-                "");
+                null);
 
             var structureDisplay = da.GetOptional<string>(
                 6,
@@ -165,11 +160,21 @@ namespace TapirGrasshopperPlugin.Components.NavigatorComponents
                         NavigatorGuid = items.GuidWrappers[i].Id,
                         ViewSettings = new ViewSettings
                         {
-                            ModelViewOptions = options,
-                            LayerCombination = layer,
-                            DimensionStyle = style,
-                            PenSetName = pen,
-                            GraphicOverrideCombination = graphic,
+                            ModelViewOptions = string.IsNullOrEmpty(options)
+                                ? null
+                                : options,
+                            LayerCombination = string.IsNullOrEmpty(layer)
+                                ? null
+                                : layer,
+                            DimensionStyle = string.IsNullOrEmpty(style)
+                                ? null
+                                : style,
+                            PenSetName = string.IsNullOrEmpty(pen)
+                                ? null
+                                : pen,
+                            GraphicOverrideCombination = string.IsNullOrEmpty(graphic)
+                                ? null
+                                : graphic,
                             StructureDisplay = string.IsNullOrEmpty(structureDisplay)
                                 ? null
                                 : structureDisplay,

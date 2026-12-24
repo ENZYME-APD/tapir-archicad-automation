@@ -1956,6 +1956,16 @@ static double GetRotationOfTranmat (const API_Tranmat& tranmat)
     return rotAngle;
 }
 
+static GS::UniString StructureDisplayToString (API_StructureDisplay structureDisplay)
+{
+    switch (structureDisplay) {
+        case API_CoreOnly:        return "CoreOnly";
+        case API_WithoutFinishes: return "WithoutFinishes";
+        case API_StructureOnly:   return "StructureOnly";
+        default:                  return "EntireStructure";
+    }
+}
+
 GS::ObjectState GetViewSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> navigatorItemIds;
@@ -2033,14 +2043,7 @@ GS::ObjectState GetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             }
         }
 
-        const char* structureDisplayStr = "EntireStructure";
-        switch (navigatorView.structureDisplay) {
-            case API_CoreOnly:        structureDisplayStr = "CoreOnly";        break;
-            case API_WithoutFinishes: structureDisplayStr = "WithoutFinishes"; break;
-            case API_StructureOnly:   structureDisplayStr = "StructureOnly";   break;
-            default: break;
-        }
-        viewSetting.Add ("structureDisplay", GS::UniString (structureDisplayStr));
+        viewSetting.Add ("structureDisplay", StructureDisplayToString (navigatorView.structureDisplay));
 
         if (navigatorView.renovationFilterGuid != APINULLGuid) {
             viewSetting.Add ("renovationFilterGuid", CreateGuidObjectState (navigatorView.renovationFilterGuid));
@@ -2152,6 +2155,103 @@ static bool StoreZoomForTransformation (const API_NavigatorItem& navigatorItem, 
         ACAPI_Database_ChangeCurrentDatabase (&startDb);
     }
     return navigatorView.saveZoom;
+}
+
+// The settings given to SetViewSettings that the view does not have after the change, each with the
+// value the view has instead; empty when Archicad kept them all. written is the view as it was passed
+// to Archicad, kept the view read back.
+static GS::UniString GetViewSettingsNotKept (const GS::ObjectState& given, const API_NavigatorView& written, const API_NavigatorView& kept, bool transformationGiven)
+{
+    const double tolerance = 1e-6;
+    GS::UniString notKept;
+    bool emptyNameIgnored = false;
+    bool saveFlagIgnored = false;
+
+    const auto checkName = [&] (const char* field, const GS::UniString& writtenName, const GS::UniString& keptName) {
+        if (given.Contains (field) && keptName.Compare (writtenName, CaseInsensitive) != GS::UniString::Equal) {
+            notKept += GS::UniString (" ") + field + " '" + keptName + "'.";
+            emptyNameIgnored |= writtenName.IsEmpty ();
+        }
+    };
+    const auto checkBool = [&] (const char* field, bool isGiven, bool writtenValue, bool keptValue) {
+        if (isGiven && writtenValue != keptValue) {
+            notKept += GS::UniString (" ") + field + (keptValue ? " true." : " false.");
+        }
+    };
+
+    checkName ("modelViewOptions", written.modelViewOptName, kept.modelViewOptName);
+    checkName ("layerCombination", written.layerCombination, kept.layerCombination);
+    checkName ("dimensionStyle", written.dimName, kept.dimName);
+    checkName ("penSetName", written.penSetName, kept.penSetName);
+    checkName ("graphicOverrideCombination", written.overrideCombination, kept.overrideCombination);
+    checkName ("d3styleName", written.d3styleName, kept.d3styleName);
+    checkName ("renderingSceneName", written.renderingSceneName, kept.renderingSceneName);
+    checkBool ("usePhotoRendering", given.Contains ("usePhotoRendering"), written.usePhotoRendering, kept.usePhotoRendering);
+    checkBool ("ignoreSavedZoom", given.Contains ("ignoreSavedZoom"), written.ignoreSavedZoom, kept.ignoreSavedZoom);
+
+    if (given.Contains ("drawingScale") && written.drawingScale != kept.drawingScale) {
+        notKept += GS::UniString::Printf (" drawingScale %d.", (int) kept.drawingScale);
+    }
+    if (given.Contains ("structureDisplay") && written.structureDisplay != kept.structureDisplay) {
+        notKept += GS::UniString (" structureDisplay ") + StructureDisplayToString (kept.structureDisplay) + ".";
+    }
+    if ((given.Contains ("renovationFilterGuid") || given.Contains ("renovationFilterName")) &&
+        written.renovationFilterGuid != kept.renovationFilterGuid) {
+        notKept += " renovationFilterGuid " + APIGuidToString (kept.renovationFilterGuid) + ".";
+    }
+
+    // A zoom box given together with a saveFlags.zoom of false is not meant to be stored.
+    if (given.Contains ("zoom") && written.saveZoom && kept.saveZoom &&
+        (fabs (written.zoom.xMin - kept.zoom.xMin) > tolerance || fabs (written.zoom.yMin - kept.zoom.yMin) > tolerance ||
+         fabs (written.zoom.xMax - kept.zoom.xMax) > tolerance || fabs (written.zoom.yMax - kept.zoom.yMax) > tolerance)) {
+        notKept += GS::UniString::Printf (" zoom xMin %f, yMin %f, xMax %f, yMax %f.", kept.zoom.xMin, kept.zoom.yMin, kept.zoom.xMax, kept.zoom.yMax);
+    }
+    if (transformationGiven) {
+        for (const UInt32 i : { 0, 1, 3, 4, 5, 7 }) {
+            if (fabs (written.tr.tmx[i] - kept.tr.tmx[i]) > tolerance) {
+                notKept += GS::UniString::Printf (" rotation %f, translation x %f, y %f.", GetRotationOfTranmat (kept.tr), kept.tr.tmx[3], kept.tr.tmx[7]);
+                break;
+            }
+        }
+    }
+
+#ifdef ServerMainVers_2700
+    if (given.Contains ("customLayers") && !HasCustomLayers (kept)) {
+        notKept += GS::UniString (" layerCombination '") + GS::UniString (kept.layerCombination) + "' instead of customLayers.";
+    }
+#endif
+
+    // The flags given, and the ones another setting given turns on.
+    const GS::ObjectState* saveFlags = given.Get ("saveFlags");
+    const auto isFlagGiven = [&] (const char* flag) { return saveFlags != nullptr && saveFlags->Contains (flag); };
+    // A flag Archicad's API does not change. A name given for a setting the view does not store has no
+    // effect, so it needs the flag on, unless the flag is given too (as in GetViewSettings' answer).
+    const auto checkFixedFlag = [&] (const char* flag, const char* nameField, bool writtenValue, bool keptValue) {
+        GS::UniString name;
+        const bool isNameGiven = nameField != nullptr && given.Get (nameField, name) && !name.IsEmpty ();
+        const bool wantedValue = isFlagGiven (flag) ? writtenValue : true;
+        if ((isFlagGiven (flag) || isNameGiven) && wantedValue != keptValue) {
+            notKept += GS::UniString (" saveFlags.") + flag + (keptValue ? " true." : " false.");
+            saveFlagIgnored = true;
+        }
+    };
+    checkBool ("saveFlags.zoom", isFlagGiven ("zoom") || given.Contains ("saveZoom") || given.Contains ("zoom") || transformationGiven, written.saveZoom, kept.saveZoom);
+    checkFixedFlag ("displayOptions", "modelViewOptions", written.saveDispOpt, kept.saveDispOpt);
+    checkFixedFlag ("layers", "layerCombination", written.saveLaySet, kept.saveLaySet);
+    checkFixedFlag ("drawingScale", nullptr, written.saveDScale, kept.saveDScale);
+    checkFixedFlag ("dimensions", "dimensionStyle", written.saveDim, kept.saveDim);
+    checkFixedFlag ("penSet", "penSetName", written.savePenSet, kept.savePenSet);
+    checkFixedFlag ("structureDisplay", nullptr, written.saveStructureDisplay, kept.saveStructureDisplay);
+    checkBool ("saveFlags.drawingScale", !isFlagGiven ("drawingScale") && given.Contains ("drawingScale"), written.saveDScale, kept.saveDScale);
+    checkBool ("saveFlags.structureDisplay", !isFlagGiven ("structureDisplay") && given.Contains ("structureDisplay"), written.saveStructureDisplay, kept.saveStructureDisplay);
+
+    if (emptyNameIgnored) {
+        notKept += " Archicad's API ignores an empty name: it can't give a view a custom setting.";
+    }
+    if (saveFlagIgnored) {
+        notKept += " Of the saveFlags, Archicad's API changes only zoom.";
+    }
+    return notKept;
 }
 
 GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -2375,46 +2475,21 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             continue;
         }
 
-        // Archicad keeps the old dimension standard without an error when the name given is
-        // not one of the project, so the view is read back to report whether it was applied.
-        GS::UniString requestedDimensionStyle;
-        if (viewSettingsOS->Get ("dimensionStyle", requestedDimensionStyle) && !requestedDimensionStyle.IsEmpty ()) {
-            API_NavigatorView changedNavigatorView = {};
-            err = ACAPI_Navigator_GetNavigatorView (&navigatorItem, &changedNavigatorView);
-            if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "The view settings were written, but the view could not be read back to check the dimensionStyle."));
-                continue;
-            }
-            const GS::OnExit freeChangedView ([&changedNavigatorView] () { FreeNavigatorView (changedNavigatorView); });
-
-            const GS::UniString appliedDimensionStyle (changedNavigatorView.dimName);
-            if (appliedDimensionStyle.Compare (GS::UniString (navigatorView.dimName), CaseInsensitive) != GS::UniString::Equal) {
-                executionResults (CreateFailedExecutionResult (APIERR_BADNAME,
-                    "The dimensionStyle '" + requestedDimensionStyle + "' was not applied, the view still uses '" + appliedDimensionStyle +
-                    "'. Probably the project has no dimension standard with this name. The other view settings given were written."));
-                continue;
-            }
+        // ACAPI_Navigator_ChangeNavigatorView answers NoError for settings it ignores, so the view is
+        // read back and each setting given is compared with what the view has now.
+        API_NavigatorView keptView = {};
+        err = ACAPI_Navigator_GetNavigatorView (&navigatorItem, &keptView);
+        if (err != NoError) {
+            executionResults (CreateFailedExecutionResult (err, "The view settings were written, but the view could not be read back to check them."));
+            continue;
         }
+        const GS::OnExit freeKeptView ([&keptView] () { FreeNavigatorView (keptView); });
 
-        // Archicad keeps the view's layer combination without an error when it is given an empty
-        // name (custom layers), so the view is read back to report whether the name was applied.
-        GS::UniString requestedLayerCombination;
-        if (viewSettingsOS->Get ("layerCombination", requestedLayerCombination)) {
-            API_NavigatorView changedNavigatorView = {};
-            err = ACAPI_Navigator_GetNavigatorView (&navigatorItem, &changedNavigatorView);
-            if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "The view settings were written, but the view could not be read back to check the layerCombination."));
-                continue;
-            }
-            const GS::OnExit freeChangedView ([&changedNavigatorView] () { FreeNavigatorView (changedNavigatorView); });
-
-            const GS::UniString appliedLayerCombination (changedNavigatorView.layerCombination);
-            if (changedNavigatorView.saveLaySet && appliedLayerCombination.Compare (requestedLayerCombination, CaseInsensitive) != GS::UniString::Equal) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
-                    "The layerCombination '" + requestedLayerCombination + "' was not applied, the view still uses '" + appliedLayerCombination +
-                    "'. Archicad's API can't switch a view to custom layers (an empty name), and keeps the old one when no layer combination has the name given. The other view settings given were written."));
-                continue;
-            }
+        const GS::UniString notKept = GetViewSettingsNotKept (*viewSettingsOS, navigatorView, keptView, transformationGiven);
+        if (!notKept.IsEmpty ()) {
+            executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                "Archicad did not keep every given view setting. The view still has:" + notKept + " The other view settings given were written."));
+            continue;
         }
 
         executionResults (CreateSuccessfulExecutionResult ());
@@ -3141,16 +3216,6 @@ GS::ObjectState SetGhostStorySettingsCommand::Execute (const GS::ObjectState& pa
 // the one stored in a saved view (Get/SetViewSettings "structureDisplay").
 
 #ifdef ServerMainVers_2700
-static GS::UniString StructureDisplayToString (API_StructureDisplay structureDisplay)
-{
-    switch (structureDisplay) {
-        case API_CoreOnly:        return "CoreOnly";
-        case API_WithoutFinishes: return "WithoutFinishes";
-        case API_StructureOnly:   return "StructureOnly";
-        default:                  return "EntireStructure";
-    }
-}
-
 static bool StringToStructureDisplay (const GS::UniString& str, API_StructureDisplay& structureDisplay)
 {
     if      (str == "EntireStructure")  structureDisplay = API_EntireStructure;
