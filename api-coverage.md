@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 68 | 67 | 1 |  |  |  | 7 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1448 | 1447 |  |  |  | 1 | 10 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-24 06:41 UTC.
+Archicad 25–30 DevKits; updated 2026-12-24 14:23 UTC.
 
 | | Status |
 |---|---|
@@ -521,8 +521,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_FreeGDLModelViewOptionsPtr` – Frees the GDL model view options pointer.
 - ➖ `ACAPI_GetExtensionInstance` – Returns the HINSTANCE of the add-on's DLL. *(add-on infrastructure: it serves the add-on's own code (its file location, resources, token, undo scope, staying loaded), not the project, so it has no result a script could ask for; Tapir calls the ones it needs inside its own commands)*
 - ➖ `ACAPI_GetMainWindow` – Returns the application's main window where the add-on works. *(user interface: the native handle of Archicad's main window, which means something only inside the Archicad process)*
-- ✅ `ACAPI_GetOwnLocation` – Returns the location of the add-on in the file system.
-- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#4242](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4242 "ShowQuickPick: let a script ask the user to choose from a searchable list")
+- ✅ `ACAPI_GetOwnLocation` – Returns the location of the add-on in the file system. — [#4484](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4484 "Let Tapir update itself when Archicad closes")
+- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#4485](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4485 "Add a Beta update channel to the settings and the installer"), [#4484](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4484 "Let Tapir update itself when Archicad closes"), [#4242](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4242 "ShowQuickPick: let a script ask the user to choose from a searchable list")
 - ✅ `ACAPI_GetPreferences` – Returns the stored preferences of the add-on.
 - ✅ `ACAPI_GetReleaseNumber`
 - ✅ `ACAPI_GetToken` <sub>AC26–30</sub> – Returns the token associated with the AddOn.
@@ -534,7 +534,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_SetPreferences` – Saves custom preferences data into the preferences file.
 - ➖ `ACAPI_UnregisterModelessWindow` – Ends the registration of an add-on's modeless palette with the API. *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
 - ➖ `ACAPI_UnregisterTeamworkReserveInterface` – Unregisters a previously registered interface. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
-- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window.
+- ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window. — [#4484](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4484 "Let Tapir update itself when Archicad closes")
 - ✅ `ACAPI_Automate` <sub>AC25–26</sub> — [#4377](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4377 "Open a never-opened worksheet or detail on Archicad 25 and 26 too"), [#4363](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4363 "Open a never-opened worksheet or detail on Archicad 25 and 26 too"), [#4339](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4339 "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too")
 - ✅ `ACAPI_Database` <sub>AC25–26</sub>
 - ✅ `ACAPI_Environment` <sub>AC25–26</sub>
@@ -1147,10 +1147,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_MenuItem_AddMenuItemText` – Sets the text of a specified menu item that will appear in the Work Environment dialog. <sub>(was `APIIo_AddMenuItemTextID`)</sub> *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
 - ✅ `ACAPI_MenuItem_GetMenuItemFlags` – Returns the flag values of the specified menu item mounted by an API tool add-on. <sub>(was `APIIo_GetMenuItemFlagsID`)</sub>
 - ➖ `ACAPI_MenuItem_GetMenuItemText` – Returns the text of the specified menu item. <sub>(was `APIIo_GetMenuItemTextID`)</sub> *(user interface: it builds or shows the add-on's own dialogs, menus, palettes or toolbox items, which do nothing to the project by themselves; the few that would help a script are listed as applicable (#2237))*
-- ✅ `ACAPI_MenuItem_InstallMenuHandler` <sub>AC27–30</sub> – Installs a callback procedure for handling the add-on's menu commands.
-- ✅ `ACAPI_MenuItem_RegisterMenu` <sub>AC27–30</sub> – Registers the menu items of the add-on.
+- ✅ `ACAPI_MenuItem_InstallMenuHandler` <sub>AC27–30</sub> – Installs a callback procedure for handling the add-on's menu commands. — [#4484](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4484 "Let Tapir update itself when Archicad closes")
+- ✅ `ACAPI_MenuItem_RegisterMenu` <sub>AC27–30</sub> – Registers the menu items of the add-on. — [#4484](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4484 "Let Tapir update itself when Archicad closes")
 - ✅ `ACAPI_MenuItem_SetMenuItemFlags` – Sets the flag values of the specified menu item. <sub>(was `APIIo_SetMenuItemFlagsID`)</sub>
-- ✅ `ACAPI_MenuItem_SetMenuItemText` – Sets the text of the specified menu item. <sub>(was `APIIo_SetMenuItemTextID`)</sub>
+- ✅ `ACAPI_MenuItem_SetMenuItemText` – Sets the text of the specified menu item. <sub>(was `APIIo_SetMenuItemTextID`)</sub> — [#4485](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4485 "Add a Beta update channel to the settings and the installer")
 
 ## Category
 

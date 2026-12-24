@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-24 06:41 UTC",
+ "generatedAt": "2026-12-24 14:23 UTC",
  "versions": [
   25,
   26,
@@ -9734,7 +9734,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4484,
+     "title": "Let Tapir update itself when Archicad closes"
+    }
+   ],
    "issues": []
   },
   {
@@ -9756,6 +9761,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4485,
+     "title": "Add a Beta update channel to the settings and the installer"
+    },
+    {
+     "number": 4484,
+     "title": "Let Tapir update itself when Archicad closes"
+    },
     {
      "number": 4242,
      "title": "ShowQuickPick: let a script ask the user to choose from a searchable list"
@@ -13333,7 +13346,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4484,
+     "title": "Let Tapir update itself when Archicad closes"
+    }
+   ],
    "issues": []
   },
   {
@@ -13352,7 +13370,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4484,
+     "title": "Let Tapir update itself when Archicad closes"
+    }
+   ],
    "issues": []
   },
   {
@@ -13398,7 +13421,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4485,
+     "title": "Add a Beta update channel to the settings and the installer"
+    }
+   ],
    "issues": []
   },
   {
@@ -20350,7 +20378,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4484,
+     "title": "Let Tapir update itself when Archicad closes"
+    }
+   ],
    "issues": []
   },
   {
