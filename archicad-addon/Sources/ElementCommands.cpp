@@ -19371,11 +19371,11 @@ GS::Optional<GS::UniString> GetSurfaceQuantitiesOfElementsCommand::GetInputParam
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to get the surface quantities of."
+                "description": "The elements to get the surface quantities of. An element without a 3D model (a Text, Label, Line, Dimension or other 2D element) gets an error item."
             },
             "coverElements": {
                 "$ref": "#/Elements",
-                "description": "Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself."
+                "description": "Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself, and a covering element without a 3D model (a Text, Label, Line or other 2D element) covers nothing."
             }
         },
         "additionalProperties": false,
@@ -19435,6 +19435,59 @@ static GS::Array<API_Guid> GetDefaultCoverElements ()
     return coverElemGuids;
 }
 
+// The element types Archicad builds a 3D model of, so they have surfaces. Archicad closes when
+// ACAPI_Element_GetSurfaceQuantities is given a Text or a Label (#4479), so every other type is
+// refused before the call.
+static bool HasSurfaceQuantities (API_ElemTypeID typeID)
+{
+    switch (typeID) {
+        case API_WallID:
+        case API_ColumnID:
+        case API_ColumnSegmentID:
+        case API_BeamID:
+        case API_BeamSegmentID:
+        case API_WindowID:
+        case API_DoorID:
+        case API_SkylightID:
+        case API_ObjectID:
+        case API_LampID:
+        case API_SlabID:
+        case API_RoofID:
+        case API_ShellID:
+        case API_MorphID:
+        case API_MeshID:
+        case API_ZoneID:
+        case API_CurtainWallID:
+        case API_CurtainWallSegmentID:
+        case API_CurtainWallFrameID:
+        case API_CurtainWallPanelID:
+        case API_CurtainWallJunctionID:
+        case API_CurtainWallAccessoryID:
+        case API_StairID:
+        case API_RiserID:
+        case API_TreadID:
+        case API_StairStructureID:
+        case API_RailingID:
+        case API_RailingToprailID:
+        case API_RailingHandrailID:
+        case API_RailingRailID:
+        case API_RailingPostID:
+        case API_RailingInnerPostID:
+        case API_RailingBalusterID:
+        case API_RailingPanelID:
+        case API_RailingToprailEndID:
+        case API_RailingHandrailEndID:
+        case API_RailingRailEndID:
+        case API_RailingToprailConnectionID:
+        case API_RailingHandrailConnectionID:
+        case API_RailingRailConnectionID:
+        case API_RailingEndFinishID:
+            return true;
+        default:
+            return false;
+    }
+}
+
 GS::ObjectState GetSurfaceQuantitiesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elements;
@@ -19445,9 +19498,17 @@ GS::ObjectState GetSurfaceQuantitiesOfElementsCommand::Execute (const GS::Object
     if (parameters.Get ("coverElements", coverElements)) {
         for (const GS::ObjectState& coverElement : coverElements) {
             const GS::ObjectState* coverElementId = coverElement.Get ("elementId");
-            if (coverElementId != nullptr) {
-                coverElemGuids.Push (GetGuidFromObjectState (*coverElementId));
+            if (coverElementId == nullptr) {
+                continue;
             }
+            // A covering element without a 3D model (a Text, a Label, a Line) covers no surface,
+            // and is not handed to Archicad, which may close on it as it does on such an element.
+            API_Elem_Head coverElemHead = {};
+            coverElemHead.guid = GetGuidFromObjectState (*coverElementId);
+            if (ACAPI_Element_GetHeader (&coverElemHead) == NoError && !HasSurfaceQuantities (GetElemTypeId (coverElemHead))) {
+                continue;
+            }
+            coverElemGuids.Push (coverElemHead.guid);
         }
     } else {
         coverElemGuids = GetDefaultCoverElements ();
@@ -19468,6 +19529,13 @@ GS::ObjectState GetSurfaceQuantitiesOfElementsCommand::Execute (const GS::Object
         GSErrCode err = ACAPI_Element_GetHeader (&elemHead);
         if (err != NoError) {
             surfaceQuantitiesOfElements (CreateErrorResponse (err, "Failed to find element in Archicad"));
+            continue;
+        }
+
+        const API_ElemTypeID typeID = GetElemTypeId (elemHead);
+        if (!HasSurfaceQuantities (typeID)) {
+            surfaceQuantitiesOfElements (CreateErrorResponse (APIERR_BADELEMENTTYPE,
+                GS::UniString ("Surface quantities are not supported for this element type, as it has no 3D model: ") + GetElementTypeNonLocalizedName (typeID)));
             continue;
         }
 
