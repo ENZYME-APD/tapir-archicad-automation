@@ -120,6 +120,8 @@ public:
 
     // Opens the window, or brings it to the front when it is open. Opening it fetches the catalogue.
     void Show ();
+    // Shows the window on its Palette tab, where the palette's scripts are shown, hidden, ordered and renamed
+    void ShowPaletteTab ();
     void Hide ();
 
     static GSErrCode RegisterPaletteControlCallBack ();
