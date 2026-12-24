@@ -86,6 +86,9 @@ public:
     bool AskUpdatingAddOnBeforeEachExecution () const { return askUpdatingAddOnBeforeEachExecution; }
     // Offer an update that the online check of Archicad's start found, once, as soon as that check is done.
     bool AskUpdatingAddOnAtStart () const { return askUpdatingAddOnAtStart; }
+    // Tapir updates itself when Archicad closes ("Update Tapir Automatically" in the Tapir menu). On when the file has
+    // no such key.
+    bool AutoUpdateAddOn () const { return autoUpdateAddOn; }
     const GS::UniString& uvLocation() const { return uvLocationStr; }
     const GS::UniString& pythonLocation () const { return pythonLocationStr; }
     // Optional: the address the Script Manager reads the marketplace catalogue from instead of the site-data branch
@@ -95,6 +98,10 @@ public:
     // When Tapir goes online by itself: "everyStart", "daily" or "onRequest" (OnlineCheckRules.hpp). Empty when
     // the file has no such key, which reads as "daily".
     const GS::UniString& OnlineChecksValue () const { return onlineChecksStr; }
+    // Optional, the names shown for the built-in scripts and the user's own scripts (Tapir >
+    // Settings... > Rename...); empty or missing: "Built-in" and "My scripts". Only names: nothing is found by them.
+    const GS::UniString& BuiltInScriptsDisplayName () const { return builtInScriptsDisplayNameStr; }
+    const GS::UniString& MyScriptsDisplayName () const { return myScriptsDisplayNameStr; }
 
     // The file, and reading it again at once (after EditFile wrote it).
     static IO::Location GetConfigFileLocation ();
@@ -120,8 +127,11 @@ private:
     std::vector<LocalFolder> localFolders;
     bool askUpdatingAddOnBeforeEachExecution;
     bool askUpdatingAddOnAtStart = false;
+    bool autoUpdateAddOn = true;
     GS::UniString uvLocationStr;
     GS::UniString pythonLocationStr;
     GS::UniString marketplaceCatalogueUrlStr;
     GS::UniString onlineChecksStr;
+    GS::UniString builtInScriptsDisplayNameStr;
+    GS::UniString myScriptsDisplayNameStr;
 };

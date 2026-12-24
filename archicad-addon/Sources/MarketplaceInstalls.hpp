@@ -35,6 +35,8 @@ struct InstalledScript {
     bool          authorAllowed = false;   // its author was allowed before it was installed
     bool          keep = false;            // Keep this version: no update is offered for it
     bool          builtIn = false;         // a kept copy of the built-in script whose file name is entry (#3047)
+    GS::UniString date;                    // the day the installed version came out (YYYY-MM-DD), saved with the install,
+                                           // so Installed shows it without the catalogue; empty: not known yet
 };
 
 struct State {

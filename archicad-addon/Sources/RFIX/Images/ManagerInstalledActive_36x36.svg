@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 36 36" width="36" height="36" xmlns="http://www.w3.org/2000/svg">
+<!-- The Script Manager's Installed tab when it is the page shown: its icon on a rounded grey square -->
+<rect x="1" y="1" width="34" height="34" rx="7" ry="7" fill="#DEDEDE" />
+<g transform="translate(6,6)">
+<circle cx="12" cy="12" r="8" fill="none" stroke="#263238" stroke-width="1.5" />
+<path d="M 8.5,12 L 11,14.5 L 15.5,9.5" fill="none" stroke="#263238" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+</svg>
