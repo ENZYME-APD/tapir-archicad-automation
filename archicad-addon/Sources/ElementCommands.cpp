@@ -3686,7 +3686,7 @@ GS::Optional<GS::UniString> GetDetailsOfElementsCommand::GetInputParametersSchem
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "Optional list of elements to get details for. When omitted, all elements in the current database (optionally filtered by the filter parameter) are used; an empty list returns no details."
+                "description": "Optional list of elements to get details for. When omitted, all elements in the current database (optionally filtered by the filter and filters parameters) are used, without the objects that belong to another element (see filters); an empty list returns no details. A listed element is always returned, also a zone stamp."
             },
             "fields": {
                 "type": "array",
@@ -3699,6 +3699,13 @@ GS::Optional<GS::UniString> GetDetailsOfElementsCommand::GetInputParametersSchem
             "filter": {
                 "$ref": "#/ElementTypeFloorLayerFilter",
                 "description": "Optional server-side filter. Without elements, only the elements matching it are returned. A listed element that does not match it gets an error entry in its place."
+            },
+            "filters": {
+                "type": "array",
+                "description": "Optional Archicad API element filter flags for the query of a call without elements; an error together with elements. Objects that belong to another element (zone stamps, the parts of stairs, railings and curtain walls) are left out unless IncludeSubElemObjects is given, as in GetElementsByType and GetAllElements.",
+                "items": {
+                    "$ref": "#/ElementFilter"
+                }
             },
             "additionalFields": {
                 "type": "array",
@@ -5131,6 +5138,25 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         return filterObj == nullptr || filter.Matches (header);
     };
 
+    API_ElemFilterFlags queryFlags = APIFilt_None;
+    bool includeSubElemObjects = false;
+    GS::Array<GS::UniString> queryFilters;
+    if (parameters.Get ("filters", queryFilters)) {
+        if (hasElementsParam) {
+            return CreateErrorResponse (APIERR_BADPARS, "filters is only used without elements: it chooses the elements of the query.");
+        }
+        for (const GS::UniString& queryFilter : queryFilters) {
+            if (queryFilter == "IncludeSubElemObjects") {
+                includeSubElemObjects = true;
+            } else {
+                queryFlags |= ConvertFilterStringToFlag (queryFilter);
+            }
+        }
+    }
+    // Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out
+    // of the query by Archicad's own filter, as the listing commands leave them out.
+    const API_ElemFilterFlags objectQueryFlags = includeSubElemObjects ? queryFlags : (queryFlags | APIFilt_IsIndependent);
+
     GS::Array<API_Guid> elementGuids;
     if (hasElementsParam) {
         elementGuids.SetCapacity (elements.GetSize ());
@@ -5145,12 +5171,12 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     } else if (!filter.types.IsEmpty ()) {
         for (const API_ElemTypeID typeId : filter.types) {
             GS::Array<API_Guid> typeGuids;
-            if (ACAPI_Element_GetElemList (typeId, &typeGuids, APIFilt_None) == NoError) {
+            if (ACAPI_Element_GetElemList (typeId, &typeGuids, typeId == API_ObjectID ? objectQueryFlags : queryFlags) == NoError) {
                 elementGuids.Append (typeGuids);
             }
         }
     } else {
-        ACAPI_Element_GetElemList (API_ZombieElemID, &elementGuids, APIFilt_None);
+        ACAPI_Element_GetElemList (API_ZombieElemID, &elementGuids, objectQueryFlags);
     }
 
     GS::Array<GS::UniString> additionalFields;
