@@ -3431,7 +3431,8 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
     Int32 newLibInd = 0;
     err = ResolveLibraryPart (*libraryPart, libTypeId, parentUnID, guidTable, newLibInd, errMessage);
     if (err != NoError && parentUnID.IsEmpty ()) {
-        // The search with the Object typeID only finds Model Elements (see ACAPI_LibraryPart_Search),
+        // The search with the Object typeID only finds Model Elements (ACAPinc.h, at
+        // ACAPI_LibraryPart_PatternSearch: "APILib_ObjectID corresponds to Model Elements"),
         // so a 2D symbol object, which the Object tool places too, is not found (#4499). A part of the
         // subtype of the element's own library part is a part of the element's type, as Archicad's
         // settings dialog offers it, so it is searched for among that subtype's descendants as well.
