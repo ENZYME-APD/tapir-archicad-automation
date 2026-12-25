@@ -90,6 +90,62 @@
       ]
     },
     {
+      "id": "a stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [{"baseLinePoints": [{"x": 700, "y": 710}, {"x": 704, "y": 710}], "zCoordinate": 0, "totalHeight": 3.0}]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "a railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [{"coordinates": [{"x": 700, "y": 715}, {"x": 704, "y": 715}], "floorIndex": 0, "bottomOffset": 0, "height": 1.1}]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "railing created"}]
+    },
+    {
+      "id": "the objects of other elements with the parts of the stair and the railing",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object", "filters": ["IncludeSubElemObjects"]},
+      "save": {"subAfter": "elements[*].elementId.guid"},
+      "expect": [{"expr": "count(${subAfter}) - count(${subBefore})", "gt": 1, "name": "the stair and the railing have objects of their own"}]
+    },
+    {
+      "id": "objects with the stair and the railing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filter": {"types": ["Object"]}, "fields": ["elementId", "type"]},
+      "expect": [{"path": "detailsOfElements", "len": 0, "name": "no part of the stair or the railing"}]
+    },
+    {
+      "id": "GetAllElements with the stair and the railing",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {},
+      "save": {"listed": "elements[*].elementId.guid"}
+    },
+    {
+      "id": "every element with the stair and the railing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"fields": ["elementId", "type"]},
+      "expect": [
+        {"path": "detailsOfElements", "len": "count(${listed})", "name": "as many as GetAllElements lists"},
+        {"path": "detailsOfElements[*].type", "contains": "Stair", "name": "the stair is there"},
+        {"path": "detailsOfElements[*].type", "contains": "Railing", "name": "the railing is there"}
+      ]
+    },
+    {
+      "id": "every element with sub-elements, the stair and the railing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filters": ["IncludeSubElemObjects"], "fields": ["elementId", "type"]},
+      "expect": [{"path": "detailsOfElements", "len": "count(${listed}) + count(${subAfter})", "name": "their parts as well on request"}]
+    },
+    {
       "id": "the stamp listed by its id",
       "command": "GetDetailsOfElements",
       "creates": false,
