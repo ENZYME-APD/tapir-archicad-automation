@@ -78,6 +78,16 @@
    "count": 0
   },
   {
+   "key": "grasshopper",
+   "lines": [
+    {
+     "text": "The ModifyCurtainWallClasses component adds panel classes, such as a door panel class, with its AddPanelClasses_JSON input and returns their class numbers in AddedPanelClasses.",
+     "highlight": false
+    }
+   ],
+   "count": 0
+  },
+  {
    "key": "commands",
    "lines": [
     {
@@ -90,6 +100,10 @@
     },
     {
      "text": "Office policy: addOn.updates (\"offer\", \"onRequest\", \"office\") decides whether Tapir looks for and offers its own updates.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWallClasses adds panel classes to a curtain wall and turns a panel class into a library part panel such as \"Curtain Wall Panel - Door\", so door and sliding door panels can be put into curtain walls without a favorite.",
      "highlight": false
     }
    ],

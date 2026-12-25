@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-24T10:16:44Z",
+ "generatedAt": "2026-12-25T10:26:00Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,20 +428,20 @@
   }
  ],
  "totals": {
-  "commits": 1926,
-  "discordMessages": 13535,
-  "discordMembers": 774,
+  "commits": 1939,
+  "discordMessages": 13546,
+  "discordMembers": 775,
   "discordMembersChange": {
-   "diff": 80,
+   "diff": 76,
    "days": 30
   },
-  "participants": 671
+  "participants": 673
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 411,
+   "commits": 412,
    "reports": 217,
    "tests": 33,
    "since": "2026-10",
@@ -509,7 +509,7 @@
    ],
    "assisted": 72,
    "pulls": {
-    "count": 353,
+    "count": 357,
     "largest": [
      {
       "number": 4152,
@@ -645,8 +645,8 @@
   {
    "name": "MathiasJon",
    "login": "MathiasJon",
-   "commits": 152,
-   "reports": 43,
+   "commits": 164,
+   "reports": 48,
    "tests": 1,
    "since": "2025-11",
    "releases": 15,
@@ -675,10 +675,14 @@
     "scripts",
     "tests"
    ],
-   "assisted": 63,
+   "assisted": 67,
    "pulls": {
-    "count": 49,
+    "count": 56,
     "largest": [
+     {
+      "number": 4486,
+      "title": "Script Manager: a side rail, three layouts, a Filters button and a Palette tab"
+     },
      {
       "number": 447,
       "title": "Add/completing Get/Set/delete commands for attributes"
@@ -686,10 +690,6 @@
      {
       "number": 994,
       "title": "Graphic override rules: structured criterion, rule group and combination delete (on top of #873)"
-     },
-     {
-      "number": 507,
-      "title": "Wall/Slab/Column/Beam: fill the gaps left by the existing commands"
      }
     ]
    },
@@ -1940,6 +1940,10 @@
   {
    "date": "2026-12-24",
    "members": 774
+  },
+  {
+   "date": "2026-12-25",
+   "members": 775
   }
  ]
 }
