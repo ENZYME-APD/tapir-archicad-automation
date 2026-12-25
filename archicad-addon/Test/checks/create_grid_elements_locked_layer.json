@@ -1,0 +1,97 @@
+{
+  "title": "CreateGridElements puts the grid element on the layer given by layerIndex and refuses a locked one, as the other creation commands do",
+  "minTapir": "3.1.1",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "an open and a locked layer",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          {"name": "TapirCheck grid open", "isHidden": false, "isLocked": false},
+          {"name": "TapirCheck grid locked", "isHidden": false, "isLocked": true}
+        ]
+      },
+      "save": {"lo": "attributeIds[0].attributeId.guid", "ll": "attributeIds[1].attributeId.guid"}
+    },
+    {
+      "id": "their indices",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [{"attributeId": {"guid": "${lo}"}}, {"attributeId": {"guid": "${ll}"}}],
+        "fields": ["isLocked"]
+      },
+      "save": {"io": "layers[0].index", "il": "layers[1].index"},
+      "expect": [
+        {"path": "layers[0].isLocked", "eq": false, "name": "the first is open"},
+        {"path": "layers[1].isLocked", "eq": true, "name": "the second is locked"}
+      ]
+    },
+    {
+      "id": "a grid element on each",
+      "command": "CreateGridElements",
+      "params": {
+        "gridElements": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 710, "y": 700},
+            "floorIndex": 0,
+            "layerIndex": "${il}"
+          },
+          {
+            "begCoordinate": {"x": 700, "y": 705},
+            "endCoordinate": {"x": 710, "y": 705},
+            "floorIndex": 0,
+            "layerIndex": "${io}"
+          }
+        ]
+      },
+      "save": {"ge": "elements[1].elementId.guid"},
+      "expect": [
+        {"path": "elements", "len": 2, "name": "one result per item"},
+        {"path": "elements[0].elementId", "exists": false, "name": "none on the locked layer"},
+        {"path": "elements[0].error.message", "contains": "locked", "name": "the error says why"},
+        {"path": "elements[1].elementId.guid", "exists": true, "name": "one on the open layer"}
+      ]
+    },
+    {
+      "id": "the grid elements of the project",
+      "command": "GetGridElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "gridElements", "len": 1, "name": "only the second is there"},
+        {"path": "gridElements[0].elementId.guid", "eq": "${ge}", "name": "it is the one created"},
+        {"path": "gridElements[0].layerIndex", "eq": "${io}", "name": "on the open layer"}
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "delete the grid element",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${ge}"}}]}
+    },
+    {
+      "id": "delete the layers",
+      "command": "DeleteAttributes",
+      "creates": false,
+      "params": {
+        "attributesToDelete": [
+          {"attributeType": "Layer", "attributeId": {"attributeId": {"guid": "${lo}"}}},
+          {"attributeType": "Layer", "attributeId": {"attributeId": {"guid": "${ll}"}}}
+        ]
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 #include "GridElementCommands.hpp"
+#include "ElementCreationCommands.hpp"
 #include "LibraryPartParameters.hpp"
 #include "MigrationHelper.hpp"
 
@@ -381,7 +382,11 @@ GS::ObjectState CreateGridElementsCommand::Execute (const GS::ObjectState& param
             }
             Int32 layerIndex = 0;
             if (item.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-                element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+                const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (item, element);
+                if (layerError.HasValue ()) {
+                    elements (*layerError);
+                    continue;
+                }
             }
             const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &item, true);
             if (missingLayer.HasValue ()) {
