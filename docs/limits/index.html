@@ -960,6 +960,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2658">#2658</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Create, issue and reopen Issues in Archicad&rsquo;s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with &ldquo;Add to Current Transmittal Set&rdquo; adds the layout of the current window to the open Issue.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The <code>ACAPI_Revision_*</code> functions (<code>ACAPI_Database.h</code>, AC27&ndash;AC30; <code>APIDb_*RVM*ID</code> in AC25&ndash;AC26) only read Issues, Changes and document revisions, except <code>ACAPI_Revision_ChangeRVMIssue</code>, which &ldquo;modifies the short description, the ID, or the custom data of the given issue&rdquo; and returns <code>APIERR_NOACCESSRIGHT</code> for one that has already been issued. No function creates an Issue, changes its status (<code>API_RVMIssue::issued</code>) or adds a layout to it (AC25&ndash;AC30).</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4475">#4475</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set the pen in Archicad&rsquo;s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol&rsquo;s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).</td>

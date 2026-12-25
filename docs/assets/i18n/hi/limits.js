@@ -412,6 +412,10 @@
         'Revision Change में elements जोड़ना, या उसमें से हटाना',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'इन्हें Archicad के Change Manager में जोड़ें; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> पढ़ता है कि कोई element किन Changes से जुड़ा है।',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        'Revision Issue (transmittal set) बनाना, उसे issue करना या फिर से खोलना, या उसमें layouts जोड़ना',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        'Issues को Archicad के Issue Manager में बनाएँ, issue करें और फिर से खोलें। <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> किसी खुले Issue का ID, description और custom fields बदलता है, और “Add to Current Transmittal Set” के साथ <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> मौजूदा window का layout खुले Issue में जोड़ता है।',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
         'किसी Detail या Worksheet मार्कर का सीमा पेन सेट करना, या उसे Element ID देना',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':

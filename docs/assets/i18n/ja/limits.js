@@ -399,6 +399,10 @@
     'Add elements to a revision Change, or remove them from it': 'リビジョンの Change に要素を追加する、または Change から取り除く',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Archicad の Change Manager で追加してください。要素がどの Change に属しているかは <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> で読み取れます。',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        'リビジョンの Issue（transmittal set）を作成する、発行または再オープンする、またはレイアウトを追加する',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        'Issue の作成、発行、再オープンは Archicad の Issue Manager で行ってください。<a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> は開いている Issue の ID、説明、カスタムフィールドを変更し、<a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> に「Add to Current Transmittal Set」を指定すると、現在のウィンドウのレイアウトが開いている Issue に追加されます。',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
         '詳細図マーカーやワークシートマーカーの境界ペンを設定する、または要素IDを付ける',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
