@@ -102,6 +102,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         }
 
         // An element given in several branches gets the level of the last one.
+        // Archicad raises a door or window but does not lower it again, so an
+        // earlier, higher level must not be sent.
         protected override string GetBatchItemKey(
             JObject item)
         {
