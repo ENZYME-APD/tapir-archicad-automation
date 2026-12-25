@@ -1,0 +1,197 @@
+{
+  "title": "ChangeLibraryPartOfElements changes an Object to another part of its own subtype given by index, guid or name (#4499)",
+  "minTapir": "3.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "own subtype under the Model Element (by main GUID)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Subtype 4499",
+            "isSubtype": true,
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckSubtype4499/Tapir Check Subtype 4499.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "save": { "subtypeUnId": "libraryParts[0].unId" },
+      "expect": [
+        { "path": "libraryParts[0].unId", "contains": "}-{", "name": "subtype created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "two object parts of that subtype",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Subtype 4499 A",
+            "parentId": "${subtypeUnId}",
+            "type": "Object",
+            "path": "TapirCheckSubtype4499/Tapir Check Subtype 4499 A.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          },
+          {
+            "name": "Tapir Check Subtype 4499 B",
+            "parentId": "${subtypeUnId}",
+            "type": "Object",
+            "path": "TapirCheckSubtype4499/Tapir Check Subtype 4499 B.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.8"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 2, "name": "one answer per part" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "part A created" },
+        { "path": "libraryParts[1].path", "exists": true, "name": "part B created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new parts can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "libraries reloaded" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the index of part B",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "Tapir Check Subtype 4499 B" } ] },
+      "save": { "partBIndex": "libraryParts[0].index" },
+      "expect": [
+        { "path": "libraryParts[0].index", "exists": true, "name": "part B has an index" },
+        { "path": "libraryParts[0].isPlaceable", "eq": true, "name": "part B is placeable" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "place an object of part A",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Subtype 4499 A",
+            "coordinates": { "x": 980.0, "y": 980.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": { "object": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object placed" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the main guid of part A, from the placed object",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "save": { "partAGuid": "detailsOfElements[0].details.libPart.ownUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Subtype 4499 A", "name": "the object has part A" },
+        { "path": "detailsOfElements[0].details.libPart.ownUnID.guid", "exists": true, "name": "part A has a main guid" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "[by index] change the object to part B",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${object}" }, "libraryPart": { "index": "${partBIndex}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "part B given by index is accepted" }
+      ]
+    },
+    {
+      "id": "[by index] the object has part B",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Object", "name": "still an Object" },
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Subtype 4499 B", "name": "the object has part B" }
+      ]
+    },
+    {
+      "id": "[by guid] change the object back to part A",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${object}" }, "libraryPart": { "guid": "${partAGuid}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "part A given by guid is accepted" }
+      ]
+    },
+    {
+      "id": "[by guid] the object has part A",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Subtype 4499 A", "name": "the object has part A again" }
+      ]
+    },
+    {
+      "id": "[by name] change the object to part B",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${object}" }, "libraryPart": { "name": "Tapir Check Subtype 4499 B" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "part B given by name is accepted" }
+      ]
+    },
+    {
+      "id": "[by name] the object has part B",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Subtype 4499 B", "name": "the object has part B again" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckSubtype4499" }
+        ]
+      }
+    }
+  ]
+}
