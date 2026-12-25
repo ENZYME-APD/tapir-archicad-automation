@@ -7361,6 +7361,52 @@ static GS::UniString DescribeDrawIndexNotApplied (const API_Element& elem, short
     return message;
 }
 
+// A value of a wall that was asked for. Archicad can keep another one with NoError: a trapezoid wall of a
+// composite gets no thinner than the composite, whatever begThickness and endThickness say.
+struct RequestedWallValue {
+    const char* name;
+    double API_WallType::* field;
+    double value;
+};
+
+// The requested values the wall does not have after the change, such as "begThickness (it is 0.3, not 0.2)".
+static GS::UniString DescribeWallValuesNotApplied (const API_Guid& wallGuid, const std::vector<RequestedWallValue>& requestedValues)
+{
+    GS::UniString notApplied;
+    API_Element wall = {};
+    wall.header.guid = wallGuid;
+    if (requestedValues.empty () || ACAPI_Element_Get (&wall) != NoError) {
+        return notApplied;
+    }
+    for (const RequestedWallValue& requested : requestedValues) {
+        const double current = wall.wall.*(requested.field);
+        if (GS::Abs (current - requested.value) > EPS) {
+            notApplied += (notApplied.IsEmpty () ? "" : ", ") + GS::UniString::Printf ("%s (it is %g, not %g)", requested.name, current, requested.value);
+        }
+    }
+    return notApplied;
+}
+
+// begThickness and endThickness set the two ends of a trapezoid wall. Any other wall has one thickness (a
+// polygonal wall none), so another value than the one GetDetailsOfElements returns for it is an error; the
+// same value is accepted, so what was read can be written back. Empty when there is nothing to report.
+static GS::UniString GetNotTrapezoidThicknessError (const GS::ObjectState& details, const API_WallType& wall)
+{
+    const bool isPolygonal = wall.type == APIWtyp_Poly;
+    const GS::Pair<const char*, double> currentValues[] = {
+        { "begThickness", isPolygonal ? 0.0 : wall.thickness },
+        { "endThickness", isPolygonal ? 0.0 : wall.thickness1 }
+    };
+    for (const GS::Pair<const char*, double>& current : currentValues) {
+        double requested = 0.0;
+        if (details.Get (current.first, requested) && GS::Abs (requested - current.second) > EPS) {
+            return GS::UniString::Printf ("%s sets one end of a trapezoid wall, and this wall is not one: it is %g, not %g. Nothing of the wall was changed.",
+                current.first, current.second, requested);
+        }
+    }
+    return GS::EmptyUniString;
+}
+
 GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithDetails;
@@ -7516,6 +7562,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 continue;
             }
             GS::Optional<double> requestedDrawingScale;
+            std::vector<RequestedWallValue> requestedWallValues;
             GS::Optional<bool> requestedSubelementVisible;
             RequestedDrawingSettings requestedDrawingSettings;
             GS::Optional<short> requestedLineCategory;
@@ -7541,6 +7588,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (typeSpecificDetails->Get ("height", elem.wall.height)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_WallType, height);
                         }
+                        double wallBottomOffset = 0.0;
+                        if (typeSpecificDetails->Get ("bottomOffset", wallBottomOffset)) {
+                            elem.wall.bottomOffset = wallBottomOffset;
+                            ACAPI_ELEMENT_MASK_SET (mask, API_WallType, bottomOffset);
+                            requestedWallValues.push_back ({ "bottomOffset", &API_WallType::bottomOffset, wallBottomOffset });
+                        }
                         if (typeSpecificDetails->Get ("offset", elem.wall.offset)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_WallType, offset);
                         }
@@ -7549,13 +7602,21 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             case APIWtyp_Trapez: {
                                 if (typeSpecificDetails->Get ("begThickness", elem.wall.thickness)) {
                                     ACAPI_ELEMENT_MASK_SET (mask, API_WallType, thickness);
+                                    requestedWallValues.push_back ({ "begThickness", &API_WallType::thickness, elem.wall.thickness });
                                 }
                                 if (typeSpecificDetails->Get ("endThickness", elem.wall.thickness1)) {
                                     ACAPI_ELEMENT_MASK_SET (mask, API_WallType, thickness1);
+                                    requestedWallValues.push_back ({ "endThickness", &API_WallType::thickness1, elem.wall.thickness1 });
                                 }
                             } break;
-                            default:
-                            break;
+                            default: {
+                                const GS::UniString thicknessError = GetNotTrapezoidThicknessError (*typeSpecificDetails, elem.wall);
+                                if (!thicknessError.IsEmpty ()) {
+                                    ACAPI_DisposeElemMemoHdls (&clipMemo);
+                                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, thicknessError));
+                                    continue;
+                                }
+                            } break;
                         }
                     } break;
                     case API_ZoneID: {
@@ -8482,6 +8543,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         changedElem.drawing.drawingScale, *requestedDrawingScale)));
                     continue;
                 }
+            }
+            const GS::UniString wallValuesNotApplied = DescribeWallValuesNotApplied (elem.header.guid, requestedWallValues);
+            if (!wallValuesNotApplied.IsEmpty ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                    "Archicad did not apply " + wallValuesNotApplied + ". The other details given were applied."));
+                continue;
             }
             if (requestedLineCategory.HasValue ()) {
                 API_Element changedElem = {};
