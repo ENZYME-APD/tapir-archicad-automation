@@ -1,5 +1,5 @@
 {
-  "title": "ChangeLibraryPartOfElements changes an Object to another part of its own subtype given by index, guid or name (#4499)",
+  "title": "ChangeLibraryPartOfElements changes an Object to another part of its own Model Element subtype given by index, guid or name, with the subtype search of #4499 in place (the 2D symbol case of #4499 is tried by hand)",
   "minTapir": "3.1.1",
   "minArchicad": "27",
   "steps": [
