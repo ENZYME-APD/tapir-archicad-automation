@@ -325,6 +325,20 @@ GS::Optional<GS::UniString> CreateGridElementsCommand::GetRawResponseSchema () c
     })";
 }
 
+#ifdef ServerMainVers_2600
+// The same error response with the prefix (the number of the item it belongs to) before its message.
+static GS::ObjectState AddPrefixToError (const GS::UniString& prefix, const GS::ObjectState& errorResponse)
+{
+    GS::ObjectState error;
+    GSErrCode code = APIERR_GENERAL;
+    GS::UniString message;
+    errorResponse.Get ("error", error);
+    error.Get ("code", code);
+    error.Get ("message", message);
+    return CreateErrorResponse (code, prefix + message);
+}
+#endif
+
 GS::ObjectState CreateGridElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> items;
@@ -384,13 +398,13 @@ GS::ObjectState CreateGridElementsCommand::Execute (const GS::ObjectState& param
             if (item.Get ("layerIndex", layerIndex) && layerIndex > 0) {
                 const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (item, element);
                 if (layerError.HasValue ()) {
-                    elements (*layerError);
+                    elements (AddPrefixToError (prefix, *layerError));
                     continue;
                 }
             }
             const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &item, true);
             if (missingLayer.HasValue ()) {
-                elements (*missingLayer);
+                elements (AddPrefixToError (prefix, *missingLayer));
                 continue;
             }
 

@@ -60,6 +60,8 @@
         {"path": "elements", "len": 2, "name": "one result per item"},
         {"path": "elements[0].elementId", "exists": false, "name": "none on the locked layer"},
         {"path": "elements[0].error.message", "contains": "locked", "name": "the error says why"},
+        {"path": "elements[0].error.message", "contains": "item 0: ", "name": "and names its item, as the command's other errors do"},
+        {"path": "elements[0].error.code", "eq": -2130312913, "name": "it keeps its error code (APIERR_LOCKEDLAY)"},
         {"path": "elements[1].elementId.guid", "exists": true, "name": "one on the open layer"}
       ]
     },
