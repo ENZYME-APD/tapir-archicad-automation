@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-25 06:55 UTC",
+ "generatedAt": "2026-12-25 18:58 UTC",
  "versions": [
   25,
   26,
@@ -5814,7 +5814,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4513,
+     "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
+    }
+   ],
    "issues": []
   },
   {
@@ -7267,7 +7272,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4504,
+     "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
+    }
+   ],
    "issues": []
   },
   {
@@ -7289,6 +7299,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4513,
+     "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
+    },
     {
      "number": 4316,
      "title": "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"
@@ -7613,7 +7627,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4503,
+     "title": "GetDetailsOfElements: the query leaves out objects that belong to another element"
+    }
+   ],
    "issues": []
   },
   {
@@ -11984,6 +12003,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4500,
+     "title": "ChangeLibraryPartOfElements: find 2D symbol parts of the element's own subtype (#4499)"
+    },
+    {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
     },
@@ -12546,7 +12569,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4500,
+     "title": "ChangeLibraryPartOfElements: find 2D symbol parts of the element's own subtype (#4499)"
+    }
+   ],
    "issues": []
   },
   {
@@ -16591,7 +16619,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4507,
+     "title": "Property creation: say that the name is used, and by what"
+    }
+   ],
    "issues": []
   },
   {
@@ -16656,7 +16689,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4507,
+     "title": "Property creation: say that the name is used, and by what"
+    }
+   ],
    "issues": []
   },
   {
@@ -20191,6 +20229,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4504,
+     "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
+    },
     {
      "number": 4039,
      "title": "SetActiveGraphicalOverrideCombination: refuse a Layout instead of hanging on Archicad's warning, read the combination back"
@@ -25474,6 +25516,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4513,
+     "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
+    },
+    {
+     "number": 4508,
+     "title": "SetDetailsOfElements: results in the order of the input"
+    },
+    {
+     "number": 4506,
+     "title": "Listing commands: leave out sub-element objects with Archicad's own filter"
+    },
+    {
+     "number": 4503,
+     "title": "GetDetailsOfElements: the query leaves out objects that belong to another element"
+    },
     {
      "number": 4464,
      "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
@@ -31143,6 +31201,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4501,
+     "title": "GetDetailsOfElements: elementId no longer nested"
+    },
     {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
@@ -37789,6 +37851,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4513,
+     "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
+    },
+    {
+     "number": 4508,
+     "title": "SetDetailsOfElements: results in the order of the input"
+    },
+    {
+     "number": 4506,
+     "title": "Listing commands: leave out sub-element objects with Archicad's own filter"
+    },
+    {
+     "number": 4503,
+     "title": "GetDetailsOfElements: the query leaves out objects that belong to another element"
+    },
     {
      "number": 4478,
      "title": "ChangeLibraryPartOfElements: change Objects on layouts and master layouts"
@@ -44639,6 +44717,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4501,
+     "title": "GetDetailsOfElements: elementId no longer nested"
+    },
+    {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
     },
@@ -47840,6 +47922,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4501,
+     "title": "GetDetailsOfElements: elementId no longer nested"
+    },
     {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
