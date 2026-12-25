@@ -1,0 +1,57 @@
+{
+  "title": "DeleteNavigatorItems says in its answer that a dry run was one, with wouldDelete for each item, and deletes nothing",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "an independent worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {"worksheetsData": [{"name": "TapirCheck dry run", "referenceId": "TCDR"}]},
+      "save": {"ws": "databases[0].navigatorItemId.guid"}
+    },
+    {
+      "id": "dry run: the worksheet and an item that does not exist",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {"navigatorItemId": {"guid": "${ws}"}},
+          {"navigatorItemId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}
+        ],
+        "dryRun": true
+      },
+      "expect": [
+        {"path": "dryRun", "eq": true, "name": "the answer says it was a dry run"},
+        {"path": "executionResults", "len": 2, "name": "one result per item"},
+        {"path": "executionResults[0].success", "eq": true, "name": "the worksheet passes the checks"},
+        {"path": "executionResults[0].wouldDelete", "eq": true, "name": "it would be deleted"},
+        {"path": "executionResults[1].success", "eq": false, "name": "the item that does not exist is an error"}
+      ]
+    },
+    {
+      "id": "the worksheet after the dry run",
+      "command": "GetDatabaseIdFromNavigatorItemId",
+      "creates": false,
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${ws}"}}]},
+      "expect": [{"path": "databases[0].databaseId.guid", "exists": true, "name": "it is still there"}]
+    },
+    {
+      "id": "the deletion itself",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${ws}"}}]},
+      "expect": [
+        {"path": "dryRun", "exists": false, "name": "no dry run"},
+        {"path": "executionResults[0].success", "eq": true, "name": "deleted"},
+        {"path": "executionResults[0].wouldDelete", "exists": false, "name": "nothing left to do"}
+      ]
+    },
+    {
+      "id": "the worksheet after the deletion",
+      "command": "GetDatabaseIdFromNavigatorItemId",
+      "creates": false,
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${ws}"}}]},
+      "expect": [{"path": "databases[0].error.code", "exists": true, "name": "it is gone"}]
+    }
+  ]
+}
