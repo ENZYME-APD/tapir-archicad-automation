@@ -126,16 +126,6 @@ namespace TapirGrasshopperPlugin.Components.PropertiesComponents
             return true;
         }
 
-        // The command refuses the same property of the same attribute given
-        // twice; the branches used to be sent one after the other, so the
-        // last value won.
-        protected override string GetBatchItemKey(
-            AttributePropertyValueObj item)
-        {
-            return $"{item.AttributeId?.Guid?.ToLowerInvariant()}|" +
-                   $"{item.PropertyId?.Guid?.ToLowerInvariant()}";
-        }
-
         protected override object CreateBatchParameters(
             List<AttributePropertyValueObj> items)
         {
