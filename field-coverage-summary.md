@@ -1,4 +1,4 @@
-A command can set **3102 of 3135** fields of the Archicad element types by name (99 %); 33 more can be read but not set yet, so 100 % can be read or set (3906 fields in all): ✏️ 3102 key, written, 👁️ 33 key, read, ⛔ 322 refused (proven), ➖ 354 not needed, 🔒 95 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+A command can set **3104 of 3137** fields of the Archicad element types by name (99 %); 33 more can be read but not set yet, so 100 % can be read or set (3906 fields in all): ✏️ 3104 key, written, 👁️ 33 key, read, ⛔ 322 refused (proven), ➖ 352 not needed, 🔒 95 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
@@ -7,7 +7,7 @@ A command can set **3102 of 3135** fields of the Archicad element types by name 
 | [`API_StairType`](#api_stairtype) | 100 % | 100 % | 833 | 751 |  |  | 30 | 42 | 10 |
 | [`API_RailingType`](#api_railingtype) | 100 % | 100 % | 228 | 169 |  |  | 24 | 8 | 27 |
 | [`API_ShellType`](#api_shelltype) | 93 % | 100 % | 189 | 158 | 12 |  | 18 | 1 |  |
-| [`API_CurtainWallType`](#api_curtainwalltype) | 100 % | 100 % | 187 | 81 |  |  | 24 | 72 | 10 |
+| [`API_CurtainWallType`](#api_curtainwalltype) | 100 % | 100 % | 187 | 82 |  |  | 24 | 71 | 10 |
 | [`API_RailingNodeType`](#api_railingnodetype) | 97 % | 100 % | 133 | 112 | 3 |  | 5 |  | 13 |
 | [`API_AngleDimensionType`](#api_angledimensiontype) | 100 % | 100 % | 113 | 60 |  |  | 13 | 36 | 4 |
 | [`API_RoofType`](#api_rooftype) | 100 % | 100 % | 108 | 95 |  |  | 6 | 7 |  |
@@ -39,7 +39,7 @@ A command can set **3102 of 3135** fields of the Archicad element types by name 
 | [`API_TextType`](#api_texttype) | 100 % | 100 % | 32 | 31 |  |  |  |  | 1 |
 | [`API_CameraType`](#api_cameratype) | 100 % | 100 % | 30 | 26 |  |  | 4 |  |  |
 | [`API_ArcType`](#api_arctype) | 100 % | 100 % | 24 | 22 |  |  | 1 | 1 |  |
-| [`API_CWPanelType`](#api_cwpaneltype) | 100 % | 100 % | 24 | 14 |  |  | 5 | 5 |  |
+| [`API_CWPanelType`](#api_cwpaneltype) | 100 % | 100 % | 24 | 15 |  |  | 5 | 4 |  |
 | [`API_CircleType`](#api_circletype) | 100 % | 100 % | 24 | 22 |  |  | 1 | 1 |  |
 | [`API_CWSegmentType`](#api_cwsegmenttype) | 100 % | 100 % | 23 | 3 |  |  | 17 | 3 |  |
 | [`API_DetailType`](#api_detailtype) | 95 % | 100 % | 22 | 19 | 1 |  |  | 2 |  |
@@ -72,4 +72,4 @@ A command can set **3102 of 3135** fields of the Archicad element types by name 
 | [`API_RailingFinishType`](#api_railingfinishtype) | 0 % | 100 % | 2 |  | 1 |  |  | 1 |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 0 % | 1 |  |  |  |  | 1 |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-24 23:16 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-25 06:58 UTC.

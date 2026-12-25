@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-24 23:14 UTC",
+ "generatedAt": "2026-12-25 06:55 UTC",
  "versions": [
   25,
   26,
@@ -11983,10 +11983,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4468,
-     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
-    },
     {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
@@ -25479,10 +25475,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4468,
-     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
-    },
-    {
      "number": 4464,
      "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
     },
@@ -31151,10 +31143,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4468,
-     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
-    },
     {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
@@ -37804,10 +37792,6 @@
     {
      "number": 4478,
      "title": "ChangeLibraryPartOfElements: change Objects on layouts and master layouts"
-    },
-    {
-     "number": 4468,
-     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
     },
     {
      "number": 4466,
@@ -44655,10 +44639,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4468,
-     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
-    },
-    {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
     },
@@ -47860,10 +47840,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4468,
-     "title": "ModifyCurtainWallClasses: add panel classes and set a class's panel type and library part (door panels)"
-    },
     {
      "number": 4462,
      "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"

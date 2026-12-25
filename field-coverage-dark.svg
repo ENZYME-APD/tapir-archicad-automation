@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="398" viewBox="0 0 760 398" role="img" aria-label="Archicad element fields in Tapir: 3102 of 3135 can be set (99 %)">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="398" viewBox="0 0 760 398" role="img" aria-label="Archicad element fields in Tapir: 3104 of 3137 can be set (99 %)">
 <rect x="0.5" y="0.5" width="759" height="397" rx="8" fill="#22262c" stroke="#3d444d"/>
 <text x="24" y="34" font-size="15" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3">Archicad element fields in Tapir</text>
 <text x="24" y="84" font-size="44" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3">99 %</text>
-<text x="168" y="64" font-size="15" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3"><tspan font-weight="600">3102 of 3135</tspan> element fields can be set by a command</text>
+<text x="168" y="64" font-size="15" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3"><tspan font-weight="600">3104 of 3137</tspan> element fields can be set by a command</text>
 <text x="168" y="85" font-size="13" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">33 more can be read but not set yet</text>
 <clipPath id="bar104"><rect x="24" y="104" width="712" height="14" rx="7.0"/></clipPath>
 <rect x="24" y="104" width="712" height="14" rx="7.0" fill="#33373d"/>
 <rect x="24.0" y="104" width="704.5" height="14" fill="#9ec5f4" clip-path="url(#bar104)"/>
 <rect x="728.5" y="104" width="7.5" height="14" fill="#5598e7" clip-path="url(#bar104)"/>
 <rect x="24" y="134" width="10" height="10" rx="2" fill="#9ec5f4" stroke="#3d444d"/>
-<text x="39" y="143" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">can be set <tspan style="fill:#e6edf3">3102</tspan></text>
+<text x="39" y="143" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">can be set <tspan style="fill:#e6edf3">3104</tspan></text>
 <rect x="172" y="134" width="10" height="10" rx="2" fill="#5598e7" stroke="#3d444d"/>
 <text x="187" y="143" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">can be read <tspan style="fill:#e6edf3">33</tspan></text>
 <text x="24" y="187" font-size="13" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3">API_StairType</text>
@@ -45,5 +45,5 @@
 <rect x="240.0" y="316" width="340.0" height="12" fill="#9ec5f4" clip-path="url(#bar316)"/>
 <text x="736" y="327" font-size="13" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3"><tspan font-weight="600">100 %</tspan><tspan style="fill:#9198a1"> of 94</tspan></text>
 <text x="24" y="356" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">Measured on Archicad 30 3001: 95 of 104 fields written through their own key took effect.</text>
-<text x="24" y="382" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">61 more element types on the website. Archicad 30 DevKit, read from the code. Updated 2026-12-24 23:16 UTC.</text>
+<text x="24" y="382" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">61 more element types on the website. Archicad 30 DevKit, read from the code. Updated 2026-12-25 06:58 UTC.</text>
 </svg>

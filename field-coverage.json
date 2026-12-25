@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-12-24 23:16 UTC",
+ "generatedAt": "2026-12-25 06:58 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 3102,
+  "key, written": 3104,
   "refused (proven)": 322,
-  "not needed": 354,
+  "not needed": 352,
   "read only": 95,
   "key, read": 33
  },
@@ -2727,8 +2727,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "not needed",
-     "reason": "an instruction for deleting a panel class, and the size of a table for internal use; not a setting of a placed panel"
+     "status": "key, written"
     },
     {
      "path": "defaultSubElem",
@@ -2878,9 +2877,9 @@
     }
    ],
    "counts": {
-    "key, written": 14,
-    "not needed": 5,
-    "refused (proven)": 5
+    "key, written": 15,
+    "refused (proven)": 5,
+    "not needed": 4
    }
   },
   {
@@ -6206,8 +6205,7 @@
      "kind": "UnsignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "not needed",
-     "reason": "counts of the frames, panels and their classes, which Archicad sets from the memo"
+     "status": "key, written"
     },
     {
      "path": "nJunctions",
@@ -6225,9 +6223,9 @@
     }
    ],
    "counts": {
-    "key, written": 81,
+    "key, written": 82,
     "refused (proven)": 24,
-    "not needed": 72,
+    "not needed": 71,
     "read only": 10
    }
   },
