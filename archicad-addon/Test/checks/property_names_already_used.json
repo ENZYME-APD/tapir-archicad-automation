@@ -1,0 +1,96 @@
+{
+  "title": "CreatePropertyGroups and CreatePropertyDefinitions say that the name is used, and by which group or property",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "a property group",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": {"propertyGroups": [{"propertyGroup": {"name": "TapirCheck used name group", "description": ""}}]},
+      "save": {"group": "propertyGroupIds[0].propertyGroupId.guid"},
+      "expect": [{"path": "propertyGroupIds[0].propertyGroupId.guid", "exists": true, "name": "group created"}]
+    },
+    {
+      "id": "a property",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck used name",
+              "description": "",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {"propertyGroupId": {"guid": "${group}"}}
+            }
+          }
+        ]
+      },
+      "save": {"prop": "propertyIds[0].propertyId.guid"},
+      "expect": [{"path": "propertyIds[0].propertyId.guid", "exists": true, "name": "property created"}]
+    },
+    {
+      "id": "a group of the same name",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": {"propertyGroups": [{"propertyGroup": {"name": "TapirCheck used name group", "description": ""}}]},
+      "expect": [
+        {"path": "propertyGroupIds[0].propertyGroupId", "exists": false, "name": "no second group"},
+        {
+          "path": "propertyGroupIds[0].error.message",
+          "contains": "already exists",
+          "name": "the error says the name exists"
+        },
+        {
+          "path": "propertyGroupIds[0].error.message",
+          "contains": "${group}",
+          "name": "and names the group that has it"
+        }
+      ]
+    },
+    {
+      "id": "a property of the same name",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck used name",
+              "description": "",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {"propertyGroupId": {"guid": "${group}"}}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {"path": "propertyIds[0].propertyId", "exists": false, "name": "no second property"},
+        {
+          "path": "propertyIds[0].error.message",
+          "contains": "already exists",
+          "name": "the error says the name exists"
+        },
+        {"path": "propertyIds[0].error.message", "contains": "${prop}", "name": "and names the property that has it"}
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "delete the property",
+      "command": "DeletePropertyDefinitions",
+      "creates": false,
+      "params": {"propertyIds": [{"propertyId": {"guid": "${prop}"}}]}
+    },
+    {
+      "id": "delete the group",
+      "command": "DeletePropertyGroups",
+      "creates": false,
+      "params": {"propertyGroupIds": [{"propertyGroupId": {"guid": "${group}"}}]}
+    }
+  ]
+}
