@@ -1646,11 +1646,16 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
         const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
         const API_Guid propertyGuid = GetGuidFromObjectState (*propertyId);
 
+        const auto guidPair = GS::NewPair (elemGuid, propertyGuid);
+        if (resultIndices.ContainsKey (guidPair)) {
+            results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The same property of the same element is given more than once"));
+            continue;
+        }
+
         GS::Array<API_Guid>* properties;
         propertiesForElements.Add (elemGuid, {}, &properties);
         properties->Push (propertyGuid);
 
-        const auto guidPair = GS::NewPair (elemGuid, propertyGuid);
         propertyValuesForElements.Add (guidPair, propertyValueDisplayString);
         valueStatusesForElements.Add (guidPair, valueStatus);
         resultIndices.Add (guidPair, results.GetSize ());
