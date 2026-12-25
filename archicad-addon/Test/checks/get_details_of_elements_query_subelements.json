@@ -106,40 +106,72 @@
       "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "railing created"}]
     },
     {
-      "id": "the objects of other elements with the parts of the stair and the railing",
+      "id": "a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [{"x": 700, "y": 720}, {"x": 706, "y": 720}],
+            "zCoordinate": 0,
+            "height": 3.0,
+            "primaryPattern": {"sizes": [1.5], "logic": "FixedSizes"},
+            "secondaryPattern": {"sizes": [1.0, 2.0], "logic": "FixedSizes"}
+          }
+        ]
+      },
+      "save": {"curtainWall": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created"}]
+    },
+    {
+      "id": "a label with a text on the curtain wall",
+      "command": "CreateLabels",
+      "params": {"labelsData": [{"parentElementId": {"guid": "${curtainWall}"}, "labelClass": "Text", "text": "TapirCheck label"}]},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "label created"}]
+    },
+    {
+      "id": "a text",
+      "command": "CreateTexts",
+      "params": {"textsData": [{"coordinate": {"x": 700, "y": 695, "z": 0}, "text": "TapirCheck text"}]},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "text created"}]
+    },
+    {
+      "id": "the objects of other elements with the parts of the stair, the railing and the curtain wall",
       "command": "GetElementsByType",
       "creates": false,
       "params": {"elementType": "Object", "filters": ["IncludeSubElemObjects"]},
       "save": {"subAfter": "elements[*].elementId.guid"},
-      "expect": [{"expr": "count(${subAfter}) - count(${subBefore})", "gt": 1, "name": "the stair and the railing have objects of their own"}]
+      "expect": [{"expr": "count(${subAfter}) - count(${subBefore})", "gt": 1, "name": "the stair, the railing and the curtain wall have objects of their own"}]
     },
     {
-      "id": "objects with the stair and the railing",
+      "id": "objects with the stair, the railing and the curtain wall",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {"filter": {"types": ["Object"]}, "fields": ["elementId", "type"]},
-      "expect": [{"path": "detailsOfElements", "len": 0, "name": "no part of the stair or the railing"}]
+      "expect": [{"path": "detailsOfElements", "len": 0, "name": "no part of the stair, the railing or the curtain wall"}]
     },
     {
-      "id": "GetAllElements with the stair and the railing",
+      "id": "GetAllElements with every new element",
       "command": "GetAllElements",
       "creates": false,
       "params": {},
       "save": {"listed": "elements[*].elementId.guid"}
     },
     {
-      "id": "every element with the stair and the railing",
+      "id": "every element now",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {"fields": ["elementId", "type"]},
       "expect": [
         {"path": "detailsOfElements", "len": "count(${listed})", "name": "as many as GetAllElements lists"},
         {"path": "detailsOfElements[*].type", "contains": "Stair", "name": "the stair is there"},
-        {"path": "detailsOfElements[*].type", "contains": "Railing", "name": "the railing is there"}
+        {"path": "detailsOfElements[*].type", "contains": "Railing", "name": "the railing is there"},
+        {"path": "detailsOfElements[*].type", "contains": "CurtainWall", "name": "the curtain wall is there"},
+        {"path": "detailsOfElements[*].type", "contains": "Text", "name": "the text is there"},
+        {"path": "detailsOfElements[*].type", "contains": "Label", "name": "the label is there"}
       ]
     },
     {
-      "id": "every element with sub-elements, the stair and the railing",
+      "id": "every new element with sub-elements",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {"filters": ["IncludeSubElemObjects"], "fields": ["elementId", "type"]},
