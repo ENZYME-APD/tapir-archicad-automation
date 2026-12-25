@@ -8819,6 +8819,11 @@ static GS::Array<GS::ObjectState> ChangeSelectionOfElements (const GS::Array<GS:
     // layer, or one the current window does not show (a 2D element while the 3D window is
     // active). The selection is read back, so such an element is reported instead of a success.
     const GS::HashSet<API_Guid> selected = GetSelectedGuids ();
+    // In the 3D window the selection read back here still holds an element the window does not show
+    // (left out by ShowElementsIn3D or by the filter of elements in 3D), and Archicad drops it once the
+    // command has ended, so there the visibility in 3D is asked for as well.
+    API_WindowInfo currentWindow = {};
+    const bool is3DWindow = ACAPI_Window_GetCurrentWindow (&currentWindow) == NoError && currentWindow.typeID == APIWind_3DModelID;
     GS::Array<GS::ObjectState> results;
     for (UIndex i = 0; i < elements.GetSize (); ++i) {
         const GS::ObjectState* elementId = elements[i].Get ("elementId");
@@ -8826,14 +8831,15 @@ static GS::Array<GS::ObjectState> ChangeSelectionOfElements (const GS::Array<GS:
             results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
         } else if (errors[i] != NoError) {
             results.Push (CreateFailedExecutionResult (errors[i], failure));
-        } else if (selected.Contains (GetGuidFromObjectState (*elementId)) != add) {
+        } else if (selected.Contains (GetGuidFromObjectState (*elementId)) != add ||
+                   (add && is3DWindow && !ACAPI_Element_Filter (GetGuidFromObjectState (*elementId), APIFilt_In3D))) {
             API_Elem_Head header = {};
             header.guid = GetGuidFromObjectState (*elementId);
             if (ACAPI_Element_GetHeader (&header) != NoError) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADID, "The element does not exist."));
             } else {
                 results.Push (CreateFailedExecutionResult (APIERR_GENERAL, add
-                    ? "Archicad did not select the element: it is on a hidden layer, hidden by the renovation filter, or the current window does not show it (for example a 2D element in the 3D window)."
+                    ? "Archicad did not select the element: it is on a hidden layer, hidden by the renovation filter, or the current window does not show it (for example a 2D element in the 3D window, or an element that ShowElementsIn3D left out)."
                     : "Archicad did not remove the element from the selection."));
             }
         } else {
