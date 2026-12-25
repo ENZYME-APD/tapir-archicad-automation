@@ -11409,10 +11409,12 @@ GS::Optional<GS::UniString> GetCollisionsCommand::GetRawResponseSchema () const
                             "$ref": "#/ElementId"
                         },
                         "hasBodyCollision": {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "description": "True when the bodies of the two elements collide."
                         },
                         "hasClearenceCollision": {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "description": "True when Archicad reports a clearance collision: one element is in the free space required around the other. The name is spelled as in the Archicad API."
                         }
                     },
                     "additionalProperties": false,
