@@ -7,6 +7,7 @@
 
 #include "ExtendedElementCommands.hpp"
 #include "ElementGDLParameterCommands.hpp"
+#include "LibraryPartEditing.hpp"
 
 #include "MigrationHelper.hpp"
 #include "MissingIndices.hpp"
@@ -24523,7 +24524,18 @@ GS::Optional<GS::UniString> ModifyCurtainWallClassesCommand::GetInputParametersS
 
 GS::Optional<GS::UniString> ModifyCurtainWallClassesCommand::GetRawResponseSchema () const
 {
-    return ModifyWallsCommand ().GetRawResponseSchema ();
+    return R"({
+        "type": "object",
+        "properties": {
+            "executionResults": {
+                "type": "array",
+                "description": "One result per item of curtainWallsWithClasses.",
+                "items": { "$ref": "#/CurtainWallClassModificationResult" }
+            }
+        },
+        "additionalProperties": false,
+        "required": ["executionResults"]
+    })";
 }
 
 namespace {
@@ -24565,6 +24577,96 @@ bool IsSameOverriddenAttribute (const API_OverriddenAttribute& actual, const API
     return GetOverriddenAttribute (actual, index) && index == expected;
 }
 
+// Whether a panelClasses or addPanelClasses item sets the panel type or the library part of its class.
+bool SetsCurtainWallPanelClassType (const GS::ObjectState& classItem)
+{
+    return classItem.Contains ("panelType") || classItem.Contains ("libraryPartName") || classItem.Contains ("libraryPartIndex");
+}
+
+// Writes the thickness, the surfaces, the panel type and the library part a panelClasses or
+// addPanelClasses item gives into panelClass; hasValue tells whether it gives any. A library part
+// panel class takes the part's index (libInd) and object identifier (symbolID), as a panel takes
+// them from its class when ModifyCurtainWallPanels assigns it.
+GS::Optional<GS::UniString> ApplyCurtainWallPanelClassFields (const GS::ObjectState& classItem, API_CWPanelType& panelClass, bool& hasValue)
+{
+    hasValue = false;
+    double thickness = 0.0;
+    if (classItem.Get ("thickness", thickness)) {
+        if (thickness <= 0.0) {
+            return GS::UniString ("thickness must be positive.");
+        }
+        panelClass.thickness = thickness;
+        hasValue = true;
+    }
+    const struct { const char* fieldName; API_OverriddenAttribute* target; } surfaceFields[] = {
+        { "outerSurfaceId", &panelClass.outerSurfaceMaterial },
+        { "innerSurfaceId", &panelClass.innerSurfaceMaterial },
+        { "edgeSurfaceId",  &panelClass.cutSurfaceMaterial }
+    };
+    for (const auto& field : surfaceFields) {
+        bool hasSurface = false;
+        API_AttributeIndex surfaceIndex = ACAPI_CreateAttributeIndex (0);
+        const auto attributeError = TryResolveAttributeField (classItem, field.fieldName, API_MaterialID, hasSurface, surfaceIndex);
+        if (attributeError.HasValue ()) {
+            return attributeError;
+        }
+        if (hasSurface) {
+            SetOverriddenAttribute (*field.target, surfaceIndex);
+            hasValue = true;
+        }
+    }
+
+    GS::UniString panelType;
+    const bool hasPanelType = classItem.Get ("panelType", panelType);
+    if (hasPanelType && panelType != "Generic" && panelType != "LibraryPart") {
+        return GS::UniString ("panelType must be Generic or LibraryPart.");
+    }
+    GS::UniString libraryPartName;
+    const bool hasLibraryPartName = classItem.Get ("libraryPartName", libraryPartName);
+    Int32 libraryPartIndex = 0;
+    const bool hasLibraryPartIndex = classItem.Get ("libraryPartIndex", libraryPartIndex);
+    if (hasLibraryPartName && hasLibraryPartIndex) {
+        return GS::UniString ("give libraryPartName or libraryPartIndex, not both.");
+    }
+    const bool hasLibraryPart = hasLibraryPartName || hasLibraryPartIndex;
+    if (hasPanelType && panelType == "Generic") {
+        if (hasLibraryPart) {
+            return GS::UniString ("a Generic panel class takes no library part.");
+        }
+        panelClass.objectType = APICWPaObjectType_Generic;
+        panelClass.hasSymbol = false;
+        hasValue = true;
+        return {};
+    }
+    if (hasLibraryPartName) {
+        if (libraryPartName.IsEmpty ()) {
+            return GS::UniString ("libraryPartName must not be empty.");
+        }
+        libraryPartIndex = FindLibPartIndexByFileOrDocumentName (libraryPartName);
+        if (libraryPartIndex <= 0) {
+            return GS::UniString ("no loaded library part is named '") + libraryPartName + GS::UniString ("'.");
+        }
+    }
+    if (hasLibraryPart) {
+        API_LibPart libPart = {};
+        libPart.index = libraryPartIndex;
+        if (libraryPartIndex <= 0 || ACAPI_LibraryPart_Get (&libPart) != NoError) {
+            return GS::UniString::Printf ("libraryPartIndex %d is not a loaded library part.", static_cast<int> (libraryPartIndex));
+        }
+        delete libPart.location;
+        panelClass.libInd = libraryPartIndex;
+        panelClass.symbolID = GSGuid2APIGuid (GS::UnID (libPart.ownUnID).GetMainGuid ());
+    } else if (hasPanelType && panelClass.libInd <= 0) {
+        return GS::UniString ("panelType LibraryPart needs libraryPartName or libraryPartIndex: the panel class has no library part.");
+    }
+    if (hasLibraryPart || hasPanelType) {
+        panelClass.objectType = APICWPaObjectType_GDL;
+        panelClass.hasSymbol = true;
+        hasValue = true;
+    }
+    return {};
+}
+
 // The class defaults are changed in the memo of the curtain wall (cWallFrameDefaults and
 // cWallPanelDefaults), as the DevKit's Element_Test changes them; the frames and panels of the class
 // are given the same values in cWallFrames and cWallPanels, as Archicad does when a class is edited
@@ -24589,8 +24691,10 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
     item.Get ("frameClasses", frameClassItems);
     GS::Array<GS::ObjectState> panelClassItems;
     item.Get ("panelClasses", panelClassItems);
-    if (frameClassItems.IsEmpty () && panelClassItems.IsEmpty ()) {
-        return CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give frameClasses or panelClasses.");
+    GS::Array<GS::ObjectState> addPanelClassItems;
+    item.Get ("addPanelClasses", addPanelClassItems);
+    if (frameClassItems.IsEmpty () && panelClassItems.IsEmpty () && addPanelClassItems.IsEmpty ()) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give frameClasses, panelClasses or addPanelClasses.");
     }
 
     constexpr UInt64 readMask = APIMemoMask_CWallFrameClasses | APIMemoMask_CWallPanelClasses | APIMemoMask_CWallFrames | APIMemoMask_CWallPanels;
@@ -24666,37 +24770,88 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         if (changedPanelClasses.Contains (position)) {
             return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("panelClasses[%u] names a panel class that an earlier item changes already.", k));
         }
-        API_CWPanelType& panelClass = memo.cWallPanelDefaults[position];
         bool hasValue = false;
-        double thickness = 0.0;
-        if (classItem.Get ("thickness", thickness)) {
-            if (thickness <= 0.0) {
-                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("panelClasses[%u]: thickness must be positive.", k));
-            }
-            panelClass.thickness = thickness;
-            hasValue = true;
-        }
-        const struct { const char* fieldName; API_OverriddenAttribute* target; } surfaceFields[] = {
-            { "outerSurfaceId", &panelClass.outerSurfaceMaterial },
-            { "innerSurfaceId", &panelClass.innerSurfaceMaterial },
-            { "edgeSurfaceId",  &panelClass.cutSurfaceMaterial }
-        };
-        for (const auto& field : surfaceFields) {
-            bool hasSurface = false;
-            API_AttributeIndex surfaceIndex = ACAPI_CreateAttributeIndex (0);
-            const auto attributeError = TryResolveAttributeField (classItem, field.fieldName, API_MaterialID, hasSurface, surfaceIndex);
-            if (attributeError.HasValue ()) {
-                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("panelClasses[%u]: ", k) + attributeError.Get ());
-            }
-            if (hasSurface) {
-                SetOverriddenAttribute (*field.target, surfaceIndex);
-                hasValue = true;
-            }
+        const auto fieldError = ApplyCurtainWallPanelClassFields (classItem, memo.cWallPanelDefaults[position], hasValue);
+        if (fieldError.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("panelClasses[%u]: ", k) + fieldError.Get ());
         }
         if (!hasValue) {
-            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("panelClasses[%u]: nothing to change, give thickness or a surface.", k));
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("panelClasses[%u]: nothing to change, give thickness, a surface, panelType or a library part.", k));
         }
         changedPanelClasses.Push (position);
+    }
+
+    // The new panel classes, each a copy of a class (as changed above) with its own name, as the
+    // DevKit's Element_Test adds a panel class; they are numbered after the existing ones.
+    GS::Array<API_CWPanelType> addedPanelClasses;
+    for (UIndex k = 0; k < addPanelClassItems.GetSize (); ++k) {
+        const GS::ObjectState& addItem = addPanelClassItems[k];
+        GS::UniString newClassName;
+        if (!addItem.Get ("newClassName", newClassName) || newClassName.IsEmpty ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("addPanelClasses[%u]: give newClassName.", k));
+        }
+        if (newClassName.GetLength () >= 255) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("addPanelClasses[%u]: newClassName is longer than 254 characters.", k));
+        }
+        if (nPanelClasses == 0) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("addPanelClasses[%u]: the curtain wall has no panel class to copy.", k));
+        }
+        bool nameTaken = false;
+        for (UInt32 i = 0; i < nPanelClasses && !nameTaken; ++i) {
+            nameTaken = GS::UniString (memo.cWallPanelDefaults[i].className) == newClassName;
+        }
+        for (const API_CWPanelType& added : addedPanelClasses) {
+            nameTaken = nameTaken || GS::UniString (added.className) == newClassName;
+        }
+        if (nameTaken) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("addPanelClasses[%u]: the curtain wall has a panel class named '", k) + newClassName + GS::UniString ("' already."));
+        }
+        UInt32 source = 0;
+        GS::ObjectState sourceItem;
+        bool hasSource = false;
+        Int32 copyOfClassIndex = 0;
+        if (addItem.Get ("copyOfClassIndex", copyOfClassIndex)) {
+            sourceItem.Add ("classIndex", copyOfClassIndex);
+            hasSource = true;
+        }
+        GS::UniString copyOfClassName;
+        if (addItem.Get ("copyOfClassName", copyOfClassName)) {
+            sourceItem.Add ("className", copyOfClassName);
+            hasSource = true;
+        }
+        if (hasSource) {
+            const auto findError = FindCurtainWallClass (sourceItem, "panel", APICWPanelClass_FirstCustomClass, nPanelClasses,
+                [&memo] (UInt32 i) { return GS::UniString (memo.cWallPanelDefaults[i].className); }, source);
+            if (findError.HasValue ()) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("addPanelClasses[%u]: ", k) + findError.Get ());
+            }
+        }
+        API_CWPanelType newClass = memo.cWallPanelDefaults[source];
+        newClass.defaultSubElem = false;
+        newClass.deleteFlag = false;
+        GS::ucscpy (newClass.className, newClassName.ToUStr ().Get ());
+        bool hasValue = false;
+        const auto fieldError = ApplyCurtainWallPanelClassFields (addItem, newClass, hasValue);
+        if (fieldError.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("addPanelClasses[%u]: ", k) + fieldError.Get ());
+        }
+        addedPanelClasses.Push (newClass);
+    }
+    if (!addedPanelClasses.IsEmpty ()) {
+        const UInt32 nAllPanelClasses = nPanelClasses + addedPanelClasses.GetSize ();
+        API_CWPanelType* allPanelClasses = reinterpret_cast<API_CWPanelType*> (BMpAll (nAllPanelClasses * sizeof (API_CWPanelType)));
+        if (allPanelClasses == nullptr) {
+            return CreateFailedExecutionResult (APIERR_MEMFULL, "Not enough memory for the new panel classes.");
+        }
+        for (UInt32 i = 0; i < nPanelClasses; ++i) {
+            allPanelClasses[i] = memo.cWallPanelDefaults[i];
+        }
+        for (UIndex k = 0; k < addedPanelClasses.GetSize (); ++k) {
+            allPanelClasses[nPanelClasses + k] = addedPanelClasses[k];
+        }
+        BMpKill (reinterpret_cast<GSPtr*> (&memo.cWallPanelDefaults));
+        memo.cWallPanelDefaults = allPanelClasses;
+        curtainWall.curtainWall.nPanelDefaults = nAllPanelClasses;
     }
 
     // The frames and panels of the changed classes take the new values. Customized ones have the
@@ -24731,16 +24886,23 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         panel.outerSurfaceMaterial = panelClass.outerSurfaceMaterial;
         panel.innerSurfaceMaterial = panelClass.innerSurfaceMaterial;
         panel.cutSurfaceMaterial = panelClass.cutSurfaceMaterial;
+        panel.objectType = panelClass.objectType;
+        panel.symbolID = panelClass.symbolID;
+        panel.hasSymbol = panelClass.hasSymbol;
+        panel.libInd = panelClass.libInd;
         ++nChangedPanels;
     }
 
     const UInt64 classMask = (changedFrameClasses.IsEmpty () ? 0 : APIMemoMask_CWallFrameClasses) |
-                             (changedPanelClasses.IsEmpty () ? 0 : APIMemoMask_CWallPanelClasses);
+                             (changedPanelClasses.IsEmpty () && addedPanelClasses.IsEmpty () ? 0 : APIMemoMask_CWallPanelClasses);
     const UInt64 writeMask = classMask |
                              (nChangedFrames > 0 ? APIMemoMask_CWallFrames : 0) |
                              (nChangedPanels > 0 ? APIMemoMask_CWallPanels : 0);
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
+    if (!addedPanelClasses.IsEmpty ()) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, nPanelDefaults);
+    }
     err = ACAPI_Element_Change (&curtainWall, &mask, &memo, writeMask, true);
     // Archicad refuses the write of the frames and panels of some curtain walls (#3743). The
     // classes are then written alone, and the read-back below tells whether their frames and
@@ -24802,6 +24964,9 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
                 if (!sameSurface (a[i].outerSurfaceMaterial, b[i].outerSurfaceMaterial) || !sameSurface (a[i].innerSurfaceMaterial, b[i].innerSurfaceMaterial) || !sameSurface (a[i].cutSurfaceMaterial, b[i].cutSurfaceMaterial)) {
                     add (GS::UniString::Printf ("the surfaces of %s %u", what, i + 1));
                 }
+                if (a[i].objectType != b[i].objectType || a[i].libInd != b[i].libInd) {
+                    add (GS::UniString::Printf ("the panel type or library part of %s %u", what, i + 1));
+                }
             }
         };
         if ((writtenMask & APIMemoMask_CWallFrameClasses) != 0) {
@@ -24821,6 +24986,9 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
     const auto refuse = [&] (GSErrCode code, const GS::UniString& why) {
         API_Element putBackMask = {};
         ACAPI_ELEMENT_MASK_CLEAR (putBackMask);
+        if (!addedPanelClasses.IsEmpty ()) {
+            ACAPI_ELEMENT_MASK_SET (putBackMask, API_CurtainWallType, nPanelDefaults);
+        }
         const GS::UniString notPutBack = PutElementBack (original, putBackMask, &originalMemo, writtenMask, nullptr, compareMemo);
         return CreateFailedExecutionResult (code, why + (notPutBack.IsEmpty ()
             ? GS::UniString (" The curtain wall was put back as it was.")
@@ -24850,7 +25018,7 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
     // have, as "the thickness, the outer surface"; empty when it has them all (#3867).
     const auto panelNotApplied = [&differs] (const API_CWPanelType& actual, const API_CWPanelType& expected, const GS::ObjectState& classItem) {
         GS::UniString missing;
-        const auto add = [&missing] (const char* what) {
+        const auto add = [&missing] (const GS::UniString& what) {
             if (!missing.IsEmpty ()) {
                 missing.Append (", ");
             }
@@ -24871,6 +25039,13 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
                 add (surface.what);
             }
         }
+        if (SetsCurtainWallPanelClassType (classItem)) {
+            if (actual.objectType != expected.objectType) {
+                add (expected.objectType == APICWPaObjectType_GDL ? "the panel type LibraryPart" : "the panel type Generic");
+            } else if ((classItem.Contains ("libraryPartName") || classItem.Contains ("libraryPartIndex")) && actual.libInd != expected.libInd) {
+                add (GS::UniString::Printf ("the library part %d (it has %d)", static_cast<int> (expected.libInd), static_cast<int> (actual.libInd)));
+            }
+        }
         return missing;
     };
     const UInt32 nCheckPanelClasses = checkMemo.cWallPanelDefaults != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallPanelDefaults)) / sizeof (API_CWPanelType)) : 0;
@@ -24885,6 +25060,20 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         if (!notApplied.IsEmpty ()) {
             return refuse (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but the panel class '") + GS::UniString (expected.className) +
                 GS::UniString ("' did not keep ") + notApplied + GS::UniString (actual.objectType == APICWPaObjectType_GDL ? " (its panels are library part objects)." : " (its panels are generic panels)."));
+        }
+    }
+    for (UIndex k = 0; k < addedPanelClasses.GetSize (); ++k) {
+        const API_CWPanelType& expected = addedPanelClasses[k];
+        const UInt32 position = nPanelClasses + k;
+        if (position >= nCheckPanelClasses || GS::UniString (checkMemo.cWallPanelDefaults[position].className) != GS::UniString (expected.className)) {
+            return refuse (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not add the panel class '") + GS::UniString (expected.className) +
+                GS::UniString::Printf ("' (the curtain wall has %u panel classes).", nCheckPanelClasses));
+        }
+        const API_CWPanelType& actual = checkMemo.cWallPanelDefaults[position];
+        const GS::UniString notApplied = panelNotApplied (actual, expected, addPanelClassItems[k]);
+        if (!notApplied.IsEmpty ()) {
+            return refuse (APIERR_GENERAL, GS::UniString ("Archicad added the panel class '") + GS::UniString (expected.className) +
+                GS::UniString ("' but it did not keep ") + notApplied + GS::UniString (actual.objectType == APICWPaObjectType_GDL ? " (its panels are library part objects)." : " (its panels are generic panels)."));
         }
     }
 
@@ -24921,7 +25110,16 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
                 static_cast<int> (membersError), nOldFrames, nOldPanels));
         }
     }
-    return CreateSuccessfulExecutionResult ();
+    GS::ObjectState result = CreateSuccessfulExecutionResult ();
+    if (!addedPanelClasses.IsEmpty ()) {
+        const auto& addedList = result.AddList<GS::ObjectState> ("addedPanelClasses");
+        for (UIndex k = 0; k < addedPanelClasses.GetSize (); ++k) {
+            addedList (GS::ObjectState (
+                "classIndex", static_cast<Int32> (APICWPanelClass_FirstCustomClass + nPanelClasses + k),
+                "className", GS::UniString (addedPanelClasses[k].className)));
+        }
+    }
+    return result;
 }
 
 }
