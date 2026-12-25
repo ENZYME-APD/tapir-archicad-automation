@@ -3159,9 +3159,9 @@ GS::Optional<GS::UniString> CreatePropertyGroupsCommand::GetRawResponseSchema ()
         "properties": {
             "propertyGroupIds": {
                 "type": "array",
-                "description": "The identifiers of the created property groups.",
+                "description": "The identifiers of the created property groups, one item for each group of the input, in the same order; an error for a group that was not created.",
                 "items": {
-                    "$ref": "#/PropertyGroupIdArrayItem"
+                    "$ref": "#/PropertyGroupIdOrError"
                 }
             }
         },

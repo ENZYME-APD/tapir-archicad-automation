@@ -2148,39 +2148,7 @@ GS::Optional<GS::UniString> GetLayoutSettingsCommand::GetRawResponseSchema () co
             "layoutSettings": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "layoutName":               { "type": "string" },
-                        "horizontalSize":           { "type": "number" },
-                        "verticalSize":             { "type": "number" },
-                        "leftMargin":               { "type": "number" },
-                        "topMargin":                { "type": "number" },
-                        "rightMargin":              { "type": "number" },
-                        "bottomMargin":             { "type": "number" },
-                        "customLayoutNumber":       { "type": "string" },
-                        "customLayoutNumbering":    { "type": "boolean" },
-                        "doNotIncludeInNumbering":  { "type": "boolean" },
-                        "displayMasterLayoutBelow": { "type": "boolean" },
-                        "masterLayoutDatabaseId": {
-                            "$ref": "#/DatabaseId",
-                            "description": "The database of the master layout of the layout. Not present for master layouts."
-                        },
-                        "masterNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The Layout Book navigator item of the master layout of the layout. Not present for master layouts."
-                        },
-                        "masterLayoutName": {
-                            "type": "string",
-                            "description": "The name of the master layout of the layout. Not present for master layouts."
-                        },
-                        "customData": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/LayoutCustomData"
-                            }
-                        }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/LayoutSettingsOrError"
                 }
             }
         },
