@@ -1,0 +1,75 @@
+{
+  "title": "MoveDesignOptionsToAnotherSet answers one result per item, an error for an empty design option id included",
+  "minTapir": "3.1.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "two sets",
+      "command": "CreateDesignOptionSets",
+      "creates": false,
+      "params": {"designOptionSets": ["TapirCheck move A", "TapirCheck move B"]}
+    },
+    {
+      "id": "the two sets",
+      "command": "GetDesignOptionSets",
+      "creates": false,
+      "params": {},
+      "save": {"s1": "designOptionSets[0].designOptionSetId.guid", "s2": "designOptionSets[1].designOptionSetId.guid"},
+      "expect": [
+        {"path": "designOptionSets", "len": 2, "name": "only these two"},
+        {"path": "designOptionSets[*].name", "contains": "TapirCheck move A", "name": "set A"},
+        {"path": "designOptionSets[*].name", "contains": "TapirCheck move B", "name": "set B"}
+      ]
+    },
+    {
+      "id": "an option in set A",
+      "command": "CreateDesignOptions",
+      "creates": false,
+      "params": {"designOptions": [{"name": "TapirCheck move option", "id": "TCMO", "ownerSetName": "TapirCheck move A"}]},
+      "save": {"o": "designOptionIdsOrErrors[0].designOptionId.guid"}
+    },
+    {
+      "id": "[an empty option id, a set that does not exist, the real move]",
+      "command": "MoveDesignOptionsToAnotherSet",
+      "creates": false,
+      "params": {
+        "designOptionAndSetPairs": [
+          {"designOptionId": {"guid": "00000000-0000-0000-0000-000000000000"}, "setName": "TapirCheck move B"},
+          {"designOptionId": {"guid": "${o}"}, "setName": "TapirCheck no such set"},
+          {"designOptionId": {"guid": "${o}"}, "setName": "TapirCheck move B"}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults", "len": 3, "name": "one result per item"},
+        {"path": "executionResults[0].success", "eq": false, "name": "the empty id is an error"},
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "designOptionId",
+          "name": "the error names the parameter"
+        },
+        {"path": "executionResults[1].success", "eq": false, "name": "the missing set is an error"},
+        {"path": "executionResults[2].success", "eq": true, "name": "the real move succeeds"}
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "delete the option",
+      "command": "DeleteDesignOptions",
+      "creates": false,
+      "params": {"designOptions": [{"designOptionId": {"guid": "${o}"}}]}
+    },
+    {
+      "id": "delete a set",
+      "command": "DeleteDesignOptionSets",
+      "creates": false,
+      "params": {"designOptionSets": [{"designOptionSetId": {"guid": "${s1}"}}]}
+    },
+    {
+      "id": "delete a set",
+      "command": "DeleteDesignOptionSets",
+      "creates": false,
+      "params": {"designOptionSets": [{"designOptionSetId": {"guid": "${s2}"}}]}
+    }
+  ]
+}
