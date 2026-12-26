@@ -31,7 +31,8 @@ in a German, Austrian or Swiss Archicad, English otherwise. You can also pick th
      have no default.
    - **Rooms**: every zone with its zone category and its type (heated, unheated, outside such as
      a balcony, or *not a room*, which is ignored: a plot, a building's gross area), its
-     internal temperature θint, minimum air change n_min and heating-up allowance f_RH.
+     internal temperature θint, minimum air change n_min (for an unheated room: its air change
+     with outside, n_u) and heating-up allowance f_RH.
      Double-click a value to change it. Clear it to go back to the suggestion.
    - **Constructions**: every construction with what is behind it (outside air, the ground, or
      another room), its thermal resistance R and U-value from the model, and **Your U**, where you
@@ -77,6 +78,7 @@ out, so a large model is calculated in the time of the rooms you picked.
 | Air change rate at 50 Pa n50 | 3.0 1/h | GEG §26, the limit for buildings without a ventilation system |
 | Infiltration as a share of n50 | 0.05 (n50/20) | rule of thumb of Kronvall and Persily, physically derived |
 | Minimum air change n_min | 0.5 1/h | commonly published hygienic minimum for living rooms |
+| Air change of unheated rooms n_u | 0.5 1/h | EN ISO 13789, air changes of unheated spaces: joints sealed, no ventilation openings (1 with small openings, 3 when not airtight, e.g. a tiled attic) |
 | Heat recovery efficiency η | 0 | only with a ventilation system |
 | Heating-up allowance f_RH | 0 W/m² | no setback |
 | Annual variation factor f_g1 | 1.45 | EN 12831-1, a commonly published value |
@@ -114,10 +116,12 @@ Every value in the window and the export is marked as one of:
     walls from the depth z below ground level). The heat loss to the ground is
     A · (U + ΔU_TB) · f_g1 · G_w · (θint − θm,e). That is the norm's f_g1 · f_g2 · (θint − θe),
     because f_g2 = (θint − θm,e) / (θint − θe).
-  - the infiltration, n50 × 0.05 per hour.
+  - the infiltration, n50 × 0.05 per hour of the building's volume, shared out to the rooms by
+    their envelope area (see *The calculation*).
   - the temperature of an unheated room, from its heat balance: the heat flowing in from the heated
     rooms around it equals the heat flowing out to outside air, the ground and through its
-    ventilation (n_min, at least the infiltration). The German annex uses tabulated temperature
+    air change with outside (n_u, the project's default for unheated rooms or the room's own
+    entry). The German annex uses tabulated temperature
     factors instead.
 - **suggested default**: everything else that has a default (see *Settings*), always with its source.
 
@@ -134,10 +138,18 @@ For each heated room:
   - to the ground: H = A · (U_ground + ΔU_TB) · f_g1 · G_w, θ behind = θm,e;
   - to an unheated room: H = A · (U + ΔU_TB), θ behind = its temperature;
   - to a heated room: H = A · U, θ behind = its θint (a negative share when it is warmer).
-- Ventilation Φ_V = 0.34 Wh/(m³K) · q · (θint − θe), where q = V · max(n50 × 0.05, n_min) with
-  window ventilation. With a ventilation system, q = V · (n50 × 0.05 + n_min · (1 − η)): the
+- Infiltration q_inf,i = n50 × 0.05 · V_building · A_env,i / ΣA_env in m³/h: a building's
+  infiltration, from the volume of its calculated heated rooms, is shared out by each room's envelope
+  area A_env,i, its area to outside air and to the ground (walls, windows, doors, curtain walls,
+  floors and ceilings or roofs). A room with no such boundary (a corridor, an inner bathroom) gets
+  none, a corner room more than an inner room of the same volume, and the rooms of a building add up
+  to n50 × 0.05 × their volume. A building is a piece the rooms' outlines form in plan, over every
+  storey, closed over the walls between them. As in EN 12831-1, the leakage is tied to the envelope;
+  the norm's shielding and height factors are not applied.
+- Ventilation Φ_V = 0.34 Wh/(m³K) · q · (θint − θe), where q = max(q_inf, V · n_min) with
+  window ventilation. With a ventilation system, q = q_inf + V · n_min · (1 − η): the
   system's supply air is warmed by the heat recovery to θe + η (θint − θe). V is the zone's
-  internal volume.
+  internal volume. The export lists A_env and q_inf of every room.
 - Heating-up Φ_RH = A · f_RH.
 - Design heat load Φ_HL = Φ_T + Φ_V + Φ_RH, and Φ_HL / A in W/m² (A: the zone's floor area).
 
@@ -268,7 +280,7 @@ annex will differ mainly in:
 - the ground: the annex's equivalent U-values and its own correction factors, instead of the
   EN ISO 13370 equations;
 - the infiltration: the annex's procedure from n50, building height and shielding, instead of
-  n50 / 20;
+  n50 / 20 shared out by the envelope area alone;
 - the window U-value: the product's Uw instead of the suggested 1.3;
 - how far the external dimensions reach at the floor and the roof.
 
@@ -280,7 +292,7 @@ the boundaries and areas the script found.
 - EN 12831-1:2017 and DIN/TS 12831-1:2020-04: the method (no text or tables of them are in this
   script; enter their values from your licensed copy).
 - EN ISO 6946: surface resistances. EN ISO 13370: heat transfer to the ground (the steady-state
-  equations).
+  equations). EN ISO 13789: air changes of unheated spaces.
 - Gebäudeenergiegesetz (GEG 2020): §24 thermal bridge allowance, §26 airtightness, Anlage 1
   reference building U-values.
 - Kronvall, J., *Testing of houses for air leakage using a pressure method* (1978); Persily, A.,
