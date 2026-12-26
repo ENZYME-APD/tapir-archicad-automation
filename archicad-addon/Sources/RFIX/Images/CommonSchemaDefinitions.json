@@ -59,6 +59,242 @@
             }
         ]
     },
+    "GDLParameterListOrError": {
+        "type": "object",
+        "description": "The GDL parameters of an element, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/GDLParameterList"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
+    "ConnectedElements": {
+        "type": "object",
+        "description": "The elements connected to an element.",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements"
+        ]
+    },
+    "ConnectedElementsItemOrError": {
+        "type": "object",
+        "description": "The elements connected to an element, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/ConnectedElements"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
+    "Subelements": {
+        "type": "object",
+        "description": "The subelements of a hierarchical element, grouped by type.",
+        "properties": {
+            "cWallSegments": {
+                "$ref": "#/Elements"
+            },
+            "cWallFrames": {
+                "$ref": "#/Elements"
+            },
+            "cWallPanels": {
+                "$ref": "#/Elements"
+            },
+            "cWallJunctions": {
+                "$ref": "#/Elements"
+            },
+            "cWallAccessories": {
+                "$ref": "#/Elements"
+            },
+            "stairRisers": {
+                "$ref": "#/Elements"
+            },
+            "stairTreads": {
+                "$ref": "#/Elements"
+            },
+            "stairStructures": {
+                "$ref": "#/Elements"
+            },
+            "railingNodes": {
+                "$ref": "#/Elements"
+            },
+            "railingSegments": {
+                "$ref": "#/Elements"
+            },
+            "railingPosts": {
+                "$ref": "#/Elements"
+            },
+            "railingRailEnds": {
+                "$ref": "#/Elements"
+            },
+            "railingRailConnections": {
+                "$ref": "#/Elements"
+            },
+            "railingHandrailEnds": {
+                "$ref": "#/Elements"
+            },
+            "railingHandrailConnections": {
+                "$ref": "#/Elements"
+            },
+            "railingToprailEnds": {
+                "$ref": "#/Elements"
+            },
+            "railingToprailConnections": {
+                "$ref": "#/Elements"
+            },
+            "railingRails": {
+                "$ref": "#/Elements"
+            },
+            "railingToprails": {
+                "$ref": "#/Elements"
+            },
+            "railingHandrails": {
+                "$ref": "#/Elements"
+            },
+            "railingPatterns": {
+                "$ref": "#/Elements"
+            },
+            "railingInnerPosts": {
+                "$ref": "#/Elements"
+            },
+            "railingPanels": {
+                "$ref": "#/Elements"
+            },
+            "railingBalusterSets": {
+                "$ref": "#/Elements"
+            },
+            "railingBalusters": {
+                "$ref": "#/Elements"
+            },
+            "beamSegments": {
+                "$ref": "#/Elements"
+            },
+            "columnSegments": {
+                "$ref": "#/Elements"
+            },
+            "externalSubelements": {
+                "$ref": "#/Elements",
+                "description": "The subelements of an external hierarchical element (for example an MEP element or an element of another add-on). Available from Archicad 28."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "SubelementsOrError": {
+        "type": "object",
+        "description": "The subelements of a hierarchical element, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/Subelements"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
+    "LayoutSettings": {
+        "type": "object",
+        "description": "The settings of a layout or master layout.",
+        "properties": {
+            "layoutName": {
+                "type": "string"
+            },
+            "horizontalSize": {
+                "type": "number"
+            },
+            "verticalSize": {
+                "type": "number"
+            },
+            "leftMargin": {
+                "type": "number"
+            },
+            "topMargin": {
+                "type": "number"
+            },
+            "rightMargin": {
+                "type": "number"
+            },
+            "bottomMargin": {
+                "type": "number"
+            },
+            "customLayoutNumber": {
+                "type": "string"
+            },
+            "customLayoutNumbering": {
+                "type": "boolean"
+            },
+            "doNotIncludeInNumbering": {
+                "type": "boolean"
+            },
+            "displayMasterLayoutBelow": {
+                "type": "boolean"
+            },
+            "masterLayoutDatabaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "The database of the master layout of the layout. Not present for master layouts."
+            },
+            "masterNavigatorItemId": {
+                "$ref": "#/NavigatorItemId",
+                "description": "The Layout Book navigator item of the master layout of the layout. Not present for master layouts."
+            },
+            "masterLayoutName": {
+                "type": "string",
+                "description": "The name of the master layout of the layout. Not present for master layouts."
+            },
+            "customData": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/LayoutCustomData"
+                }
+            }
+        },
+        "additionalProperties": false
+    },
+    "LayoutSettingsOrError": {
+        "type": "object",
+        "description": "The settings of a layout, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/LayoutSettings"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
+    "PropertyGroupIdOrError": {
+        "type": "object",
+        "description": "The identifier of a property group, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/PropertyGroupIdArrayItem"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
+    "BuildingMaterialPhysicalPropertiesOrError": {
+        "type": "object",
+        "description": "The physical properties of a building material, or an error.",
+        "oneOf": [
+            {
+                "$ref": "#/BuildingMaterialPhysicalPropertiesArrayItem"
+            },
+            {
+                "$ref": "#/ErrorItem"
+            }
+        ]
+    },
     "ElementIdsOrErrors": {
         "type": "array",
         "description": "A list of element identifiers or errors.",
@@ -35569,9 +35805,9 @@
     },
     "BuildingMaterialPhysicalPropertiesList": {
         "type": "array",
-        "description": "A list of building material physical properties",
+        "description": "A list of building material physical properties, one item for each attribute of the input, in the same order; an error for an attribute that cannot be read.",
         "items": {
-            "$ref": "#/BuildingMaterialPhysicalPropertiesArrayItem"
+            "$ref": "#/BuildingMaterialPhysicalPropertiesOrError"
         }
     },
     "BuildingMaterialPhysicalPropertiesArrayItem": {
@@ -35925,17 +36161,9 @@
         "properties": {
             "connectedElements": {
                 "type": "array",
+                "description": "One item for each element of the input, in the same order; an error for an element that is not found.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elements": {
-                            "$ref": "#/Elements"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elements"
-                    ]
+                    "$ref": "#/ConnectedElementsItemOrError"
                 }
             }
         },
