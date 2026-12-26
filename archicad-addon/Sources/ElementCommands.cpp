@@ -8781,6 +8781,22 @@ static GS::HashSet<API_Guid> GetSelectedGuids ()
     return guids;
 }
 
+// Whether the current window is the 3D window showing a chosen set of elements instead of every element
+// its element type and story filter lets through.
+static bool Does3DWindowShowChosenElements ()
+{
+    API_WindowInfo currentWindow = {};
+    if (ACAPI_Window_GetCurrentWindow (&currentWindow) != NoError || currentWindow.typeID != APIWind_3DModelID) {
+        return false;
+    }
+#ifdef ServerMainVers_2600
+    API_3DFilterAndCutSettings filter {};
+#else
+    API_3DImageInfo filter {};
+#endif
+    return ACAPI_View_Get3DImageSets (&filter) == NoError && filter.filterMode == API_FilterBySelection;
+}
+
 // Adds a list of elements to the selection, or removes it, and returns one execution
 // result per element of the list.
 //
@@ -8819,6 +8835,11 @@ static GS::Array<GS::ObjectState> ChangeSelectionOfElements (const GS::Array<GS:
     // layer, or one the current window does not show (a 2D element while the 3D window is
     // active). The selection is read back, so such an element is reported instead of a success.
     const GS::HashSet<API_Guid> selected = GetSelectedGuids ();
+    // When the 3D window shows a chosen set of elements (ShowElementsIn3D, Show Selection in 3D), the
+    // selection read back here still holds an element outside that set, and Archicad drops it once the
+    // command has ended, so there the visibility in 3D is asked for as well. An element hidden by the
+    // element type filter of the 3D window stays selected.
+    const bool windowShowsChosenElements = Does3DWindowShowChosenElements ();
     GS::Array<GS::ObjectState> results;
     for (UIndex i = 0; i < elements.GetSize (); ++i) {
         const GS::ObjectState* elementId = elements[i].Get ("elementId");
@@ -8826,14 +8847,15 @@ static GS::Array<GS::ObjectState> ChangeSelectionOfElements (const GS::Array<GS:
             results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
         } else if (errors[i] != NoError) {
             results.Push (CreateFailedExecutionResult (errors[i], failure));
-        } else if (selected.Contains (GetGuidFromObjectState (*elementId)) != add) {
+        } else if (selected.Contains (GetGuidFromObjectState (*elementId)) != add ||
+                   (add && windowShowsChosenElements && !ACAPI_Element_Filter (GetGuidFromObjectState (*elementId), APIFilt_In3D))) {
             API_Elem_Head header = {};
             header.guid = GetGuidFromObjectState (*elementId);
             if (ACAPI_Element_GetHeader (&header) != NoError) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADID, "The element does not exist."));
             } else {
                 results.Push (CreateFailedExecutionResult (APIERR_GENERAL, add
-                    ? "Archicad did not select the element: it is on a hidden layer, hidden by the renovation filter, or the current window does not show it (for example a 2D element in the 3D window)."
+                    ? "Archicad did not select the element: it is on a hidden layer, hidden by the renovation filter, or the current window does not show it (for example a 2D element in the 3D window, or an element that ShowElementsIn3D left out)."
                     : "Archicad did not remove the element from the selection."));
             }
         } else {
