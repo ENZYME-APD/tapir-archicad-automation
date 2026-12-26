@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-25T10:26:00Z",
+ "generatedAt": "2026-12-26T09:53:01Z",
  "months": [
   {
    "month": "2022-07",
@@ -429,13 +429,13 @@
  ],
  "totals": {
   "commits": 1939,
-  "discordMessages": 13546,
-  "discordMembers": 775,
+  "discordMessages": 13561,
+  "discordMembers": 777,
   "discordMembersChange": {
-   "diff": 76,
+   "diff": 74,
    "days": 30
   },
-  "participants": 673
+  "participants": 676
  },
  "topContributors": [
   {
@@ -1330,6 +1330,24 @@
    "role": "contributor"
   },
   {
+   "name": "akakaiju",
+   "login": "akakaiju",
+   "commits": 10,
+   "reports": 7,
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 2,
+   "commands": {
+    "asked": {
+     "count": 3,
+     "areas": [
+      "projects"
+     ]
+    }
+   },
+   "role": "contributor"
+  },
+  {
    "name": "bimgeek",
    "login": "bimgeek",
    "commits": 15,
@@ -1367,24 +1385,6 @@
       "title": "Add CreateRailingsFromPolyline: railings along a 3D polyline with arcs"
      }
     ]
-   },
-   "role": "contributor"
-  },
-  {
-   "name": "akakaiju",
-   "login": "akakaiju",
-   "commits": 9,
-   "reports": 6,
-   "tests": 0,
-   "since": "2026-11",
-   "releases": 2,
-   "commands": {
-    "asked": {
-     "count": 3,
-     "areas": [
-      "projects"
-     ]
-    }
    },
    "role": "contributor"
   },
@@ -1944,6 +1944,10 @@
   {
    "date": "2026-12-25",
    "members": 775
+  },
+  {
+   "date": "2026-12-26",
+   "members": 777
   }
  ]
 }
