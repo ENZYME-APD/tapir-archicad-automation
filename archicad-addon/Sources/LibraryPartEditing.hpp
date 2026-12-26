@@ -35,9 +35,11 @@ Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name);
 //   its Emb_<n> location is an empty file, so Archicad reports none of its parts editable) is copied with
 //   GSMObject::CopyTo, keeping its main GUID so the elements placed from it keep it, into a temporary
 //   folder, and loaded from the copy. Every change of the same part in one call is made in that copy.
-//   Finish puts the copy back over the part with ACAPI_LibraryManagement_CopyFilesIntoLibrary, the way
-//   the DevKit's LibraryManagement_Test example puts the objects it makes in a temporary folder into the
-//   embedded library. The file in the embedded library is never written directly.
+//   Finish deletes the old item (ACAPI_LibraryManagement_DeleteEmbeddedLibItem) and adds the copy into its
+//   folder with ACAPI_LibraryManagement_CopyFilesIntoLibrary, the way the DevKit's LibraryManagement_Test
+//   example puts the objects it makes in a temporary folder into the embedded library. An overwrite of the
+//   item in place is not saved in the project file (#4010). The file in the embedded library is never
+//   written directly.
 // The loaded library keeps the old part until Finish reloads the libraries.
 class LibraryPartFileChanges
 {
