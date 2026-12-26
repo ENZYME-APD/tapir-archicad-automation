@@ -22,10 +22,12 @@ lines, one for the fill backgrounds, and so on, by pen rules per element type.
 - The pen purposes are read from the running Archicad: every pen field of every element type that
   Tapir can write (GetElementFieldDefinitions, Archicad 29 and later) is put under its purpose (cut
   lines, cut fill foreground and background, cover fill foreground and background, view lines,
-  hidden lines, outline); a pen field that fits none keeps its own name as its purpose, shown with
-  its element type. The pen parameters of placed library parts (objects, lamps, doors, windows,
-  skylights) are added by their GDL names, and the ones no name rule sorts are grouped by the name
-  the object settings show.
+  hidden lines, outline, and for the 2D drafting elements drafting lines and drafting fill
+  foreground and background, a fill's pens by its fill category); a pen field that fits none keeps
+  its own name as its purpose, shown with its element type. The pen parameters of placed library
+  parts (objects, lamps, doors, windows, skylights) are sorted by their GDL names when every word
+  of the name tells the purpose (marked "by GDL name"), and the others are grouped by the name the
+  object settings show.
 - Nothing is read when the window opens: choose the scope, then press *Read model*. The lists then
   hold only the element types, purposes and pens of the elements in the scope.
 - *Pens in use* lists, per type and purpose, which pens the elements use today and how many.
@@ -103,6 +105,9 @@ PURPOSES = {
     "viewLines": "View lines (beyond the cut plane)",
     "hiddenLines": "Hidden lines",
     "outline": "Outline (uncut contour)",
+    "draftingLines": "Drafting lines (lines, arcs, polylines, splines, fill contours)",
+    "draftingFillForeground": "Drafting fill foreground",
+    "draftingFillBackground": "Drafting fill background",
 }
 
 # The element types whose pens are read, in the order of the lists. Their names in the window come
@@ -121,6 +126,19 @@ LIBRARY_PART_TYPES = ("Object", "Lamp", "Door", "Window", "Skylight")
 CLASSIFIED_TYPES = {"Wall", "Column", "Beam", "Slab", "Roof", "Shell", "Morph", "Mesh", "CurtainWall",
                     "CurtainWallFrame", "CurtainWallPanel", "Stair", "Railing", "Window", "Door", "Skylight",
                     "Object", "Lamp", "Zone", "Hatch", "Line", "PolyLine", "Arc", "Circle", "Spline"}
+# The 2D drafting elements: their lines are drafting lines, not the outline of a model element, and a fill's
+# pens follow its fill category (Drafting, Cut or Cover, read per fill), so a rule for the outline or the cover
+# fill of the model elements leaves the drafting alone.
+DRAFTING_TYPES = {"Hatch", "Line", "PolyLine", "Arc", "Circle", "Spline"}
+DRAFTING_PURPOSES = {"outline": "draftingLines", "cutLines": "draftingLines", "viewLines": "draftingLines",
+                     "hiddenLines": "draftingLines",
+                     "coverFillForeground": "draftingFillForeground", "cutFillForeground": "draftingFillForeground",
+                     "coverFillBackground": "draftingFillBackground", "cutFillBackground": "draftingFillBackground"}
+# A fill's category (API_HatchType.determination: 0 Drafting, 1 Cut, 2 Cover) -> the purposes of its fill pens.
+FILL_CATEGORY_PURPOSES = {
+    1: {"draftingFillForeground": "cutFillForeground", "draftingFillBackground": "cutFillBackground"},
+    2: {"draftingFillForeground": "coverFillForeground", "draftingFillBackground": "coverFillBackground"},
+}
 # The "pen" of these is for internal use in the Archicad API.
 INTERNAL_PEN_TYPES = {"CurtainWall", "CurtainWallFrame", "CurtainWallPanel"}
 
@@ -220,34 +238,60 @@ def classify_field(element_type: str, path: str) -> str | None:
             purpose = TYPE_FIELD_PURPOSES[(element_type, name)]
             return purpose or f"field:{name}"
         if name in FIELD_PURPOSES:
-            return FIELD_PURPOSES[name]
+            purpose = FIELD_PURPOSES[name]
+            return DRAFTING_PURPOSES.get(purpose, purpose) if element_type in DRAFTING_TYPES else purpose
     return f"field:{name}"
 
 
-_GDL_BACKGROUND = re.compile(r"back|bkg|bg")
-_GDL_CUT = re.compile(r"cut|sect")
-_GDL_VIEW = re.compile(r"above|below|overhead|uncut|view")
-_GDL_OUTLINE = re.compile(r"cont|outline")
+def fill_category_purpose(purpose: str, category) -> str:
+    """ The purpose of a fill's pen by its fill category (determination); a drafting fill keeps its own. """
+    if isinstance(category, int) and not isinstance(category, bool):
+        return FILL_CATEGORY_PURPOSES.get(category, {}).get(purpose, purpose)
+    return purpose
+
+
+# The words of a GDL pen name that say what the pen is for. A name is sorted only when every word of it (split
+# on _ and camelCase) is one of these or a filler word: gs_back_pen is a fill background, but backrest_pen,
+# textBgPen or gs_control_pen keep their own name, as a word of theirs says something else.
+_GDL_BACKGROUND = {"back", "bg", "bkg", "background", "backgr"}
+_GDL_FOREGROUND = {"fg", "fore", "foreground"}
+_GDL_FILL = {"fill"}
+_GDL_CUT = {"cut", "sect", "section"}
+_GDL_VIEW = {"above", "below", "overhead", "uncut", "view"}
+_GDL_HIDDEN = {"hidden"}
+_GDL_OUTLINE = {"cont", "contour", "outline"}
+_GDL_FILLER = {"gs", "pen", "pens", "line", "lines"}
+_GDL_WORDS = (_GDL_BACKGROUND | _GDL_FOREGROUND | _GDL_FILL | _GDL_CUT | _GDL_VIEW | _GDL_HIDDEN | _GDL_OUTLINE
+              | _GDL_FILLER)
+_GDL_WORD = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
+
+
+def gdl_words(name: str) -> list[str]:
+    """ The words of a GDL name, split on _ (and any other sign) and camelCase, in lower case, without numbers:
+    textBgPen -> text, bg, pen; gs_sect_fill_pen2 -> gs, sect, fill, pen. """
+    return [w.lower() for w in _GDL_WORD.findall(name) if not w.isdigit()]
 
 
 def classify_gdl_parameter(name: str) -> str:
     """ The purpose of a pen parameter of a library part, by its GDL name (which no language translates):
     e.g. gs_fill_pen -> cover fill foreground, gs_back_pen -> cover fill background, gs_cont_pen -> outline.
-    A name that tells nothing keeps its own purpose, "gdl:<name>". """
-    lower = name.lower()
-    background = bool(_GDL_BACKGROUND.search(lower))
-    cut = bool(_GDL_CUT.search(lower))
-    if "fill" in lower or (background and "pen" in lower):
+    A name with a word of another meaning, or none that tells a purpose, keeps its own purpose, "gdl:<name>". """
+    words = set(gdl_words(name))
+    if not words <= _GDL_WORDS:
+        return f"gdl:{name}"
+    background = bool(words & _GDL_BACKGROUND)
+    cut = bool(words & _GDL_CUT)
+    if words & (_GDL_FILL | _GDL_FOREGROUND) or background:
         if background:
             return "cutFillBackground" if cut else "coverFillBackground"
         return "cutFillForeground" if cut else "coverFillForeground"
-    if "hidden" in lower:
+    if words & _GDL_HIDDEN:
         return "hiddenLines"
-    if _GDL_VIEW.search(lower):
+    if words & _GDL_VIEW:
         return "viewLines"
     if cut:
         return "cutLines"
-    if _GDL_OUTLINE.search(lower):
+    if words & _GDL_OUTLINE:
         return "outline"
     return f"gdl:{name}"
 
@@ -258,6 +302,7 @@ PURPOSE_GROUPS = [
     ("Surface and cover fill", ["coverFillForeground", "coverFillBackground"]),
     ("View lines", ["viewLines", "hiddenLines"]),
     ("Outline", ["outline"]),
+    ("Drafting", ["draftingLines", "draftingFillForeground", "draftingFillBackground"]),
 ]
 
 # The pen fields that keep their own purpose ("field:<name>"), named in the words of the element
@@ -336,9 +381,23 @@ def slot_purposes(slot: dict) -> list[str]:
     return [slot["purpose"]] + ([slot["group"]] if slot.get("group") else [])
 
 
+BY_GDL_NAME = "byname:"
+
+
 def slot_group(slot: dict) -> str:
-    """ The purpose the lists show a pen under: the shown name of a library part parameter, else its purpose. """
-    return slot.get("group") or slot["purpose"]
+    """ The purpose the lists show a pen under: the shown name of a library part parameter; a library part
+    parameter sorted into a purpose by its GDL name as "byname:<purpose>", so the lists say that the purpose
+    was read from the name; else its purpose. """
+    if slot.get("group"):
+        return slot["group"]
+    if slot.get("source") == "gdl" and not slot["purpose"].startswith("gdl:"):
+        return BY_GDL_NAME + slot["purpose"]
+    return slot["purpose"]
+
+
+def group_purpose(group: str) -> str:
+    """ The purpose a rule names for a group of slot_group. """
+    return group[len(BY_GDL_NAME):] if group.startswith(BY_GDL_NAME) else group
 
 
 # ---- rules ----
@@ -724,6 +783,8 @@ class PenStandard:
     def purpose_label(self, purpose: str, element_type: str | None = None) -> str:
         """ The name of a purpose. A pen field of its own is named for element_type, or, without one, with
         the element types that have it. """
+        if purpose.startswith(BY_GDL_NAME):
+            return _("{purpose} (by GDL name)", purpose=self.purpose_label(group_purpose(purpose)))
         if purpose in PURPOSES:
             return _(PURPOSES[purpose])
         if purpose.startswith("field:"):
@@ -751,6 +812,9 @@ class PenStandard:
             return ", ".join(sorted(self.gdl_names.get(purpose[9:], ())))
         names = {field_name(f["path"]) for t, fields in self.pen_fields.items() for f in fields
                  if f["purpose"] == purpose and (element_type in (None, ALL_TYPES) or t == element_type)}
+        # the pens of a fill are under the purposes of its fill category
+        names |= {field_name(s["key"]) for s in self.slots if s["source"] != "gdl" and s["purpose"] == purpose
+                  and (element_type in (None, ALL_TYPES) or s["type"] == element_type)}
         return ", ".join(sorted(names))
 
     def _index_purposes(self) -> None:
@@ -1056,6 +1120,8 @@ class PenStandard:
                 done += len(elements)
             elif fields:
                 paths = [f["path"] for f in fields]
+                if element_type == "Hatch":
+                    paths.append("determination")   # the fill category, which decides the purpose of the fill pens
                 by_path = {f["path"]: f for f in fields}
                 for chunk in batched(elements, READ_BATCH):
                     self._step(_("Reading the pens of {type}...", type=self.type_label(element_type)), done, total)
@@ -1063,6 +1129,7 @@ class PenStandard:
                     for element, answer in zip(chunk, answers):
                         if not isinstance(answer, dict) or "fields" not in answer:
                             continue
+                        category = answer["fields"].get("determination") if element_type == "Hatch" else None
                         for path, value in answer["fields"].items():
                             field = by_path.get(path)
                             if field is None:
@@ -1075,7 +1142,8 @@ class PenStandard:
                             else:
                                 continue
                             self.slots.append({"guid": element["elementId"]["guid"], "type": element_type, "source": "field",
-                                               "key": path, "purpose": field["purpose"], "pen": pen, "optional": optional})
+                                               "key": path, "purpose": fill_category_purpose(field["purpose"], category),
+                                               "pen": pen, "optional": optional})
                     done += len(chunk)
             if element_type in LIBRARY_PART_TYPES and self.include_library_parts.get():
                 self._read_gdl_pens(element_type, elements, done, total)
@@ -1183,7 +1251,7 @@ class PenStandard:
         order = {t: i for i, t in enumerate(ELEMENT_TYPES)}
         purpose_order = {p: i for i, p in enumerate(PURPOSES)}
         for (element_type, purpose), (counter, guids, keys) in sorted(
-                groups.items(), key=lambda g: (order.get(g[0][0], 99), purpose_order.get(g[0][1], 99),
+                groups.items(), key=lambda g: (order.get(g[0][0], 99), purpose_order.get(group_purpose(g[0][1]), 99),
                                                self.purpose_label(g[0][1], g[0][0]).lower())):
             pens = ", ".join(f"{self._short_pen(pen)}: {count}" for pen, count in counter.most_common())
             most = counter.most_common(1)[0][0]
@@ -1219,7 +1287,8 @@ class PenStandard:
         for element_type, purpose, most, _guids in rows:
             if most is None:
                 continue
-            self.rules = [r for r in self.rules if not (r["purpose"] == purpose and r["types"] == [element_type])]
+            purpose = group_purpose(purpose)
+            self.rules =[r for r in self.rules if not (r["purpose"] == purpose and r["types"] == [element_type])]
             self.rules.append({"types": [element_type], "purpose": purpose, "pen": most})
             added += 1
         self._fill_rules()
@@ -1792,7 +1861,7 @@ class PenStandard:
         if not path:
             return
         change_headers = [_("Element type"), _("Purpose"), _("From pen"), _("To pen"), _("Element GUID")]
-        change_rows = [[self.type_label(c["type"]), self.purpose_label(c["purpose"], c["type"]), self._short_pen(c["pen"]), c["to"],
+        change_rows = [[self.type_label(c["type"]), self.purpose_label(slot_group(c), c["type"]), self._short_pen(c["pen"]), c["to"],
                         c["guid"]] for c in self.changes]
         if not path.lower().endswith(".xlsx"):
             write_table(path, change_headers, change_rows)
@@ -1802,7 +1871,7 @@ class PenStandard:
                 for pen, count in counter.most_common():
                     in_use_rows.append([self.type_label(element_type), self.purpose_label(purpose, element_type),
                                         self._short_pen(pen), count, ", ".join(sorted(keys))])
-            skipped_rows = [[self.type_label(s["type"]), self.purpose_label(s["purpose"], s["type"]), self._short_pen(s["pen"]),
+            skipped_rows = [[self.type_label(s["type"]), self.purpose_label(slot_group(s), s["type"]), self._short_pen(s["pen"]),
                              s["to"], s["reason"], s["guid"]] for s in self.skipped]
             skipped_rows += [[self.type_label(t), "", "", "", reason, f"{count} ×"] for t, reason, count in self.not_reachable]
             write_workbook(path, [
@@ -1909,7 +1978,13 @@ GERMAN = {
     "View lines (beyond the cut plane)": "Ansichtslinien (jenseits der Schnittebene)",
     "Hidden lines": "Verdeckte Linien",
     "Outline (uncut contour)": "Umriss (ungeschnittene Kontur)",
-    "Pens in use": "Verwendete Stifte",
+    "Drafting lines (lines, arcs, polylines, splines, fill contours)":
+        "Zeichnungslinien (Linien, Bögen, Polylinien, Splines, Füllungskonturen)",
+    "Drafting fill foreground": "Zeichnungsfüllung Vordergrundstift",
+    "Drafting fill background": "Zeichnungsfüllung Hintergrundstift",
+    "Drafting": "Zeichnung",
+    "{purpose} (by GDL name)": "{purpose} (nach GDL-Name)",
+    "Pens in use":"Verwendete Stifte",
     "Element type": "Elementtyp",
     "Element types": "Elementtypen",
     "Purpose": "Zweck",
