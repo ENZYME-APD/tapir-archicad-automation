@@ -19056,6 +19056,22 @@ GSErrCode GetOpeningExtrusionBody (const API_Guid& openingGuid, OpeningExtrusion
     return NoError;
 }
 
+// The curved edges of an opening's polygon, as GetOpeningDetails reports them in polygonArcs: begIndex
+// and endIndex 0-based in the order of the polygon's vertices, the closing edge from the last one to 0.
+static GS::Array<GS::ObjectState> GetOpeningPolygonArcs (const Geometry::Polygon2D& polygon)
+{
+    GS::Array<GS::ObjectState> arcs;
+    const Int32 nVertices = (Int32) polygon.GetVertexNum ();
+    Int32 index = 0;
+    for (auto it = polygon.BeginVertex (); it != polygon.EndVertex (); ++it, ++index) {
+        const auto edgeIt = polygon.GetNextEdge (it);
+        if (!edgeIt->IsStraight ()) {
+            arcs.Push (GS::ObjectState ("begIndex", index, "endIndex", nVertices > 0 ? (index + 1) % nVertices : 0, "arcAngle", edgeIt->GetArcAngle ()));
+        }
+    }
+    return arcs;
+}
+
 static GS::ObjectState GetOpeningDetails (const API_Guid& openingGuid)
 {
     using ACAPI::Element::Opening;
@@ -19110,6 +19126,7 @@ static GS::ObjectState GetOpeningDetails (const API_Guid& openingGuid)
             const Point2D& coord = it->GetCoord ();
             vertices (Create2DCoordinateObjectState (API_Coord { coord.x + dx, coord.y + dy }));
         }
+        geometryOs.Add ("polygonArcs", GetOpeningPolygonArcs (*polygon));
     }
     details.Add ("geometry", geometryOs);
 
@@ -19436,7 +19453,11 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     const std::vector<ACAPI::UniqueID> removeCutElements = GetUniqueIDsFromElementsArray (data, "removeCutElements");
 
     std::optional<Geometry::Polygon2D> polygon;
+    USize expectedArcCount = 0;
     GS::Array<GS::ObjectState> polygonCoordinates;
+    if (data.Contains ("polygonArcs") && !data.Contains ("polygon")) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygonArcs' are only taken with the 'polygon' they belong to.");
+    }
     if (data.Get ("polygon", polygonCoordinates)) {
         if (polygonCoordinates.GetSize () < 3) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygon' must have at least 3 vertices.");
@@ -19446,7 +19467,39 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
             const API_Coord coord = Get2DCoordinateFromObjectState (coordinate);
             polygonCorners.Push (Point2D (coord.x, coord.y));
         }
-        auto polygons = Geometry::Polygon2D::Create (polygonCorners, 0 /*Geometry::PolyCreateFlags*/);
+        // Each arc goes on the edge it names, forward (i -> i+1, 0-based), at most one per edge.
+        GS::Array<PolyArcRec> polygonArcs;
+        GS::Array<GS::ObjectState> polygonArcItems;
+        data.Get ("polygonArcs", polygonArcItems);
+        const Int32 nVertices = (Int32) polygonCorners.GetSize ();
+        for (UIndex i = 0; i < polygonArcItems.GetSize (); ++i) {
+            Int32 begIndex = -1;
+            Int32 endIndex = -1;
+            double arcAngle = 0.0;
+            polygonArcItems[i].Get ("begIndex", begIndex);
+            polygonArcItems[i].Get ("endIndex", endIndex);
+            polygonArcItems[i].Get ("arcAngle", arcAngle);
+            Int32 edgeBeg = 0;
+            Int32 edgeEnd = 0;
+            bool reversed = false;
+            if (!GetProfileContourArcEdge (begIndex, endIndex, nVertices, edgeBeg, edgeEnd, reversed)) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: begIndex %d and endIndex %d are not the two ends of one edge of the polygon; they must be consecutive vertices (0 to %d), and the closing edge is %d -> 0.",
+                    (unsigned) i, (int) begIndex, (int) endIndex, (int) nVertices - 1, (int) nVertices - 1));
+            }
+            if (std::abs (arcAngle) < EPS) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: arcAngle must not be 0; leave a straight edge out of polygonArcs.", (unsigned) i));
+            }
+            for (const PolyArcRec& arc : polygonArcs) {
+                if ((Int32) arc.begIndex == edgeBeg) {
+                    return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: the edge from vertex %d has more than one arc.", (unsigned) i, (int) edgeBeg));
+                }
+            }
+            polygonArcs.Push (PolyArcRec ((UIndex) edgeBeg, (UIndex) edgeEnd, reversed ? -arcAngle : arcAngle));
+        }
+        expectedArcCount = polygonArcs.GetSize ();
+        auto polygons = polygonArcs.IsEmpty ()
+            ? Geometry::Polygon2D::Create (polygonCorners, 0 /*Geometry::PolyCreateFlags*/)
+            : Geometry::Polygon2D::Create (polygonCorners, polygonArcs, Geometry::PolyCreateFlags_IdxRefInArcFromZero);
         if (polygons.IsEmpty ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygon' is not a valid polygon.");
         }
@@ -19534,6 +19587,15 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     }
     if (modifyResult.IsErr ()) {
         return CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, "Failed to modify the opening: " + GS::UniString (modifyResult.UnwrapErr ().text.c_str ()));
+    }
+    if (expectedArcCount > 0) {
+        // The arcs only count when Archicad kept them: read the polygon back.
+        ACAPI::Result<Opening> changed = Opening::Get (CreateUniqueIDFromGuid (GetGuidFromObjectState (*elementId)));
+        const std::optional<Geometry::Polygon2D> changedPolygon = changed.IsOk () ? changed->GetOpeningGeometry ().GetPolygon () : std::nullopt;
+        const USize keptArcCount = changedPolygon.has_value () ? GetOpeningPolygonArcs (*changedPolygon).GetSize () : 0;
+        if (keptArcCount != expectedArcCount) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad kept %u of the %u arcs of the polygon; the opening was changed, but its outline is not the one given.", (unsigned) keptArcCount, (unsigned) expectedArcCount));
+        }
     }
     return CreateSuccessfulExecutionResult ();
 }
