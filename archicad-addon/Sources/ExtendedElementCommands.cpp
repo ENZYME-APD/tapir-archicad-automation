@@ -7670,7 +7670,7 @@ bool ApplySlabDetails (API_Element& element, API_Element& mask, const GS::Object
 
     auto zCoordinate = GetOptionalDouble (details, "zCoordinate");
     short floorIndex = 0;
-    const bool hasFloorIndex = details.Get ("floorIndex", floorIndex);
+    const bool hasFloorIndex = GetIndexValue (details, "floorIndex", floorIndex);
 
     if (zCoordinate.HasValue ()) {
         const auto floorIndexAndOffset = ResolveFloorIndexAndOffset (details, "floorIndex", zCoordinate.Get (), stories);
@@ -7728,7 +7728,7 @@ GS::Optional<GS::UniString> ApplyRoofDetails (
         // Only ModifyRoofs takes floorIndex without level (CreateRoofs requires level): the roof
         // moves to that story and keeps its offset from the story, as SetDetailsOfElements does.
         short floorIndex = 0;
-        if (details.Get ("floorIndex", floorIndex)) {
+        if (GetIndexValue (details, "floorIndex", floorIndex)) {
             element.header.floorInd = floorIndex;
             if (mask != nullptr) {
                 ACAPI_ELEMENT_MASK_SET ((*mask), API_Elem_Head, floorInd);
@@ -7763,7 +7763,7 @@ bool ApplyColumnDetails (API_Element& element, API_Element& mask, const GS::Obje
     }
     auto zCoordinate = GetOptionalDouble (details, "zCoordinate");
     short floorIndex = 0;
-    const bool hasFloorIndex = details.Get ("floorIndex", floorIndex);
+    const bool hasFloorIndex = GetIndexValue (details, "floorIndex", floorIndex);
     if (zCoordinate.HasValue ()) {
         const auto floorIndexAndOffset = ResolveFloorIndexAndOffset (details, "floorIndex", zCoordinate.Get (), stories);
         element.header.floorInd = floorIndexAndOffset.first;
@@ -8104,7 +8104,7 @@ bool ApplyBeamDetails (API_Element& element, API_Element& mask, const GS::Object
     // explicit level below is applied after it, as bottomOffset is for columns.
     auto zCoordinate = GetOptionalDouble (details, "zCoordinate");
     short floorIndex = 0;
-    const bool hasFloorIndex = details.Get ("floorIndex", floorIndex);
+    const bool hasFloorIndex = GetIndexValue (details, "floorIndex", floorIndex);
     if (zCoordinate.HasValue ()) {
         const auto floorIndexAndOffset = ResolveFloorIndexAndOffset (details, "floorIndex", zCoordinate.Get (), stories);
         element.header.floorInd = floorIndexAndOffset.first;
@@ -11314,7 +11314,7 @@ GS::Optional<GS::ObjectState> CreateWallsCommand::SetTypeSpecificParameters (API
 
     // The home story always comes from floorIndex/zCoordinate, never from the favorite.
     Int32 explicitFloorIndex = -1;
-    if (parameters.Get ("floorIndex", explicitFloorIndex)) {
+    if (GetIndexValue (parameters, "floorIndex", explicitFloorIndex)) {
         element.header.floorInd   = static_cast<short> (explicitFloorIndex);
         element.wall.bottomOffset = zCoordinate;
     } else {
@@ -13055,7 +13055,7 @@ GS::Optional<GS::ObjectState> CreateShellsCommand::SetTypeSpecificParameters (AP
     ACAPI_DisposeElemMemoHdls (&memo);
     memo = {};
 
-    parameters.Get ("floorIndex", element.header.floorInd);
+    GetIndexValue (parameters, "floorIndex", element.header.floorInd);
 
     if (element.shell.shellClass == API_RevolvedShellID) {
         element.shell.basePlane = {};
@@ -23492,7 +23492,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, planeOffset);
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, storyRelLevel);
         changed = true;
-    } else if (item.Get ("floorIndex", floorIndex)) {
+    } else if (GetIndexValue (item, "floorIndex", floorIndex)) {
         element.header.floorInd = floorIndex;
         ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
         changed = true;
@@ -30277,7 +30277,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
             }
 
             short floorIndex = 0;
-            if (data.Get ("floorIndex", floorIndex)) {
+            if (GetIndexValue (data, "floorIndex", floorIndex)) {
                 element.header.floorInd = floorIndex;
             }
 
@@ -30985,7 +30985,7 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
             const API_Coord endCoord = Get2DCoordinateFromObjectState (*data.Get ("endCoordinate"));
 
             short floorIndex = 0;
-            if (data.Get ("floorIndex", floorIndex)) {
+            if (GetIndexValue (data, "floorIndex", floorIndex)) {
                 element.header.floorInd = floorIndex;
             }
 
@@ -32072,7 +32072,7 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
             marker.subElem.object.useObjPens = true;
 
             short floorIndex = 0;
-            if (data.Get ("floorIndex", floorIndex)) {
+            if (GetIndexValue (data, "floorIndex", floorIndex)) {
                 element.header.floorInd = floorIndex;
             }
 
@@ -32198,7 +32198,7 @@ GS::ObjectState CreateInteriorElevationsCommand::Execute (const GS::ObjectState&
     itemStories.reserve (interiorElevationsData.GetSize ());
     for (const GS::ObjectState& data : interiorElevationsData) {
         short story = originalActStory;
-        data.Get ("floorIndex", story);
+        GetIndexValue (data, "floorIndex", story);
         itemStories.push_back (story);
         if (std::find (storiesInOrder.begin (), storiesInOrder.end (), story) == storiesInOrder.end ()) {
             storiesInOrder.push_back (story);
@@ -32632,7 +32632,7 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
 
-            if (meshData->Get ("floorIndex", elem.header.floorInd)) {
+            if (GetIndexValue (*meshData, "floorIndex", elem.header.floorInd)) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
             }
             if (meshData->Get ("level", elem.mesh.level)) {
@@ -34118,7 +34118,7 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
                 CopyToDetailString (element.detail.detailIdStr, id);
             }
             short floorIndex = 0;
-            if (data.Get ("floorIndex", floorIndex)) {
+            if (GetIndexValue (data, "floorIndex", floorIndex)) {
                 element.header.floorInd = floorIndex;
             }
             bool constructionElementsOnly = false;
@@ -38363,7 +38363,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
             double bottomOffset = 0.0;
             const bool hasBottomOffset = item.Get ("bottomOffset", bottomOffset);
             short floorIndex = 0;
-            const bool hasFloorIndex = item.Get ("floorIndex", floorIndex);
+            const bool hasFloorIndex = GetIndexValue (item, "floorIndex", floorIndex);
             if (hasFloorIndex && stories.find (floorIndex) == stories.end ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("floorIndex %d is not a story of the project; see GetStories for the valid story indices.", static_cast<int> (floorIndex))));
                 continue;
