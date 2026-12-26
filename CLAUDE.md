@@ -971,7 +971,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `BOT_PR_MAX_FIX_ROUNDS` (default 6) times, on at most `BOT_PR_SWEEP_BATCH`
   (default 15) PRs per sweep. Then
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
-  back with its fix round and review counts reset. A PR whose head failed a community test that no review
+  back with its fix round and review counts reset, and one handed back with a failed community test still on its
+  head gets `main` merged in, as testers only test a new head (#3862). A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
   as nothing would merge it otherwise (#3676), except an INT failure whose every row `main` fails too (its status
   says `FAIL 3/5 INT new 0, ...`, #4443): the sweep parks that head on the open `test-blocker` issue that names one
@@ -1040,9 +1041,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   failed review or fix runs as rounds nor starts one within 50 minutes of a
   failure (a failed fix run older than the head commit does not count, as it pushed before it failed, #4443), nor a review within 50 minutes of one that recorded no verdict on
   the same head (`BOT_PR_MAX_EMPTY_REVIEWS`, default 8, such reviews hand the
-  PR over). A review posts its summary from `.review-context/summary.md`, and
-  a step after it posts that file when the review's own `gh pr comment` did
-  not, so a refused command no longer loses the verdict.
+  PR over). A review only writes its summary to `.review-context/summary.md`; a step
+  without a model signs its markers with the run's nonce (`.github/scripts/stamp_review.py`)
+  and posts it, so a refused command or a wrongly copied nonce (#4484) loses no verdict.
 - `claude_auto_merge.yml` — merges green, non-draft PRs by write-access human
   authors that touch no release-critical path. It also merges the issue bot's
   PRs (`claude/` branches) with no human interaction, but only tested ones and never because
