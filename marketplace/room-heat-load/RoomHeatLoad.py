@@ -25,7 +25,7 @@ Germany, DIN/TS 12831-1:2020-04), taken from the zones of the model:
   roof) its area times its U-value times the temperature difference to what is behind it: outside
   air, the ground, an unheated room or a heated room with another temperature. The boundaries are
   found from the model: the zone outlines, the walls and curtain walls along them, the windows and
-  doors in those walls, the zones next to, below and above each room, and the slabs and roofs
+  doors in those walls, the skylights in the roofs, the zones next to, below and above each room, and the slabs and roofs
   over and under them. U-values come from the building materials of the composites and basic
   structures (thermal conductivity, EN ISO 6946 surface resistances), from your entries, or from
   suggested defaults; the heat loss to the ground follows the EN ISO 13370 equations.
@@ -151,7 +151,8 @@ STORY_FLOOR = {"auto": "By the ground level", "ground": "Ground", "outside": "Ou
 
 GROUND_SOURCES = {"terrain": "From the terrain meshes, else the value below", "value": "The value below"}
 
-PARTS = {"wall": "Wall", "window": "Window", "door": "Door", "glazing": "Curtain wall", "floor": "Floor",
+PARTS = {"wall": "Wall", "window": "Window", "door": "Door", "skylight": "Skylight", "glazing": "Curtain wall",
+         "floor": "Floor",
          "ceiling": "Ceiling / roof"}
 USES = {"outside": "to outside air", "ground": "to the ground", "inside": "between rooms"}
 
@@ -194,6 +195,7 @@ SUGGESTED_U = {
     ("ceiling", "outside"): (0.20, GEG), ("ceiling", "inside"): (1.0, ROUGH),
     ("window", "outside"): (1.3, GEG), ("window", "inside"): (2.0, ROUGH),
     ("door", "outside"): (1.8, GEG), ("door", "inside"): (2.0, ROUGH),
+    ("skylight", "outside"): (1.4, GEG), ("skylight", "inside"): (2.0, ROUGH),
     ("glazing", "outside"): (1.4, GEG), ("glazing", "inside"): (2.0, ROUGH),
 }
 
@@ -476,9 +478,10 @@ class ModelReader:
                 self.walls.append({"guid": detail["elementId"]["guid"], "kind": "cw", "body": body,
                                    "floor": int(detail.get("floorIndex", 0)), "bottom": None, "top": None})
         self.progress(_("Reading the windows and doors..."), 4, steps)
-        for kind in ("Window", "Door"):
+        for kind in ("Window", "Door", "Skylight"):
             for detail in self._of_type(kind, ["floorIndex", "details"]):
                 self._add_opening(kind.lower(), detail)
+        self._read_opening_rooms()
         self.progress(_("Reading the slabs and roofs..."), 5, steps)
         for detail in self._of_type("Slab", ["floorIndex", "details"]):
             self._add_slab(detail)
@@ -612,15 +615,46 @@ class ModelReader:
         self._base_of(guid, d, thickness)
 
     def _add_opening(self, kind: str, detail: dict) -> None:
+        """ A window or door with the wall it sits in (its "wall"), or a skylight with its roof or shell. """
         d = detail.get("details") or {}
         owner = (d.get("ownerElementId") or {}).get("guid")
         width, height = float(d.get("width") or 0.0), float(d.get("height") or 0.0)
-        if not owner or width <= EPSILON or height <= EPSILON or "centerOffset" not in d:
+        if not owner or width <= EPSILON or height <= EPSILON:
             return
-        self.openings.append({"guid": detail["elementId"]["guid"], "kind": kind, "wall": owner,
-                              "floor": int(detail.get("floorIndex", 0)), "center": float(d["centerOffset"]),
-                              "area": width * height, "width": width, "height": height,
-                              "libPart": str((d.get("libPart") or {}).get("name") or kind.title())})
+        opening = {"guid": detail["elementId"]["guid"], "kind": kind, "wall": owner,
+                   "floor": int(detail.get("floorIndex", 0)), "center": None, "anchor": None, "level": None,
+                   "area": width * height, "width": width, "height": height, "rooms": None,
+                   "libPart": str((d.get("libPart") or {}).get("name") or kind.title())}
+        if kind == "skylight":
+            if not isinstance(d.get("anchorPosition"), dict):
+                return
+            opening["anchor"] = _xy(d["anchorPosition"])
+            level = d.get("anchorLevel")
+            opening["level"] = float(level) if isinstance(level, (int, float)) else None
+        elif "centerOffset" in d:
+            opening["center"] = float(d["centerOffset"])
+        self.openings.append(opening)
+
+    def _read_opening_rooms(self) -> None:
+        """ The zones Archicad gives on the two sides of every skylight and of every window and door that is not in
+        a straight wall (GetRelationsOfElements, Archicad 26 and later), whatever the shape of the wall or roof. The
+        windows and doors in straight walls are placed from the wall's geometry, in every Archicad version. """
+        straight = {w["guid"] for w in self.walls if w["kind"] == "wall" and w.get("axis") is not None
+                    and w["axis"].straight}
+        wanted = [o for o in self.openings
+                  if o["kind"] == "skylight" or o["wall"] not in straight or o["center"] is None]
+        for chunk in batched(wanted, 200):
+            try:
+                answer = run_tapir("GetRelationsOfElements",
+                                   {"elements": [{"elementId": {"guid": o["guid"]}} for o in chunk]})
+            except ArchicadError as e:
+                print(f"Cannot read the zones beside the windows, doors and skylights (Archicad 26 and later): {e}")
+                return
+            for opening, item in zip(chunk, answer.get("relations", [])):
+                relation = item.get("openingRelations") if isinstance(item, dict) else None
+                if isinstance(relation, dict):
+                    opening["rooms"] = [str((relation.get(k) or {}).get("guid") or "").lower() or None
+                                        for k in ("fromRoom", "toRoom")]
 
     def _add_slab(self, detail: dict) -> None:
         d = detail.get("details") or {}
@@ -875,10 +909,11 @@ class ModelReader:
                 self.wall_thickness.setdefault(wall["floor"], []).append(wall["thickness"])
         self.set_ignored(self.ignored, force=True)
         axes = {w["guid"]: w.get("axis") for w in self.walls if w["kind"] == "wall"}
-        skipped = sum(1 for o in self.openings if axes.get(o["wall"]) is None or not axes[o["wall"]].straight)
+        skipped = sum(1 for o in self.openings if o["kind"] != "skylight" and not any(o["rooms"] or ())
+                      and (axes.get(o["wall"]) is None or not axes[o["wall"]].straight or o["center"] is None))
         if skipped:
-            self.notes.append(_("{count} window(s) or door(s) in curved, polygonal or missing walls are not counted",
-                                count=skipped))
+            self.notes.append(_("{count} window(s) or door(s) in curved, polygonal or missing walls are not counted "
+                                "(Archicad 26 and later places them)", count=skipped))
 
     def set_ignored(self, ignored: set[str], force: bool = False) -> None:
         """ The zones that are not rooms; the boundaries are found again, as the neighbours change. """
@@ -1213,29 +1248,50 @@ class ModelReader:
             zone["heightExt"] = zone["height"]
         zone["floorThickness"] = sum(s["thickness"] for s in zone["floorStack"])
 
+    def _sides_by_wall(self, opening: dict, wall: dict | None) -> list | None:
+        """ The rooms on the two sides of a window or door in a straight wall: the smallest room that shares the
+        wall's height, looked for a little beyond each face of its wall (further when a lining stands in front of
+        it). None when the wall is not straight or not read. """
+        axis = wall.get("axis") if wall else None
+        if axis is None or not axis.straight or opening["center"] is None:
+            return None
+        low, high = axis.s_range
+        span = {"bottom": wall["bottom"], "top": wall["top"], "height": max(wall["top"] - wall["bottom"], 0.1)}
+        sides = []
+        for s, sign in ((high, 1.0), (low, -1.0)):
+            found = None
+            for probe in PROBES:
+                found = self._zone_at(axis.world(opening["center"], s + sign * probe), span)
+                if found is not None:
+                    break
+            sides.append(found)
+        return sides
+
+    def _room_under(self, opening: dict) -> dict | None:
+        """ The room a skylight lights when Archicad gives no relations (Archicad 25): the room under its anchor
+        point whose floor is the highest below the skylight. """
+        level = opening["level"]
+        found = [z for z in self._zones_at(opening["anchor"]) if level is None or z["bottom"] < level]
+        return max(found, key=lambda z: (z["bottom"], -z["area"])) if found else None
+
     def _place_openings(self) -> None:
-        """ Each window and door to the rooms on its two sides: the smallest room that shares the wall's height,
-        looked for a little beyond each face of its wall (further when a lining stands in front of it). """
+        """ Each window, door and skylight to the rooms on its two sides: from its straight wall's geometry, else
+        from the zones Archicad relates it to; a skylight without those to the room under it, facing outside. """
         for zone in self.zones.values():
             zone["openings"] = []
         walls = {w["guid"]: w for w in self.walls if w["kind"] == "wall"}
+        rooms = {z["guid"].lower(): z for z in self.rooms}
         skipped = 0
         for opening in self.openings:
-            wall = walls.get(opening["wall"])
-            axis = wall.get("axis") if wall else None
-            if axis is None or not axis.straight:
+            sides = self._sides_by_wall(opening, walls.get(opening["wall"])) if opening["kind"] != "skylight" \
+                else None
+            if (sides is None or not any(sides)) and opening["rooms"] is not None:
+                sides = [rooms.get(g) if g else None for g in opening["rooms"]]
+            if opening["kind"] == "skylight" and not any(sides or ()):
+                sides = [self._room_under(opening), None]
+            if sides is None:
                 skipped += 1
                 continue
-            low, high = axis.s_range
-            span = {"bottom": wall["bottom"], "top": wall["top"], "height": max(wall["top"] - wall["bottom"], 0.1)}
-            sides = []
-            for s, sign in ((high, 1.0), (low, -1.0)):
-                found = None
-                for probe in PROBES:
-                    found = self._zone_at(axis.world(opening["center"], s + sign * probe), span)
-                    if found is not None:
-                        break
-                sides.append(found)
             if (sides[0] is None and sides[1] is None) or sides[0] is sides[1]:
                 continue
             for this, other in ((sides[0], sides[1]), (sides[1], sides[0])):
@@ -1987,16 +2043,42 @@ class RoomHeatLoad:
                 result.append({**common, "use": "ground", "neighbour": None, "area": length * ground_height})
             result.append({**common, "use": "outside", "neighbour": None,
                            "area": length * (height - (ground_height if part == "wall" else 0.0))})
-        for opening in zone["openings"]:
+
+        def take_out(opening: dict, part: str) -> None:
+            """ The opening as a boundary of its own, its area taken out of the wall (or the roof) around it, so each
+            area counts once: first out of the lines of the element it sits in, then, where the probe found another
+            element on that stretch (a zone over two storeys, an edge with no wall hit, a wall the vote replaced),
+            out of the room's other lines of the same part, those with the same side first. """
             use, neighbour = behind(opening["neighbour"], "outside")
-            walls = [b for b in result if b["part"] == "wall" and opening["wall"] in b["elements"]]
-            match = next((b for b in walls if b["neighbour"] == neighbour and b["use"] == use), None) or \
-                next((b for b in walls if b["use"] != "ground"), None) or next(iter(walls), None)
-            if match is not None:
-                match["area"] = max(0.0, match["area"] - opening["area"])
-            result.append({"part": opening["kind"], "use": use, "neighbour": neighbour, "area": opening["area"],
-                           "base": "lib:" + opening["libPart"], "element": opening["guid"], "elements": (),
-                           "depth": 0.0})
+            line = {"part": opening["kind"], "use": use, "neighbour": neighbour, "area": opening["area"],
+                    "base": "lib:" + opening["libPart"], "element": opening["guid"], "elements": (), "depth": 0.0}
+            hosts = [b for b in result if b["part"] == part]
+            own = [b for b in hosts if opening["wall"] in b["elements"] or b["element"] == opening["wall"]]
+            # another element's line only on the same side: an outside opening is never taken out of an inner wall
+            sides = (use, "ground") if use == "outside" else (use,)
+            others = [b for b in hosts if not any(b is o for o in own) and b["use"] in sides]
+            host = _("wall") if part == "wall" else _("ceiling or roof")
+            rest = opening["area"]
+            for group in (own, others):
+                for b in sorted(group, key=lambda b: (b["neighbour"] != neighbour or b["use"] != use,
+                                                      b["use"] == "ground", -b["area"])):
+                    if rest <= EPSILON:
+                        break
+                    taken = min(b["area"], rest)
+                    b["area"] -= taken
+                    rest -= taken
+                    if group is others and taken > EPSILON:
+                        line["note"] = _("{name}: its area is taken out of another {host} of the room, as the one it "
+                                         "sits in is not found along the room's outline",
+                                         name=opening["libPart"], host=host)
+            if rest > MIN_AREA:
+                line["note"] = _("{name}: {area} m² of it found no {host} of the room to be taken out of",
+                                 name=opening["libPart"], area=fmt(rest, 2), host=host)
+            result.append(line)
+
+        for opening in zone["openings"]:
+            if opening["kind"] != "skylight":
+                take_out(opening, "wall")
         scale = zone["areaExt"] / zone["area"] if external and zone["area"] > EPSILON else 1.0
         floor_stack = zone["floorStack"]
         floor_base = model.stack_base([s["guid"] for s in floor_stack]) if floor_stack else "unknown"
@@ -2030,6 +2112,9 @@ class RoomHeatLoad:
         if exposed_above > MIN_AREA:
             slope = roof["slope"] if roof else 1.0
             result.append({**ceiling, "use": "outside", "neighbour": None, "area": exposed_above * scale * slope})
+        for opening in zone["openings"]:
+            if opening["kind"] == "skylight":
+                take_out(opening, "ceiling")
         for b in result:
             b["key"] = f"{b['part']}|{b['use']}|{b['base']}"
         return [b for b in result if b["area"] > EPSILON]
@@ -2394,7 +2479,7 @@ class RoomHeatLoad:
             return "ground"
         if line["use"] == "inside":
             return "heated" if line.get("neighbourHeated") else "unheated"
-        if line["part"] in ("window", "door", "glazing"):
+        if line["part"] in ("window", "door", "skylight", "glazing"):
             return "openings"
         if line["part"] == "ceiling":
             return "roof"
@@ -2565,7 +2650,7 @@ class RoomHeatLoad:
                                 _("Source"), "A m²"]
         follows, reasons = self.conformity
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.1 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.2 (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
@@ -2701,6 +2786,7 @@ GERMAN = {
     "Wall": "Wand",
     "Window": "Fenster",
     "Door": "Tür",
+    "Skylight": "Dachflächenfenster",
     "Curtain wall": "Vorhangfassade",
     "Floor": "Boden",
     "Ceiling / roof": "Decke / Dach",
@@ -2878,8 +2964,18 @@ GERMAN = {
     "parts of the outline have no wall or zone behind them; counted as outside":
         "Teile des Umrisses haben keine Wand oder Zone dahinter; als außen gerechnet",
     "curved zone edges are taken as straight": "gekrümmte Zonenkanten werden gerade gerechnet",
-    "{count} window(s) or door(s) in curved, polygonal or missing walls are not counted":
-        "{count} Fenster oder Türen in gekrümmten, polygonalen oder fehlenden Wänden werden nicht gerechnet",
+    "wall": "Wand",
+    "ceiling or roof": "Decke oder Dach",
+    "{name}: its area is taken out of another {host} of the room, as the one it sits in is not found along the "
+    "room's outline":
+        "{name}: die Fläche wird von einer anderen {host} des Raums abgezogen, da die eigene nicht am Raumumriss "
+        "gefunden wurde",
+    "{name}: {area} m² of it found no {host} of the room to be taken out of":
+        "{name}: {area} m² davon fanden keine {host} des Raums zum Abziehen",
+    "{count} window(s) or door(s) in curved, polygonal or missing walls are not counted "
+    "(Archicad 26 and later places them)":
+        "{count} Fenster oder Türen in gekrümmten, polygonalen oder fehlenden Wänden werden nicht gerechnet "
+        "(ab Archicad 26 werden sie zugeordnet)",
     "Measurement basis of the report: {basis}.": "Maßbezug des Berichts: {basis}.",
     "The data set requires {basis}; the result does not follow it.":
         "Der Datensatz verlangt {basis}; das Ergebnis folgt ihm nicht.",
