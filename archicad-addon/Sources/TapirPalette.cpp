@@ -2876,10 +2876,16 @@ static GS::UniString GetPythonPathWithBuiltInHelpers ()
 #endif
 }
 
+static void RestoreBuiltInScriptsBeforeRun (const Config::Repository& repo);
+
 void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
 {
     if (!ConfirmScriptRequirements (popUpItemData)) {
         return;
+    }
+    // The script finds its helpers utilities/ and aclib/ next to it, also when a cleaner deleted them (#4516).
+    if (popUpItemData.repo != nullptr) {
+        RestoreBuiltInScriptsBeforeRun (*popUpItemData.repo);
     }
 
     paletteState.AddRecent (GetScriptPath (popUpItemData));
@@ -3713,12 +3719,44 @@ static bool ReadSmallFile (const IO::Location& fileLoc, std::string& content)
 
 static TapirPalette::LastBuiltInScriptsUnpack lastBuiltInScriptsUnpack;
 
-// On the main thread, before the built-in scripts are listed: writes them out from the add-on's pack to the
-// repository's folder in tapirTempFolder when the files there are not of this pack (the first start, a Tapir update,
-// a temporary folder the system emptied), else only reads the pack's id. The folder is emptied first, so the files of
-// an earlier download from GitHub and its state go. The repository entry's excludeFromDownloadPattern leaves files
-// out as it did from the download. result: what it did. Returns false when the add-on has no readable pack or a file
-// could not be written.
+// Whether a file of the built-in scripts' pack is to be written out, by the repository entry's
+// excludeFromDownloadPattern (as from the download).
+static bool IsExcludedBuiltInScript (const FilterPattern& excludeFilter, const Config::Repository& repo, const BundledFile& file)
+{
+    if (!excludeFilter.IsSet ()) {
+        return false;
+    }
+    const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + FromUtf8String (file.path);
+    return excludeFilter.Matches (repoLoc.ToCStr ().Get ());
+}
+
+// Whether every file of the pack that is written out is in repoDownloadLoc with its size. A cleaner of the temporary
+// folder (Windows' Storage Sense, Disk Cleanup) deletes the files that were not read for a while: the helpers
+// utilities/ and aclib/, whose code Python reads from its __pycache__, go first, while the pack's id and the scripts
+// run often stay, and a script then fails with "No module named 'utilities'" (#4516).
+static bool AllBuiltInScriptsOnDisk (const IO::Location& repoDownloadLoc, const Config::Repository& repo, const FilterPattern& excludeFilter, const BuiltInScriptsBundle& bundle)
+{
+    for (const BundledFile& file : bundle.files) {
+        if (IsExcludedBuiltInScript (excludeFilter, repo, file)) {
+            continue;
+        }
+        IO::Location fileLoc = repoDownloadLoc;
+        fileLoc.AppendToLocal (IO::RelativeLocation (FromUtf8String (file.path)));
+        UInt64 length = 0;
+        if (!GetFileLength (fileLoc, length) || length != static_cast<UInt64> (file.content.size ())) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// On the main thread, before the built-in scripts are listed or one of them is run: writes them out from the add-on's
+// pack to the repository's folder in tapirTempFolder when the files there are not of this pack (the first start, a
+// Tapir update, a temporary folder the system emptied) or one of them is missing or has another size (a cleaner of the
+// temporary folder deleted it, #4516), else only reads the pack and checks the files. The folder is emptied first, so
+// the files of an earlier download from GitHub and its state go. The repository entry's excludeFromDownloadPattern
+// leaves files out as it did from the download. result: what it did. Returns false when the add-on has no readable
+// pack or a file could not be written.
 static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Config::Repository& repo, TapirPalette::LastBuiltInScriptsUnpack& result)
 {
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now ();
@@ -3752,11 +3790,7 @@ static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Con
         return finish (false);
     }
     const std::string wanted = packId + "\n" + exclude;
-    if (ReadSmallFile (packIdLoc, onDisk) && onDisk == wanted) {
-        BMKillHandle (&packHandle);
-        result.packFound = true;
-        return finish (true);
-    }
+    const bool packIdOnDisk = ReadSmallFile (packIdLoc, onDisk) && onDisk == wanted;
 
     BuiltInScriptsBundle bundle;
     const bool packRead = ReadBuiltInScriptsBundle (packData, packSize, bundle);
@@ -3768,6 +3802,9 @@ static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Con
     result.files = static_cast<UInt32> (bundle.files.size ());
 
     const FilterPattern excludeFilter (exclude);
+    if (packIdOnDisk && AllBuiltInScriptsOnDisk (repoDownloadLoc, repo, excludeFilter, bundle)) {
+        return finish (true);
+    }
     ReportInvalidFilterPattern (excludeFilter, "excludeFromDownloadPattern", repo.repoOwner + "/" + repo.repoName, repo.excludeFromDownloadPattern);
 
     result.unpacked = true;
@@ -3776,13 +3813,10 @@ static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Con
     repoRelativeLoc.Append (IO::Name (repo.repoName));
     bool allWritten = true;
     for (const BundledFile& file : bundle.files) {
-        const GS::UniString path = FromUtf8String (file.path);
-        if (excludeFilter.IsSet ()) {
-            const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + path;
-            if (excludeFilter.Matches (repoLoc.ToCStr ().Get ())) {
-                continue;
-            }
+        if (IsExcludedBuiltInScript (excludeFilter, repo, file)) {
+            continue;
         }
+        const GS::UniString path = FromUtf8String (file.path);
         IO::RelativeLocation relLoc = repoRelativeLoc;
         relLoc.Append (IO::RelativeLocation (path));
         if (SaveBuiltInScript (tapirTempFolder, relLoc, file.content)) {
@@ -3796,6 +3830,15 @@ static bool UnpackBuiltInScripts (const IO::Location& tapirTempFolder, const Con
         allWritten = SaveBuiltInScript (repoDownloadLoc, IO::RelativeLocation (BuiltInScriptsPackIdFileName), std::vector<char> (wanted.begin (), wanted.end ()));
     }
     return finish (allWritten);
+}
+
+// Before a script of the repository is run: writes the built-in scripts out again when a file of them is gone since
+// they were listed, which can happen while Archicad stays open for days (#4516). Nothing for other repositories.
+static void RestoreBuiltInScriptsBeforeRun (const Config::Repository& repo)
+{
+    if (IsBuiltInScriptsRepository (repo)) {
+        UnpackBuiltInScripts (GetTapirTemporaryFolder (), repo, lastBuiltInScriptsUnpack);
+    }
 }
 
 bool TapirPalette::GetLastBuiltInScriptsUnpack (LastBuiltInScriptsUnpack& last)
