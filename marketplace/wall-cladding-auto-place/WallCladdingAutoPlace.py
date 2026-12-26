@@ -58,6 +58,17 @@ DEFAULT_SEGMENT = "1.0"      # m, the longest straight piece on a curved wall
 MITRE = {"modeStart": "cornerS", "angleStart": "angS", "modeEnd": "cornerE", "angleEnd": "angE"}
 MITRE_ON = "마이터(각도)"     # the value of the mode parameter meaning "mitre at this angle"
 MITRE_OFF = "없음"            # the value meaning "square end"
+# Pieces that meet in line (a straight wall running on into a curved one, the cut beside a window): an object
+# with the RUN parameter (Length) gets MITRE_JOIN at both ends, meaning "runs on into the next piece" (no end
+# line, one shared stud), and in RUN the distance along the run from its first piece to the start of this one,
+# so a ribbed or patterned object carries its pattern on from piece to piece.
+MITRE_JOIN = "이어짐(선 없음)"
+RUN = "runPos"
+# Curved walls: an object with mitre parameters and these two bends itself along the whole wall: ARC["on"]
+# (Boolean) turns bending on, ARC["radius"] (Length) is the radius of its face against the wall, + when
+# the centre is on the wall side (a convex face), - otherwise; its length A is then measured along the curve.
+# Any other object covers a curved wall with straight pieces.
+ARC = {"on": "arcOn", "radius": "arcR"}
 # Openings: op1On..op4On (Boolean) with op<n>X, op<n>Sill, op<n>W, op<n>H (Length),
 # x measured from the start of the piece, sill from its bottom.
 MAX_OPENINGS = 4
@@ -75,11 +86,12 @@ Use the settings of the selected object - the pieces get all the settings of the
 Library part name - the object to place. Its length is A, its height ZZYZX; its origin is at the start of the piece, on the face touching the wall, at the bottom; it runs along +x and reaches out from the wall along +y.
 Thickness - how far the object reaches out from the wall, in metres. Empty: the script places the object once at the origin, measures it and deletes it. Butt-jointed corners need it.
 Gap from the wall face - space between the wall and the cladding (an air gap or a sub-frame), in metres.
-Longest piece on curved walls - a curved wall is covered with straight pieces no longer than this, and short enough to stand off the curve by no more than 10 mm.
+Longest piece on curved walls - for an object that cannot bend, a curved wall is covered with straight pieces no longer than this, and short enough to stand off the curve by no more than 10 mm. An object that bends (see ARC at the top of the script) is placed as one object along each curved wall instead.
 Clad the other side - tick it when the cladding comes out on the inside of the walls.
 
 CORNERS AND OPENINGS
 An object with the mitre parameters (see MITRE at the top of the script) is mitred at the corners. Any other object is butt-jointed: at an outer corner one piece covers the end of the other.
+Where two pieces meet in line (a straight wall running on into a curved one, or the cut between windows), an object that also has the RUN parameter is told so (MITRE_JOIN): it draws no end line there, and its ribs or pattern run on from one piece to the next.
 An object with the opening parameters op1On..op4On gets the windows and doors as openings. Any other object is split beside, below and above them.
 
 WHICH SIDE IS OUTSIDE
@@ -192,7 +204,7 @@ def selected_objects() -> list[tuple[dict, str]]:
 def sample_parameters(element: dict) -> dict:
     """ The settings of a placed object, without those the script sets for each piece. """
     result = run_tapir("GetGDLParametersOfElements", {"elements": [element]})["gdlParametersOfElements"][0]
-    skip = {"A", "ZZYZX"} | set(MITRE.values())
+    skip = {"A", "ZZYZX"} | set(MITRE.values()) | set(ARC.values())
     out = {}
     for prm in result.get("parameters", []):
         name, value = prm["name"], prm.get("value")
@@ -268,13 +280,12 @@ def read_walls(guids: list[str]) -> list[Wall]:
     return walls
 
 
-def arc_points(w: Wall, n: int = 16):
+def arc_points(w: Wall):
+    """ Start angle and sweep of the reference line around the centre. arcAngle > 0 runs counter-clockwise
+    (the centre is on the left); taking the sweep from it also settles a half circle, whose end points
+    alone do not tell which way it bulges. """
     a0 = math.atan2(w.b[1] - w.c[1], w.b[0] - w.c[0])
-    a1 = math.atan2(w.e[1] - w.c[1], w.e[0] - w.c[0])
-    da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
-    if abs(abs(da) - abs(w.arc)) > 1e-3:
-        da -= math.copysign(2 * math.pi, da)
-    return a0, da
+    return a0, w.arc
 
 
 def ref_poly(walls: list[Wall]):
@@ -318,9 +329,8 @@ def guess_out_left(w: Wall, poly, centre) -> bool:
     """ Whether the outer face is on the left of the wall's own direction (start to end): outside the
     loop, or the side farther from centre. """
     if abs(w.arc) > 1e-6:
-        dd = nrm(sub(w.e, w.b))
-        mid = mul(add(w.b, w.e), 0.5)
-        rdir = nrm(sub(mid, w.c)) if dist(mid, w.c) > 1e-6 else left(dd)
+        a0, da = arc_points(w)
+        rdir = (math.cos(a0 + da / 2), math.sin(a0 + da / 2))  # towards the middle of the arc
         bulge = add(w.c, mul(rdir, w.R))
         probe_out = add(bulge, mul(rdir, w.t + 0.05))
         probe_in = add(bulge, mul(rdir, -(w.t + 0.05)))
@@ -472,6 +482,9 @@ def face_pieces(w: Wall, seg: float):
     dd = (aE - aS + math.pi) % (2 * math.pi) - math.pi
     if abs(dd - da) > 1:
         dd += math.copysign(2 * math.pi, da)
+    w.aS, w.dd = aS, dd
+    if w.single:  # one bent object: its ends are the crossings with the neighbours' faces
+        return [(S, E)]
     n = max(1, math.ceil(abs(dd) * w.Rf / seg))
     if w.Rf > MAX_BULGE:  # also short enough that a piece stands off the curve by no more than MAX_BULGE
         n = max(n, math.ceil(abs(dd) / (2 * math.acos(1 - MAX_BULGE / w.Rf)) - 1e-9))
@@ -543,6 +556,20 @@ def butt_ext(ua, ub, thick: float):
     return (thick if d > 0 else -thick), 0.0  # outer corner: a covers b; inner corner: a stops short
 
 
+def tangent(w: Wall, a: float):
+    """ Running direction of a bent object at the angle a around the centre. """
+    s = 1 if w.dd > 0 else -1
+    return (-math.sin(a) * s, math.cos(a) * s)
+
+
+def dir_in(w: Wall):
+    return tangent(w, w.aS) if w.single else dirof(w.pieces[0])
+
+
+def dir_out(w: Wall):
+    return tangent(w, w.aS + w.dd) if w.single else dirof(w.pieces[-1])
+
+
 def end_values(w: Wall, n: int, fn):
     """ Per piece (start, end) values from fn(direction a, direction b) at each joint. """
     ex_s, ex_e = [0.0] * n, [0.0] * n
@@ -551,10 +578,79 @@ def end_values(w: Wall, n: int, fn):
         ex_e[k] += a
         ex_s[k + 1] += b
     if w.next is not None:
-        ex_e[-1] += fn(dirof(w.pieces[-1]), dirof(w.next.pieces[0]))[0]
+        ex_e[-1] += fn(dir_out(w), dir_in(w.next))[0]
     if w.prev is not None:
-        ex_s[0] += fn(dirof(w.prev.pieces[-1]), dirof(w.pieces[0]))[1]
+        ex_s[0] += fn(dir_out(w.prev), dir_in(w))[1]
     return ex_s, ex_e
+
+
+def mitre_params(eS: float, eE: float, jS: bool = False, jE: bool = False) -> dict:
+    """ jS / jE: that end meets another piece (used only when it meets it in line). """
+    return {MITRE["modeStart"]: MITRE_ON if abs(eS) > 0.01 else MITRE_JOIN if jS else MITRE_OFF,
+            MITRE["modeEnd"]: MITRE_ON if abs(eE) > 0.01 else MITRE_JOIN if jE else MITRE_OFF,
+            MITRE["angleStart"]: round(math.radians(eS), 6),  # Angle parameters are radians
+            MITRE["angleEnd"]: round(math.radians(eE), 6)}
+
+
+def opening_params(sub_ops: list) -> dict:
+    prm = {}
+    for j in range(1, MAX_OPENINGS + 1):
+        prm[f"op{j}On"] = False
+    for j, o in enumerate(sub_ops[:MAX_OPENINGS], 1):
+        prm.update({f"op{j}On": True, f"op{j}X": round(o["x"], 6), f"op{j}Sill": round(o["z"], 6),
+                    f"op{j}W": o["W"], f"op{j}H": o["H"]})
+    return prm
+
+
+def opening_cuts(mine: list, length: float) -> list:
+    """ More openings than the object takes: cut between them. """
+    cuts, count = [0.0], 0
+    for j, o in enumerate(mine):
+        if count == MAX_OPENINGS:
+            cuts.append((mine[j - 1]["x"] + mine[j - 1]["W"] + o["x"]) / 2)
+            count = 0
+        count += 1
+    cuts.append(length)
+    return cuts
+
+
+def build_arc(w: Wall, ops: list, cfg: dict, out: list) -> None:
+    """ Objects that bend (ARC parameters): one object along the whole curved wall, corners mitred. """
+    ang_s, ang_e = end_values(w, 1, lambda ua, ub: (corner_angle(ua, ub), corner_angle(ua, ub)))
+    S = w.pieces[0][0]
+    t0 = tangent(w, w.aS)
+    centre_right = crs(t0, sub(w.c, S)) < 0           # convex face: the centre is on the right
+    R = w.Rf + (cfg["gap"] if centre_right else -cfg["gap"])
+    length = R * abs(w.dd)
+    mine = []
+    if cfg["ops"]:
+        for o in ops:
+            p = opening_point(w, o["off"])
+            a = math.atan2(p[1] - w.c[1], p[0] - w.c[0])
+            t = (a - w.aS) * (1 if w.dd > 0 else -1) % (2 * math.pi)  # angle from the start, running way
+            if t > abs(w.dd) + math.pi:  # just before the start
+                t -= 2 * math.pi
+            s = t * R
+            if -o["W"] / 2 < s < length + o["W"] / 2:
+                mine.append({"x": s - o["W"] / 2, "W": o["W"], "z": o["z"], "H": o["H"]})
+    mine.sort(key=lambda o: o["x"])
+    cuts = opening_cuts(mine, length)
+    for m in range(len(cuts) - 1):
+        x0, x1 = cuts[m], cuts[m + 1]
+        a = w.aS + math.copysign(x0 / R, w.dd)
+        P0 = add(w.c, (R * math.cos(a), R * math.sin(a)))
+        u = tangent(w, a)
+        prm = dict(cfg["params"])
+        prm.update({"A": round(x1 - x0, 6), "ZZYZX": w.h, ARC["on"]: True,
+                    ARC["radius"]: round(R if centre_right else -R, 6)})
+        last = m == len(cuts) - 2
+        prm.update(mitre_params(ang_s[0] if m == 0 else 0.0, ang_e[0] if last else 0.0,
+                                cfg["run"] and (m > 0 or w.prev is not None),
+                                cfg["run"] and (not last or w.next is not None)))
+        if cfg["ops"]:
+            prm.update(opening_params([dict(o, x=o["x"] - x0) for o in mine if x0 <= o["x"] + o["W"] / 2 < x1]))
+        out.append({"wall": w.id, "layer": w.layer, "x": P0[0], "y": P0[1], "z": w.z0, "floor": w.floor,
+                    "ang": math.atan2(u[1], u[0]), "params": prm})
 
 
 def build_mitred(w: Wall, ops: list, cfg: dict, out: list) -> None:
@@ -571,31 +667,19 @@ def build_mitred(w: Wall, ops: list, cfg: dict, out: list) -> None:
                 if -o["W"] / 2 < t < L + o["W"] / 2 and (n == 1 or 0 <= t < L or (k == n - 1 and t >= L)):
                     mine.append({"x": t - o["W"] / 2, "W": o["W"], "z": o["z"], "H": o["H"]})
         mine.sort(key=lambda o: o["x"])
-        # more openings than the object takes: split between them
-        cuts, count = [0.0], 0
-        for j, o in enumerate(mine):
-            if count == MAX_OPENINGS:
-                cuts.append((mine[j - 1]["x"] + mine[j - 1]["W"] + o["x"]) / 2)
-                count = 0
-            count += 1
-        cuts.append(L)
+        cuts = opening_cuts(mine, L)
         for m in range(len(cuts) - 1):
             x0, x1 = cuts[m], cuts[m + 1]
-            sub_ops = [dict(o, x=o["x"] - x0) for o in mine if x0 <= o["x"] + o["W"] / 2 < x1]
-            eS = ang_s[k] if m == 0 else 0.0
-            eE = ang_e[k] if m == len(cuts) - 2 else 0.0
             prm = dict(cfg["params"])
-            prm.update({"A": round(x1 - x0, 6), "ZZYZX": w.h,
-                        MITRE["modeStart"]: MITRE_ON if abs(eS) > 0.01 else MITRE_OFF,
-                        MITRE["modeEnd"]: MITRE_ON if abs(eE) > 0.01 else MITRE_OFF,
-                        MITRE["angleStart"]: round(math.radians(eS), 6),  # Angle parameters are radians
-                        MITRE["angleEnd"]: round(math.radians(eE), 6)})
+            prm.update({"A": round(x1 - x0, 6), "ZZYZX": w.h})
+            if cfg["arc"]:
+                prm[ARC["on"]] = False
+            last = m == len(cuts) - 2
+            prm.update(mitre_params(ang_s[k] if m == 0 else 0.0, ang_e[k] if last else 0.0,
+                                    cfg["run"] and (m > 0 or k > 0 or w.prev is not None),
+                                    cfg["run"] and (not last or k < n - 1 or w.next is not None)))
             if cfg["ops"]:
-                for j in range(1, MAX_OPENINGS + 1):
-                    prm[f"op{j}On"] = False
-                for j, o in enumerate(sub_ops[:MAX_OPENINGS], 1):
-                    prm.update({f"op{j}On": True, f"op{j}X": round(o["x"], 6), f"op{j}Sill": round(o["z"], 6),
-                                f"op{j}W": o["W"], f"op{j}H": o["H"]})
+                prm.update(opening_params([dict(o, x=o["x"] - x0) for o in mine if x0 <= o["x"] + o["W"] / 2 < x1]))
             P0 = add(add(S, mul(u, x0)), mul(left(u), cfg["gap"]))
             out.append({"wall": w.id, "layer": w.layer, "x": P0[0], "y": P0[1], "z": w.z0, "floor": w.floor,
                         "ang": math.atan2(u[1], u[0]), "params": prm})
@@ -657,6 +741,7 @@ def plan(walls: list[Wall], cfg: dict, flips: set) -> list[dict]:
         choose_sides(ws, flips)
         for w in ws:
             w.prev = w.next = None
+            w.single = cfg["arc"] and w.kind == "arc"
         for a in ws:
             for b in ws:
                 if a is not b and dist(face_end_pts(a)[1], face_end_pts(b)[0]) < TOL:
@@ -666,7 +751,7 @@ def plan(walls: list[Wall], cfg: dict, flips: set) -> list[dict]:
             w.pieces = face_pieces(w, cfg["seg"])
         # where two walls meet, both pieces end at the crossing of their lines
         for w in ws:
-            if w.next is None:
+            if w.next is None or w.single or w.next.single:  # a bent object already ends on the crossing
                 continue
             (a0, a1), (b0, b1) = w.pieces[-1], w.next.pieces[0]
             ua, ub = dirof((a0, a1)), dirof((b0, b1))
@@ -684,8 +769,35 @@ def plan(walls: list[Wall], cfg: dict, flips: set) -> list[dict]:
                 w.pieces[-1] = (a0, P)
                 w.next.pieces[0] = (P, b1)
         for w in ws:
-            (build_mitred if cfg["mitre"] else build_butt)(w, ops[w.id], cfg, placed)
+            build = build_arc if w.single else build_mitred if cfg["mitre"] else build_butt
+            build(w, ops[w.id], cfg, placed)
+        if cfg["run"]:
+            run_positions(ws, placed)
     return placed
+
+
+def run_positions(ws: list[Wall], placed: list[dict]) -> None:
+    """ RUN of each piece: its distance from the first piece of its run of pieces joined in line. """
+    mine = {w.id: [p for p in placed if p["wall"] == w.id] for w in ws}
+    ends, busy = {}, set()
+
+    def end_of(w):  # where the run stands at the end of the wall w
+        if w.id in ends:
+            return ends[w.id]
+        busy.add(w.id)
+        pos = 0.0
+        for i, p in enumerate(mine[w.id]):
+            if p["params"][MITRE["modeStart"]] != MITRE_JOIN:
+                pos = 0.0
+            elif i == 0:
+                pos = end_of(w.prev) if w.prev is not None and w.prev.id not in busy and w.prev.id in mine else 0.0
+            p["params"][RUN] = round(pos, 6)
+            pos += p["params"]["A"]
+        ends[w.id] = pos
+        return pos
+
+    for w in ws:
+        end_of(w)
 
 
 # ---- the window ----
@@ -787,6 +899,8 @@ def main() -> None:
             cfg = {"params": params, "gap": gap, "seg": seg, "thick": thick,
                    "mitre": all(p in info for p in MITRE.values()),
                    "ops": all(f"op1{s}" in info for s in ("On", "X", "Sill", "W", "H"))}
+            cfg["arc"] = cfg["mitre"] and all(p in info for p in ARC.values())
+            cfg["run"] = cfg["mitre"] and RUN in info
             pieces = plan(walls, cfg, set(guids) if flip_var.get() else set())
         state = state_load()
         before = len(existing([g for w in guids for g in state.get(w, [])]))
