@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-26 06:36 UTC",
+ "generatedAt": "2026-12-26 13:41 UTC",
  "versions": [
   25,
   26,
@@ -4062,6 +4062,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4525,
+     "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
+    },
+    {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
     }
@@ -5821,6 +5825,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4526,
+     "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
+    },
+    {
      "number": 4513,
      "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
     }
@@ -6652,7 +6660,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4524,
+     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
+    }
+   ],
    "issues": []
   },
   {
@@ -6767,6 +6780,18 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4526,
+     "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
+    },
+    {
+     "number": 4525,
+     "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
+    },
+    {
+     "number": 4524,
+     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
+    },
+    {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
     },
@@ -6776,6 +6801,10 @@
     }
    ],
    "issues": [
+    {
+     "number": 4527,
+     "title": "Preserve/set GDL parameters when swapping Railing post symbolId in ModifyRailings"
+    },
     {
      "number": 4250,
      "title": "Template Alignment 1.2.0 (after #4219): windows/doors still fail with APIERR_NOTINIT, Archicad crashes in the fill reindex"
@@ -7304,6 +7333,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4526,
+     "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
+    },
+    {
+     "number": 4525,
+     "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
+    },
+    {
+     "number": 4524,
+     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
+    },
     {
      "number": 4513,
      "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
@@ -7878,6 +7919,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4526,
+     "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
+    },
     {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
@@ -25537,6 +25582,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4524,
+     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
+    },
+    {
+     "number": 4523,
+     "title": "ModifyCurtainWallFrames: take objectType, as GetDetailsOfElements reads it"
+    },
+    {
      "number": 4513,
      "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
     },
@@ -31221,6 +31274,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4524,
+     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
+    },
     {
      "number": 4501,
      "title": "GetDetailsOfElements: elementId no longer nested"
@@ -37871,6 +37928,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4525,
+     "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
+    },
+    {
+     "number": 4524,
+     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
+    },
+    {
+     "number": 4523,
+     "title": "ModifyCurtainWallFrames: take objectType, as GetDetailsOfElements reads it"
+    },
     {
      "number": 4513,
      "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
@@ -44741,6 +44810,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4524,
+     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
+    },
+    {
      "number": 4501,
      "title": "GetDetailsOfElements: elementId no longer nested"
     },
@@ -47946,6 +48019,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4524,
+     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
+    },
     {
      "number": 4501,
      "title": "GetDetailsOfElements: elementId no longer nested"

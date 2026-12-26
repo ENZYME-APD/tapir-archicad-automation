@@ -6,4 +6,4 @@
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 68 | 67 | 1 |  |  |  | 7 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1446 | 1445 |  |  |  | 1 | 10 | 371 |
 
-Archicad 25–30 DevKits; updated 2026-12-26 06:36 UTC.
+Archicad 25–30 DevKits; updated 2026-12-26 13:41 UTC.
