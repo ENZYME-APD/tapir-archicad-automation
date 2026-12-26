@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.2.1",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "The report follows a change of the window's language. \"(none)\" and \"Untitled\" are in German too. Apply names the right number of Undo steps."
+        },
+        {
             "version": "1.2.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",

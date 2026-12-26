@@ -129,9 +129,9 @@ attributes, renames attributes and, with the template's indexes kept, moves attr
 indexes, after you confirm. *Move values...* writes property values and may delete the old property;
 *Move elements...* classifies elements and may delete the old system.
 
-Each command is one Undo step in Archicad: an *Apply* makes one per attribute type imported, one per
-type replaced, one for the deletions and one for the renames, and with the template's indexes kept up
-to four per type moved, so Undo several times to take it all back. Comparing, saving, exporting and
+Each command is one Undo step in Archicad: an *Apply* makes up to two per attribute type imported (the
+imports and the overwrites), one per type replaced, one for the deletions and one for the renames, and
+with the template's indexes kept up to four per type moved, so Undo several times to take it all back. Comparing, saving, exporting and
 reading from Excel change nothing in the project.
 
 Files it writes:
@@ -182,10 +182,12 @@ attributes of the one you pick. It contacts nothing else.
 - In a Teamwork project, reserve the attributes, properties and classifications first.
 - Moving the project to the new Global Library (libpacks) is not part of this script.
 
-It needs the `utilities/` and `aclib/` folders of [`builtin-scripts/`](../../builtin-scripts/) next to
-it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities-and-aclib)).
+It uses the `utilities/` and `aclib/` helpers of [`builtin-scripts/`](../../builtin-scripts/), which
+the Tapir palette provides; nothing needs to be copied next to it (see
+[The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities-and-aclib)).
 
 ## Credits
 
 Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
-test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording.
+test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording,
+version 1.2.1 their review in #4261.
