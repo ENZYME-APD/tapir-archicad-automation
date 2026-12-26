@@ -41090,7 +41090,7 @@
             },
             "parentName": {
                 "type": "string",
-                "description": "The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given."
+                "description": "The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given. The built-in railing component subtypes are also found by their international names ('Railing Post Component', 'Railing Rail Component', 'Railing End Component') in an Archicad of another language, whose library names them differently."
             },
             "type": {
                 "$ref": "#/LibraryPartType",

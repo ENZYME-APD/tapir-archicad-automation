@@ -448,6 +448,10 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// The main GUID of the built-in railing component subtype with the international name subtypeName
+// ("Railing Rail Component", "Railing Post Component", "Railing End Component"), the same in every
+// language's library while its name is not. Null when subtypeName is none of these or Archicad gives none.
+GS::Guid GetBuiltInRailingSubtypeMainGuid (const GS::UniString& subtypeName);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);

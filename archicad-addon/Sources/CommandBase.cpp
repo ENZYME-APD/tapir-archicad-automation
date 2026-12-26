@@ -5,10 +5,13 @@
 #include "FileSystem.hpp"
 #include "TapirPalette.hpp"
 #include "MissingIndices.hpp"
+#include "GSUnID.hpp"
+#include "BuiltInLibrary.hpp"
 
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <utility>
 
 constexpr double EPS = 0.001;
 constexpr const char* CommandNamespace = "TapirCommand";
@@ -3247,4 +3250,22 @@ const char* RenovationStatusToString (API_RenovationStatusType status)
         case API_DemolishedStatus: return "Demolished";
         default:                   return "Undefined";
     }
+}
+
+// The main GUID of the built-in railing component subtype with the international name subtypeName, the same in
+// every language's library while its name is not: German Archicad's library has no part named "Railing Post
+// Component". Null when subtypeName is none of these subtypes or Archicad gives no id for it.
+GS::Guid GetBuiltInRailingSubtypeMainGuid (const GS::UniString& subtypeName)
+{
+    static const std::pair<const char*, BL::BuiltInLibPartID> subtypes[] = {
+        { "Railing Rail Component", BL::BuiltInLibPartID::RailingRailComponentLibPartID },
+        { "Railing Post Component", BL::BuiltInLibPartID::RailingPostComponentLibPartID },
+        { "Railing End Component", BL::BuiltInLibPartID::RailingEndComponentLibPartID }
+    };
+    for (const auto& subtype : subtypes) {
+        if (GS::UniString (subtype.first) == subtypeName) {
+            return BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (subtype.second).GetMainGuid ();
+        }
+    }
+    return GS::Guid ();
 }
