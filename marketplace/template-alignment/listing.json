@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.2.1",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Compare again keeps the decisions you made since the last save instead of dropping them. Enter runs Compare only in the Template file field, not in every field of the window."
+        },
+        {
             "version": "1.2.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",

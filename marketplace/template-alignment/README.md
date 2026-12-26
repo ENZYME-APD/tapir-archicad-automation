@@ -49,7 +49,10 @@ Save the project first, or work on a copy.
    the same name, the similar attribute as replacement, and deleting unused attributes the template
    does not have. Check them before you apply them.
 5. *Save decisions* keeps them for this project; the next time you run the script for it, *Compare*
-   restores them. Closing the window asks whether to save them.
+   restores them. Closing the window asks whether to save them. Pressing *Compare* again in the same
+   session (for example after changing the office prefixes) keeps the decisions you made, saved or not;
+   one that no longer fits the new comparison goes back to the default, and the palette's output lists
+   it. Enter runs *Compare* only in the *Template file* field.
 6. For several hundred rows it can be quicker to decide in Excel: *Export...*, fill in the *Decision*
    column (the decisions as the list names them, in English or German) and *Replacement / new name*
    (the replacement, or for *Rename (prefix)* the new name; empty takes the prefix), save, and
