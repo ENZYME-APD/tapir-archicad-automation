@@ -160,6 +160,20 @@ gets its own pen, and no longer follows its building material. To change those p
 element of a building material, change the building material instead. A rule with the pen
 *Building material (follow it)* does the opposite: it ends the override.
 
+**Transparent and window background fills.** A fill background pen may be `0`, which draws the
+background transparent, or `-1`, which draws it in the window's background colour. The lists show
+them as *0 (Transparent)* and *-1 (Window background)*. With *Keep transparent and window background
+fills* ticked (the default), a rule leaves such a background alone and the preview lists it as
+skipped, so a rule like *All types, Cover fill background → 12* does not make transparent fills
+opaque. A rule can also set a background to transparent or to the window background on purpose: pick
+*0 – Transparent* or *-1 – Window background* in the pen list or under the pen matrix of *Pen
+table...*; then they are changed whatever the option says. They are offered, and accepted, only for a
+fill background: the cut, cover and drafting fill background purposes, and pen fields and library
+part parameters with *back*, *bkg*, *bg* or *background* as a word of their name; a rule that would
+set them on another pen lists that pen as skipped. *Rule from the most frequent pen* and the pen set
+hint leave them out, as they are no pen of the pen table. A rule that gives a cut fill background
+back to the building material leaves a transparent one alone too, unless you untick the option.
+
 **Undo:** the changes of each command are one Undo step in Archicad, and the script sends all the
 elements of a command in one call: the pen fields of every element are one step, the library part
 pens another (in Archicad 25 to 28, one step per element type, as each type has its own
@@ -180,6 +194,10 @@ exports where you save them.
 - *not editable*: the element is locked, on a locked or hidden layer, or in Teamwork not reserved by
   you. Unlock it, show and unlock its layer, or reserve it, then run the script again.
 - *follows its building material*: see above.
+- *Transparent is kept*, *Window background is kept*: see above; untick *Keep transparent and window
+  background fills* to change them too.
+- *Transparent is only for fill backgrounds*: a rule sets 0 or -1 on a pen that is no fill
+  background.
 - *the library part locks this parameter*: the library part does not let the parameter be changed.
 - *this pen cannot follow a building material*: a rule with the pen *Building material* covers a pen
   that has no building material to follow (a library part parameter, or a cut fill pen of
