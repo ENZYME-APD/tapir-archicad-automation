@@ -24407,7 +24407,7 @@
             },
             "floorIndex": {
                 "type": "integer",
-                "description": "Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story."
+                "description": "Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards, and the new railing is read back on it (at bottomOffset, when given): one Archicad put elsewhere is moved there, or its item fails and nothing is created. When omitted, the current story."
             },
             "bottomOffset": {
                 "type": "number",

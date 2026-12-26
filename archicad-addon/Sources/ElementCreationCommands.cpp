@@ -6892,7 +6892,8 @@ CreateRailingsCommand::CreateRailingsCommand () :
 // of the request. A call whose items all stay on the active story runs exactly as before.
 GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
-    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl);
+    std::vector<short> itemStories;
+    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl, itemStories);
 
     // No success when nothing was created (#3206): ACAPI_Element_Create answered NoError for a
     // railing of a favorite whose posts, rails and panels were not loaded, and the project then
@@ -6902,9 +6903,13 @@ GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameter
     if (!response.Get ("elements", elements)) {
         return response;
     }
+    GS::Array<GS::ObjectState> railingsData;
+    parameters.Get (arrayFieldName, railingsData);
+    const Stories stories = GetStories ();
     GS::ObjectState checkedResponse;
     const auto& checkedElements = checkedResponse.AddList<GS::ObjectState> ("elements");
-    for (const GS::ObjectState& item : elements) {
+    for (UIndex itemIndex = 0; itemIndex < elements.GetSize (); ++itemIndex) {
+        const GS::ObjectState& item = elements[itemIndex];
         const GS::ObjectState* elementId = item.Get ("elementId");
         if (elementId == nullptr) {
             checkedElements (item);
@@ -6912,7 +6917,32 @@ GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameter
         }
         const API_Guid railingGuid = GetGuidFromObjectState (*elementId);
         if (IsRailingInProject (railingGuid)) {
-            checkedElements (item);
+            // Its home story and bottom, read back (#4518): a railing Archicad put on the active story
+            // instead of its own is moved there, and one that cannot be moved is deleted and its item fails.
+            GS::UniString notPlaced;
+            if (itemIndex < itemStories.size () && itemIndex < railingsData.GetSize ()) {
+                API_Element railing = {};
+                railing.header.guid = railingGuid;
+                if (ACAPI_Element_Get (&railing) == NoError) {
+                    const short story = itemStories[itemIndex];
+                    const GS::Optional<double> requestedBottom = GetRequestedBottom (railingsData[itemIndex], story, stories);
+                    const double bottom = requestedBottom.HasValue ()
+                        ? requestedBottom.Get ()
+                        : GetZPos (railing.header.floorInd, railing.railing.bottomOffset, stories);
+                    notPlaced = PlaceRailingOnStory (railingGuid, story, bottom, stories);
+                }
+            }
+            if (notPlaced.IsEmpty ()) {
+                checkedElements (item);
+                continue;
+            }
+            GS::UniString deleted;
+            ACAPI_CallUndoableCommand ("Create Railing", [&] () -> GSErrCode {
+                deleted = DeleteUnfinishedElement (railingGuid);
+                return NoError;
+            });
+            checkedElements (CreateErrorResponse (APIERR_GENERAL,
+                "Archicad did not put the new Railing on its story at its height: " + notPlaced + ". The Railing was not finished, " + deleted + "."));
             continue;
         }
 
@@ -6943,11 +6973,66 @@ bool IsRailingInProject (const API_Guid& railingGuid)
     return ACAPI_Element_Get (&element) == NoError;
 }
 
-GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+GS::UniString PlaceRailingOnStory (const API_Guid& railingGuid, short floorInd, double absoluteBottom, const Stories& stories)
+{
+    const double tolerance = 1e-4;
+    const int maxChanges = 2;
+    GS::UniString notKept;
+    for (int changes = 0; ; ++changes) {
+        API_Element railing = {};
+        railing.header.guid = railingGuid;
+        if (ACAPI_Element_Get (&railing) != NoError) {
+            return "the railing could not be read back";
+        }
+        const double bottom = GetZPos (railing.header.floorInd, railing.railing.bottomOffset, stories);
+        if (railing.header.floorInd == floorInd && std::abs (bottom - absoluteBottom) <= tolerance) {
+            return {};
+        }
+        notKept = GS::UniString::Printf ("its home story is %d instead of %d and its bottom is at %.4f instead of %.4f (bottomOffset %.4f)",
+            static_cast<int> (railing.header.floorInd), static_cast<int> (floorInd), bottom, absoluteBottom, railing.railing.bottomOffset);
+        if (changes >= maxChanges) {
+            return notKept;
+        }
+
+        // A railing on another story gets the requested one with the bottomOffset of the requested bottom on it;
+        // one on the requested story whose bottom is elsewhere gets its bottomOffset corrected by the difference,
+        // as a person corrects it by hand (#4518).
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        if (railing.header.floorInd != floorInd) {
+            railing.header.floorInd = floorInd;
+            ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
+            railing.railing.bottomOffset = absoluteBottom - GetZPos (floorInd, 0.0, stories);
+        } else {
+            railing.railing.bottomOffset += absoluteBottom - bottom;
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, bottomOffset);
+        GSErrCode changeErr = NoError;
+        const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Place Railing", [&] () -> GSErrCode {
+            changeErr = ACAPI_Element_Change (&railing, &mask, nullptr, 0, true);
+            return NoError;
+        });
+        if (undoErr != NoError || changeErr != NoError) {
+            return notKept + ", and Archicad refused to move it";
+        }
+    }
+}
+
+GS::Optional<double> CreateRailingsCommand::GetRequestedBottom (const GS::ObjectState& data, short story, const Stories& stories) const
+{
+    double bottomOffset = 0.0;
+    if (data.Get ("bottomOffset", bottomOffset)) {
+        return GetZPos (story, bottomOffset, stories);
+    }
+    return GS::NoValue;
+}
+
+GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl, std::vector<short>& itemStories) const
 {
     GS::Array<GS::ObjectState> railingsData;
     parameters.Get (arrayFieldName, railingsData);
 
+    itemStories.clear ();
     API_StoryInfo storyInfo = {};
     const GSErrCode storyErr = ACAPI_ProjectSetting_GetStorySettings (&storyInfo);
     BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
@@ -6956,7 +7041,6 @@ GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectSta
     }
     const short originalActStory = storyInfo.actStory;
 
-    std::vector<short> itemStories;
     std::vector<short> storiesInOrder;
     itemStories.reserve (railingsData.GetSize ());
     for (const GS::ObjectState& data : railingsData) {

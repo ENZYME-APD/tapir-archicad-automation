@@ -1,0 +1,227 @@
+{
+  "title": "CreateRailings puts a railing on its floorIndex at its bottomOffset while another story is active, also from the 3D window, and SetDetailsOfElements floorIndex keeps a railing's height above its new home story, or its position with keepPosition (#4518)",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [ "Railing" ],
+  "steps": [
+    {
+      "id": "the stories before",
+      "command": "GetStories",
+      "creates": false,
+      "params": {},
+      "save": { "top": "lastStory" },
+      "expect": [
+        { "path": "stories", "exists": true }
+      ]
+    },
+    {
+      "id": "story A above the top story, 20 m high",
+      "command": "InsertStory",
+      "creates": false,
+      "params": { "storyIndex": "${top}", "position": "Above", "name": "Tapir Check 4518 A", "height": 20.0 },
+      "save": { "a": "story.index", "aLevel": "story.level" },
+      "expect": [
+        { "path": "story.height", "approx": 20.0, "tol": 0.001 }
+      ]
+    },
+    {
+      "id": "story B above A",
+      "command": "InsertStory",
+      "creates": false,
+      "params": { "storyIndex": "${a}", "position": "Above", "name": "Tapir Check 4518 B", "height": 3.0 },
+      "save": { "b": "story.index", "bLevel": "story.level" },
+      "expect": [
+        { "path": "story.height", "approx": 3.0, "tol": 0.001 },
+        { "expr": "${bLevel} - ${aLevel}", "approx": 20.0, "tol": 0.001, "name": "B is 20 m above A" }
+      ]
+    },
+    {
+      "id": "make story A the active story of the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": "${a}" }
+    },
+    {
+      "id": "case 1: a railing on the active story A",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": "${a}",
+            "bottomOffset": 0.75,
+            "height": 0.6,
+            "coordinates": [ { "x": 1140.0, "y": 1180.0 }, { "x": 1144.0, "y": 1180.0 } ]
+          }
+        ]
+      },
+      "save": { "r1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "railing on the active story created" }
+      ]
+    },
+    {
+      "id": "case 1: read the railing on the active story back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
+      "save": { "r1Floor": "detailsOfElements[0].floorIndex", "r1Z": "detailsOfElements[0].details.zCoordinate" },
+      "expect": [
+        { "expr": "${r1Floor} - ${a}", "eq": 0, "name": "home story is A" },
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.75, "name": "bottom offset 0.75 above A" },
+        { "expr": "${r1Z} - ${aLevel}", "approx": 0.75, "tol": 0.001, "name": "bottom 0.75 above the level of A" }
+      ]
+    },
+    {
+      "id": "case 2: a railing on story B while story A is active",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": "${b}",
+            "bottomOffset": 0.75,
+            "height": 0.6,
+            "coordinates": [ { "x": 1140.0, "y": 1190.0 }, { "x": 1144.0, "y": 1190.0 } ]
+          }
+        ]
+      },
+      "save": { "r2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "railing on another story than the active one created" }
+      ]
+    },
+    {
+      "id": "case 2: read the railing on story B back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r2}" } } ] },
+      "save": { "r2Floor": "detailsOfElements[0].floorIndex", "r2Z": "detailsOfElements[0].details.zCoordinate" },
+      "expect": [
+        { "expr": "${r2Floor} - ${b}", "eq": 0, "name": "home story is B, not the active story A" },
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.75, "name": "bottom offset 0.75 above B" },
+        { "expr": "${r2Z} - ${bLevel}", "approx": 0.75, "tol": 0.001, "name": "bottom 0.75 above the level of B" }
+      ]
+    },
+    {
+      "id": "case 2: the model of the railing on B is 20 m above the one on A",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } }, { "elementId": { "guid": "${r2}" } } ] },
+      "save": { "r1zMin": "boundingBoxes3D[0].boundingBox3D.zMin", "r2zMin": "boundingBoxes3D[1].boundingBox3D.zMin" },
+      "expect": [
+        { "expr": "${r2zMin} - ${r1zMin}", "approx": 20.0, "tol": 0.001, "name": "the railing on B sits the level difference above the one on A" }
+      ]
+    },
+    {
+      "id": "case 3: open the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "3DModel" }
+    },
+    {
+      "id": "case 3: a railing on story B from the 3D window, story A active",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": "${b}",
+            "bottomOffset": 0.75,
+            "height": 0.6,
+            "coordinates": [ { "x": 1140.0, "y": 1200.0 }, { "x": 1144.0, "y": 1200.0 } ]
+          }
+        ]
+      },
+      "save": { "r3": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created from the 3D window" }
+      ]
+    },
+    {
+      "id": "case 3: back to story A of the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": "${a}" }
+    },
+    {
+      "id": "case 3: read the railing made from the 3D window back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r3}" } } ] },
+      "save": { "r3Floor": "detailsOfElements[0].floorIndex", "r3Z": "detailsOfElements[0].details.zCoordinate" },
+      "expect": [
+        { "expr": "${r3Floor} - ${b}", "eq": 0, "name": "home story is B" },
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.75, "name": "bottom offset 0.75 above B" },
+        { "expr": "${r3Z} - ${bLevel}", "approx": 0.75, "tol": 0.001, "name": "bottom 0.75 above the level of B" }
+      ]
+    },
+    {
+      "id": "case 4: move the railing of case 1 from A to B",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [ { "elementId": { "guid": "${r1}" }, "details": { "floorIndex": "${b}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "home story changed" }
+      ]
+    },
+    {
+      "id": "case 4: the moved railing keeps its height above its new story",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
+      "save": { "r1Floor4": "detailsOfElements[0].floorIndex", "r1Z4": "detailsOfElements[0].details.zCoordinate" },
+      "expect": [
+        { "expr": "${r1Floor4} - ${b}", "eq": 0, "name": "home story is B" },
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.75, "name": "bottom offset still 0.75" },
+        { "expr": "${r1Z4} - ${bLevel}", "approx": 0.75, "tol": 0.001, "name": "bottom 0.75 above the level of B" }
+      ]
+    },
+    {
+      "id": "case 4: the model of the moved railing went up by the level difference",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
+      "save": { "r1zMin4": "boundingBoxes3D[0].boundingBox3D.zMin" },
+      "expect": [
+        { "expr": "${r1zMin4} - ${r1zMin}", "approx": 20.0, "tol": 0.001, "name": "moved up by 20 m with its story" }
+      ]
+    },
+    {
+      "id": "case 5: move the railing of case 2 from B to A, keeping its position",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [ { "elementId": { "guid": "${r2}" }, "details": { "floorIndex": "${a}", "keepPosition": true } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "home story changed" }
+      ]
+    },
+    {
+      "id": "case 5: the railing stayed where it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r2}" } } ] },
+      "save": { "r2Floor5": "detailsOfElements[0].floorIndex", "r2Offset5": "detailsOfElements[0].details.bottomOffset", "r2Z5": "detailsOfElements[0].details.zCoordinate" },
+      "expect": [
+        { "expr": "${r2Floor5} - ${a}", "eq": 0, "name": "home story is A" },
+        { "expr": "${r2Offset5}", "approx": 20.75, "tol": 0.001, "name": "bottom offset 20.75 above A" },
+        { "expr": "${r2Z5} - ${bLevel}", "approx": 0.75, "tol": 0.001, "name": "bottom still 0.75 above the level of B" }
+      ]
+    },
+    {
+      "id": "case 5: the model of the railing did not move",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r2}" } } ] },
+      "save": { "r2zMin5": "boundingBoxes3D[0].boundingBox3D.zMin" },
+      "expect": [
+        { "expr": "${r2zMin5} - ${r2zMin}", "approx": 0.0, "tol": 0.001, "name": "not moved" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "DeleteStory", "params": { "storyIndex": "${b}", "deleteElements": true } },
+    { "command": "DeleteStory", "params": { "storyIndex": "${a}", "deleteElements": true } }
+  ]
+}
