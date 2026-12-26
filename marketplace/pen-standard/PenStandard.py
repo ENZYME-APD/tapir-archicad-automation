@@ -46,6 +46,7 @@ import json
 import re
 import sys
 import tkinter as tk
+import traceback
 from collections import Counter, defaultdict
 from pathlib import Path
 from tkinter import filedialog, ttk
@@ -1618,7 +1619,9 @@ class PenStandard:
         self.notebook.select(2)
         return True
 
-    def _fill_preview(self, report: list[str] | None = None) -> None:
+    def _fill_preview(self, report: list[str] | None = None, summary: bool = True) -> None:
+        """ Lists the changes and skipped pens; summary=False leaves out what they add up to, when the model was
+        not read again after Apply and they are not known. """
         tree = self.changes_tree
         tree.delete(*tree.get_children())
         groups: dict[tuple, set] = defaultdict(set)
@@ -1644,10 +1647,10 @@ class PenStandard:
             self._skipped_rows[item] = sorted(guids)
         elements = len({c["guid"] for c in self.changes})
         lines = list(report or [])
-        if not self.changes:
+        if summary and not self.changes:
             lines.append(_("Nothing to do: every element the rules cover already has its pen ({count} pen(s) checked).",
                            count=self.unchanged))
-        else:
+        elif summary:
             lines.append(_("{pens} pen(s) of {elements} element(s) would change; {unchanged} already have the pen of their "
                            "rule. Nothing changes before Apply.", pens=len(self.changes), elements=elements,
                            unchanged=self.unchanged))
@@ -1711,6 +1714,7 @@ class PenStandard:
         steps = 0
         changed = 0
         cancelled = False
+        stopped = None
         try:
             with self._working(_("Changing the pens...")):
                 total = len(field_changes) + len(gdl_changes) + sum(len(g) for g in typed_changes.values())
@@ -1741,20 +1745,33 @@ class PenStandard:
                     done += len(chunk)
         except Cancelled:
             cancelled = True
+        except Exception as e:  # noqa: BLE001 - the steps already made stay made, so their report must be shown
+            stopped = self._error_text(e)
         finally:
             self._done_working()
         before = len(self.changes)
-        self.read_model(_("Reading the pens of {scope} again, to check which ones Archicad kept...",
-                          scope=self._scope_text()))
+        read_error = None
+        try:
+            self.read_model(_("Reading the pens of {scope} again, to check which ones Archicad kept...",
+                              scope=self._scope_text()))
+        except Exception as e:  # noqa: BLE001 - the report of Apply is shown however the read ended
+            read_error = self._error_text(e)
         if self.model_read:
             self._plan()
         else:
             self.changes, self.skipped, self.unchanged = [], [], 0
-            cancelled = True
+            if read_error is None:
+                cancelled = True
         report = [_("Changed {changed} element(s) in {steps} Undo step(s) (Edit > Undo in Archicad takes back one at a "
-                    "time).", changed=changed, steps=steps),
-                  _("The pens of {scope} were read again after Apply, to check which ones Archicad kept.",
-                    scope=self._scope_text())]
+                    "time).", changed=changed, steps=steps)]
+        if self.model_read:
+            report.append(_("The pens of {scope} were read again after Apply, to check which ones Archicad kept.",
+                            scope=self._scope_text()))
+        if stopped:
+            report.append(_("Stopped; the pens changed before that stay changed: {error}", error=stopped))
+        if read_error:
+            report.append(_("Reading the pens again after Apply failed, so Read model shows which pens Archicad kept: "
+                            "{error}", error=read_error))
         if cancelled:
             report.append(_("Cancelled: the pens changed before that stay changed."))
         if failures:
@@ -1767,9 +1784,18 @@ class PenStandard:
         if self.changes:
             report.append(_("After reading the model again, {count} of {before} pen(s) still differ from the rules: "
                             "Archicad did not keep them.", count=len(self.changes), before=before))
-        self._fill_preview(report)
+        self._fill_preview(report, summary=self.model_read)
         self.notebook.select(2)
-        self.window.set_status(report[0], "warning" if failures or cancelled or self.changes else "success")
+        self.window.set_status(report[0], "warning" if failures or cancelled or stopped or read_error or self.changes
+                               else "success")
+
+    @staticmethod
+    def _error_text(error: Exception) -> str:
+        """ The text of an error that stopped Apply; one that is not Archicad's goes to the palette's output too. """
+        if isinstance(error, ArchicadError):
+            return str(error)
+        traceback.print_exc()
+        return f"{type(error).__name__}: {error}"
 
     def _count_results(self, chunk: list[dict], results: list, failures: list[str]) -> int:
         changed = 0
@@ -2022,6 +2048,11 @@ GERMAN = {
         "jeweils einen zurück).",
     "Cancelled: the pens changed before that stay changed.":
         "Abgebrochen: die bis dahin geänderten Stifte bleiben geändert.",
+    "Stopped; the pens changed before that stay changed: {error}":
+        "Angehalten; die bis dahin geänderten Stifte bleiben geändert: {error}",
+    "Reading the pens again after Apply failed, so Read model shows which pens Archicad kept: {error}":
+        "Das erneute Lesen der Stifte nach dem Anwenden ist fehlgeschlagen; Modell lesen zeigt, welche Stifte "
+        "Archicad übernommen hat: {error}",
     "{count} element(s) were not changed:": "{count} Element(e) wurden nicht geändert:",
     "  ... and {count} more (see the palette's output).": "  ... und {count} weitere (siehe die Ausgabe der Palette).",
     "After reading the model again, {count} of {before} pen(s) still differ from the rules: Archicad did not keep them.":
