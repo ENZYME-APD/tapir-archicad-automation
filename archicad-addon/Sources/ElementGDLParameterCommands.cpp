@@ -3104,6 +3104,29 @@ static bool IsWallEndLibraryPart (Int32 libInd)
     return err == NoError;
 }
 
+// The unique ID (with a null revision, as GetWallEndSubtypeUnID gives one) of the parent subtype of
+// the library part libInd. Empty when the part cannot be read or names no parent.
+static GS::UniString GetSubtypeUnIDOfLibraryPart (Int32 libInd)
+{
+    if (libInd <= 0) {
+        return {};
+    }
+    API_LibPart libPart = {};
+    libPart.index = libInd;
+    if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+        return {};
+    }
+    delete libPart.location;
+    if (libPart.parentUnID[0] == '\0') {
+        return {};
+    }
+    const GS::Guid parentGuid = GS::UnID (libPart.parentUnID).GetMainGuid ();
+    if (parentGuid.IsNull ()) {
+        return {};
+    }
+    return GS::UnID (parentGuid, GS::NULLGuid).ToUniString ();
+}
+
 // Resolves the library part given by name, index or main guid. The part has to be of libTypeId,
 // or a descendant of the subtype parentUnID when that is given (wall ends), which a search with
 // that typeID or parentUnID checks (see FindWindowOrDoorLibraryPart: the typeID
@@ -3407,6 +3430,20 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
 
     Int32 newLibInd = 0;
     err = ResolveLibraryPart (*libraryPart, libTypeId, parentUnID, guidTable, newLibInd, errMessage);
+    if (err != NoError && parentUnID.IsEmpty ()) {
+        // The search with the Object typeID only finds Model Elements (ACAPinc.h, at
+        // ACAPI_LibraryPart_PatternSearch: "APILib_ObjectID corresponds to Model Elements"),
+        // so a 2D symbol object, which the Object tool places too, is not found (#4499). A part of the
+        // subtype of the element's own library part is a part of the element's type, as Archicad's
+        // settings dialog offers it, so it is searched for among that subtype's descendants as well.
+        const GS::UniString subtypeUnID = GetSubtypeUnIDOfLibraryPart (oldLibInd);
+        GS::UniString subtypeErrMessage;
+        if (!subtypeUnID.IsEmpty () &&
+            ResolveLibraryPart (*libraryPart, libTypeId, subtypeUnID, guidTable, newLibInd, subtypeErrMessage) == NoError) {
+            err = NoError;
+            errMessage.Clear ();
+        }
+    }
     if (err != NoError) {
         return err;
     }
