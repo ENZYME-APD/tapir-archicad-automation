@@ -22437,7 +22437,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item. A new height, primaryPattern, secondaryPattern or cells make Archicad rebuild the frames of the curtain wall, which takes their type and contour from their class: the type (objectType: Invisible, GDL, ...) and the frameContour each frame had before are written back on the rebuilt frames on its line, also on a piece Archicad adds to it at a new top, and on the frame a lower or higher edge moved (a frame whose class the cells changed keeps its class's, except a customized frame; with cornerFrame or boundaryFrame in the same item only customized frames are written back). The other settings of a frame (surface, pens, panel connection hole) are not written back, and Archicad may keep a frame in two pieces where it was one. A frame Archicad does not keep so fails the item, the other fields applied.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item. A new height, primaryPattern, secondaryPattern or cells make Archicad rebuild the frames of the curtain wall, which takes their type and contour from their class: the type (objectType: Invisible, GDL, ...) and the frameContour each frame had before are written back on the rebuilt frames on its line, also on a piece Archicad adds to it at a new top, and on the frame a lower or higher edge moved (a frame whose class the cells changed keeps its class's, except a customized frame; with cornerFrame or boundaryFrame in the same item only customized frames are written back). The other settings of a frame (surface, pens, panel connection hole) are not written back, and Archicad may keep a frame in two pieces where it was one. A frame Archicad does not keep so fails the item, the other fields applied. When a frame or curtain wall setting is not applied and the item is put back, the frames are written back the same way; an item that fails on another field Archicad did not apply (the height, the pattern, the coordinates, ...) leaves the frames as Archicad rebuilt them.",
                 "items": { "$ref": "#/CurtainWallModificationData" }
             }
         },
@@ -23471,6 +23471,36 @@ bool CompareCurtainWallFrameLines (const API_CWFrameType& a, const API_CWFrameTy
     return true;
 }
 
+// What a change of a curtain wall frame came to (ChangeCurtainWallFrame).
+enum class CurtainWallFrameChange { Kept, Refused, CustomizeRefused, NotKept };
+
+// Writes the fields of mask on a curtain wall frame and reads them back with kept (). A frame of a
+// class may take its contour, type and settings from the class, as ModifyCurtainWallFrames finds,
+// so with customizeWhenNotKept a frame that did not keep them is made a customized frame in a
+// second change, as the DevKit does for a panel given its own thickness, and read back again.
+// Answers Kept, or where it stopped, with err the error of a refused change.
+template <typename KeptFunction>
+CurtainWallFrameChange ChangeCurtainWallFrame (API_Element& changed, API_Element& mask, bool customizeWhenNotKept, const KeptFunction& kept, GSErrCode& err)
+{
+    err = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return CurtainWallFrameChange::Refused;
+    }
+    if (kept ()) {
+        return CurtainWallFrameChange::Kept;
+    }
+    if (!customizeWhenNotKept) {
+        return CurtainWallFrameChange::NotKept;
+    }
+    changed.cwFrame.classID = APICWFrameClass_Customized;
+    ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
+    err = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return CurtainWallFrameChange::CustomizeRefused;
+    }
+    return kept () ? CurtainWallFrameChange::Kept : CurtainWallFrameChange::NotKept;
+}
+
 // Archicad rebuilds the frames of a curtain wall from its pattern when its height or pattern is
 // changed, and the rebuilt frames take the type and contour of their class: a frame made Invisible
 // or given its own contour with ModifyCurtainWallFrames came back with the default contour, and an
@@ -23588,15 +23618,9 @@ GS::UniString RestoreCurtainWallFrames (const API_Guid& curtainWallGuid, const G
             readBack.header.guid = frameElement.header.guid;
             return ACAPI_Element_Get (&readBack) == NoError && sameTypeAndContour (old, readBack.cwFrame);
         };
-        bool done = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true) == NoError && kept ();
-        // A frame of a class may take its type and contour from the class, as ModifyCurtainWallFrames
-        // finds: such a frame is made a customized one to keep them.
-        if (!done && !customized) {
-            changed.cwFrame.classID = APICWFrameClass_Customized;
-            ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
-            done = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true) == NoError && kept ();
-        }
-        if (!done) {
+        // A frame of a class that does not keep them is made a customized one, as in ModifyCurtainWallFrames.
+        GSErrCode err = NoError;
+        if (ChangeCurtainWallFrame (changed, mask, !customized, kept, err) != CurtainWallFrameChange::Kept) {
             ++notKept;
         }
     }
@@ -24085,6 +24109,14 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
                         (heightError.HasValue () ? " (" + heightError.Get () + ")" : GS::UniString ());
                 }
             }
+            // Putting the height and pattern back rebuilds the frames again, so their type and contour
+            // are written back too (the frame settings put back, every frame's).
+            if (!framesBefore.IsEmpty ()) {
+                const GS::UniString framesNotKept = RestoreCurtainWallFrames (element.header.guid, framesBefore, false);
+                if (!framesNotKept.IsEmpty ()) {
+                    notPutBack += (notPutBack.IsEmpty () ? GS::UniString () : GS::UniString ("; ")) + framesNotKept;
+                }
+            }
             const GS::UniString putBackText = notPutBack.IsEmpty () ? GS::UniString (" The curtain wall was put back as it was.") :
                 " The curtain wall was not put back as it was: " + notPutBack + ".";
             return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame and curtain wall setting to the curtain wall:") + frameNotApplied + putBackText);
@@ -24317,13 +24349,15 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
         return CreateSuccessfulExecutionResult ();
     }
 
-    err = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true);
-    if (err != NoError) {
+    // Read it back: the experiment is only worth keeping when Archicad really applies the change. A frame
+    // given its own contour, type or settings without a class is made a customized frame when it did not
+    // keep them (ChangeCurtainWallFrame).
+    const auto kept = [&] () { return CurtainWallFrameHasValues (frameGuid, changed.cwFrame, hasContour, hasClass, hasType, settings); };
+    const CurtainWallFrameChange outcome = ChangeCurtainWallFrame (changed, mask, !hasClass && (hasContour || hasType || hasSettings), kept, err);
+    if (outcome == CurtainWallFrameChange::Refused) {
         return CreateFailedExecutionResult (err, "Failed to change the frame.");
     }
-
-    // Read it back: the experiment is only worth keeping when Archicad really applies the change.
-    if (CurtainWallFrameHasValues (frameGuid, changed.cwFrame, hasContour, hasClass, hasType, settings)) {
+    if (outcome == CurtainWallFrameChange::Kept) {
         return CreateSuccessfulExecutionResult ();
     }
 
@@ -24344,20 +24378,10 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
         return differs;
     };
 
-    // A frame of a class may take its contour and type from the class, so a frame given its own contour or
-    // type without a class is made a customized frame, as the DevKit does for a panel given its own thickness.
-    if (!hasClass && (hasContour || hasType || hasSettings)) {
-        changed.cwFrame.classID = APICWFrameClass_Customized;
-        ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
-        err = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true);
-        if (err != NoError) {
-            const GS::UniString notPutBack = PutElementBack (frameElement, mask, nullptr, 0, compare);
-            return CreateFailedExecutionResult (err, GS::UniString ("Failed to change the frame into a customized frame.") +
-                (notPutBack.IsEmpty () ? GS::UniString (" The frame was put back as it was.") : " The frame was not put back as it was: " + notPutBack + "."));
-        }
-        if (CurtainWallFrameHasValues (frameGuid, changed.cwFrame, hasContour, false, hasType, settings)) {
-            return CreateSuccessfulExecutionResult ();
-        }
+    if (outcome == CurtainWallFrameChange::CustomizeRefused) {
+        const GS::UniString notPutBack = PutElementBack (frameElement, mask, nullptr, 0, compare);
+        return CreateFailedExecutionResult (err, GS::UniString ("Failed to change the frame into a customized frame.") +
+            (notPutBack.IsEmpty () ? GS::UniString (" The frame was put back as it was.") : " The frame was not put back as it was: " + notPutBack + "."));
     }
 
     API_Element check = {};
