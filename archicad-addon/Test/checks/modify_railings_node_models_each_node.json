@@ -1,0 +1,300 @@
+{
+  "title": "ModifyRailings on the post and rail end models of the first, a middle and the last node of a railing, each setting on its own, to find what fails in Archicad 26 (#4446)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "railing A",
+      "command": "CreateRailings",
+      "params": { "railingsData": [ { "coordinates": [ { "x": 720.0, "y": 640.0 }, { "x": 724.0, "y": 640.0 }, { "x": 724.0, "y": 643.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 } ] },
+      "save": { "a": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing A created" } ]
+    },
+    {
+      "id": "node 1 (a middle node): post model between rails 0 and 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${a}" }, "nodes": [ { "index": 1, "post": { "verticalPosition": { "bottomRailIndex": 0, "topRailIndex": 1 } } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 1 post model: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 post model: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "node 1 (a middle node): the curved rail end",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${a}" },
+            "nodes": [
+              {
+                "index": 1,
+                "railEnd": {
+                  "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017,
+                  "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043,
+                  "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 1 curved rail end: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 curved rail end: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "node 2 (the last node): post model between rails 0 and 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${a}" }, "nodes": [ { "index": 2, "post": { "verticalPosition": { "bottomRailIndex": 0, "topRailIndex": 1 } } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 2 post model: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 2 post model: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "node 2 (the last node): the curved rail end",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${a}" },
+            "nodes": [
+              {
+                "index": 2,
+                "railEnd": {
+                  "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017,
+                  "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043,
+                  "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 2 curved rail end: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 2 curved rail end: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read back railing A: nodes 1 and 2",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].post.verticalPosition.bottomRailIndex", "eq": 0, "name": "node 1 post model bottomRailIndex" },
+        { "path": "detailsOfElements[0].details.nodes[1].post.verticalPosition.topRailIndex", "eq": 1, "name": "node 1 post model topRailIndex" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "Curve", "name": "node 1 rail end type Curve" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.fixtureConnection", "eq": "HorizontalRight", "name": "node 1 rail end fixture connection HorizontalRight" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcAngle", "approx": 0.6, "name": "node 1 rail end arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.secondExtrusionLength", "approx": 0.093, "name": "node 1 rail end secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[2].post.verticalPosition.bottomRailIndex", "eq": 0, "name": "node 2 post model bottomRailIndex" },
+        { "path": "detailsOfElements[0].details.nodes[2].post.verticalPosition.topRailIndex", "eq": 1, "name": "node 2 post model topRailIndex" },
+        { "path": "detailsOfElements[0].details.nodes[2].railEnd.endType", "eq": "Curve", "name": "node 2 rail end type Curve" },
+        { "path": "detailsOfElements[0].details.nodes[2].railEnd.fixtureConnection", "eq": "HorizontalRight", "name": "node 2 rail end fixture connection HorizontalRight" },
+        { "path": "detailsOfElements[0].details.nodes[2].railEnd.arcAngle", "approx": 0.6, "name": "node 2 rail end arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[2].railEnd.secondExtrusionLength", "approx": 0.093, "name": "node 2 rail end secondExtrusionLength" }
+      ]
+    },
+    {
+      "id": "railing B",
+      "command": "CreateRailings",
+      "params": { "railingsData": [ { "coordinates": [ { "x": 730.0, "y": 640.0 }, { "x": 734.0, "y": 640.0 }, { "x": 734.0, "y": 643.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 } ] },
+      "save": { "b": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing B created" } ]
+    },
+    {
+      "id": "node 0 (the first node): only the extrusion lengths and mode",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${b}" }, "nodes": [ { "index": 0, "railEnd": { "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 0 extrusion lengths: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 0 extrusion lengths: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read back node 0: extrusion lengths and mode",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.secondExtrusionLength", "approx": 0.093, "name": "node 0 rail end secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.thirdExtrusionLength", "approx": 0.029, "name": "node 0 rail end thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.secondExtrusionMode", "eq": "ToReferenceLine", "name": "node 0 rail end secondExtrusionMode" }
+      ]
+    },
+    {
+      "id": "node 0 (the first node): only the first extrusion and fillet",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${b}" }, "nodes": [ { "index": 0, "railEnd": { "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017 } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 0 first extrusion and fillet: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 0 first extrusion and fillet: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read back node 0: first extrusion and fillet",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.firstExtrusionOffset", "approx": 0.013, "name": "node 0 rail end firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.firstExtrusionLength", "approx": 0.071, "name": "node 0 rail end firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.filletRadius", "approx": 0.017, "name": "node 0 rail end filletRadius" }
+      ]
+    },
+    {
+      "id": "node 0 (the first node): only the fixture connection HorizontalRight",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${b}" }, "nodes": [ { "index": 0, "railEnd": { "fixtureConnection": "HorizontalRight" } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 0 fixture connection: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 0 fixture connection: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read back node 0: fixture connection",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].details.nodes[0].railEnd.fixtureConnection", "eq": "HorizontalRight", "name": "node 0 rail end fixtureConnection HorizontalRight" } ]
+    },
+    {
+      "id": "node 0 (the first node): only the arc, a custom angle",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${b}" }, "nodes": [ { "index": 0, "railEnd": { "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043 } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 0 arc: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 0 arc: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read back node 0: the arc",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.arcAngleMode", "eq": "CustomAngle", "name": "node 0 rail end arcAngleMode CustomAngle" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.arcAngle", "approx": 0.6, "name": "node 0 rail end arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.arcRadius", "approx": 0.043, "name": "node 0 rail end arcRadius" }
+      ]
+    },
+    {
+      "id": "node 0 (the first node): only the end type Curve",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${b}" }, "nodes": [ { "index": 0, "railEnd": { "endType": "Curve" } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 0 end type Curve: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 0 end type Curve: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read back node 0: the end type",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].details.nodes[0].railEnd.endType", "eq": "Curve", "name": "node 0 rail end type Curve" } ]
+    },
+    {
+      "id": "node 0 (the first node): only bottomRailIndex 0 of the post model",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${b}" }, "nodes": [ { "index": 0, "post": { "verticalPosition": { "bottomRailIndex": 0 } } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 0 post bottomRailIndex: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 0 post bottomRailIndex: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "node 0 (the first node): only topRailIndex 1 of the post model",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${b}" }, "nodes": [ { "index": 0, "post": { "verticalPosition": { "topRailIndex": 1 } } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "node 0 post topRailIndex: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "node 0 post topRailIndex: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read back node 0: the post model",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.bottomRailIndex", "eq": 0, "name": "node 0 post model bottomRailIndex" },
+        { "path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex", "eq": 1, "name": "node 0 post model topRailIndex" }
+      ]
+    },
+    {
+      "id": "railing C",
+      "command": "CreateRailings",
+      "params": { "railingsData": [ { "coordinates": [ { "x": 740.0, "y": 640.0 }, { "x": 744.0, "y": 640.0 }, { "x": 744.0, "y": 643.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 } ] },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing C created" } ]
+    },
+    {
+      "id": "reported: node 0 (the first node), post model between rails 0 and 1 in one change",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${c}" }, "nodes": [ { "index": 0, "post": { "verticalPosition": { "bottomRailIndex": 0, "topRailIndex": 1 } } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "reported node 0 post model: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "reported node 0 post model: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "reported: node 0 (the first node), the whole curved rail end in one change",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${c}" },
+            "nodes": [
+              {
+                "index": 0,
+                "railEnd": {
+                  "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017,
+                  "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043,
+                  "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "reported node 0 curved rail end: no error (its message shows here when there is one)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "reported node 0 curved rail end: accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read back railing C: node 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.bottomRailIndex", "eq": 0, "name": "reported node 0 post model bottomRailIndex" },
+        { "path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex", "eq": 1, "name": "reported node 0 post model topRailIndex" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.endType", "eq": "Curve", "name": "reported node 0 rail end type Curve" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.baseConnection", "eq": "Tangential", "name": "reported node 0 rail end baseConnection Tangential" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.firstExtrusionOffset", "approx": 0.013, "name": "reported node 0 rail end firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.filletRadius", "approx": 0.017, "name": "reported node 0 rail end filletRadius" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.fixtureConnection", "eq": "HorizontalRight", "name": "reported node 0 rail end fixtureConnection HorizontalRight" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.arcAngle", "approx": 0.6, "name": "reported node 0 rail end arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.arcRadius", "approx": 0.043, "name": "reported node 0 rail end arcRadius" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.secondExtrusionLength", "approx": 0.093, "name": "reported node 0 rail end secondExtrusionLength" }
+      ]
+    }
+  ]
+}
