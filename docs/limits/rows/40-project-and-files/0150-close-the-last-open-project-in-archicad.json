@@ -1,0 +1,28 @@
+{
+  "want": {
+    "en": "Close the last open project in Archicad 26, as File &gt; Close does in later versions",
+    "de": "Das letzte geöffnete Projekt in Archicad 26 schließen, wie es File &gt; Close in späteren Versionen tut",
+    "es": "Cerrar el último proyecto abierto en Archicad 26, como hace File &gt; Close en versiones posteriores",
+    "fr": "Fermer le dernier projet ouvert dans Archicad 26, comme le fait File &gt; Close dans les versions suivantes",
+    "hi": "Archicad 26 में आख़िरी खुला project बंद करना, जैसे बाद के versions में File &gt; Close करता है",
+    "it": "Chiudere l'ultimo progetto aperto in Archicad 26, come fa File &gt; Close nelle versioni successive",
+    "ja": "後のバージョンの File &gt; Close のように、Archicad 26 で最後に開いているプロジェクトを閉じる",
+    "zh": "像后续版本的 File &gt; Close 那样，在 Archicad 26 中关闭最后一个打开的项目"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Replace the project with <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> or <a href=\"../archicad-addon/#NewProject\">NewProject</a>, or quit with <a href=\"../archicad-addon/#QuitArchicad\">QuitArchicad</a>. <a href=\"../archicad-addon/#CloseProject\">CloseProject</a> fails there and says the project is still open.",
+    "de": "Ersetzen Sie das Projekt mit <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> oder <a href=\"../archicad-addon/#NewProject\">NewProject</a>, oder beenden Sie Archicad mit <a href=\"../archicad-addon/#QuitArchicad\">QuitArchicad</a>. <a href=\"../archicad-addon/#CloseProject\">CloseProject</a> schlägt dort fehl und meldet, dass das Projekt noch offen ist.",
+    "es": "Sustituya el proyecto con <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> o <a href=\"../archicad-addon/#NewProject\">NewProject</a>, o salga con <a href=\"../archicad-addon/#QuitArchicad\">QuitArchicad</a>. <a href=\"../archicad-addon/#CloseProject\">CloseProject</a> falla allí e indica que el proyecto sigue abierto.",
+    "fr": "Remplacez le projet avec <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> ou <a href=\"../archicad-addon/#NewProject\">NewProject</a>, ou quittez avec <a href=\"../archicad-addon/#QuitArchicad\">QuitArchicad</a>. <a href=\"../archicad-addon/#CloseProject\">CloseProject</a> y échoue et indique que le projet est toujours ouvert.",
+    "hi": "Project को <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> या <a href=\"../archicad-addon/#NewProject\">NewProject</a> से बदलें, या <a href=\"../archicad-addon/#QuitArchicad\">QuitArchicad</a> से बंद करें। वहाँ <a href=\"../archicad-addon/#CloseProject\">CloseProject</a> विफल होता है और बताता है कि project अभी भी खुला है।",
+    "it": "Sostituisci il progetto con <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> o <a href=\"../archicad-addon/#NewProject\">NewProject</a>, oppure esci con <a href=\"../archicad-addon/#QuitArchicad\">QuitArchicad</a>. Lì <a href=\"../archicad-addon/#CloseProject\">CloseProject</a> fallisce e dice che il progetto è ancora aperto.",
+    "ja": "<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> または <a href=\"../archicad-addon/#NewProject\">NewProject</a> でプロジェクトを置き換えるか、<a href=\"../archicad-addon/#QuitArchicad\">QuitArchicad</a> で終了します。そこでは <a href=\"../archicad-addon/#CloseProject\">CloseProject</a> は失敗し、プロジェクトがまだ開いていると伝えます。",
+    "zh": "用 <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> 或 <a href=\"../archicad-addon/#NewProject\">NewProject</a> 替换项目，或用 <a href=\"../archicad-addon/#QuitArchicad\">QuitArchicad</a> 退出。在那里 <a href=\"../archicad-addon/#CloseProject\">CloseProject</a> 会失败，并说明项目仍然打开。"
+  },
+  "evidence": "In AC25&ndash;AC26 the only way to close the project is <code>ACAPI_Automate (APIDo_CloseID)</code> (<code>APIdefs_Automate.h</code>, &ldquo;par1: --- par2: ---&rdquo;), with no parameter; from AC27 it is <code>ACAPI_ProjectOperation_Close</code> (<code>ACAPI_Automate.h</code>), documented as &ldquo;Not for public use&rdquo;. On Archicad 26 (Windows, GER) it answers an error for the last open project and leaves it open (#2808, #4322), where Archicad 28 and 30 close it.",
+  "issues": [
+    2798,
+    4322
+  ]
+}
