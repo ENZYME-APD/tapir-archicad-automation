@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-25 18:58 UTC",
+ "generatedAt": "2026-12-26 06:36 UTC",
  "versions": [
   25,
   26,
@@ -3317,7 +3317,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4502,
+     "title": "Repeated properties: keep the last value, and drop the Grasshopper deduplication it makes unnecessary"
+    }
+   ],
    "issues": []
   },
   {
@@ -8091,7 +8096,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4502,
+     "title": "Repeated properties: keep the last value, and drop the Grasshopper deduplication it makes unnecessary"
+    }
+   ],
    "issues": []
   },
   {
@@ -19411,7 +19421,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4504,
+     "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
+    }
+   ],
    "issues": []
   },
   {
@@ -21264,7 +21279,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4504,
+     "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
+    }
+   ],
    "issues": []
   },
   {
@@ -37854,6 +37874,10 @@
     {
      "number": 4513,
      "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
+    },
+    {
+     "number": 4509,
+     "title": "CreateGridElements: refuse a locked or missing layer"
     },
     {
      "number": 4508,

@@ -72,4 +72,4 @@ A command can set **3104 of 3137** fields of the Archicad element types by name 
 | [`API_RailingFinishType`](#api_railingfinishtype) | 0 % | 100 % | 2 |  | 1 |  |  | 1 |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 0 % | 1 |  |  |  |  | 1 |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-25 19:01 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-26 06:39 UTC.
