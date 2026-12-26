@@ -35976,7 +35976,12 @@ bool IsOwnedByRailingSegment (const API_Elem_Head& head, const API_Guid& owner, 
         const GSSize count = BMGetPtrSize (reinterpret_cast<GSPtr> (const_cast<API_RailingPatternType*> (patterns))) / sizeof (API_RailingPatternType);
         for (GSSize i = 0; i < count; ++i) {
             if (patterns[i].head.guid == owner) {
-                return patterns[i].owner == segmentGuid;
+                if (patterns[i].owner == segmentGuid) {
+                    return true;
+                }
+                // The pattern's owner field may name the railing or nothing instead of its segment
+                // (#4451): its parent in the hierarchy is asked below.
+                break;
             }
         }
     }
