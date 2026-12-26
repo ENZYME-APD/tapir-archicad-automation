@@ -52,6 +52,7 @@ import json
 import re
 import sys
 import tkinter as tk
+import traceback
 from collections import Counter, defaultdict
 from pathlib import Path
 from tkinter import filedialog, ttk
@@ -1791,7 +1792,9 @@ class PenStandard:
         self.notebook.select(2)
         return True
 
-    def _fill_preview(self, report: list[str] | None = None) -> None:
+    def _fill_preview(self, report: list[str] | None = None, summary: bool = True) -> None:
+        """ Lists the changes and skipped pens; summary=False leaves out what they add up to, when the model was
+        not read again after Apply and they are not known. """
         tree = self.changes_tree
         tree.delete(*tree.get_children())
         self._change_rows = {}
@@ -1819,10 +1822,10 @@ class PenStandard:
             self._skipped_rows[item] = sorted(guids)
         elements = len({c["guid"] for c in self.changes})
         lines = list(report or [])
-        if not self.changes:
+        if summary and not self.changes:
             lines.append(_("Nothing to do: every element the rules cover already has its pen ({count} pen(s) checked).",
                            count=self.unchanged))
-        else:
+        elif summary:
             lines.append(_("{pens} pen(s) of {elements} element(s) would change; {unchanged} already have the pen of their "
                            "rule. Nothing changes before Apply.", pens=len(self.changes), elements=elements,
                            unchanged=self.unchanged))
@@ -1996,6 +1999,7 @@ class PenStandard:
         steps = 0
         changed = 0
         cancelled = False
+        stopped = None
         try:
             with self._working(_("Changing the pens...")):
                 # One call per command, as each call is one Undo step.
@@ -2022,18 +2026,32 @@ class PenStandard:
                     changed += self._count_results(gdl, results, failures)
         except Cancelled:
             cancelled = True
+        except Exception as e:  # noqa: BLE001 - the steps already made stay made, so their report must be shown
+            stopped = self._error_text(e)
         finally:
             self._done_working()
         before = len(self.changes)
-        if self._read_again(self.changes):
+        read_error = None
+        try:
+            self._read_again(self.changes)
+        except Exception as e:  # noqa: BLE001 - the report of Apply is shown however the read ended
+            read_error = self._error_text(e)
+        if self.model_read:
             self._plan()
         else:
             self.changes, self.skipped, self.unchanged = [], [], 0
-            cancelled = True
+            if read_error is None:
+                cancelled = True
         report = [_("Changed {changed} element(s) in {steps} Undo step(s) (Edit > Undo in Archicad takes back one at a "
-                    "time).", changed=changed, steps=steps),
-                  _("The pens of the {elements} element(s) that were to change were read again after Apply, to check "
-                    "which ones Archicad kept.", elements=elements)]
+                    "time).", changed=changed, steps=steps)]
+        if self.model_read:
+            report.append(_("The pens of the {elements} element(s) that were to change were read again after Apply, to "
+                            "check which ones Archicad kept.", elements=elements))
+        if stopped:
+            report.append(_("Stopped; the pens changed before that stay changed: {error}", error=stopped))
+        if read_error:
+            report.append(_("Reading the pens again after Apply failed, so Read model shows which pens Archicad kept: "
+                            "{error}", error=read_error))
         if cancelled:
             report.append(_("Cancelled: the pens changed before that stay changed."))
         if failures:
@@ -2046,32 +2064,42 @@ class PenStandard:
         if self.changes:
             report.append(_("After reading them again, {count} of {before} pen(s) still differ from the rules: "
                             "Archicad did not keep them.", count=len(self.changes), before=before))
-        self._fill_preview(report)
+        self._fill_preview(report, summary=self.model_read)
         self.notebook.select(2)
-        self.window.set_status(report[0], "warning" if failures or cancelled or self.changes else "success")
+        self.window.set_status(report[0], "warning" if failures or cancelled or stopped or read_error or self.changes
+                               else "success")
 
-    def _read_again(self, changes: list[dict]) -> bool:
+    @staticmethod
+    def _error_text(error: Exception) -> str:
+        """ The text of an error that stopped Apply; one that is not Archicad's goes to the palette's output too. """
+        if isinstance(error, ArchicadError):
+            return str(error)
+        traceback.print_exc()
+        return f"{type(error).__name__}: {error}"
+
+    def _read_again(self, changes: list[dict]) -> None:
         """ Reads the pens of the elements of changes again, in place of what was read of them before, so the next
-        preview shows what Archicad kept; the rest of the scope is not read again. False when cancelled. """
+        preview shows what Archicad kept; the rest of the scope is not read again. When it is cancelled or fails,
+        model_read is False: the pens of these elements are not known then. """
         by_type: dict[str, list[dict]] = defaultdict(list)
         seen = set()
         for change in changes:
             if change["guid"] not in seen:
                 seen.add(change["guid"])
                 by_type[change["type"]].append({"elementId": {"guid": change["guid"]}})
+        self.model_read = False
         self.slots = [s for s in self.slots if s["guid"] not in seen]
         try:
             with self._working(_("Reading the pens of the changed elements again, to check which ones Archicad "
                                  "kept...")):
                 self._read_slot_pens(list(by_type), by_type)
         except Cancelled:
-            self.model_read = False
-            return False
+            return
         finally:
             self._done_working()
+        self.model_read = True
         self._index_purposes()
         self._fill_in_use()
-        return True
 
     def _count_results(self, chunk: list[dict], results: list, failures: list[str]) -> int:
         changed = 0
@@ -2365,6 +2393,11 @@ GERMAN = {
         "jeweils einen zurück).",
     "Cancelled: the pens changed before that stay changed.":
         "Abgebrochen: die bis dahin geänderten Stifte bleiben geändert.",
+    "Stopped; the pens changed before that stay changed: {error}":
+        "Angehalten; die bis dahin geänderten Stifte bleiben geändert: {error}",
+    "Reading the pens again after Apply failed, so Read model shows which pens Archicad kept: {error}":
+        "Das erneute Lesen der Stifte nach dem Anwenden ist fehlgeschlagen; Modell lesen zeigt, welche Stifte "
+        "Archicad übernommen hat: {error}",
     "{count} element(s) were not changed:": "{count} Element(e) wurden nicht geändert:",
     "  ... and {count} more (see the palette's output).": "  ... und {count} weitere (siehe die Ausgabe der Palette).",
     "Export report": "Bericht exportieren",
