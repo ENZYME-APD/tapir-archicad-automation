@@ -553,6 +553,7 @@ class PenStandard:
         self.slots: list[dict] = []
         self.blocked: dict[str, str] = {}
         self.not_reachable: list[tuple[str, str, int]] = []   # (type, reason, elements)
+        self.material_pens: set[int] | None = None    # the pens of the building materials; None when not read
         self.element_count = 0
         self.rules: list[dict] = []
         self.changes: list[dict] = []
@@ -1194,6 +1195,7 @@ class PenStandard:
         by_type = self._elements_by_type(types + types_without, options)
         self.slots = []
         self.not_reachable = []
+        self.material_pens = None
         self.purpose_labels = {}
         self.gdl_names = defaultdict(set)
         self.gdl_parts = defaultdict(set)
@@ -1210,11 +1212,17 @@ class PenStandard:
         self._step(_("Checking which elements can be changed..."), 0, 0)
         self.blocked = self._find_blocked(all_elements)
         self._read_slot_pens(types, by_type, library_parts)
+        if options[0] == "project":
+            # for the pen set hint: an element whose cut fill pens come from its building material uses them too
+            self.material_pens = self._read_material_pens()
 
     def _read_slot_pens(self, types: list[str], by_type: dict[str, list[dict]], library_parts: bool) -> None:
-        """ Adds the pens of the given elements, per type, to the slots; library_parts: the pen parameters of placed library
-        parts too. """
-        total = sum(len(by_type.get(t, [])) for t in types)
+        """ Adds the pens of the given elements, per type, to the slots; library_parts: the pen parameters of
+        placed library parts too. """
+        # A type with pen fields and library part pens is read twice: the progress counts each reading of an
+        # element, so it never runs past the total.
+        total = sum(len(by_type.get(t, [])) * ((1 if self.pen_fields.get(t) else 0) +
+                                               (1 if library_parts and t in LIBRARY_PART_TYPES else 0)) for t in types)
         done = 0
         for element_type in types:
             elements = by_type.get(element_type, [])
@@ -1247,8 +1255,28 @@ class PenStandard:
                     done += len(chunk)
             if element_type in LIBRARY_PART_TYPES and library_parts:
                 self._read_gdl_pens(element_type, elements, done, total)
-                if not fields:
-                    done += len(elements)
+                done += len(elements)
+
+    def _read_material_pens(self) -> set[int] | None:
+        """ The cut fill pens of every building material, or None when they cannot be read. """
+        self._step(_("Reading the pens of the building materials..."), 0, 0)
+        try:
+            ids = run_command("GetAttributesByType", {"attributeType": "BuildingMaterial"}).get("attributeIds", [])
+            pens = set()
+            for chunk in batched(ids, READ_BATCH):
+                answers = read_tapir("GetBuildingMaterials", {"attributeIds": chunk}).get("buildingMaterials", [])
+                if len(answers) != len(chunk):
+                    return None
+                for answer in answers:
+                    if not isinstance(answer, dict) or "cutFillPen" not in answer:
+                        return None
+                    for key in ("cutFillPen", "cutFillBackgroundPen"):
+                        if isinstance(answer.get(key), int):
+                            pens.add(answer[key])
+            return pens
+        except ArchicadError as e:
+            print(f"Cannot read the pens of the building materials: {e}")
+            return None
 
     def _read_typed_pens(self, element_type: str, elements: list[dict], fields: list[dict], done: int, total: int) -> None:
         """ Archicad 25 to 28: the pens of a type from GetDetailsOfElements (written later by its Modify command). """
@@ -1894,12 +1922,20 @@ class PenStandard:
 
     def _pen_set_hints(self) -> list[str]:
         """ Where a rule moves every element it covers from one pen that nothing else uses, changing that pen in
-        the pen set would look the same without changing elements. """
+        the pen set would look the same without changing elements. Only said when every element of the model was
+        read (the whole project, hidden ones too, library parts too, no type left unread) and the building materials,
+        whose cut fill pens the elements without a pen of their own use, are known not to use that pen. """
         hints = []
+        if not self.model_read or len(self.read_with) != 4:
+            return hints
+        scope, _story, visible_only, library_parts = self.read_with
+        if scope != "project" or visible_only or not library_parts or self.not_reachable or self.material_pens is None:
+            return hints
+        # every pen of every element read, also the ones skipped (a locked element keeps its pen)
         used_by: dict[int, set] = defaultdict(set)
         for slot in self.slots:
             if slot["pen"] is not None:
-                used_by[slot["pen"]].add((slot["type"], slot["purpose"]))
+                used_by[slot["pen"]].add((slot["guid"], slot["source"], slot["key"]))
         by_rule: dict[int, list[dict]] = defaultdict(list)
         for change in self.changes:
             by_rule[id(pick_rule(self.rules, change["type"], slot_purposes(change)))].append(change)
@@ -1908,10 +1944,15 @@ class PenStandard:
             if len(olds) != 1 or None in olds or changes[0]["to"] is None:
                 continue
             old = olds.pop()
-            covered = {(c["type"], c["purpose"]) for c in changes}
+            if old in self.material_pens:
+                continue
+            covered = {(c["guid"], c["source"], c["key"]) for c in changes}
             if used_by[old] <= covered:
-                hints.append(_("Pen {old} is used only where it changes to pen {new}: changing pen {old} in the pen set "
-                               "would give the same look without changing elements.", old=old, new=changes[0]["to"]))
+                hints.append(_("Pen {old} is used only where it changes to pen {new}, in the elements of the model and "
+                               "the building materials: changing pen {old} in the pen set would give the same look "
+                               "without changing elements. Check first that no other attribute (composite, profile, "
+                               "line type, zone category) and no drawing on a worksheet, detail or layout uses it.",
+                               old=old, new=changes[0]["to"]))
         return hints
 
     def select_skipped(self) -> None:
@@ -2049,9 +2090,11 @@ class PenStandard:
                 skipped=len(self.skipped))):
             return
         typed, fields, gdl = self._change_requests(self.changes)
-        failures: list[str] = []
+        # guid -> what each command did to the element ("ok", "partly", "failed"): a door can be changed by
+        # SetElementFields and by SetGDLParametersOfElements, and is one element all the same
+        outcomes: dict[str, set] = defaultdict(set)
+        failures: list[tuple[str, str]] = []   # (guid, the line that says why)
         steps = 0
-        changed = 0
         cancelled = False
         stopped = None
         try:
@@ -2064,20 +2107,20 @@ class PenStandard:
                     self._step(_("Changing the pens..."), done, total)
                     results = run_tapir(command, {list_key: items}).get("executionResults", [])
                     steps += 1
-                    changed += self._count_results(items, results, failures)
+                    self._count_results(items, results, outcomes, failures)
                     done += 1
                 if fields:
                     self._step(_("Changing the pens..."), done, total)
                     results = run_tapir("SetElementFields", {"elementsWithFields": fields}).get("executionResults", [])
                     steps += 1
-                    changed += self._count_results(fields, results, failures)
+                    self._count_results(fields, results, outcomes, failures)
                     done += 1
                 if gdl:
                     self._step(_("Changing the library part pens..."), done, total)
                     results = run_tapir("SetGDLParametersOfElements", {"elementsWithGDLParameters": gdl}) \
                         .get("executionResults", [])
                     steps += 1
-                    changed += self._count_results(gdl, results, failures)
+                    self._count_results(gdl, results, outcomes, failures)
         except Cancelled:
             cancelled = True
         except Exception as e:  # noqa: BLE001 - the steps already made stay made, so their report must be shown
@@ -2094,8 +2137,13 @@ class PenStandard:
             self.changes, self.skipped, self.unchanged = [], [], 0
             if read_error is None:
                 cancelled = True
+        # each element once: changed when every command changed all it was given, not changed when none changed
+        # anything, partly changed otherwise
+        changed = {g for g, o in outcomes.items() if o == {"ok"}}
+        not_changed = {g for g, o in outcomes.items() if not o & {"ok", "partly"}}
+        partly = set(outcomes) - changed - not_changed
         report = [_("Changed {changed} element(s) in {steps} Undo step(s) (Edit > Undo in Archicad takes back one at a "
-                    "time).", changed=changed, steps=steps)]
+                    "time).", changed=len(changed), steps=steps)]
         if self.model_read:
             report.append(_("The pens of the {elements} element(s) that were to change were read again after Apply, to "
                             "check which ones Archicad kept.", elements=elements))
@@ -2106,13 +2154,18 @@ class PenStandard:
                             "{error}", error=read_error))
         if cancelled:
             report.append(_("Cancelled: the pens changed before that stay changed."))
-        if failures:
-            report.append(_("{count} element(s) were not changed:", count=len(failures)))
-            report += [f"  {line}" for line in failures[:20]]
-            if len(failures) > 20:
-                report.append(_("  ... and {count} more (see the palette's output).", count=len(failures) - 20))
-            for line in failures:
-                print(line)
+        for guids, heading in ((partly, _("{count} element(s) were partly changed: Archicad did not keep some of their "
+                                          "pens, the others were changed:", count=len(partly))),
+                               (not_changed, _("{count} element(s) were not changed:", count=len(not_changed)))):
+            if not guids:
+                continue
+            lines = [line for guid, line in failures if guid in guids]
+            report.append(heading)
+            report += [f"  {line}" for line in lines[:20]]
+            if len(lines) > 20:
+                report.append(_("  ... and {count} more (see the palette's output).", count=len(lines) - 20))
+        for _guid, line in failures:
+            print(line)
         if self.changes:
             report.append(_("After reading them again, {count} of {before} pen(s) still differ from the rules: "
                             "Archicad did not keep them.", count=len(self.changes), before=before))
@@ -2151,18 +2204,27 @@ class PenStandard:
         self._index_purposes()
         self._fill_in_use()
 
-    def _count_results(self, chunk: list[dict], results: list, failures: list[str]) -> int:
-        changed = 0
+    def _count_results(self, chunk: list[dict], results: list, outcomes: dict[str, set],
+                       failures: list[tuple[str, str]]) -> None:
         types = {s["guid"]: s["type"] for s in self.slots}
         for item, result in zip(chunk, results):
+            guid = item["elementId"]["guid"]
             if isinstance(result, dict) and result.get("success"):
-                changed += 1
+                outcomes[guid].add("ok")
                 continue
             error = (result or {}).get("error") if isinstance(result, dict) else None
             message = error.get("message") if isinstance(error, dict) else str(error or result)
-            guid = item["elementId"]["guid"]
-            failures.append(f"{self.type_label(types.get(guid, ''))} {guid}: {message}")
-        return changed
+            outcomes[guid].add("partly" if self._partly_kept(item, str(message)) else "failed")
+            failures.append((guid, f"{self.type_label(types.get(guid, ''))} {guid}: {message}"))
+
+    @staticmethod
+    def _partly_kept(item: dict, message: str) -> bool:
+        """ Whether SetElementFields changed some of the fields of the element: it fails an element when Archicad did
+        not keep every value, naming each field not kept (" path is value."), and changes the other fields. """
+        fields = item.get("fields")
+        if not isinstance(fields, dict) or not message.startswith("Archicad did not keep every value:"):
+            return False
+        return any(f" {path} is " not in message for path in fields)
 
     # -- export --
 
@@ -2427,10 +2489,14 @@ GERMAN = {
     "changes before Apply.":
         "{pens} Stift(e) von {elements} Element(en) würden sich ändern; {unchanged} haben schon den Stift ihrer Regel. "
         "Vor Anwenden ändert sich nichts.",
-    "Pen {old} is used only where it changes to pen {new}: changing pen {old} in the pen set would give the same look "
-    "without changing elements.":
-        "Stift {old} wird nur dort verwendet, wo er zu Stift {new} wird: Stift {old} im Stiftsatz zu ändern, ergäbe "
-        "dasselbe Bild, ohne Elemente zu ändern.",
+    "Pen {old} is used only where it changes to pen {new}, in the elements of the model and the building materials: "
+    "changing pen {old} in the pen set would give the same look without changing elements. Check first that no other "
+    "attribute (composite, profile, line type, zone category) and no drawing on a worksheet, detail or layout uses it.":
+        "Stift {old} wird in den Elementen des Modells und den Baustoffen nur dort verwendet, wo er zu Stift {new} wird: "
+        "Stift {old} im Stiftsatz zu ändern, ergäbe dasselbe Bild, ohne Elemente zu ändern. Vorher prüfen, dass kein "
+        "anderes Attribut (Mehrschichtiger Aufbau, Profil, Linientyp, Zonenkategorie) und keine Zeichnung auf einem "
+        "Arbeitsblatt, Detail oder Layout ihn verwendet.",
+    "Reading the pens of the building materials...": "Die Stifte der Baustoffe werden gelesen...",
     "Nothing to do.": "Nichts zu tun.",
     "Change {pens} pen(s) of {elements} element(s), as the preview lists them?\n\n{skipped} pen(s) are skipped. "
     "Archicad's Undo takes the change back.":
@@ -2449,6 +2515,9 @@ GERMAN = {
         "Das erneute Lesen der Stifte nach dem Anwenden ist fehlgeschlagen; Modell lesen zeigt, welche Stifte "
         "Archicad übernommen hat: {error}",
     "{count} element(s) were not changed:": "{count} Element(e) wurden nicht geändert:",
+    "{count} element(s) were partly changed: Archicad did not keep some of their pens, the others were changed:":
+        "{count} Element(e) wurden teilweise geändert: Archicad hat einige ihrer Stifte nicht übernommen, die anderen "
+        "wurden geändert:",
     "  ... and {count} more (see the palette's output).": "  ... und {count} weitere (siehe die Ausgabe der Palette).",
     "Export report": "Bericht exportieren",
     "Report": "Bericht",
