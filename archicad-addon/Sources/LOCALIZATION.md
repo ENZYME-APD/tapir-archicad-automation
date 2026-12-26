@@ -15,16 +15,26 @@ Two texts Archicad shows are still in the code: the names of the undo steps the 
 
 ## How the language is chosen
 
-The Add-On follows Graphisoft's approach (the DevKit's `CMakeCommon.cmake` and
-`BuildAddOn.py`, and the guide
-[How to Create Multi-Language Add-On](https://archicadapi.graphisoft.com/how-to-create-multi-language-add-on)):
-an add-on build has one language, chosen when it is built. The localized resources of language
-`<code>` are in `Sources/R<code>/`, the CMake option `AC_ADDON_LANGUAGE` (default `INT`) picks the
-folder, and `Tools/CompileResources.py` compiles that folder with `RFIX/`. The codes are the ones
-of Archicad's language versions (`INT`, `GER`, `FRA`, `ITA`, `JPN`, ... as in the guide's table).
+One add-on file holds every language (#4400). The English resources, `RINT/`, are the add-on's
+own. Every other `Sources/R<code>/` folder is a language: `Tools/CompileResources.py`
+(`CompileLanguageModules`) compiles it into a resource module of its own (a resource-only DLL on
+Windows, a bundle on macOS) and packs all of them into the `'FILE'` resource `ID_LANGUAGES_FILE`,
+as the built-in scripts are packed. The codes are the ones of Archicad's language versions (`GER`,
+`FRA`, `ITA`, `JPN`, ... as in the table of Graphisoft's guide
+[How to Create Multi-Language Add-On](https://archicadapi.graphisoft.com/how-to-create-multi-language-add-on)).
 
-The releases are built with `INT`. How translated builds reach the users (one add-on file per
-language, or the guide's Windows MUI resource files next to the `.apx`) is still open in #2119.
+At startup (`AddOnLanguage.cpp`) the add-on takes the `"language"` of `Documents/Tapir/config.json`
+(e.g. `"FRA"`, or `"INT"` for English; Tapir > Settings... > Language writes it, Automatic empties it),
+else asks Archicad its language
+(`API_ServerApplicationInfo::language`). When it has a module of that language, it writes the
+module out to Tapir's temporary folder, opens it with `RSOpenResourceFile` and reads its texts
+(`GetLocalizedString`) and dialogs (`GetLocalizedResModule`) from it; a text the module lacks comes
+from the English resources. With no module of that language, everything stays English.
+
+The code that reads a text with `RSGetIndString (..., ACAPI_GetOwnResModule ())`, or builds a
+dialog from `ACAPI_GetOwnResModule ()`, gets the English one: it changes to `GetLocalizedString`
+and `GetLocalizedResModule ()` (icons stay in `RFIX/`, read from `ACAPI_GetOwnResModule ()`). The
+Script Manager reads its texts and its dialog that way; the rest follows with the translation.
 
 ## Adding a language
 
@@ -43,15 +53,11 @@ For example French, `FRA`:
      names). The middle column of `'DLGH'` is the tooltip text and is translated;
    - the names Tapir, Archicad, GitHub and `uv`, the web addresses and the file names.
 3. Save the file as UTF-8.
-4. Build with the language selected, e.g. for Archicad 29 on Windows:
-
-   ```bat
-   cmake -B Build/AC29_FRA -G "Visual Studio 18 2026" -A x64 -T v143 -DAC_VERSION=29 -DAC_ADDON_LANGUAGE=FRA -DAC_API_DEVKIT_DIR="Build\DevKits\AC29\Support" .
-   cmake --build Build/AC29_FRA --config RelWithDebInfo
-   ```
-
-5. Load the add-on in Archicad and look at each dialog: a longer text may need a wider control
-   in `'GDLG'`. Change the size in the translated file only.
+4. Build as usual: every `R<code>` folder is compiled into the add-on.
+5. Load the add-on in an Archicad of that language and look at each dialog: a longer text may need
+   a wider control in `'GDLG'`. Change the size in the translated file only.
+   `tools/tests/test_localized_resources.py` checks that every language has the resources, the
+   entries and the placeholders of `RINT/AddOn.grc`.
 
 When a text is added or changed in `RINT/AddOn.grc`, every translation gets the same entry at the
 same position: the English text until it is translated.
