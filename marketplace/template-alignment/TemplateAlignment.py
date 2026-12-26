@@ -693,7 +693,7 @@ class TemplateAlignment:
             self._read_project_attributes()
             self.window.set_status(tr("Reading which attributes are used..."))
             unused = self._read_usage()
-            layer_combinations = self._read_layer_combination_usage()
+            view_usage = self._read_view_usage()
             self.window.set_status(tr("Reading the template's attributes..."))
             template, unread = self._read_template()
         self.template_names = {t: [a["name"] for a in attributes] for t, attributes in template.items()}
@@ -704,7 +704,7 @@ class TemplateAlignment:
                 if isinstance(attribute.get("index"), int):
                     indexes.setdefault(attribute["name"], attribute["index"])
             self.template_indexes[attribute_type] = indexes
-        self._build_rows(unused, layer_combinations)
+        self._build_rows(unused, view_usage)
         loaded = self._load_decisions()
         self._fill_tree()
         message = tr("Compared {count} rows.", count=len(self.rows))
@@ -730,31 +730,45 @@ class TemplateAlignment:
                 print(tr("Skipping {type}: {error}", type=tr(label), error=e))
                 self.project_attributes[attribute_type] = []
 
-    def _read_usage(self) -> dict[str, set[str] | None]:
-        """ Per type the guids of the unused attributes, or None when the usage is not known. """
-        unused: dict[str, set[str] | None] = {t: None for t in TYPE_LABELS}
+    def _read_usage(self, types: list[str] | None = None) -> dict[str, set[str] | None]:
+        """ Per type (all, or the given ones) the guids of the unused attributes, or None when the usage is not
+        known: GetUnusedAttributes could not read it, or Archicad's own count of the used attributes differs from
+        the command's, so Archicad sees a use the command does not (an index typed into a GDL script, ...). """
+        types = [t for t in (types or TYPE_LABELS) if t in USAGE_NAMES]
+        unused: dict[str, set[str] | None] = {t: None for t in types}
+        if not types:
+            return unused
         try:
-            result = run_tapir("GetUnusedAttributes")
+            result = run_tapir("GetUnusedAttributes", {"types": [USAGE_NAMES[t] for t in types]})
         except ArchicadError as e:
             print(tr("Which attributes are used could not be read: {error}", error=e))
             return unused
         by_usage = {v: k for k, v in USAGE_NAMES.items()}
         for summary in result.get("attributeTypes", []):
             attribute_type = by_usage.get(summary.get("type"))
-            if attribute_type:
-                unused[attribute_type] = {a["attributeId"]["guid"] for a in summary.get("unusedAttributes", [])}
+            if attribute_type not in unused:
+                continue
+            archicad_count = summary.get("archicadUsedCount")
+            if archicad_count is not None and archicad_count != summary.get("usedCount"):
+                print(tr("{type}: Archicad counts {archicad} used, the check {checked}, so their use is shown as not "
+                         "known", type=tr(TYPE_LABELS[attribute_type]), archicad=archicad_count,
+                         checked=summary.get("usedCount")))
+                continue
+            unused[attribute_type] = {a["attributeId"]["guid"] for a in summary.get("unusedAttributes", [])}
         for warning in result.get("warnings", []):
             print(f"GetUnusedAttributes: {warning}")
         return unused
 
-    def _read_layer_combination_usage(self) -> set[str] | None:
-        """ The names of the Layer Combinations the saved views of the View Map use, or None when not every view
-        could be read. GetUnusedAttributes does not cover Layer Combinations; a view is what uses one. """
+    def _read_view_usage(self) -> dict[str, set[str] | None]:
+        """ The names of the Layer Combinations and of the Pen Sets the saved views of the View Map use, by type,
+        or None when not every view could be read. GetUnusedAttributes does not cover Layer Combinations, nor the
+        Pen Sets saved with views; a view is what uses one. """
+        unknown: dict[str, set[str] | None] = {"LayerCombination": None, "PenTable": None}
         try:
             tree = run_tapir("GetNavigatorItemTree", {"navigatorMapId": "PublicViewMap"}).get("navigatorItemTree", {})
         except ArchicadError as e:
             print(tr("The views of the View Map could not be read: {error}", error=e))
-            return None
+            return unknown
         views, stack = [], [tree]
         while stack:
             item = stack.pop()
@@ -763,20 +777,27 @@ class TemplateAlignment:
                 if node.get("type") != "FolderItem" and node.get("navigatorItemId"):
                     views.append(node["navigatorItemId"])
                 stack.append(node)
-        names: set[str] = set()
+        layer_combinations: set[str] = set()
+        pen_sets: set[str] = set()
         for chunk in batched(views):
             try:
                 settings = run_tapir("GetViewSettings", {"navigatorItemIds": [
                     {"navigatorItemId": v} for v in chunk]}).get("viewSettings", [])
             except ArchicadError as e:
                 print(tr("The settings of the views could not be read: {error}", error=e))
-                return None
+                return unknown
             if len(settings) != len(chunk) or any("error" in s for s in settings):
-                print(tr("The settings of some views could not be read, so the use of Layer Combinations is not known."))
-                return None
-            names.update(s.get("layerCombination", "") for s in settings)
-        names.discard("")
-        return names
+                print(tr("The settings of some views could not be read, so the use of Layer Combinations and Pen Sets "
+                         "is not known."))
+                return unknown
+            for setting in settings:
+                layer_combinations.add(setting.get("layerCombination", ""))
+                # a view that does not store a pen set (its saveFlags) does not use the one named
+                if setting.get("saveFlags", {}).get("penSet", True):
+                    pen_sets.add(setting.get("penSetName", ""))
+        layer_combinations.discard("")
+        pen_sets.discard("")
+        return {"LayerCombination": layer_combinations, "PenTable": pen_sets}
 
     def _office_prefixes(self) -> list[str]:
         return [p.strip() for p in self.office_prefixes.get().split(";") if p.strip()]
@@ -797,7 +818,25 @@ class TemplateAlignment:
         close = difflib.get_close_matches(name, template, n=1, cutoff=SIMILARITY_CUTOFF)
         return (SIMILAR, close[0], False) if close else (NONE, "", False)
 
-    def _build_rows(self, unused: dict[str, set[str] | None], layer_combinations: set[str] | None) -> None:
+    @staticmethod
+    def _is_used(attribute_type: str, guid: str, name: str, unused: dict[str, set[str] | None],
+                 view_usage: dict[str, set[str] | None]) -> bool | None:
+        """ Whether the attribute is used, or None when that is not known. A Layer Combination is used by a view;
+        a Pen Set by an element (GetUnusedAttributes) or by a view that stores it. """
+        if attribute_type == "LayerCombination":
+            names = view_usage.get("LayerCombination")
+            return None if names is None else name in names
+        unused_guids = unused.get(attribute_type)
+        used = None if unused_guids is None else guid not in unused_guids
+        if attribute_type == "PenTable" and used is not True:
+            names = view_usage.get("PenTable")
+            if names is None:
+                return None
+            if name in names:
+                return True
+        return used
+
+    def _build_rows(self, unused: dict[str, set[str] | None], view_usage: dict[str, set[str] | None]) -> None:
         self.rows = []
         prefixes = self._office_prefixes() if self.ignore_prefixes.get() else None
         for attribute_type in TYPE_LABELS:
@@ -807,14 +846,10 @@ class TemplateAlignment:
             normalized: dict[str, str] = {}
             for template_name in template or []:
                 normalized.setdefault(_normalized(template_name), template_name)
-            unused_guids = unused.get(attribute_type)
             for attribute in self.project_attributes.get(attribute_type, []):
                 name = attribute.get("name", "")
                 guid = attribute["attributeId"]["guid"]
-                if attribute_type == "LayerCombination":
-                    used = None if layer_combinations is None else name in layer_combinations
-                else:
-                    used = None if unused_guids is None else guid not in unused_guids
+                used = self._is_used(attribute_type, guid, name, unused, view_usage)
                 row = {"key": f"{attribute_type}\t{name}", "type": attribute_type, "name": name,
                        "attributeId": attribute["attributeId"], "index": attribute.get("index"),
                        "folder": " / ".join(attribute.get("folderPath", [])), "used": used,
@@ -981,7 +1016,7 @@ class TemplateAlignment:
             if not target or target == row["name"]:
                 return tr("pick another attribute as the replacement")
             if not self._target_available(attribute_type, target):
-                return tr("'{target}' is neither in the project nor importable from the template", target=target)
+                return self._unavailable_target(attribute_type, target)
         if decision == DELETE:
             if self._needs_replacement(row):
                 if attribute_type not in REPLACEABLE:
@@ -989,7 +1024,7 @@ class TemplateAlignment:
                 if not target or target == row["name"]:
                     return tr("it is used (or its use is not known): pick a replacement")
                 if not self._target_available(attribute_type, target):
-                    return tr("'{target}' is neither in the project nor importable from the template", target=target)
+                    return self._unavailable_target(attribute_type, target)
         if decision == RENAME and (not target.strip() or target == row["name"]):
             return tr("type a prefix or a new name")
         return ""
@@ -1008,6 +1043,18 @@ class TemplateAlignment:
             return True
         return (attribute_type in FROM_FILE and bool(self.template_path.get().strip())
                 and name in self.template_names.get(attribute_type, []))
+
+    def _unavailable_target(self, attribute_type: str, name: str) -> str:
+        """ Why the name cannot be a replacement, with the names of the project and the template it is close to, so
+        a name typed with a typo (in Excel) can be fixed without searching the list. """
+        problem = tr("'{target}' is neither in the project nor importable from the template", target=name)
+        candidates = [a.get("name", "") for a in self.project_attributes.get(attribute_type, [])]
+        if attribute_type in FROM_FILE and self.template_path.get().strip():
+            candidates += [n for n in self.template_names.get(attribute_type, []) if n not in candidates]
+        close = difflib.get_close_matches(name, candidates, n=3, cutoff=0.6)
+        if close:
+            problem += "; " + tr("did you mean {names}?", names=", ".join(f"'{n}'" for n in close))
+        return problem
 
     def suggest(self) -> None:
         """ Fills in the usual decisions for the rows still on Keep: the template's version of an attribute of
@@ -1214,6 +1261,7 @@ class TemplateAlignment:
 
     def _plan(self) -> dict:
         plan = {"import": {}, "overwrite": {}, "replace": {}, "delete": [], "rename": [], "problems": []}
+        pairs: list[tuple[dict, str]] = []
         for row in self.rows:
             decision, attribute_type = row["decision"], row["type"]
             if decision in (KEEP, SKIP):
@@ -1227,16 +1275,37 @@ class TemplateAlignment:
             elif decision == TAKE and row["template"] == row["name"]:
                 plan["overwrite"].setdefault(attribute_type, set()).add(row["name"])
             elif decision == TAKE:
-                plan["import"].setdefault(attribute_type, set()).add(row["template"])
-                plan["replace"].setdefault(attribute_type, []).append((row, row["template"]))
+                pairs.append((row, row["template"]))
             elif decision == REPLACE or (decision == DELETE and self._needs_replacement(row)):
-                if not any(a.get("name") == row["target"] for a in self.project_attributes.get(attribute_type, [])):
-                    plan["import"].setdefault(attribute_type, set()).add(row["target"])
-                plan["replace"].setdefault(attribute_type, []).append((row, row["target"]))
+                pairs.append((row, row["target"]))
             elif decision == DELETE:
                 plan["delete"].append(row)
             elif decision == RENAME:
                 plan["rename"].append(row)
+        # What leaves the project in this Apply cannot take another attribute's place: the replacements run before
+        # the deletions, so the elements would get an attribute that is deleted (or replaced) right after.
+        replaced_by = {(row["type"], row["name"]): target for row, target in pairs}
+        deleted = {(row["type"], row["name"]) for row in plan["delete"]}
+        for row, target in pairs:
+            attribute_type = row["type"]
+            key = (attribute_type, target)
+            if key in deleted:
+                plan["problems"].append((row, tr("'{target}' is deleted in the same Apply; keep it, or pick another "
+                                                 "replacement", target=target)))
+                continue
+            if key in replaced_by:
+                further = replaced_by[key]
+                if further == row["name"]:
+                    problem = tr("'{name}' and '{target}' would replace each other; keep one of them",
+                                 name=row["name"], target=target)
+                else:
+                    problem = tr("'{target}' is itself replaced with '{further}' in the same Apply; pick '{further}' "
+                                 "as the replacement, or keep '{target}'", target=target, further=further)
+                plan["problems"].append((row, problem))
+                continue
+            if not any(a.get("name") == target for a in self.project_attributes.get(attribute_type, [])):
+                plan["import"].setdefault(attribute_type, set()).add(target)
+            plan["replace"].setdefault(attribute_type, []).append((row, target))
         return plan
 
     def _plan_lines(self, plan: dict) -> list[str]:
@@ -1504,8 +1573,30 @@ class TemplateAlignment:
                 else:
                     self._report(what, action, DONE, details)
 
+    def _still_unused(self, rows: list[dict]) -> list[dict]:
+        """ The rows to delete that are still unused now, read again just before the deletion: elements drawn since
+        Compare, or a replacement of this Apply, may use them. The others are reported as skipped. """
+        types = sorted({r["type"] for r in rows})
+        unused = self._read_usage(types)
+        views_needed = any(t in ("LayerCombination", "PenTable") for t in types)
+        view_usage = self._read_view_usage() if views_needed else {}
+        kept = []
+        for row in rows:
+            used = self._is_used(row["type"], row["attributeId"]["guid"], row["name"], unused, view_usage)
+            # Layer Combinations and Operation Profiles are deleted unless a view is known to use them, as at Compare
+            if used is False or (row["type"] in NOT_ON_ELEMENTS and used is None):
+                kept.append(row)
+                continue
+            what = f"{tr(TYPE_LABELS[row['type']])} '{row['name']}'"
+            self._report(what, tr("Delete"), SKIPPED, tr("it is used now") if used else
+                         tr("whether it is used now could not be read again, so it was not deleted"))
+        return kept
+
     def _apply_deletions(self, plan: dict) -> None:
         rows = plan["delete"]
+        if not rows:
+            return
+        rows = self._still_unused(rows)
         if not rows:
             return
         try:
@@ -2075,9 +2166,25 @@ GERMAN = {
         "Die Ansichten der Ansichtsmappe konnten nicht gelesen werden: {error}",
     "The settings of the views could not be read: {error}":
         "Die Einstellungen der Ansichten konnten nicht gelesen werden: {error}",
-    "The settings of some views could not be read, so the use of Layer Combinations is not known.":
+    "The settings of some views could not be read, so the use of Layer Combinations and Pen Sets is not known.":
         "Die Einstellungen einiger Ansichten konnten nicht gelesen werden, daher ist die Verwendung der "
-        "Ebenenkombinationen nicht bekannt.",
+        "Ebenenkombinationen und Stiftsätze nicht bekannt.",
+    "{type}: Archicad counts {archicad} used, the check {checked}, so their use is shown as not known":
+        "{type}: Archicad zählt {archicad} verwendete, die Prüfung {checked}, daher wird ihre Verwendung als "
+        "unbekannt angezeigt",
+    # conflicting decisions, usage read again
+    "did you mean {names}?": "meinten Sie {names}?",
+    "'{target}' is deleted in the same Apply; keep it, or pick another replacement":
+        "'{target}' wird beim selben Anwenden gelöscht; behalten Sie es oder wählen Sie einen anderen Ersatz",
+    "'{name}' and '{target}' would replace each other; keep one of them":
+        "'{name}' und '{target}' würden einander ersetzen; behalten Sie eines davon",
+    "'{target}' is itself replaced with '{further}' in the same Apply; pick '{further}' as the replacement, or keep "
+    "'{target}'":
+        "'{target}' wird beim selben Anwenden selbst durch '{further}' ersetzt; wählen Sie '{further}' als Ersatz "
+        "oder behalten Sie '{target}'",
+    "it is used now": "wird inzwischen verwendet",
+    "whether it is used now could not be read again, so it was not deleted":
+        "ob es inzwischen verwendet wird, konnte nicht erneut gelesen werden, daher nicht gelöscht",
     # the list
     "{shown} of {total} rows shown, {decided} change(s) decided":
         "{shown} von {total} Zeilen angezeigt, {decided} Änderung(en) festgelegt",
