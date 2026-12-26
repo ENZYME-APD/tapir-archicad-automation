@@ -1,0 +1,478 @@
+{
+  "title": "ModifyRailings sets each model of one railing node on its own, then all of them at once, and GetDetailsOfElements reads each back (#4407)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 700.0, "y": 640.0 }, { "x": 704.0, "y": 640.0 }, { "x": 704.0, "y": 643.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "the rail end model of node 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 0,
+                "railEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 0 rail end: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 0 rail end: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back the rail end model of node 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.endType", "eq": "Curve", "name": "node 0 rail end endType" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.baseConnection", "eq": "Tangential", "name": "node 0 rail end baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.firstExtrusionOffset", "approx": 0.013, "name": "node 0 rail end firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.firstExtrusionLength", "approx": 0.071, "name": "node 0 rail end firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.filletRadius", "approx": 0.017, "name": "node 0 rail end filletRadius" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.fixtureConnection", "eq": "HorizontalRight", "name": "node 0 rail end fixtureConnection" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.arcAngleMode", "eq": "CustomAngle", "name": "node 0 rail end arcAngleMode" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.arcAngle", "approx": 0.6, "name": "node 0 rail end arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.arcRadius", "approx": 0.043, "name": "node 0 rail end arcRadius" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.secondExtrusionLength", "approx": 0.093, "name": "node 0 rail end secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.thirdExtrusionLength", "approx": 0.029, "name": "node 0 rail end thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.secondExtrusionMode", "eq": "ToReferenceLine", "name": "node 0 rail end secondExtrusionMode" }
+      ]
+    },
+    {
+      "id": "the rail end model of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "railEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 rail end: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 rail end: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back the rail end model of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "Curve", "name": "node 1 rail end endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.baseConnection", "eq": "Tangential", "name": "node 1 rail end baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionOffset", "approx": 0.013, "name": "node 1 rail end firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": 0.071, "name": "node 1 rail end firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.filletRadius", "approx": 0.017, "name": "node 1 rail end filletRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.fixtureConnection", "eq": "HorizontalRight", "name": "node 1 rail end fixtureConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcAngleMode", "eq": "CustomAngle", "name": "node 1 rail end arcAngleMode" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcAngle", "approx": 0.6, "name": "node 1 rail end arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius", "approx": 0.043, "name": "node 1 rail end arcRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.secondExtrusionLength", "approx": 0.093, "name": "node 1 rail end secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.thirdExtrusionLength", "approx": 0.029, "name": "node 1 rail end thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.secondExtrusionMode", "eq": "ToReferenceLine", "name": "node 1 rail end secondExtrusionMode" }
+      ]
+    },
+    {
+      "id": "the top rail end model of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "toprailEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 top rail end: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 top rail end: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back the top rail end model of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.endType", "eq": "Curve", "name": "node 1 top rail end endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.baseConnection", "eq": "Tangential", "name": "node 1 top rail end baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.firstExtrusionOffset", "approx": 0.013, "name": "node 1 top rail end firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.firstExtrusionLength", "approx": 0.071, "name": "node 1 top rail end firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": 0.017, "name": "node 1 top rail end filletRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.fixtureConnection", "eq": "HorizontalRight", "name": "node 1 top rail end fixtureConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.arcAngleMode", "eq": "CustomAngle", "name": "node 1 top rail end arcAngleMode" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.arcAngle", "approx": 0.6, "name": "node 1 top rail end arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.arcRadius", "approx": 0.043, "name": "node 1 top rail end arcRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.secondExtrusionLength", "approx": 0.093, "name": "node 1 top rail end secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.thirdExtrusionLength", "approx": 0.029, "name": "node 1 top rail end thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.secondExtrusionMode", "eq": "ToReferenceLine", "name": "node 1 top rail end secondExtrusionMode" }
+      ]
+    },
+    {
+      "id": "handrail end model 0 of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "handrailEnds": [
+                  { "index": 0, "settings": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" } }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 handrail end 0: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 handrail end 0: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back handrail end model 0 of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "Curve", "name": "node 1 handrail end 0 endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].baseConnection", "eq": "Tangential", "name": "node 1 handrail end 0 baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].firstExtrusionOffset", "approx": 0.013, "name": "node 1 handrail end 0 firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].firstExtrusionLength", "approx": 0.071, "name": "node 1 handrail end 0 firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].filletRadius", "approx": 0.017, "name": "node 1 handrail end 0 filletRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].fixtureConnection", "eq": "HorizontalRight", "name": "node 1 handrail end 0 fixtureConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].arcAngleMode", "eq": "CustomAngle", "name": "node 1 handrail end 0 arcAngleMode" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].arcAngle", "approx": 0.6, "name": "node 1 handrail end 0 arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].arcRadius", "approx": 0.043, "name": "node 1 handrail end 0 arcRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].secondExtrusionLength", "approx": 0.093, "name": "node 1 handrail end 0 secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].thirdExtrusionLength", "approx": 0.029, "name": "node 1 handrail end 0 thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].secondExtrusionMode", "eq": "ToReferenceLine", "name": "node 1 handrail end 0 secondExtrusionMode" }
+      ]
+    },
+    {
+      "id": "handrail end model 1 of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "handrailEnds": [
+                  { "index": 1, "settings": { "endType": "FullReturn", "baseConnection": "Horizontal", "firstExtrusionOffset": 0.021, "firstExtrusionLength": 0.083, "filletRadius": 0.011, "fixtureConnection": "HorizontalLeft", "arcAngleMode": "SetToVertical", "arcAngle": 0.4, "arcRadius": 0.057, "secondExtrusionLength": 0.067, "thirdExtrusionLength": 0.041, "secondExtrusionMode": "CustomLength" } }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 handrail end 1: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 handrail end 1: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back handrail end model 1 of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].endType", "eq": "FullReturn", "name": "node 1 handrail end 1 endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].baseConnection", "eq": "Horizontal", "name": "node 1 handrail end 1 baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].firstExtrusionOffset", "approx": 0.021, "name": "node 1 handrail end 1 firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].firstExtrusionLength", "approx": 0.083, "name": "node 1 handrail end 1 firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].filletRadius", "approx": 0.011, "name": "node 1 handrail end 1 filletRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].fixtureConnection", "eq": "HorizontalLeft", "name": "node 1 handrail end 1 fixtureConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].arcAngleMode", "eq": "SetToVertical", "name": "node 1 handrail end 1 arcAngleMode" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].arcAngle", "approx": 0.4, "name": "node 1 handrail end 1 arcAngle" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].arcRadius", "approx": 0.057, "name": "node 1 handrail end 1 arcRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].secondExtrusionLength", "approx": 0.067, "name": "node 1 handrail end 1 secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].thirdExtrusionLength", "approx": 0.041, "name": "node 1 handrail end 1 thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].secondExtrusionMode", "eq": "CustomLength", "name": "node 1 handrail end 1 secondExtrusionMode" }
+      ]
+    },
+    {
+      "id": "the rail connection model of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "railConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 rail connection: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 rail connection: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back the rail connection model of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.connectionType", "eq": "GooseneckRailConnection", "name": "node 1 rail connection connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.baseConnection", "eq": "Tangential", "name": "node 1 rail connection baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.railEndOffset", "approx": 0.013, "name": "node 1 rail connection railEndOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.railEndFillet", "approx": 0.017, "name": "node 1 rail connection railEndFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.firstExtrusionLength", "approx": 0.071, "name": "node 1 rail connection firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.secondExtrusionLength", "approx": 0.093, "name": "node 1 rail connection secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.horizontalFillet", "approx": 0.023, "name": "node 1 rail connection horizontalFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckFillet", "approx": 0.029, "name": "node 1 rail connection gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": 0.031, "name": "node 1 rail connection gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.verticalBottomFillet", "approx": 0.037, "name": "node 1 rail connection verticalBottomFillet" }
+      ]
+    },
+    {
+      "id": "handrail connection model 0 of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "handrailConnections": [
+                  { "index": 0, "settings": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 } }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 handrail connection 0: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 handrail connection 0: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back handrail connection model 0 of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].connectionType", "eq": "GooseneckRailConnection", "name": "node 1 handrail connection 0 connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].baseConnection", "eq": "Tangential", "name": "node 1 handrail connection 0 baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].railEndOffset", "approx": 0.013, "name": "node 1 handrail connection 0 railEndOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].railEndFillet", "approx": 0.017, "name": "node 1 handrail connection 0 railEndFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].firstExtrusionLength", "approx": 0.071, "name": "node 1 handrail connection 0 firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].secondExtrusionLength", "approx": 0.093, "name": "node 1 handrail connection 0 secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].horizontalFillet", "approx": 0.023, "name": "node 1 handrail connection 0 horizontalFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].gooseneckFillet", "approx": 0.029, "name": "node 1 handrail connection 0 gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].gooseneckOffset", "approx": 0.031, "name": "node 1 handrail connection 0 gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].verticalBottomFillet", "approx": 0.037, "name": "node 1 handrail connection 0 verticalBottomFillet" }
+      ]
+    },
+    {
+      "id": "handrail connection model 1 of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "handrailConnections": [
+                  { "index": 1, "settings": { "connectionType": "DirectRailConnection", "baseConnection": "Horizontal", "railEndOffset": 0.019, "railEndFillet": 0.011, "firstExtrusionLength": 0.077, "secondExtrusionLength": 0.061, "horizontalFillet": 0.019, "gooseneckFillet": 0.043, "gooseneckOffset": 0.047, "verticalBottomFillet": 0.053 } }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 handrail connection 1: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 handrail connection 1: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back handrail connection model 1 of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "DirectRailConnection", "name": "node 1 handrail connection 1 connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].baseConnection", "eq": "Horizontal", "name": "node 1 handrail connection 1 baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].railEndOffset", "approx": 0.019, "name": "node 1 handrail connection 1 railEndOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].railEndFillet", "approx": 0.011, "name": "node 1 handrail connection 1 railEndFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].firstExtrusionLength", "approx": 0.077, "name": "node 1 handrail connection 1 firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].secondExtrusionLength", "approx": 0.061, "name": "node 1 handrail connection 1 secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].horizontalFillet", "approx": 0.019, "name": "node 1 handrail connection 1 horizontalFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].gooseneckFillet", "approx": 0.043, "name": "node 1 handrail connection 1 gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].gooseneckOffset", "approx": 0.047, "name": "node 1 handrail connection 1 gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].verticalBottomFillet", "approx": 0.053, "name": "node 1 handrail connection 1 verticalBottomFillet" }
+      ]
+    },
+    {
+      "id": "the top rail connection model of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "toprailConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 top rail connection: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 top rail connection: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back the top rail connection model of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "GooseneckRailConnection", "name": "node 1 top rail connection connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.baseConnection", "eq": "Tangential", "name": "node 1 top rail connection baseConnection" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.railEndOffset", "approx": 0.013, "name": "node 1 top rail connection railEndOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.railEndFillet", "approx": 0.017, "name": "node 1 top rail connection railEndFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.firstExtrusionLength", "approx": 0.071, "name": "node 1 top rail connection firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.secondExtrusionLength", "approx": 0.093, "name": "node 1 top rail connection secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": 0.023, "name": "node 1 top rail connection horizontalFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.gooseneckFillet", "approx": 0.029, "name": "node 1 top rail connection gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.gooseneckOffset", "approx": 0.031, "name": "node 1 top rail connection gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.verticalBottomFillet", "approx": 0.037, "name": "node 1 top rail connection verticalBottomFillet" }
+      ]
+    },
+    {
+      "id": "the visible post count of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1, "visiblePostNum": 2 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "node 1 visiblePostNum: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "node 1 visiblePostNum: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back the visible post count of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": 2, "name": "node 1 visiblePostNum" }
+      ]
+    },
+    {
+      "id": "every model of node 1 at once, with other values (the reported case)",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "nodes": [
+              {
+                "index": 1,
+                "visiblePostNum": 1,
+                "railEnd": { "endType": "FullReturn", "baseConnection": "Horizontal", "firstExtrusionOffset": 0.021, "firstExtrusionLength": 0.083, "filletRadius": 0.011, "fixtureConnection": "HorizontalLeft", "arcAngleMode": "SetToVertical", "arcAngle": 0.4, "arcRadius": 0.057, "secondExtrusionLength": 0.067, "thirdExtrusionLength": 0.041, "secondExtrusionMode": "CustomLength" },
+                "handrailEnds": [
+                  { "index": 0, "settings": { "endType": "FullReturn", "baseConnection": "Horizontal", "firstExtrusionOffset": 0.021, "firstExtrusionLength": 0.083, "filletRadius": 0.011, "fixtureConnection": "HorizontalLeft", "arcAngleMode": "SetToVertical", "arcAngle": 0.4, "arcRadius": 0.057, "secondExtrusionLength": 0.067, "thirdExtrusionLength": 0.041, "secondExtrusionMode": "CustomLength" } },
+                  { "index": 1, "settings": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" } }
+                ],
+                "toprailEnd": { "endType": "FullReturn", "baseConnection": "Horizontal", "firstExtrusionOffset": 0.021, "firstExtrusionLength": 0.083, "filletRadius": 0.011, "fixtureConnection": "HorizontalLeft", "arcAngleMode": "SetToVertical", "arcAngle": 0.4, "arcRadius": 0.057, "secondExtrusionLength": 0.067, "thirdExtrusionLength": 0.041, "secondExtrusionMode": "CustomLength" },
+                "railConnection": { "connectionType": "DirectRailConnection", "baseConnection": "Horizontal", "railEndOffset": 0.019, "railEndFillet": 0.011, "firstExtrusionLength": 0.077, "secondExtrusionLength": 0.061, "horizontalFillet": 0.019, "gooseneckFillet": 0.043, "gooseneckOffset": 0.047, "verticalBottomFillet": 0.053 },
+                "handrailConnections": [
+                  { "index": 0, "settings": { "connectionType": "DirectRailConnection", "baseConnection": "Horizontal", "railEndOffset": 0.019, "railEndFillet": 0.011, "firstExtrusionLength": 0.077, "secondExtrusionLength": 0.061, "horizontalFillet": 0.019, "gooseneckFillet": 0.043, "gooseneckOffset": 0.047, "verticalBottomFillet": 0.053 } },
+                  { "index": 1, "settings": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 } }
+                ],
+                "toprailConnection": { "connectionType": "DirectRailConnection", "baseConnection": "Horizontal", "railEndOffset": 0.019, "railEndFillet": 0.011, "firstExtrusionLength": 0.077, "secondExtrusionLength": 0.061, "horizontalFillet": 0.019, "gooseneckFillet": 0.043, "gooseneckOffset": 0.047, "verticalBottomFillet": 0.053 }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "every model of node 1: kept, says the command" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "every model of node 1: no text of what Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "read back every model of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": 1, "name": "all at once: node 1 visiblePostNum" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "FullReturn", "name": "all at once: node 1 rail end endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionOffset", "approx": 0.021, "name": "all at once: node 1 rail end firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius", "approx": 0.057, "name": "all at once: node 1 rail end arcRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "FullReturn", "name": "all at once: node 1 handrail end 0 endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].firstExtrusionOffset", "approx": 0.021, "name": "all at once: node 1 handrail end 0 firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].endType", "eq": "Curve", "name": "all at once: node 1 handrail end 1 endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[1].firstExtrusionOffset", "approx": 0.013, "name": "all at once: node 1 handrail end 1 firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.endType", "eq": "FullReturn", "name": "all at once: node 1 top rail end endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.firstExtrusionOffset", "approx": 0.021, "name": "all at once: node 1 top rail end firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.connectionType", "eq": "DirectRailConnection", "name": "all at once: node 1 rail connection connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.railEndOffset", "approx": 0.019, "name": "all at once: node 1 rail connection railEndOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].connectionType", "eq": "DirectRailConnection", "name": "all at once: node 1 handrail connection 0 connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[0].railEndOffset", "approx": 0.019, "name": "all at once: node 1 handrail connection 0 railEndOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "GooseneckRailConnection", "name": "all at once: node 1 handrail connection 1 connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].railEndOffset", "approx": 0.013, "name": "all at once: node 1 handrail connection 1 railEndOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "DirectRailConnection", "name": "all at once: node 1 top rail connection connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.railEndOffset", "approx": 0.019, "name": "all at once: node 1 top rail connection railEndOffset" }
+      ]
+    }
+  ]
+}
