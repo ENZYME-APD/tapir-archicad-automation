@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Polylines tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreatePolylinesComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreatePolylines";
@@ -10,11 +14,14 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreatePolylinesComponent()
             : base(
                 "CreatePolylines",
+                "Replaced by the Polylines component. " +
                 "Create Polyline elements based on the given parameters. " +
                 "Arcs can be given through the AdditionalSettings input (arcs).",
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "polylinesData";
 

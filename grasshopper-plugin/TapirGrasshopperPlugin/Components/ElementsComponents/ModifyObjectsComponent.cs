@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Objects tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class ModifyObjectsComponent : ModifyElementsComponentBase
     {
         public override string CommandName => "ModifyObjects";
@@ -10,12 +14,15 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public ModifyObjectsComponent()
             : base(
                 "ModifyObjects",
+                "Replaced by the Objects component. " +
                 "Modify Object elements. Only the connected optional inputs are changed on the elements. " +
                 "Section attributes, pens, visibility and further settings can be changed through the " +
                 "AdditionalSettings input (sectionFillId, useObjectPens, visibility, etc.).",
                 GroupNames.ElementModification)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "objectsWithDetails";
 
