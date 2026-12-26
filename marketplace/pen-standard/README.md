@@ -40,7 +40,8 @@ by its shown name (below) uses a name the library translates.
      override it, as when *Override* is switched off in their settings. Other pens cannot follow a
      building material, and are listed as skipped.
    - The purpose tree groups the purposes: *Cut* (cut lines, cut fill foreground and background),
-     *Surface and cover fill*, *View lines* (view lines, hidden lines), *Outline*, then *Other pen
+     *Surface and cover fill*, *View lines* (view lines, hidden lines), *Outline*, *Drafting*
+     (drafting lines, drafting fill foreground and background), then *Other pen
      fields of the element* per element type, then *Library part parameters*. A pen field picked
      under its element type, with the mouse or the keyboard, while the rule is for all types sets
      the rule to that type, as another type's field of the same API name (`pen`, `textPen`, ...) is
@@ -91,11 +92,20 @@ each into a purpose:
 | Cut lines | `contPen` of walls (`contourPen` of `ModifyWalls` in Archicad 25 to 28), `cutLinePen`, `cutContourLinePen`, `sectContPen`, `corePen`, `venLinePen`, the curtain wall's `frameCutLinePen` and `panelCutLinePen` |
 | Cut fill foreground | `cutFillPen`, `sectFillPen` |
 | Cut fill background | `cutFillBackgroundPen`, `sectBGPen` |
-| Cover fill foreground | `floorFillPen`, `coverFillForegroundPen`, `coverFillPen`, the fill pen of hatches |
-| Cover fill background | `floorFillBGPen`, `coverFillBackgroundPen`, `coverFillBGPen`, the background pen of hatches |
+| Cover fill foreground | `floorFillPen`, `coverFillForegroundPen`, `coverFillPen` |
+| Cover fill background | `floorFillBGPen`, `coverFillBackgroundPen`, `coverFillBGPen` |
 | View lines (beyond the cut plane) | `aboveViewLinePen`, `belowViewLinePen`, `uncutLinePen`, `overheadLinePen`, the stair's `visibleLinePen` |
 | Hidden lines | `hiddenLinePen`, `hiddenContourLinePen` |
-| Outline (uncut contour) | `pen` and `contPen` of slabs, roofs, shells, meshes, objects and openings, `contourLinePen`, `contourPen` (except of walls), the zone's `floorContLPen`, the pen of lines, arcs, circles, polylines and splines |
+| Outline (uncut contour) | `pen` and `contPen` of slabs, roofs, shells, meshes, objects and openings, `contourLinePen`, `contourPen` (except of walls), the zone's `floorContLPen` |
+| Drafting lines (lines, arcs, polylines, splines, fill contours) | the pen of lines, arcs, circles, polylines and splines, and the contour pen of fills (Fill tool) |
+| Drafting fill foreground and background | the fill pen and background pen of fills of the *Drafting* fill category |
+
+The 2D drafting elements have purposes of their own, so a rule for the model elements' *Outline* or
+*Cover fill background* leaves the lines and fills you drew alone; a rule for *Drafting lines* sets
+them. The fill and background pens of a fill (Fill tool) follow its **fill category** (*Fill
+Category* in the fill's settings): a *Cut* fill's pens are *Cut fill foreground* and *background*, a
+*Cover* fill's *Cover fill foreground* and *background*, a *Drafting* fill's *Drafting fill
+foreground* and *background*. Its contour is always a drafting line.
 
 A pen field that fits none of these (the mesh's level lines, a beam's reference line, the pens of
 texts, labels, dimensions, markers and drawings, the 3D contour of walls) keeps its own field name
@@ -107,9 +117,16 @@ is marked *(not in the scope)*.
 
 **Library parts placed in the model** (objects, lamps, doors, windows, skylights): their pen
 parameters (GDL type *Pen*) are read too and sorted by their GDL name, which no language
-translates: a name with *fill* is a fill pen (with *back*/*bg* the background, with *cut*/*sect* the
-cut fill), *hidden* hidden lines, *above*/*below*/*view* view lines, *cut*/*sect* cut lines,
-*cont*/*outline* the outline (for example `gs_cont_pen`, `gs_fill_pen`, `gs_back_pen`). Any other pen
+translates, but only when the name clearly says what the pen is for. The name is split into its
+words (at `_` and at capitals: `textBgPen` is *text*, *bg*, *pen*), and it is sorted only when every
+word is one of these or *gs*, *pen*, *line*: *fill*, *fg*/*fore* a fill pen (with *back*/*bg*/*bkg*
+the background, with *cut*/*sect* the cut fill; *back* alone is a fill background too), *hidden*
+hidden lines, *above*/*below*/*overhead*/*uncut*/*view* view lines, *cut*/*sect* cut lines,
+*cont*/*contour*/*outline* the outline (for example `gs_cont_pen`, `gs_fill_pen`, `gs_back_pen`).
+A name with any other word keeps its own name: `backrest_pen`, `feedback_pen`, `textBgPen`,
+`gs_control_pen`, `gs_contact_pen`, `gs_preview_pen`, `gs_viewpoint_pen`, `gs_cutout_pen` and
+`gs_fillcont_pen` are not sorted. *Pens in use*, *Preview* and the report mark a library part pen
+sorted by its name *(by GDL name)*, as the purpose was read from the name. Any other pen
 parameter is listed under the name its object settings show (its display name), as the same pen
 often has a different GDL name in each library part (the text pen as `Pen-Font` in one and `T-Pen`
 in another): *Text pen (12 library parts)* is one entry for all of them, with the GDL names in the
@@ -184,8 +201,8 @@ A small test model, in an empty project:
 3. Write the rules *All types, Cut fill background → 12*, *Slab, Cut fill background → 19* and
    *All types, View lines → 7*.
 4. *Preview* lists: Wall 5 → 12 and 6 → 12 (one element each), Slab 7 → 19, Column 3 → 7 (and
-   every other view line pen of the column that is not 7). The hatch is not changed: its background
-   is a *cover* fill background, which no rule names.
+   every other view line pen of the column that is not 7). The hatch is not changed: it is a fill of the
+   *Drafting* category, so its background is a *drafting* fill background, which no rule names.
 5. *Apply*. The walls now have cut fill background pen 12, the slab 19, the column's view lines 7.
    *Preview* again says *Nothing to do*.
 6. *Edit > Undo* in Archicad: the pens are back as they were.
