@@ -81,6 +81,7 @@ except ImportError:  # helpers older than the palette's progress ring
 
 
 SCRIPT_NAME = "Room Heat Load"
+SCRIPT_VERSION = "1.1.2"  # the newest version in listing.json, written into the report
 EPSILON = 1e-6
 
 # ---- geometry tolerances (metres) ----
@@ -230,6 +231,11 @@ def fmt(value: float | None, digits: int = 0) -> str:
         return ""
     text = f"{value:.{digits}f}"
     return text.replace(".", ",") if LANGUAGE == "de" else text
+
+
+def default_text(parameter: dict) -> str:
+    """ What the field of a project input shows before you type in it. """
+    return fmt(parameter["default"], 2) if parameter["default"] is not None else ""
 
 
 def settings_folder() -> Path:
@@ -1250,8 +1256,9 @@ class RoomHeatLoad:
     def __init__(self):
         self.model: ModelReader | None = None
         self.project_name = "Untitled"
-        self.data: dict = {"parameters": {}, "stories": {}, "rooms": {}, "constructions": {}, "scope": {},
-                           "categories": {}}
+        self.data: dict = {"parameters": {}, "parameterSources": {}, "stories": {}, "rooms": {},
+                           "constructions": {}, "scope": {}, "categories": {}}
+        self.setting_parameters = False
         self.type_cache: dict[str, tuple[str, str]] = {}
         self.statuses: dict[str, str] = {}
         self.construction_rows: dict[str, dict] = {}
@@ -1260,7 +1267,7 @@ class RoomHeatLoad:
         self.unheated_temperatures: dict[str, float] = {}
         self.properties: dict[str, dict] = {}
         self.archicad_version = ""
-        self.conformity: tuple[bool, list[str]] = (False, [])
+        self.conformity: tuple[list[str], list[str]] = ([], [])
         self.parameters_used: dict = {}
         self.totals: dict[str, dict] = {}
         self.building_total: dict = {}
@@ -1336,10 +1343,12 @@ class RoomHeatLoad:
         self.parameter_sources: dict[str, ttk.Label] = {}
         for row, parameter in enumerate(PARAMETERS):
             ttk.Label(values, text=_(parameter["label"])).grid(row=row, column=0, sticky="w", pady=1)
-            var = tk.StringVar(value=fmt(parameter["default"], 2) if parameter["default"] is not None else "")
-            var.trace_add("write", lambda *_a, key=parameter["key"]: self._show_parameter_source(key))
+            var = tk.StringVar(value=default_text(parameter))
+            var.trace_add("write", lambda *_a, key=parameter["key"]: self._parameter_edited(key))
             self.parameter_vars[parameter["key"]] = var
-            ttk.Entry(values, textvariable=var, width=8).grid(row=row, column=1, sticky="w", padx=(8, 0), pady=1)
+            entry = ttk.Entry(values, textvariable=var, width=8)
+            entry.grid(row=row, column=1, sticky="w", padx=(8, 0), pady=1)
+            entry.bind("<FocusOut>", lambda _e, key=parameter["key"]: self._restore_default(key))
             ttk.Label(values, text=parameter["unit"]).grid(row=row, column=2, sticky="w", padx=(4, 0))
             source = ttk.Label(values, text="", style="Muted.TLabel")
             source.grid(row=row, column=3, sticky="w", padx=(8, 0))
@@ -1565,10 +1574,27 @@ class RoomHeatLoad:
             for key in self.data:
                 if isinstance(data.get(key), dict):
                     self.data[key] = data[key]
-        for key, var in self.parameter_vars.items():
-            value = self.data["parameters"].get(key)
-            if isinstance(value, str):
-                var.set(value)
+        saved = self.data["parameters"]
+        sources = self.data["parameterSources"]
+        if not (isinstance(data, dict) and isinstance(data.get("parameterSources"), dict)):
+            # Saved by 1.1.1 or older, which kept no sources: a value other than the default was typed.
+            for key, value in saved.items():
+                number = parse_number(value) if isinstance(value, str) else None
+                default = PARAMETER_BY_KEY[key]["default"] if key in PARAMETER_BY_KEY else None
+                if isinstance(value, str) and not (number is not None and default is not None
+                                                   and abs(number - default) < 1e-9):
+                    sources[key] = "entry"
+        self.setting_parameters = True
+        try:
+            for key, var in self.parameter_vars.items():
+                value = saved.get(key)
+                if sources.get(key) == "entry" and isinstance(value, str):
+                    var.set(value)
+                else:  # not typed by you: the current default, also after an update changed it
+                    sources.pop(key, None)
+                    var.set(default_text(PARAMETER_BY_KEY[key]))
+        finally:
+            self.setting_parameters = False
         method = data.get("method") if isinstance(data, dict) and isinstance(data.get("method"), dict) else {}
         if method.get("dataSet") in DATA_SETS:
             self.data_set.set(_(DATA_SETS[method["dataSet"]]["label"]))
@@ -1633,21 +1659,43 @@ class RoomHeatLoad:
         return value or 0.0, source
 
     def _parameter(self, key: str) -> tuple[float | None, str, str]:
-        """ The value of a project input, where it comes from and its reference. """
+        """ The value of a project input, where it comes from and its reference. The source is the one recorded
+        when the field was edited, never guessed from the value: a typed value equal to the default is your
+        entry, and an untouched field keeps the kind of its default. """
         parameter = PARAMETER_BY_KEY[key]
         value = parse_number(self.parameter_vars[key].get())
-        default = parameter["default"]
         if value is None:
             return None, "missing", _(parameter["ref"])
-        if default is not None and abs(value - default) < 1e-9:
-            return value, parameter["kind"], _(parameter["ref"])
-        return value, "entry", ""
+        if parameter["default"] is None or self.data["parameterSources"].get(key) == "entry":
+            return value, "entry", ""
+        return value, parameter["kind"], _(parameter["ref"])
+
+    def _parameter_edited(self, key: str) -> None:
+        """ A project input changed: what you type is your entry from then on, whatever its value. """
+        if not self.setting_parameters:
+            self.data["parameterSources"][key] = "entry"
+        self._show_parameter_source(key)
+
+    def _restore_default(self, key: str) -> None:
+        """ A field with a default that you leave empty goes back to the default and its source. """
+        parameter = PARAMETER_BY_KEY[key]
+        if parameter["default"] is None or self.parameter_vars[key].get().strip():
+            return
+        self.data["parameterSources"].pop(key, None)
+        self.setting_parameters = True
+        try:
+            self.parameter_vars[key].set(default_text(parameter))
+        finally:
+            self.setting_parameters = False
 
     def _show_parameter_source(self, key: str) -> None:
         value, source, ref = self._parameter(key)
         text = _(SOURCES[source]) + (f": {ref}" if ref else "")
-        if source == "missing" and PARAMETER_BY_KEY[key]["default"] is None:
+        default = PARAMETER_BY_KEY[key]["default"]
+        if source == "missing" and default is None:
             text = _("required: ") + ref
+        elif source == "entry" and default is not None:
+            text += " " + _("(empty the field to go back to {value})", value=fmt(default, 2))
         self.parameter_sources[key].configure(text=text, foreground="#c62828" if source == "missing" else "#777777")
 
     def _inputs_changed(self) -> None:
@@ -2402,9 +2450,12 @@ class RoomHeatLoad:
             return "floor"
         return "walls"
 
-    def _conformity(self, p: dict) -> tuple[bool, list[str]]:
-        """ Whether the result follows the norm, and why not. """
+    def _conformity(self, p: dict) -> tuple[list[str], list[str]]:
+        """ Why the inputs keep the result from following the norm, and the simplifications of the method that
+        apply. The result follows the norm only when both are empty, and the infiltration is always simplified. """
         reasons = []
+        simplifications = [_("infiltration as n50 × a share, the same in every room, not the procedure of the "
+                             "norm or its national annex")]
         required = DATA_SETS[p["dataSet"]]["measurement"]
         if required and required != p["measurement"]:
             reasons.append(_("the measurement basis is not the one the data set requires ({basis})",
@@ -2415,13 +2466,18 @@ class RoomHeatLoad:
                      if self._parameter(k)[1] == "suggested"]
         line_sources = Counter(line["uSource"] for line in self.lines)
         if line_sources.get("derived"):
-            derived.append(_("U-values to the ground (EN ISO 13370)"))
+            simplifications.append(_("heat loss to the ground from the EN ISO 13370 equations instead of the "
+                                     "national annex's tables"))
         if line_sources.get("suggested"):
             suggested.append(_("U-values of {count} boundary part(s)", count=line_sources["suggested"]))
         if any(r["thetaSource"] == "suggested" for r in self.results):
             suggested.append(_("room temperatures"))
         if self.unheated_temperatures:
-            derived.append(_("temperatures of unheated rooms (heat balance)"))
+            simplifications.append(_("temperatures of unheated rooms from their heat balance instead of the "
+                                     "national annex's temperature factors"))
+        if p["dataSet"] != "EN":
+            simplifications.append(_("the national data set sets only the measurement basis; none of its "
+                                     "tabulated values is applied"))
         if any(line.get("same") for line in self.lines):
             suggested.append(_("spaces without a zone taken at the room's temperature"))
         involved = {r["guid"] for r in self.results} | {line["neighbour"] for line in self.lines if line.get("neighbour")}
@@ -2432,7 +2488,7 @@ class RoomHeatLoad:
                              items=", ".join(derived)))
         if suggested:
             reasons.append(_("suggested defaults are used: {items}", items=", ".join(suggested)))
-        return not reasons, reasons
+        return reasons, simplifications
 
     # -- results --
 
@@ -2457,13 +2513,15 @@ class RoomHeatLoad:
                 "", _("Sum of the rooms"), story, "", fmt(total["area"], 1), *[""] * len(CATEGORIES),
                 fmt(total["phiT"]), fmt(total["phiV"]), fmt(total["phiRH"]), fmt(total["phiHL"]),
                 fmt(total["phiHL"] / total["area"], 1) if total["area"] > EPSILON else ""))
-        follows, reasons = self.conformity
+        reasons, simplifications = self.conformity
+        follows = not reasons and not simplifications
         text = _("Measurement basis: {basis}. ", basis=_(MEASUREMENTS[self._measurement()]))
-        if follows:
-            text += _("All inputs are your entries, values from the model or norm-based values; the result follows "
-                      "the method as far as this script implements it.")
+        if reasons:
+            text += _("The result does not fully follow the norm: ") + "; ".join(reasons) + ". "
         else:
-            text += _("The result does not fully follow the norm: ") + "; ".join(reasons) + "."
+            text += _("All inputs are your entries, values from the model or norm-based values. ")
+        if simplifications:
+            text += _("Method of EN 12831-1 with simplifications: {items}.", items="; ".join(simplifications))
         text += " " + _(DISCLAIMER) + " " + _("Double-click a room to select its zone in Archicad.")
         self.result_note.configure(text=text, foreground="#a15c00" if not follows else "#2e7d32")
 
@@ -2563,14 +2621,18 @@ class RoomHeatLoad:
                                       round(row["area"], 1)])
         construction_headers = [_("Part"), _("Behind it"), _("Construction"), _("Layers"), "R m²K/W", "U W/(m²K)",
                                 _("Source"), "A m²"]
-        follows, reasons = self.conformity
+        reasons, simplifications = self.conformity
+        follows = not reasons and not simplifications
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.1 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version],
+                  [_("Script"), f"{SCRIPT_NAME} {SCRIPT_VERSION} (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
-                  [_("Follows the norm"), _("yes, as far as this script implements it") if follows else _("no")]]
+                  [_("Follows the norm"), _("yes, as far as this script implements it") if follows else
+                   _("no") if reasons else _("method of EN 12831-1 with simplifications")]]
         report += [["", reason] for reason in reasons]
+        report += [[_("Simplification"), item] for item in simplifications]
         report += [[_("Note"), _(DISCLAIMER)],
                    [_("Note"), _("Rooms outside the calculated ones count as neighbours with their own temperatures.")],
                    [_("Note"), _("The building total is the sum of the rooms, not the building heat load of the "
@@ -2920,20 +2982,32 @@ GERMAN = {
         "{count} Aufbau/Aufbauten ohne U-Wert bleiben unberücksichtigt: siehe Registerkarte Bauteile.",
     "the measurement basis is not the one the data set requires ({basis})":
         "der Maßbezug ist nicht der vom Datensatz verlangte ({basis})",
-    "U-values to the ground (EN ISO 13370)": "U-Werte gegen Erdreich (DIN EN ISO 13370)",
     "U-values of {count} boundary part(s)": "U-Werte von {count} Bauteilfläche(n)",
     "room temperatures": "Raumtemperaturen",
-    "temperatures of unheated rooms (heat balance)": "Temperaturen unbeheizter Räume (Wärmebilanz)",
     "physically derived values are used instead of the norm's: {items}":
         "statt der Normwerte werden physikalisch hergeleitete Werte verwendet: {items}",
     "suggested defaults are used: {items}": "es werden Vorschlagswerte verwendet: {items}",
     "Building": "Gebäude",
     "Sum of the rooms": "Summe der Räume",
     "Measurement basis: {basis}. ": "Maßbezug: {basis}. ",
-    "All inputs are your entries, values from the model or norm-based values; the result follows the method as far "
-    "as this script implements it.":
-        "Alle Eingaben sind Ihre Eingaben, Modellwerte oder normbasierte Werte; das Ergebnis folgt dem Verfahren, "
-        "soweit dieses Skript es umsetzt.",
+    "All inputs are your entries, values from the model or norm-based values. ":
+        "Alle Eingaben sind Ihre Eingaben, Modellwerte oder normbasierte Werte. ",
+    "Method of EN 12831-1 with simplifications: {items}.":
+        "Verfahren der DIN EN 12831-1 mit Vereinfachungen: {items}.",
+    "infiltration as n50 × a share, the same in every room, not the procedure of the norm or its national annex":
+        "Infiltration als n50 × Anteil, in jedem Raum gleich, nicht nach dem Verfahren der Norm oder ihres "
+        "nationalen Anhangs",
+    "heat loss to the ground from the EN ISO 13370 equations instead of the national annex's tables":
+        "Wärmeverlust an das Erdreich nach den Gleichungen der DIN EN ISO 13370 statt nach den Tabellen des "
+        "nationalen Anhangs",
+    "temperatures of unheated rooms from their heat balance instead of the national annex's temperature factors":
+        "Temperaturen unbeheizter Räume aus ihrer Wärmebilanz statt mit den Temperatur-Korrekturfaktoren des "
+        "nationalen Anhangs",
+    "the national data set sets only the measurement basis; none of its tabulated values is applied":
+        "der nationale Datensatz legt nur den Maßbezug fest; keiner seiner Tabellenwerte wird angewendet",
+    "method of EN 12831-1 with simplifications": "Verfahren der DIN EN 12831-1 mit Vereinfachungen",
+    "Simplification": "Vereinfachung",
+    "(empty the field to go back to {value})": "(Feld leeren, um zu {value} zurückzukehren)",
     "The result does not fully follow the norm: ": "Das Ergebnis folgt der Norm nicht vollständig: ",
     "Double-click a room to select its zone in Archicad.": "Doppelklick auf einen Raum wählt seine Zone in Archicad.",
     "Selected {count} zone(s) in Archicad.": "{count} Zone(n) in Archicad ausgewählt.",
