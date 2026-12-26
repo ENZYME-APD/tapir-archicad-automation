@@ -23,6 +23,8 @@
         '<b>プロジェクト</b><strong>ファイルのその他の部分</strong><span>フロア、属性、ナビゲータのビュー、レイアウト、課題、お気に入り、ライブラリ。</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'どの Tapir コマンドにコンポーネントがあり、それぞれがどの設定に対応しているかは、<a href="../gh-coverage/">Grasshopper カバレッジ</a>のページにあります。',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        'フロア、レイヤー、属性、お気に入り、または決まった少数の語のいずれかを取る入力には、選択用のドロップダウンを付けられます。コンポーネントを右クリックして <strong>Add options lists</strong> を選びます。プロジェクトの一覧は Archicad から読み込まれ、一覧を右クリックすると読み直せます。',
 
     // Tool components
     'Tool components': 'ツールコンポーネント',
