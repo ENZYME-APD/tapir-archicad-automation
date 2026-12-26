@@ -366,7 +366,7 @@ namespace TapirGrasshopperPlugin.Components
         // ---------------------------------------------------------- inputs --
 
         // The values of a list input; null for a value of the wrong kind.
-        private static List<JToken> ReadList(
+        internal static List<JToken> ReadList(
             IGH_DataAccess da,
             int index,
             SchemaKind kind)
@@ -616,7 +616,7 @@ namespace TapirGrasshopperPlugin.Components
 
         // --------------------------------------------------------- outputs --
 
-        private static object ToValue(
+        internal static object ToValue(
             JToken token,
             SchemaKind kind)
         {
@@ -655,7 +655,7 @@ namespace TapirGrasshopperPlugin.Components
 
         // ---------------------------------------------------------- params --
 
-        private static IGH_Param CreateParam(
+        internal static IGH_Param CreateParam(
             SchemaKind kind,
             bool input)
         {
@@ -677,7 +677,7 @@ namespace TapirGrasshopperPlugin.Components
             }
         }
 
-        private static string TypeName(
+        internal static string TypeName(
             SchemaKind kind,
             bool list,
             bool input)
@@ -708,7 +708,7 @@ namespace TapirGrasshopperPlugin.Components
             return name + (list ? "List" : "Item");
         }
 
-        private static string Expected(
+        internal static string Expected(
             SchemaKind kind)
         {
             switch (kind)

@@ -23,6 +23,10 @@
         '<b>プロジェクト</b><strong>ファイルのその他の部分</strong><span>フロア、属性、ナビゲータのビュー、レイアウト、課題、お気に入り、ライブラリ。</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'どの Tapir コマンドにコンポーネントがあり、それぞれがどの設定に対応しているかは、<a href="../gh-coverage/">Grasshopper カバレッジ</a>のページにあります。',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        'フロア、レイヤー、属性、お気に入り、または決まった少数の語のいずれかを取る入力には、選択用のドロップダウンを付けられます。コンポーネントを右クリックして <strong>Add options lists</strong> を選びます。プロジェクトの一覧は Archicad から読み込まれ、一覧を右クリックすると読み直せます。',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        '要素を変更するコンポーネント（MoveElements や SetClassifications など）は、受け取った要素を最後の出力からそのまま渡します。それを次に同じ要素を変更するコンポーネントにつなぐと、Grasshopper はその順に実行します。',
 
     // Tool components
     'Tool components': 'ツールコンポーネント',
@@ -43,6 +47,8 @@
         '<b>Create</b><strong>新しい要素を作る</strong><span>ジオメトリの入力から、ツールの既定値または <code>FavoriteName</code> を基に作成します。</span>',
     'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
         'Execute か Create を押すまで、Archicad には何も書き込まれません。Refresh で読み取った JSON 出力は、そのまま同じ入力に戻せます。配置後の要素を変更するコマンドが Tapir にない場合、表のとおり Execute が書き込むのは ID、レイヤー、表示順序だけです。',
+    'Prefer plain inputs to JSON? The <strong>Settings</strong> component turns one panel of a tool\'s settings dialog into one input per setting, named as in the dialog, and gives the JSON for that panel\'s input. Pick the tool and the panel in its menu. <strong>Read Settings</strong> splits a panel\'s JSON output the same way.':
+        'JSON より普通の入力がよいですか？<strong>Settings</strong> コンポーネントは、ツールの設定ダイアログの 1 つのパネルを、ダイアログと同じ名前の設定ごとの入力に変え、そのパネルの入力用の JSON を出力します。ツールとパネルはメニューで選びます。<strong>Read Settings</strong> はパネルの JSON 出力を同じように分けます。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls や Slabs など一部のツールコンポーネントは、自身の Create で作成した要素を <code>.gh</code> ファイルに記憶します。次の Create では新しく作らずにそれらを更新します。この動作はコンポーネントのメニューでオフにしたり、記憶を消したりできます。',
 
