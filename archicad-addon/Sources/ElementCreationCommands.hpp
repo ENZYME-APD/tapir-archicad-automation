@@ -315,8 +315,15 @@ public:
     // which ACAPI_Element_Create does not take from the header of a railing (#3146).
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 
+protected:
+    // The bottom (absolute, as GetDetailsOfElements' zCoordinate) an item asks for on the story it goes to,
+    // read back after the creation (#4518); none when the item does not say it.
+    virtual GS::Optional<double> GetRequestedBottom (const GS::ObjectState& data, short story, const Stories& stories) const;
+
 private:
-    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const;
+    // itemStories gets the story of each item, in the order of the request; it stays empty when the
+    // stories could not be read.
+    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl, std::vector<short>& itemStories) const;
 };
 
 // Whether a railing that ACAPI_Element_Create answered NoError for is really in the project:
@@ -324,6 +331,14 @@ private:
 // favorite whose posts, rails and panels were library parts not loaded in the project, and then
 // had no such railing (#3206). Shared by CreateRailings and RecreateRailings.
 bool IsRailingInProject (const API_Guid& railingGuid);
+
+// Puts a railing on story floorInd with its bottom at absoluteBottom (the zCoordinate of GetDetailsOfElements)
+// and reads it back, each time after the undo step of the change, as a railing's bottomOffset reads as before
+// inside it. Archicad put a railing created with another story active on the active story, and kept a
+// railing's bottomOffset relative to its old story when its home story was changed (#4518), so a railing that
+// is elsewhere is moved there, at most twice. Returns where the railing is when it is not there in the end,
+// empty when it is. Called outside every undo step; it opens its own.
+GS::UniString PlaceRailingOnStory (const API_Guid& railingGuid, short floorInd, double absoluteBottom, const Stories& stories);
 
 // Railings along a 3D reference polyline with arc segments. Derived from CreateRailingsCommand for its
 // Execute, which creates each railing with its home story made active.
