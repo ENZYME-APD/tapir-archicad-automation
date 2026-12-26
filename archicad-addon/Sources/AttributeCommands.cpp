@@ -6043,6 +6043,28 @@ GS::ObjectState CreateAttributesCommandBase::Execute (const GS::ObjectState& par
             continue;
         }
 
+        // The attribute as it was, read on its own (SetTypeSpecificParameters may have released handles of attr),
+        // to write it back when the read-back below finds that Archicad did not keep what was asked.
+        API_Attribute original = {};
+        API_AttributeDef originalDef = {};
+        GS::UniString originalName;
+        bool hasOriginal = false;
+        if (doesExist && HasWrittenParametersCheck ()) {
+            original.header.typeID = attrTypeID;
+            original.header.guid = attr.header.guid;
+            original.header.uniStringNamePtr = &originalName;
+            hasOriginal = (ACAPI_Attribute_Get (&original) == NoError);
+            if (hasOriginal && ACAPI_Attribute_GetDef (attrTypeID, original.header.index, &originalDef) != NoError) {
+                originalDef = {};
+            }
+        }
+        const GS::OnExit disposeOriginal ([&] () {
+            if (hasOriginal) {
+                DisposeAttribute (original);
+                ACAPI_DisposeAttrDefsHdls (&originalDef);
+            }
+        });
+
         const GSErrCode err = doesExist ? ACAPI_Attribute_Modify (&attr, &attrDef) : ACAPI_Attribute_Create (&attr, &attrDef);
         ACAPI_DisposeAttrDefsHdls (&attrDef);
         if (err != NoError) {
@@ -6050,10 +6072,40 @@ GS::ObjectState CreateAttributesCommandBase::Execute (const GS::ObjectState& par
             continue;
         }
 
+        const GS::Optional<GS::UniString> notKept = CheckWrittenParameters (data, attr.header.guid);
+        if (notKept.HasValue ()) {
+            // A refused write is put back: a new attribute is deleted again, an overwritten one gets its old settings.
+            GS::UniString message = *notKept;
+            if (!doesExist) {
+                message += (DeleteAttribute (attrTypeID, attr.header.index) == NoError)
+                    ? " The new attribute was deleted again."
+                    : " The new attribute could not be deleted again.";
+            } else if (hasOriginal) {
+                original.header.uniStringNamePtr = &originalName;
+                message += (ACAPI_Attribute_Modify (&original, &originalDef) == NoError)
+                    ? " The attribute was put back as it was."
+                    : " The attribute could not be put back as it was.";
+            } else {
+                message += " The attribute could not be put back, as it could not be read before the change.";
+            }
+            attributeIds (CreateErrorResponse (APIERR_GENERAL, message));
+            continue;
+        }
+
         attributeIds (CreateAttributeIdObjectState (attr.header.guid));
     }
 
     return response;
+}
+
+bool CreateAttributesCommandBase::HasWrittenParametersCheck () const
+{
+    return false;
+}
+
+GS::Optional<GS::UniString> CreateAttributesCommandBase::CheckWrittenParameters (const GS::ObjectState&, const API_Guid&) const
+{
+    return GS::NoValue;
 }
 
 CreateBuildingMaterialsCommand::CreateBuildingMaterialsCommand () :
@@ -7220,6 +7272,20 @@ GS::Optional<GS::ObjectState> CreateMEPSystemsCommand::SetTypeSpecificParameters
     return {};
 }
 
+// The boolean fields of a surface's texture (the Texture schema definition) and their status bits.
+static const std::pair<const char*, short> SurfaceTextureFlags[] = {
+    { "FillRectangle", APITxtr_FillRectNatur },
+    { "FitPicture", APITxtr_FitPictNatur },
+    { "mirrorX", APITxtr_MirrorX },
+    { "mirrorY", APITxtr_MirrorY },
+    { "useAlphaChannel", APITxtr_UseAlpha },
+    { "alphaChannelChangesTransparency", APITxtr_TransPattern },
+    { "alphaChannelChangesSurfaceColor", APITxtr_SurfacePattern },
+    { "alphaChannelChangesAmbientColor", APITxtr_AmbientPattern },
+    { "alphaChannelChangesSpecularColor", APITxtr_SpecularPattern },
+    { "alphaChannelChangesDiffuseColor", APITxtr_DiffusePattern }
+};
+
 CreateSurfacesCommand::CreateSurfacesCommand () :
     CreateAttributesCommandBase ("CreateSurfaces", API_MaterialID, "surfaceDataArray")
 {
@@ -7325,7 +7391,14 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::SetTypeSpecificParameters (
     GS::ObjectState textureObj;
     if (parameters.Get ("texture", textureObj)) {
         attribute.material.texture.status |= APITxtr_LinkMat;
-        SetUCharProperty(&textureObj, "name", attribute.material.texture.texName);
+        GS::UniString textureName;
+        if (textureObj.Get ("name", textureName)) {
+            // An overwritten surface was read by ACAPI_Attribute_Get, so fileLoc still points to the old
+            // picture, which Archicad uses instead of texName (#4463). Release it, so the name is looked up.
+            DisposeAttribute (attribute);
+            attribute.material.texture.fileLoc = nullptr;
+            SetUCharProperty (&textureObj, "name", attribute.material.texture.texName);
+        }
 
         double rotationAngle;
         if (textureObj.Get ("rotationAngle", rotationAngle)) {
@@ -7339,49 +7412,77 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::SetTypeSpecificParameters (
         if (textureObj.Get ("ySize", ySize)) {
             attribute.material.texture.ySize = ySize;
         }
-        bool fillRectangle;
-        if (textureObj.Get ("FillRectangle", fillRectangle) && fillRectangle) {
-            attribute.material.texture.status |= APITxtr_FillRectNatur;
-        }
-        bool fitPicture;
-        if (textureObj.Get ("FitPicture", fitPicture) && fitPicture) {
-            attribute.material.texture.status |= APITxtr_FitPictNatur;
-        }
-        bool mirrorX;
-        if (textureObj.Get ("mirrorX", mirrorX) && mirrorX) {
-            attribute.material.texture.status |= APITxtr_MirrorX;
-        }
-        bool mirrorY;
-        if (textureObj.Get ("mirrorY", mirrorY) && mirrorY) {
-            attribute.material.texture.status |= APITxtr_MirrorY;
-        }
-        bool useAlphaChannel;
-        if (textureObj.Get ("useAlphaChannel", useAlphaChannel) && useAlphaChannel) {
-            attribute.material.texture.status |= APITxtr_UseAlpha;
-        }
-        bool alphaChannelChangesTransparency;
-        if (textureObj.Get ("alphaChannelChangesTransparency", alphaChannelChangesTransparency) && alphaChannelChangesTransparency) {
-            attribute.material.texture.status |= APITxtr_TransPattern;
-        }
-        bool alphaChannelChangesSurfaceColor;
-        if (textureObj.Get ("alphaChannelChangesSurfaceColor", alphaChannelChangesSurfaceColor) && alphaChannelChangesSurfaceColor) {
-            attribute.material.texture.status |= APITxtr_SurfacePattern;
-        }
-        bool alphaChannelChangesAmbientColor;
-        if (textureObj.Get ("alphaChannelChangesAmbientColor", alphaChannelChangesAmbientColor) && alphaChannelChangesAmbientColor) {
-            attribute.material.texture.status |= APITxtr_AmbientPattern;
-        }
-        bool alphaChannelChangesSpecularColor;
-        if (textureObj.Get ("alphaChannelChangesSpecularColor", alphaChannelChangesSpecularColor) && alphaChannelChangesSpecularColor) {
-            attribute.material.texture.status |= APITxtr_SpecularPattern;
-        }
-        bool alphaChannelChangesDiffuseColor;
-        if (textureObj.Get ("alphaChannelChangesDiffuseColor", alphaChannelChangesDiffuseColor) && alphaChannelChangesDiffuseColor) {
-            attribute.material.texture.status |= APITxtr_DiffusePattern;
+        // A flag given as false is cleared, so an overwritten surface can switch it off (#4463).
+        for (const auto& flag : SurfaceTextureFlags) {
+            bool value;
+            if (textureObj.Get (flag.first, value)) {
+                if (value) {
+                    attribute.material.texture.status |= flag.second;
+                } else {
+                    attribute.material.texture.status &= (short) ~flag.second;
+                }
+            }
         }
     }
 
     return {};
+}
+
+bool CreateSurfacesCommand::HasWrittenParametersCheck () const
+{
+    return true;
+}
+
+GS::Optional<GS::UniString> CreateSurfacesCommand::CheckWrittenParameters (const GS::ObjectState& parameters, const API_Guid& guid) const
+{
+    GS::ObjectState textureObj;
+    if (!parameters.Get ("texture", textureObj)) {
+        return GS::NoValue;
+    }
+
+    API_Attribute written = {};
+    written.header.typeID = API_MaterialID;
+    written.header.guid = guid;
+    if (ACAPI_Attribute_Get (&written) != NoError) {
+        return GS::UniString ("The surface was written, but it could not be read back to check its texture.");
+    }
+    const GS::UniString writtenName (written.material.texture.texName);
+    const short writtenStatus = written.material.texture.status;
+    DisposeAttribute (written);
+
+    GS::Array<GS::UniString> notKept;
+    GS::UniString textureName;
+    if (textureObj.Get ("name", textureName)) {
+        // Archicad may keep the name with the extension of the picture it found.
+        GS::UniString writtenLower = writtenName;
+        writtenLower.SetToLowerCase ();
+        GS::UniString askedLower = textureName;
+        askedLower.SetToLowerCase ();
+        const bool sameName = writtenLower == askedLower ||
+            (!askedLower.IsEmpty () && writtenLower.BeginsWith (GS::UniString (askedLower + ".")));
+        if (!sameName) {
+            notKept.Push (GS::UniString::Printf ("name (asked '%T', kept '%T')", textureName.ToPrintf (), writtenName.ToPrintf ()));
+        }
+    }
+    for (const auto& flag : SurfaceTextureFlags) {
+        bool value;
+        if (textureObj.Get (flag.first, value) && ((writtenStatus & flag.second) != 0) != value) {
+            notKept.Push (GS::UniString (flag.first));
+        }
+    }
+
+    if (notKept.IsEmpty ()) {
+        return GS::NoValue;
+    }
+    GS::UniString message ("Archicad did not keep these texture fields of the surface: ");
+    for (UIndex i = 0; i < notKept.GetSize (); ++i) {
+        if (i > 0) {
+            message += ", ";
+        }
+        message += notKept[i];
+    }
+    message += ".";
+    return message;
 }
 
 CreatePenTablesCommand::CreatePenTablesCommand () :
