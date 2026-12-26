@@ -1,0 +1,18 @@
+{
+    "slug": "railing-auto-fix",
+    "name": "Railing Auto-Fix",
+    "summary": "Checks railings against code limits (rail heights, baluster gaps, post spacing) and solves the failing settings with the least change and material.",
+    "category": "quality-assurance",
+    "tags": ["railings", "balusters", "handrails", "guarding", "code-check", "optimisation"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "RailingAutoFix.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.1",
+            "changelog": "First version."
+        }
+    ]
+}
