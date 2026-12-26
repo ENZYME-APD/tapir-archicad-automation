@@ -24015,8 +24015,8 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
     const GS::ObjectState* geometry = item.Get ("geometry");
     const GS::ObjectState* classFields = item.Get ("classFields");
     if (geometry != nullptr || classFields != nullptr) {
-        if (item.Contains ("frameContour") || item.Contains ("classIndex") || item.Contains ("type") || item.Contains ("settings")) {
-            return CreateFailedExecutionResult (APIERR_BADPARS, "geometry and classFields are written in a change of their own: give frameContour, classIndex, type and settings in another item. Nothing was changed.");
+        if (item.Contains ("frameContour") || item.Contains ("classIndex") || item.Contains ("type") || item.Contains ("objectType") || item.Contains ("settings")) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "geometry and classFields are written in a change of their own: give frameContour, classIndex, objectType (or type) and settings in another item. Nothing was changed.");
         }
         API_Element wanted = frameElement;
         API_Element fieldMask = {};
@@ -24106,9 +24106,19 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
         ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
     }
 
+    // objectType is the name GetDetailsOfElements reads the object type under; type is its older name here.
     GS::UniString typeName;
-    if (item.Get ("type", typeName)) {
-        if (typeName == "Invisible")                      changed.cwFrame.objectType = APICWFrObjectType_Invisible;
+    GS::UniString objectTypeName;
+    const bool hasTypeKey = item.Get ("type", typeName);
+    const bool hasObjectTypeKey = item.Get ("objectType", objectTypeName);
+    if (hasTypeKey && hasObjectTypeKey && typeName != objectTypeName) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "objectType and type are the same field, the object type of the frame, and were given different values. Nothing was changed.");
+    }
+    if (hasObjectTypeKey) {
+        typeName = objectTypeName;
+    }
+    if (hasTypeKey || hasObjectTypeKey) {
+        if (typeName == "Invisible")                     changed.cwFrame.objectType = APICWFrObjectType_Invisible;
         else if (typeName == "GDL")                       changed.cwFrame.objectType = APICWFrObjectType_GDL;
         else if (typeName == "InvisibleConnectedTurning") changed.cwFrame.objectType = APICWFrObjectType_InvisibleConnectedTurning;
         else if (typeName == "InvisibleConnectedStill")   changed.cwFrame.objectType = APICWFrObjectType_InvisibleConnectedStill;
