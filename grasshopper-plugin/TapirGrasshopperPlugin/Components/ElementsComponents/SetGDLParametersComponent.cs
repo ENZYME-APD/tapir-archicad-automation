@@ -218,16 +218,6 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
             return true;
         }
 
-        // The branches used to be sent one after the other, so of a
-        // parameter given twice for an element the last value won. GDL
-        // parameter names are not case sensitive.
-        protected override string GetBatchItemKey(
-            ElementWithGDLParameters item)
-        {
-            return $"{item.ElementId?.Guid?.ToLowerInvariant()}|" +
-                   $"{item.GdlParameterList?.FirstOrDefault()?.Name?.ToLowerInvariant()}";
-        }
-
         protected override object CreateBatchParameters(
             List<ElementWithGDLParameters> items)
         {

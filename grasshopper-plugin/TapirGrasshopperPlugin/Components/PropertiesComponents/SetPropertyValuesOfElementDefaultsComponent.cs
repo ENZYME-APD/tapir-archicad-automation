@@ -108,15 +108,6 @@ namespace TapirGrasshopperPlugin.Components.PropertiesComponents
             return true;
         }
 
-        // The branches used to be sent one after the other, so the last value
-        // of an element type and property won.
-        protected override string GetBatchItemKey(
-            ElementDefaultPropertyValueObj item)
-        {
-            return $"{item.ElementType}|" +
-                   $"{item.PropertyId?.Guid?.ToLowerInvariant()}";
-        }
-
         protected override object CreateBatchParameters(
             List<ElementDefaultPropertyValueObj> items)
         {

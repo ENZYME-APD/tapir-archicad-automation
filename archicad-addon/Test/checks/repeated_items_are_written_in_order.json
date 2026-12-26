@@ -1,0 +1,334 @@
+{
+  "title": "A classification, tool default property or GDL parameter given twice in one call is written in order: the last one is kept, as the Grasshopper components expect",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "classification system",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": {
+              "name": "TapirCheck repeated items system",
+              "description": "",
+              "source": "",
+              "version": "1",
+              "date": "2026-01-01"
+            },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": {"system": "classificationSystemIds[0].classificationSystemId.guid"}
+    },
+    {
+      "id": "two classification items",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "params": {
+        "newClassificationItems": [
+          {
+            "classificationSystemId": {"guid": "${system}"},
+            "classificationItemDetails": {"id": "TCI1", "name": "TapirCheck repeated items item", "description": ""}
+          },
+          {
+            "classificationSystemId": {"guid": "${system}"},
+            "classificationItemDetails": {"id": "TCI2", "name": "TapirCheck repeated items item 2", "description": ""}
+          }
+        ]
+      },
+      "save": {
+        "item": "classificationItemIds[0].classificationItemId.guid",
+        "item2": "classificationItemIds[1].classificationItemId.guid"
+      }
+    },
+    {
+      "id": "property group",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": {"propertyGroups": [{"propertyGroup": {"name": "TapirCheck repeated items group", "description": ""}}]},
+      "save": {"group": "propertyGroupIds[0].propertyGroupId.guid"}
+    },
+    {
+      "id": "text property",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck repeated items text",
+              "description": "",
+              "type": "string",
+              "isEditable": true,
+              "defaultValue": {"basicDefaultValue": {"type": "string", "status": "normal", "value": "untouched"}},
+              "availability": [{"classificationItemId": {"guid": "${item}"}}, {"classificationItemId": {"guid": "${item2}"}}],
+              "group": {"propertyGroupId": {"guid": "${group}"}}
+            }
+          }
+        ]
+      },
+      "save": {"text": "propertyIds[0].propertyId.guid"}
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 703, "y": 700},
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {"wall": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "library part of the object",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheck repeated items object",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckRepeatedItems/TapirCheck repeated items object.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      }
+    },
+    {
+      "id": "the object",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "TapirCheck repeated items object",
+            "coordinates": {"x": 700, "y": 706, "z": 0},
+            "dimensions": {"x": 1.2, "y": 0.6, "z": 0.5}
+          }
+        ]
+      },
+      "save": {"object": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "building material",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "params": {
+        "buildingMaterialDataArray": [
+          {
+            "name": "TapirCheck repeated items material",
+            "id": "TCI-1",
+            "manufacturer": "",
+            "description": "",
+            "connPriority": 50,
+            "cutFillIndex": 1,
+            "cutFillPen": 2,
+            "cutFillBackgroundPen": 0,
+            "cutSurfaceIndex": 1
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": {"bm": "attributeIds[0].attributeId.guid"}
+    },
+    {
+      "id": "element: item 1, then item 2",
+      "command": "SetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elementClassifications": [
+          {
+            "elementId": {"guid": "${wall}"},
+            "classificationId": {"classificationSystemId": {"guid": "${system}"}, "classificationItemId": {"guid": "${item}"}}
+          },
+          {
+            "elementId": {"guid": "${wall}"},
+            "classificationId": {"classificationSystemId": {"guid": "${system}"}, "classificationItemId": {"guid": "${item2}"}}
+          }
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "first item"},
+        {"path": "executionResults[1].success", "eq": true, "name": "second item"}
+      ]
+    },
+    {
+      "id": "the element has item 2",
+      "command": "GetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${wall}"}}],
+        "classificationSystemIds": [{"classificationSystemId": {"guid": "${system}"}}]
+      },
+      "expect": [
+        {"path": "elementClassifications[0].classificationIds", "len": 1, "name": "one classification"},
+        {
+          "path": "elementClassifications[0].classificationIds[0].classificationItemId.guid",
+          "eq": "${item2}",
+          "name": "the element has item 2"
+        }
+      ]
+    },
+    {
+      "id": "attribute: item 1, then item 2",
+      "command": "SetClassificationsOfAttributes",
+      "creates": false,
+      "params": {
+        "attributeClassifications": [
+          {
+            "attributeId": {"guid": "${bm}"},
+            "classificationId": {"classificationSystemId": {"guid": "${system}"}, "classificationItemId": {"guid": "${item}"}}
+          },
+          {
+            "attributeId": {"guid": "${bm}"},
+            "classificationId": {"classificationSystemId": {"guid": "${system}"}, "classificationItemId": {"guid": "${item2}"}}
+          }
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "first item"},
+        {"path": "executionResults[1].success", "eq": true, "name": "second item"}
+      ]
+    },
+    {
+      "id": "the attribute has item 2",
+      "command": "GetClassificationsOfAttributes",
+      "creates": false,
+      "params": {"attributeIds": [{"attributeId": {"guid": "${bm}"}}]},
+      "expect": [
+        {"path": "attributeClassifications[0].classificationIds", "len": 1, "name": "one classification"},
+        {
+          "path": "attributeClassifications[0].classificationIds[0].classificationItemId.guid",
+          "eq": "${item2}",
+          "name": "the attribute has item 2"
+        }
+      ]
+    },
+    {
+      "id": "tool default: item 1, then item 2",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": {
+        "elementDefaultClassifications": [
+          {
+            "elementType": "Wall",
+            "classificationId": {"classificationSystemId": {"guid": "${system}"}, "classificationItemId": {"guid": "${item}"}}
+          },
+          {
+            "elementType": "Wall",
+            "classificationId": {"classificationSystemId": {"guid": "${system}"}, "classificationItemId": {"guid": "${item2}"}}
+          }
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "first item"},
+        {"path": "executionResults[1].success", "eq": true, "name": "second item"}
+      ]
+    },
+    {
+      "id": "the tool default has item 2",
+      "command": "GetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": {"elementTypes": ["Wall"], "classificationSystemIds": [{"classificationSystemId": {"guid": "${system}"}}]},
+      "expect": [
+        {
+          "path": "elementDefaultClassifications[0].classificationIds[0].classificationItemId.guid",
+          "eq": "${item2}",
+          "name": "the tool default has item 2"
+        }
+      ]
+    },
+    {
+      "id": "tool default: first, then second",
+      "command": "SetPropertyValuesOfElementDefaults",
+      "creates": false,
+      "params": {
+        "elementDefaultPropertyValues": [
+          {"elementType": "Wall", "propertyId": {"guid": "${text}"}, "propertyValue": {"value": "first"}},
+          {"elementType": "Wall", "propertyId": {"guid": "${text}"}, "propertyValue": {"value": "second"}}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "first item"},
+        {"path": "executionResults[1].success", "eq": true, "name": "second item"}
+      ]
+    },
+    {
+      "id": "the tool default has the second value",
+      "command": "GetPropertyValuesOfElementDefaults",
+      "creates": false,
+      "params": {"elementType": "Wall", "properties": [{"propertyId": {"guid": "${text}"}}]},
+      "expect": [{"path": "propertyValues[0].propertyValue.value", "eq": "second", "name": "the second value is kept"}]
+    },
+    {
+      "id": "GDL parameter A: 1.5, then 1.8",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {"elementId": {"guid": "${object}"}, "gdlParameters": [{"name": "A", "value": 1.5}]},
+          {"elementId": {"guid": "${object}"}, "gdlParameters": [{"name": "A", "value": 1.8}]}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "first item"},
+        {"path": "executionResults[1].success", "eq": true, "name": "second item"}
+      ]
+    },
+    {
+      "id": "the object has the second value",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${object}"}}], "fields": ["details"]},
+      "expect": [{"path": "detailsOfElements[0].details.dimensions.x", "approx": 1.8, "name": "the object is 1.8 m wide"}]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "unclassify the tool default",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": {
+        "elementDefaultClassifications": [{"elementType": "Wall", "classificationId": {"classificationSystemId": {"guid": "${system}"}}}]
+      }
+    },
+    {
+      "id": "delete the material",
+      "command": "DeleteAttributes",
+      "creates": false,
+      "params": {
+        "attributesToDelete": [{"attributeType": "BuildingMaterial", "attributeId": {"attributeId": {"guid": "${bm}"}}}]
+      }
+    },
+    {
+      "id": "delete the property",
+      "command": "DeletePropertyDefinitions",
+      "creates": false,
+      "params": {"propertyIds": [{"propertyId": {"guid": "${text}"}}]}
+    },
+    {
+      "id": "delete the group",
+      "command": "DeletePropertyGroups",
+      "creates": false,
+      "params": {"propertyGroupIds": [{"propertyGroupId": {"guid": "${group}"}}]}
+    },
+    {
+      "id": "delete the system",
+      "command": "DeleteClassificationSystems",
+      "creates": false,
+      "params": {"classificationSystemIds": [{"classificationSystemId": {"guid": "${system}"}}]}
+    }
+  ]
+}

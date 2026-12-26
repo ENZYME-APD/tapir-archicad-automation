@@ -138,16 +138,6 @@ namespace TapirGrasshopperPlugin.Components.ClassificationsComponents
             return true;
         }
 
-        // The defaults of an element type have one item per classification
-        // system; the branches used to be sent one after the other, so the
-        // last one won.
-        protected override string GetBatchItemKey(
-            ElementDefaultClassificationObj item)
-        {
-            return $"{item.ElementType}|" +
-                   $"{item.Classification?.ClassificationSystemId?.Guid?.ToLowerInvariant()}";
-        }
-
         protected override object CreateBatchParameters(
             List<ElementDefaultClassificationObj> items)
         {

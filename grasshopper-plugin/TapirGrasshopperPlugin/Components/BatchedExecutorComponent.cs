@@ -79,9 +79,10 @@ namespace TapirGrasshopperPlugin.Components
         protected abstract object CreateBatchParameters(
             List<T> items);
 
-        // The target an item writes to (for example element and property),
-        // or null when items never overwrite each other. Of the items with
-        // the same key only the last one is sent.
+        // The target an item writes to (for example attribute and property),
+        // for a command that refuses or fails a repeated target: of the items
+        // with the same key only the last one is sent. Null for a command
+        // that writes its items in order, so the last one is kept anyway.
         protected virtual string GetBatchItemKey(
             T item)
         {

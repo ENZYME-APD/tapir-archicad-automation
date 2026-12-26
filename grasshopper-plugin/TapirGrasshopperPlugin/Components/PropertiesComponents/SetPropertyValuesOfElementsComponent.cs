@@ -151,16 +151,6 @@ namespace TapirGrasshopperPlugin.Components.PropertiesComponents
             return true;
         }
 
-        // The command keeps the first value of an element and property given
-        // twice; the branches used to be sent one after the other, so the
-        // last one won.
-        protected override string GetBatchItemKey(
-            ElementPropertyValueObj item)
-        {
-            return $"{item.ElementId?.Guid?.ToLowerInvariant()}|" +
-                   $"{item.PropertyId?.Guid?.ToLowerInvariant()}";
-        }
-
         protected override object CreateBatchParameters(
             List<ElementPropertyValueObj> items)
         {
