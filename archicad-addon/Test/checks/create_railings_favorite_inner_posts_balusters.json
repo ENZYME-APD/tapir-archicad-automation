@@ -1,0 +1,127 @@
+{
+  "title": "CreateRailings and CreateRailingsFromPolyline with a favorite of long segments with inner posts and baluster sets keep Archicad running and build its parts (#4012)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "requiresEmpty": [
+    "Railing"
+  ],
+  "steps": [
+    {
+      "id": "source railing from the tool defaults, three long segments",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": 0,
+            "coordinates": [
+              { "x": 1100.0, "y": 900.0 },
+              { "x": 1112.0, "y": 900.0 },
+              { "x": 1112.0, "y": 910.0 },
+              { "x": 1124.0, "y": 910.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "source": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "source railing created" }
+      ]
+    },
+    {
+      "id": "the parts of the source railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${source}" } } ] },
+      "expect": [
+        { "path": "subelements[0].railingSegments", "len": 3, "name": "source: three segments" },
+        { "path": "subelements[0].railingInnerPosts[1].elementId.guid", "exists": true, "name": "source: more than one inner post" },
+        { "path": "subelements[0].railingBalusterSets[0].elementId.guid", "exists": true, "name": "source: a baluster set" }
+      ]
+    },
+    {
+      "id": "save the source railing as a favorite",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${source}" }, "favorite": "Tapir check railing favorite 4012" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "railing favorite created" }
+      ]
+    },
+    {
+      "id": "case 1: CreateRailings with the favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "favoriteName": "Tapir check railing favorite 4012",
+            "floorIndex": 0,
+            "coordinates": [
+              { "x": 1100.0, "y": 930.0 },
+              { "x": 1112.0, "y": 930.0 },
+              { "x": 1112.0, "y": 940.0 },
+              { "x": 1124.0, "y": 940.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "fromFavorite": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "case 1: railing from the favorite answered" }
+      ]
+    },
+    {
+      "id": "case 1 read back",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${fromFavorite}" } } ] },
+      "expect": [
+        { "path": "subelements[0].railingSegments", "len": 3, "name": "case 1: three segments" },
+        { "path": "subelements[0].railingInnerPosts[1].elementId.guid", "exists": true, "name": "case 1: the inner posts of the favorite" },
+        { "path": "subelements[0].railingBalusterSets[0].elementId.guid", "exists": true, "name": "case 1: the baluster sets of the favorite" }
+      ]
+    },
+    {
+      "id": "case 2: CreateRailingsFromPolyline with the favorite",
+      "command": "CreateRailingsFromPolyline",
+      "params": {
+        "railingsData": [
+          {
+            "favoriteName": "Tapir check railing favorite 4012",
+            "floorIndex": 0,
+            "polylineCoordinates": [
+              { "x": 1100.0, "y": 960.0, "z": 0.0 },
+              { "x": 1112.0, "y": 960.0, "z": 0.0 },
+              { "x": 1112.0, "y": 970.0, "z": 0.0 },
+              { "x": 1124.0, "y": 970.0, "z": 0.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "fromPolyline": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "case 2: railing from the favorite answered" }
+      ]
+    },
+    {
+      "id": "case 2 read back",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${fromPolyline}" } } ] },
+      "expect": [
+        { "path": "subelements[0].railingSegments", "len": 3, "name": "case 2: three segments" },
+        { "path": "subelements[0].railingInnerPosts[1].elementId.guid", "exists": true, "name": "case 2: the inner posts of the favorite" },
+        { "path": "subelements[0].railingBalusterSets[0].elementId.guid", "exists": true, "name": "case 2: the baluster sets of the favorite" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": { "favorites": [ "Tapir check railing favorite 4012" ] }
+    }
+  ]
+}
