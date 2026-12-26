@@ -364,6 +364,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3794">#3794</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read the text height, text pen and font of a Dimension favorite</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite's line pen, marker and text placement.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_Favorite</code> (<code>APIdefs_Favorite.h</code>, AC25&ndash;AC30) holds the settings only as <code>element</code>, <code>memo</code> and the marker, properties, classifications and categories; the dimension text settings are <code>API_DimensionType::defNote</code> (<code>APIdefs_Elements.h</code>). In Archicad 28, <code>ACAPI_Favorite_Get</code> gave the same default <code>defNote</code> (height 2, pen 1) for five Dimension favorites of different text height, pen and font, while their <code>linPen</code> and marker were right and <code>GetDetailsOfElements</code> read the right values from dimensions placed with them; <code>ApplyFavoritesToElements</code> does not change a dimension's text size, pen or frame either.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4461">#4461</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the position or the offset of a stair's walking line</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Nothing yet</td>

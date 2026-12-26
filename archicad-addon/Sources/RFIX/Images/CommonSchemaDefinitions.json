@@ -47188,6 +47188,18 @@
                 "items": {
                     "$ref": "#/FavoriteSubelement"
                 }
+            },
+            "dimensionSettings": {
+                "$ref": "#/DimensionFavoriteSettings",
+                "description": "The line pen, marker and text placement of a Dimension Favorite (the linear Dimension tool); its text height, pen and font cannot be read. Absent for the other types."
+            },
+            "labelSettings": {
+                "$ref": "#/LabelFavoriteSettings",
+                "description": "The text, symbol and leader line settings of a Label Favorite. Absent for the other types."
+            },
+            "textSettings": {
+                "$ref": "#/TextFavoriteSettings",
+                "description": "The text style of a Text Favorite. Absent for the other types."
             }
         },
         "additionalProperties": false,
@@ -47196,6 +47208,79 @@
             "elementType",
             "parameters",
             "subElements"
+        ]
+    },
+    "DimensionFavoriteSettings": {
+        "type": "object",
+        "description": "The line pen, marker and text placement stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on. The text height, pen, frame and font are not returned: the Archicad API gives a Dimension Favorite's text settings with default values, not the Favorite's (tested in Archicad 28).",
+        "properties": {
+            "linePen": {
+                "type": "integer",
+                "description": "The pen of the dimension and witness lines."
+            },
+            "marker": {
+                "$ref": "#/DimensionMarker",
+                "description": "The marker at the witness points, always with its type, pen and size."
+            },
+            "textPlacement": {
+                "$ref": "#/DimensionTextPlacement",
+                "description": "The text placement method of the dimension texts, always with all of its fields."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "linePen",
+            "marker",
+            "textPlacement"
+        ]
+    },
+    "LabelFavoriteSettings": {
+        "type": "object",
+        "description": "The settings stored with a Label Favorite, with the keys GetDetailsOfElements returns for a placed label and CreateLabels and ModifyLabels take.",
+        "properties": {
+            "labelClass": {
+                "$ref": "#/LabelClass"
+            },
+            "hasLeaderLine": {
+                "type": "boolean"
+            },
+            "leaderLine": {
+                "$ref": "#/LabelLeaderLineDetails",
+                "description": "The leader line, frame and arrow settings. Its coordinates are the ones stored with the Favorite, not of a placed label."
+            },
+            "textWay": {
+                "$ref": "#/LabelTextDirection",
+                "description": "The label's text direction, for a Text or a Symbol label (a Symbol label also reports it in symbolStyle.textWay)."
+            },
+            "style": {
+                "$ref": "#/TextStyleDetails",
+                "description": "The text style: font, size, pen, justification, frame and effects. Present only when labelClass is 'Text'."
+            },
+            "symbolStyle": {
+                "$ref": "#/LabelSymbolStyleSettableDetails",
+                "description": "The settings of a Symbol label. Present only when labelClass is 'Symbol'."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "labelClass",
+            "hasLeaderLine",
+            "leaderLine",
+            "textWay"
+        ]
+    },
+    "TextFavoriteSettings": {
+        "type": "object",
+        "description": "The settings stored with a Text Favorite, with the keys GetDetailsOfElements returns for a placed text and CreateTexts and ModifyTexts take.",
+        "properties": {
+            "style": {
+                "$ref": "#/TextStyleDetails",
+                "description": "The text style: font, size, pen, justification, frame and effects, and nonBreaking. The read-only sizes of a placed text's box (lineCount, boxWidth, boxHeight) are left out."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "style"
         ]
     },
     "FontDetails": {
