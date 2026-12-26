@@ -206,8 +206,8 @@ exports where you save them.
   background.
 - *the library part locks this parameter*: the library part does not let the parameter be changed.
 - *this pen cannot follow a building material*: a rule with the pen *Building material* covers a pen
-  that has no building material to follow (a library part parameter, or a cut fill pen of
-  Archicad 25 to 28).
+  that has no building material to follow (a library part parameter, the cut fill pens of doors and
+  windows, or the pens of a fill).
 - *Archicad would refuse it* and *the library part's Parameter Script would set it to pen ...*: found
   by *Check in Archicad*.
 - Elements whose pens Archicad does not keep are reported after Apply.
