@@ -19,6 +19,14 @@ docs/**/index.md linguist-generated
 docs/sitemap.xml linguist-generated
 docs/robots.txt linguist-generated
 
+# tools/generate_language_pages.py: the copies of the pages in each language
+docs/de/** linguist-generated
+docs/fr/** linguist-generated
+docs/es/** linguist-generated
+docs/it/** linguist-generated
+docs/zh/** linguist-generated
+docs/ja/** linguist-generated
+docs/hi/** linguist-generated
 # tools/self_host_fonts.py: the website's fonts, copied from Google Fonts (run by hand)
 docs/assets/fonts/** linguist-generated
 
