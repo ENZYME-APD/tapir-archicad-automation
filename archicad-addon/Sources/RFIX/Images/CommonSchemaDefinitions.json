@@ -11381,6 +11381,10 @@
             "leaderLine": {
                 "$ref": "#/DimensionTextLeaderLine",
                 "description": "The points of the text's leader line; only for a text with a leader line (useLeaderLine)."
+            },
+            "anchorAtTextEnd": {
+                "type": "boolean",
+                "description": "Whether this witness point's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), so the text runs from the leader's end to the left and stays upright. ModifyAssociativeDimensions' witnessPointTexts[].anchorAtTextEnd sets it."
             }
         }
     },
@@ -29830,7 +29834,7 @@
     },
     "DimensionWitnessPointText": {
         "type": "object",
-        "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine for a text with a leader line and textPosition for a text moved by hand without one).",
+        "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine and anchorAtTextEnd for a text with a leader line and textPosition for a text moved by hand without one).",
         "properties": {
             "index": {
                 "type": "integer",
@@ -29863,6 +29867,10 @@
             "leaderLine": {
                 "$ref": "#/DimensionTextLeaderLine",
                 "description": "Optional: the points of this text's leader line (API note begC, midC, endC); the text is placed at its end. Only for a text with a leader line: give useLeaderLine true with it unless the text has one. GetDetailsOfElements reads it for a text with a leader line."
+            },
+            "anchorAtTextEnd": {
+                "type": "boolean",
+                "description": "Optional: whether this text's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), as the anchor of a text dragged by hand; with true the text runs from the leader's end to the left and stays upright when the leader's end is left of its middle. Archicad keeps it only on a text with a leader line (#3852): on one without, the command answers that it was not applied and puts the dimension back. A dimension's textBox.anchorAtTextEnd is the default of every text instead. GetDetailsOfElements reads it for a text with a leader line."
             }
         },
         "additionalProperties": false,
