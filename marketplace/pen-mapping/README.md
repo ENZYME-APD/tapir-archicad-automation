@@ -32,6 +32,12 @@ changed (cut lines, cut fill foreground and background, view lines, contour, tex
 and a pen override that is switched on and uses the old pen. A pen that follows the building
 material is not an override and is left alone: change the building material instead.
 
+For texts and labels, the text pen, the pens of the text frame and its background, a symbol
+label's pens and the pens of the leader line and its arrow are changed. A text or text label whose
+text pen changes gets the new pen on all of its text, also on parts that had a pen of their own,
+and a text label's text no longer wraps (Archicad rewrites its content). A text whose content
+holds an autotext keeps its text pen; the summary lists it under *Notes*.
+
 For building materials, the cut fill foreground and background pens are changed. For composites,
 the frame pen of each skin is changed; the pens of the skin separator lines are not.
 

@@ -187,6 +187,27 @@ MODIFY_MAP = {
 
 BATCH_SIZE = 200
 
+# Nested objects of GetDetailsOfElements whose pens are written back as a partial object.
+NESTED_PEN_KEYS = ("floorFill", "coverFill", "contourLine", "stampPen", "fill")
+
+# Further nested objects per element type: a Text's and a text Label's pens are in "style", a symbol
+# Label's in "symbolStyle", the leader line's and arrow's in "leaderLine".
+TYPE_NESTED_PEN_KEYS = {
+    "Text": ("style",),
+    "Label": ("style", "symbolStyle", "leaderLine"),
+}
+
+# Top-level pen fields GetDetailsOfElements reports that the Modify command does not take
+# (a Text's "pen" is a copy of style.penIndex, which is written instead).
+READ_ONLY_PEN_KEYS = {
+    "Text": ("pen",),
+}
+
+# The Modify commands that take the changed fields in an object of their own, not next to elementId.
+MODIFY_DATA_KEY = {
+    "Mesh": "meshData",
+}
+
 
 def _to_plain(obj):
     if hasattr(obj, "_raw"):
@@ -234,7 +255,7 @@ def replace_pen_in_value(val, old_pen, new_pen):
     return val, 0
 
 
-def find_detail_pen_changes(details, old_pen, new_pen):
+def find_detail_pen_changes(details, old_pen, new_pen, nested_keys=NESTED_PEN_KEYS, read_only_keys=()):
     """Recursively finds pen fields in a GetDetailsOfElements dict and returns (patch_dict, count)."""
     patch = {}
     changed_count = 0
@@ -242,6 +263,8 @@ def find_detail_pen_changes(details, old_pen, new_pen):
         return patch, 0
 
     for key, val in details.items():
+        if key in read_only_keys:
+            continue
         if isinstance(val, dict):
             # OverriddenPen: {"overridden": true, "penIndex": 10}
             if "overridden" in val and "penIndex" in val and _is_pen_key(key):
@@ -250,8 +273,8 @@ def find_detail_pen_changes(details, old_pen, new_pen):
                     changed_count += 1
                 continue
 
-            # Nested dicts such as floorFill, coverFill, contourLine, stampPen, fill
-            if key in ("floorFill", "coverFill", "contourLine", "stampPen", "fill"):
+            # Nested dicts such as floorFill, coverFill, contourLine, stampPen, fill (and a Text's style)
+            if key in nested_keys:
                 sub_patch, sub_cnt = find_detail_pen_changes(val, old_pen, new_pen)
                 if sub_cnt > 0:
                     if key == "coverFill":
@@ -374,10 +397,19 @@ def run_details_pen_mapping(acc, act, target_types, old_pen, new_pen, selected_e
             etype = str(det_item.get("type", ""))
             if etype not in allowed_set:
                 continue
-            patch, cnt = find_detail_pen_changes(det_item.get("details", {}), old_pen, new_pen)
+            patch, cnt = find_detail_pen_changes(
+                det_item.get("details", {}),
+                old_pen,
+                new_pen,
+                NESTED_PEN_KEYS + TYPE_NESTED_PEN_KEYS.get(etype, ()),
+                READ_ONLY_PEN_KEYS.get(etype, ()),
+            )
             if cnt > 0:
                 payload_item = {"elementId": {"guid": g}}
-                payload_item.update(patch)
+                if etype in MODIFY_DATA_KEY:
+                    payload_item[MODIFY_DATA_KEY[etype]] = patch
+                else:
+                    payload_item.update(patch)
                 updates_by_type.setdefault(etype, []).append((payload_item, cnt))
 
     updated_elements = 0
