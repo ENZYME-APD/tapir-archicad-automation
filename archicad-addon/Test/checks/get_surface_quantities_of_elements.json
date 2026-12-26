@@ -1,0 +1,130 @@
+{
+  "title": "GetSurfaceQuantitiesOfElements answers an error item for a Text and a Label, which have no surfaces, instead of closing Archicad, and a Text as covering element covers nothing (#4479)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "a basic wall 5 m x 0.2 m x 3 m",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 900, "y": 900 }, "endCoordinate": { "x": 905, "y": 900 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 3.0, "thickness": 0.2, "structureType": "Basic", "referenceLineLocation": "Center", "offset": 0.0 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "a text on the wall",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          { "coordinate": { "x": 902.0, "y": 900.0, "z": 0.0 }, "text": "Tapir check 4479", "height": 3.0, "justification": "Left" }
+        ]
+      },
+      "save": { "text": "elements[0].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text created" }
+      ]
+    },
+    {
+      "id": "a label",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text",
+            "text": "Tapir check 4479",
+            "floorInd": 0,
+            "begCoordinate": { "x": 920.0, "y": 900.0 },
+            "midCoordinate": { "x": 921.0, "y": 901.0 },
+            "endCoordinate": { "x": 923.0, "y": 901.0 }
+          }
+        ]
+      },
+      "save": { "label": "elements[0].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "wall: surfaces, nothing covering",
+      "command": "GetSurfaceQuantitiesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ],
+        "coverElements": []
+      },
+      "save": { "area0": "surfaceQuantitiesOfElements[0].surfaces[0].exposedArea" },
+      "expect": [
+        { "path": "surfaceQuantitiesOfElements", "len": 1, "name": "one item" },
+        { "path": "surfaceQuantitiesOfElements[0].surfaces[0].exposedArea", "gt": 0, "name": "wall has an exposed surface" }
+      ]
+    },
+    {
+      "id": "wall covered by the text: a text covers nothing",
+      "command": "GetSurfaceQuantitiesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ],
+        "coverElements": [ { "elementId": { "guid": "${text}" } } ]
+      },
+      "save": { "areaText": "surfaceQuantitiesOfElements[0].surfaces[0].exposedArea" },
+      "expect": [
+        { "path": "surfaceQuantitiesOfElements[0].error", "exists": false, "name": "no error item" },
+        { "expr": "${areaText} - ${area0}", "approx": 0, "name": "same exposed area as with no cover" }
+      ]
+    },
+    {
+      "id": "text alone: an error item, Archicad stays open",
+      "command": "GetSurfaceQuantitiesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${text}" } } ]
+      },
+      "expect": [
+        { "path": "surfaceQuantitiesOfElements", "len": 1, "name": "one item" },
+        { "path": "surfaceQuantitiesOfElements[0].error.message", "contains": "not supported for this element type", "name": "the text is refused with an error item" },
+        { "path": "surfaceQuantitiesOfElements[0].surfaces", "exists": false, "name": "no surfaces" }
+      ]
+    },
+    {
+      "id": "label alone: an error item, Archicad stays open",
+      "command": "GetSurfaceQuantitiesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${label}" } } ]
+      },
+      "expect": [
+        { "path": "surfaceQuantitiesOfElements", "len": 1, "name": "one item" },
+        { "path": "surfaceQuantitiesOfElements[0].error.message", "contains": "not supported for this element type", "name": "the label is refused with an error item" },
+        { "path": "surfaceQuantitiesOfElements[0].surfaces", "exists": false, "name": "no surfaces" }
+      ]
+    },
+    {
+      "id": "[wall, text, label] in one call: the wall still gets its surfaces",
+      "command": "GetSurfaceQuantitiesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wall}" } },
+          { "elementId": { "guid": "${text}" } },
+          { "elementId": { "guid": "${label}" } }
+        ],
+        "coverElements": []
+      },
+      "save": { "areaMixed": "surfaceQuantitiesOfElements[0].surfaces[0].exposedArea" },
+      "expect": [
+        { "path": "surfaceQuantitiesOfElements", "len": 3, "name": "one item per element" },
+        { "expr": "${areaMixed} - ${area0}", "approx": 0, "name": "wall: same exposed area as alone" },
+        { "path": "surfaceQuantitiesOfElements[1].error", "exists": true, "name": "text: an error item" },
+        { "path": "surfaceQuantitiesOfElements[2].error", "exists": true, "name": "label: an error item" }
+      ]
+    }
+  ]
+}
