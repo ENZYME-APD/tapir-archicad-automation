@@ -23385,8 +23385,36 @@ GS::Optional<GS::UniString> ApplyCurtainWallSettings (const GS::ObjectState& ite
         changed = true;
     }
 #else
+    // Before Archicad 27 the cut fill pens are the API_PenOverrideType penOverride, as on a roof or shell.
+    if (cutFillPen != nullptr) {
+        bool overridden = false;
+        cutFillPen->Get ("overridden", overridden);
+        Int32 penIndex = 0;
+        if (overridden && cutFillPen->Get ("penIndex", penIndex)) {
+            element.curtainWall.penOverride.cutFillPen = static_cast<short> (penIndex);
+            ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, penOverride.cutFillPen);
+        }
+        element.curtainWall.penOverride.overrideCutFillPen = overridden;
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, penOverride.overrideCutFillPen);
+        changed = true;
+    }
+    if (cutFillBackgroundPen != nullptr) {
+        bool overridden = false;
+        cutFillBackgroundPen->Get ("overridden", overridden);
+        Int32 penIndex = 0;
+        if (overridden && cutFillBackgroundPen->Get ("penIndex", penIndex)) {
+            element.curtainWall.penOverride.cutFillBackgroundPen = static_cast<short> (penIndex);
+            ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, penOverride.cutFillBackgroundPen);
+        }
+        element.curtainWall.penOverride.overrideCutFillBackgroundPen = overridden;
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, penOverride.overrideCutFillBackgroundPen);
+        changed = true;
+    }
+    // Archicad 26 takes penOverride as one field, by the mask's first byte of it (that of
+    // penOverride.cutFillPen): without it, turning off the cutFillPen override alone kept nothing
+    // (#4352). The other members hold the values read from the curtain wall, so they stay.
     if (cutFillPen != nullptr || cutFillBackgroundPen != nullptr) {
-        return GS::UniString ("cutFillPen and cutFillBackgroundPen of a curtain wall need Archicad 27 or later.");
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, penOverride);
     }
 #endif
     GS::UniString str;
@@ -23424,6 +23452,11 @@ GS::UniString CheckCurtainWallSettings (const GS::ObjectState& item, const API_C
     };
     check ("cutFillPen", samePen (wanted.cutFillPen, got.cutFillPen));
     check ("cutFillBackgroundPen", samePen (wanted.cutFillBackgroundPen, got.cutFillBackgroundPen));
+#else
+    const API_PenOverrideType& w = wanted.penOverride;
+    const API_PenOverrideType& g = got.penOverride;
+    check ("cutFillPen", w.overrideCutFillPen == g.overrideCutFillPen && (!w.overrideCutFillPen || w.cutFillPen == g.cutFillPen));
+    check ("cutFillBackgroundPen", w.overrideCutFillBackgroundPen == g.overrideCutFillBackgroundPen && (!w.overrideCutFillBackgroundPen || w.cutFillBackgroundPen == g.cutFillBackgroundPen));
 #endif
     check ("boundaryFramePosition", wanted.boundaryFramePosition == got.boundaryFramePosition);
     check ("junctionPlacement", wanted.placementMethod == got.placementMethod);
