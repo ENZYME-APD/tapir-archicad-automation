@@ -5,6 +5,7 @@
 #include "ResourceIds.hpp"
 
 #include "DGModule.hpp"
+#include "HashTable.hpp"
 
 namespace {
 
@@ -1137,4 +1138,490 @@ GS::ObjectState PickAttributeFolderCommand::Execute (const GS::ObjectState& para
     (void) parameters;
     return CreateErrorResponse (APIERR_NOTSUPPORTED, "PickAttributeFolder requires Archicad 26 or newer.");
 #endif
+}
+
+namespace {
+
+// An item of ShowQuickPick, with the lower case text the filter searches.
+struct QuickPickItem {
+    GS::UniString id;
+    GS::UniString label;
+    GS::UniString detail;
+    GS::UniString searchText;   // label and detail in lower case
+};
+
+// The rows a list box can hold: its row numbers are shorts.
+const USize MaxQuickPickItems = 30000;
+
+// The dialog of ShowQuickPick: a search field over the list of the script's items. Typing filters the list (every
+// word typed must be in the label or the detail, in any case), Up and Down move the selection from the search field,
+// Enter (the default button) chooses, Esc (the cancel button) cancels, a double click chooses. With multiSelect the
+// list takes several rows (Ctrl, Command on a Mac, or Shift click), and the rows chosen stay chosen while the filter
+// hides them. The list is filled before the dialog opens and the answer is read after it closed, so it is the same
+// when Archicad's dialog auto close presses OK at once.
+class QuickPickDialog :
+    public DG::ModalDialog,
+    public DG::PanelObserver,
+    public DG::ButtonItemObserver,
+    public DG::TextEditBaseObserver,
+    public DG::ListBoxObserver
+{
+public:
+    QuickPickDialog (const GS::UniString& title, const GS::UniString& prompt, const GS::Array<QuickPickItem>& quickPickItems,
+                     bool isMultiSelect, bool isCustomTextAllowed, const GS::UniString& value, const GS::Array<bool>& preselected) :
+        DG::ModalDialog (ACAPI_GetOwnResModule (), ID_QUICK_PICK_DIALOG, ACAPI_GetOwnResModule ()),
+        okButton (GetReference (), ID_QUICK_PICK_DIALOG_OK_BUTTON),
+        cancelButton (GetReference (), ID_QUICK_PICK_DIALOG_CANCEL_BUTTON),
+        promptText (GetReference (), ID_QUICK_PICK_DIALOG_PROMPT),
+        searchEdit (GetReference (), ID_QUICK_PICK_DIALOG_SEARCH),
+        singleList (GetReference (), ID_QUICK_PICK_DIALOG_SINGLE_LIST),
+        multiList (GetReference (), ID_QUICK_PICK_DIALOG_MULTI_LIST),
+        countText (GetReference (), ID_QUICK_PICK_DIALOG_COUNT),
+        items (quickPickItems),
+        multiSelect (isMultiSelect),
+        allowCustomText (isCustomTextAllowed),
+        chosen (preselected),
+        upKeyId (0),
+        downKeyId (0)
+    {
+        SetTitle (title);
+        promptText.SetText (prompt);
+        searchEdit.SetText (value);
+        if (multiSelect) {
+            singleList.Hide ();
+        } else {
+            multiList.Hide ();
+        }
+        DG::ListBox& list = GetList ();
+        const short width = list.GetItemWidth ();
+        const short labelEnd = static_cast<short> (width * 3 / 5);
+        list.SetTabFieldCount (2);
+        list.SetTabFieldProperties (1, 0, labelEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+        list.SetTabFieldProperties (2, labelEnd, width, DG::ListBox::Left, DG::ListBox::EndTruncate, false);
+
+        Refilter ();
+
+        upKeyId = RegisterHotKey (DG::Key::Up);
+        downKeyId = RegisterHotKey (DG::Key::Down);
+        Attach (*this);
+        okButton.Attach (*this);
+        cancelButton.Attach (*this);
+        searchEdit.Attach (*this);
+        list.Attach (*this);
+    }
+
+    virtual ~QuickPickDialog ()
+    {
+        Detach (*this);
+        okButton.Detach (*this);
+        cancelButton.Detach (*this);
+        searchEdit.Detach (*this);
+        GetList ().Detach (*this);
+    }
+
+    // The items chosen, in the order of the items given.
+    GS::Array<UIndex> GetChosenItems () const
+    {
+        GS::Array<UIndex> result;
+        for (UIndex index = 0; index < chosen.GetSize (); ++index) {
+            if (chosen[index]) {
+                result.Push (index);
+            }
+        }
+        return result;
+    }
+
+    // The text typed, trimmed, when allowCustomText and no item is chosen; otherwise empty.
+    GS::UniString GetCustomText () const
+    {
+        if (!allowCustomText || !GetChosenItems ().IsEmpty ()) {
+            return GS::EmptyUniString;
+        }
+        GS::UniString text = searchEdit.GetText ();
+        text.Trim ();
+        return text;
+    }
+
+private:
+    DG::ListBox& GetList ()
+    {
+        if (multiSelect) {
+            return multiList;
+        }
+        return singleList;
+    }
+
+    static bool Matches (const QuickPickItem& item, const GS::Array<GS::UniString>& words)
+    {
+        for (const GS::UniString& word : words) {
+            if (!item.searchText.Contains (word)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void ClearChosen ()
+    {
+        for (UIndex index = 0; index < chosen.GetSize (); ++index) {
+            chosen[index] = false;
+        }
+    }
+
+    // Lists the items the search text matches. In a single selection list the item chosen before stays chosen when
+    // it is still listed, else the first row is; a multiple selection list shows the items chosen as selected.
+    void Refilter ()
+    {
+        const GS::UniString filter = GetLowerCasedString (searchEdit.GetText ());
+        GS::Array<GS::UniString> words;
+        filter.Split (" \t", GS::UniString::SkipEmptyParts, &words);
+
+        DG::ListBox& list = GetList ();
+        list.DisableDraw ();
+        if (list.GetItemCount () > 0) {
+            list.DeleteItem (DG::ListBox::AllItems);
+        }
+        shownItems.Clear ();
+        const Gfx::Color grey (128, 128, 128);
+        short rowToSelect = 0;
+        for (UIndex index = 0; index < items.GetSize (); ++index) {
+            if (!Matches (items[index], words)) {
+                continue;
+            }
+            shownItems.Push (index);
+            const short row = static_cast<short> (shownItems.GetSize ());
+            list.AppendItem ();
+            list.SetTabItemText (row, 1, items[index].label);
+            list.SetTabItemText (row, 2, items[index].detail);
+            list.SetTabItemColor (row, 2, grey);
+            if (chosen[index]) {
+                if (multiSelect) {
+                    list.SelectItem (row);
+                } else if (rowToSelect == 0) {
+                    rowToSelect = row;
+                }
+            }
+        }
+        if (!multiSelect) {
+            ClearChosen ();
+            if (rowToSelect == 0 && !shownItems.IsEmpty ()) {
+                rowToSelect = 1;
+            }
+            if (rowToSelect > 0) {
+                list.SelectItem (rowToSelect);
+                chosen[shownItems[rowToSelect - 1]] = true;
+            }
+        }
+        list.EnableDraw ();
+        list.Redraw ();
+
+        countText.SetText (GS::UniString::Printf ("%u of %u", shownItems.GetSize (), items.GetSize ()));
+        UpdateOkButton ();
+    }
+
+    // Reads the rows selected in the list into chosen; in a multiple selection list the items the filter hides keep
+    // their state.
+    void ReadSelection ()
+    {
+        if (multiSelect) {
+            for (UIndex index : shownItems) {
+                chosen[index] = false;
+            }
+        } else {
+            ClearChosen ();
+        }
+        for (short row : GetList ().GetSelectedItems ()) {
+            if (row >= 1 && static_cast<UIndex> (row) <= shownItems.GetSize ()) {
+                chosen[shownItems[row - 1]] = true;
+            }
+        }
+        UpdateOkButton ();
+    }
+
+    void UpdateOkButton ()
+    {
+        okButton.SetStatus (!GetChosenItems ().IsEmpty () || !GetCustomText ().IsEmpty ());
+    }
+
+    // Up and Down from the search field: the row above or below the selected one becomes the only one selected, and
+    // the list scrolls to it.
+    void MoveSelection (short step)
+    {
+        DG::ListBox& list = GetList ();
+        const short count = list.GetItemCount ();
+        if (count == 0) {
+            return;
+        }
+        short row = list.GetSelectedItem ();
+        if (row <= 0) {
+            row = step > 0 ? 1 : count;
+        } else {
+            row = static_cast<short> (row + step);
+            if (row < 1) {
+                row = 1;
+            } else if (row > count) {
+                row = count;
+            }
+        }
+        if (multiSelect) {
+            list.DeselectItem (DG::ListBox::AllItems);
+        }
+        list.SelectItem (row);
+
+        const short itemHeight = list.GetItemHeight ();
+        const short visibleRows = itemHeight > 0 ? static_cast<short> (list.GetHeight () / itemHeight) : 1;
+        const short top = list.GetScrollPosition ();
+        if (row < top) {
+            list.SetScrollPosition (row);
+        } else if (visibleRows > 0 && row >= top + visibleRows) {
+            list.SetScrollPosition (static_cast<short> (row - visibleRows + 1));
+        }
+        ReadSelection ();
+    }
+
+    virtual void PanelHotkeyPressed (const DG::PanelHotKeyEvent& ev, bool* processed) override
+    {
+        if (ev.GetKeyId () == upKeyId) {
+            MoveSelection (-1);
+            *processed = true;
+        } else if (ev.GetKeyId () == downKeyId) {
+            MoveSelection (1);
+            *processed = true;
+        }
+    }
+
+    virtual void PanelOpened (const DG::PanelOpenEvent&) override
+    {
+        searchEdit.SetFocus ();
+    }
+
+    virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override
+    {
+        if (ev.GetSource () == &okButton) {
+            PostCloseRequest (DG::ModalDialog::Accept);
+        } else if (ev.GetSource () == &cancelButton) {
+            PostCloseRequest (DG::ModalDialog::Cancel);
+        }
+    }
+
+    virtual void TextEditChanged (const DG::TextEditChangeEvent&) override
+    {
+        Refilter ();
+    }
+
+    virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent&) override
+    {
+        ReadSelection ();
+    }
+
+    virtual void ListBoxDoubleClicked (const DG::ListBoxDoubleClickEvent&) override
+    {
+        ReadSelection ();
+        if (!GetChosenItems ().IsEmpty ()) {
+            PostCloseRequest (DG::ModalDialog::Accept);
+        }
+    }
+
+    DG::Button           okButton;
+    DG::Button           cancelButton;
+    DG::LeftText         promptText;
+    DG::TextEdit         searchEdit;
+    DG::SingleSelListBox singleList;
+    DG::MultiSelListBox  multiList;
+    DG::LeftText         countText;
+
+    const GS::Array<QuickPickItem>& items;
+    const bool                      multiSelect;
+    const bool                      allowCustomText;
+    GS::Array<bool>                 chosen;       // per item
+    GS::Array<UIndex>               shownItems;   // the item of each row
+    short                           upKeyId;
+    short                           downKeyId;
+};
+
+}
+
+ShowQuickPickCommand::ShowQuickPickCommand () :
+    CommandBase (CommonSchema::NotUsed)
+{
+}
+
+GS::String ShowQuickPickCommand::GetName () const
+{
+    return "ShowQuickPick";
+}
+
+GS::Optional<GS::UniString> ShowQuickPickCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "items": {
+                "type": "array",
+                "description": "The items to choose from, listed in this order.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What the answer gives for this item, e.g. the guid of a view or the name of an option. Unique among the items."
+                        },
+                        "label": {
+                            "type": "string",
+                            "description": "The text listed for the item."
+                        },
+                        "detail": {
+                            "type": "string",
+                            "description": "A second, grey column after the label, e.g. the kind of item. The filter searches it too."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["id", "label"]
+                },
+                "minItems": 1,
+                "maxItems": 30000
+            },
+            "title": {
+                "type": "string",
+                "description": "The title of the dialog. Quick Pick by default."
+            },
+            "placeholder": {
+                "type": "string",
+                "description": "The text above the search field, e.g. what to choose. Type to filter: by default."
+            },
+            "value": {
+                "type": "string",
+                "description": "The text the search field starts with, which filters the list at once."
+            },
+            "selectedIds": {
+                "type": "array",
+                "description": "The ids of the items selected when the dialog opens. Without multiSelect the first of them the filter lists is selected; without any, the first item listed is.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "multiSelect": {
+                "type": "boolean",
+                "description": "Lets the user choose several items (Ctrl, Command on a Mac, or Shift click); the answer gives their ids. False by default."
+            },
+            "allowCustomText": {
+                "type": "boolean",
+                "description": "Lets the user choose the text typed in the search field when no item is chosen, e.g. when the filter lists none; the answer gives the text. False by default."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["items"]
+    })";
+}
+
+GS::Optional<GS::UniString> ShowQuickPickCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "cancelled": {
+                "type": "boolean",
+                "description": "True when the user closed the dialog with Cancel or Esc; then nothing else is returned."
+            },
+            "id": {
+                "type": "string",
+                "description": "Without multiSelect, the id of the item chosen."
+            },
+            "ids": {
+                "type": "array",
+                "description": "With multiSelect, the ids of the items chosen, in the order of the items given, also those the filter hid when the user pressed OK.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "text": {
+                "type": "string",
+                "description": "With allowCustomText, the text typed in the search field when the user chose no item."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["cancelled"]
+    })";
+}
+
+GS::ObjectState ShowQuickPickCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> itemObjects;
+    parameters.Get ("items", itemObjects);
+    if (itemObjects.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "items is empty: give at least one item to choose from.");
+    }
+    if (itemObjects.GetSize () > MaxQuickPickItems) {
+        return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("items has %u items; at most %u can be listed.", itemObjects.GetSize (), MaxQuickPickItems));
+    }
+
+    GS::Array<QuickPickItem> items;
+    GS::HashTable<GS::UniString, UIndex> indexOfId;
+    for (const GS::ObjectState& itemObject : itemObjects) {
+        QuickPickItem item;
+        itemObject.Get ("id", item.id);
+        itemObject.Get ("label", item.label);
+        itemObject.Get ("detail", item.detail);
+        if (indexOfId.ContainsKey (item.id)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Two items have the id " + item.id + "; the ids must be unique.");
+        }
+        item.searchText = GetLowerCasedString (item.label + " " + item.detail);
+        indexOfId.Add (item.id, items.GetSize ());
+        items.Push (item);
+    }
+
+    GS::Array<bool> preselected;
+    for (UIndex index = 0; index < items.GetSize (); ++index) {
+        preselected.Push (false);
+    }
+    GS::Array<GS::UniString> selectedIds;
+    parameters.Get ("selectedIds", selectedIds);
+    for (const GS::UniString& selectedId : selectedIds) {
+        if (!indexOfId.ContainsKey (selectedId)) {
+            return CreateErrorResponse (APIERR_BADPARS, "selectedIds names " + selectedId + ", which is not the id of an item.");
+        }
+        preselected[indexOfId[selectedId]] = true;
+    }
+
+    bool multiSelect = false;
+    parameters.Get ("multiSelect", multiSelect);
+    bool allowCustomText = false;
+    parameters.Get ("allowCustomText", allowCustomText);
+    GS::UniString title;
+    if (!parameters.Get ("title", title) || title.IsEmpty ()) {
+        title = "Quick Pick";
+    }
+    GS::UniString prompt;
+    if (!parameters.Get ("placeholder", prompt) || prompt.IsEmpty ()) {
+        prompt = "Type to filter:";
+    }
+    GS::UniString value;
+    parameters.Get ("value", value);
+
+    QuickPickDialog dialog (title, prompt, items, multiSelect, allowCustomText, value, preselected);
+    if (!dialog.Invoke ()) {
+        return GS::ObjectState ("cancelled", true);
+    }
+
+    const GS::Array<UIndex> chosenItems = dialog.GetChosenItems ();
+    GS::ObjectState response ("cancelled", false);
+    if (!chosenItems.IsEmpty ()) {
+        if (multiSelect) {
+            GS::Array<GS::UniString> ids;
+            for (UIndex index : chosenItems) {
+                ids.Push (items[index].id);
+            }
+            response.Add ("ids", ids);
+        } else {
+            response.Add ("id", items[chosenItems[0]].id);
+        }
+        return response;
+    }
+    const GS::UniString text = dialog.GetCustomText ();
+    if (!text.IsEmpty ()) {
+        response.Add ("text", text);
+        return response;
+    }
+    // OK is disabled without a choice; should a dialog close with OK all the same, no choice is claimed.
+    return GS::ObjectState ("cancelled", true);
 }
