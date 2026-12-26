@@ -7585,6 +7585,59 @@
             }
         ]
     },
+    "GDLParameterReadBack": {
+        "type": "object",
+        "description": "A given GDL parameter compared with what the element holds after the change: the value requested and the value read back, both in the format of the value of GetGDLParametersOfElements (A and B in metres, an Angle in radians, a whole array as a flat list of its items row by row).",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the parameter."
+            },
+            "index": {
+                "type": "integer",
+                "description": "The index of the parameter."
+            },
+            "index1": {
+                "type": "integer",
+                "description": "The 1-based first index of the array item, when a single item was given."
+            },
+            "index2": {
+                "type": "integer",
+                "description": "The 1-based second index of the array item, when a single item was given."
+            },
+            "requestedValue": {
+                "description": "The value given. Left out when it is not a value of the parameter's type."
+            },
+            "valueReadBack": {
+                "description": "The value the element holds after the change. Left out when the outcome is unverifiable."
+            },
+            "tolerance": {
+                "type": "number",
+                "description": "For a real number, length, angle, color or intensity parameter: the largest difference between requestedValue and valueReadBack that counts as kept, 1e-7 of the larger value and at least 1e-7, in the parameter's unit (metres for a length, radians for an angle)."
+            },
+            "outcome": {
+                "type": "string",
+                "description": "kept: the element holds the value given. changed: it holds another value, e.g. one the object's Parameter Script rounded or set back. unverifiable: the value read back cannot be compared with the one given (the parameters could not be read back, the parameter has no value, like a Title, or its type or array size is no longer the one written).",
+                "enum": [
+                    "kept",
+                    "changed",
+                    "unverifiable"
+                ]
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "outcome"
+        ]
+    },
+    "GDLParameterReadBackList": {
+        "type": "array",
+        "description": "One item for each given GDL parameter of the element, in the order given.",
+        "items": {
+            "$ref": "#/GDLParameterReadBack"
+        }
+    },
     "MorphPolygonHole": {
         "type": "object",
         "properties": {
