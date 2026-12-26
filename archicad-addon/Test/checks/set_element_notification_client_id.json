@@ -1,0 +1,122 @@
+{
+  "title": "SetElementNotificationClient takes a clientId, also when registered again, and a client nobody listens for does not stop Archicad",
+  "minTapir": "3.1.1",
+  "requiresEmpty": ["Wall"],
+  "steps": [
+    {
+      "id": "register with an id",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19896,
+        "notifyOnNewElement": false,
+        "notifyOnModificationOfAnElement": false,
+        "notifyOnReservationChanges": false,
+        "clientId": "first Archicad"
+      },
+      "expect": [{"path": "success", "eq": true, "name": "registered"}]
+    },
+    {
+      "id": "register again with another id",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19896,
+        "notifyOnNewElement": false,
+        "notifyOnModificationOfAnElement": false,
+        "notifyOnReservationChanges": false,
+        "clientId": "second Archicad"
+      },
+      "expect": [{"path": "success", "eq": true, "name": "changed"}]
+    },
+    {
+      "id": "register again without an id",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {"port": 19896, "notifyOnNewElement": false, "notifyOnModificationOfAnElement": false, "notifyOnReservationChanges": false},
+      "expect": [{"path": "success", "eq": true, "name": "changed"}]
+    },
+    {
+      "id": "empty id refused",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19896,
+        "notifyOnNewElement": false,
+        "notifyOnModificationOfAnElement": false,
+        "notifyOnReservationChanges": false,
+        "clientId": ""
+      },
+      "expect": [{"path": "__envelopeError__", "exists": true, "name": "refused by the schema"}],
+      "allowEnvelopeError": true
+    },
+    {
+      "id": "register a client nobody listens for, for new elements",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19896,
+        "notifyOnModificationOfAnElement": false,
+        "notifyOnReservationChanges": false,
+        "notifyOnNewElement": true,
+        "clientId": "nobody listens"
+      },
+      "expect": [{"path": "success", "eq": true, "name": "changed"}]
+    },
+    {
+      "id": "wall 1, whose event cannot be delivered",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 760, "y": 761},
+            "endCoordinate": {"x": 764, "y": 761},
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "created"}]
+    },
+    {
+      "id": "wall 2, whose event cannot be delivered",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 760, "y": 762},
+            "endCoordinate": {"x": 764, "y": 762},
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "created"}]
+    },
+    {
+      "id": "wall 3, whose event cannot be delivered",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 760, "y": 763},
+            "endCoordinate": {"x": 764, "y": 763},
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "created"}]
+    },
+    {
+      "id": "remove the client",
+      "command": "RemoveElementNotificationClient",
+      "creates": false,
+      "params": {"port": 19896},
+      "expect": [{"path": "success", "eq": true, "name": "removed"}]
+    }
+  ]
+}
