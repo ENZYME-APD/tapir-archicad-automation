@@ -197,6 +197,7 @@ def find_pen_values(details, keys: set[str]) -> dict:
 # Where one type uses a name for another purpose than the rest.
 TYPE_FIELD_PURPOSES = {
     ("Wall", "contPen"): "cutLines",     # a wall's contour on the floor plan is its cut line
+    ("Wall", "contourPen"): "cutLines",  # the same pen (API_WallType::contPen) as ModifyWalls names it (Archicad 25 to 28)
     ("Zone", "pen"): None,               # the pen of the zone stamp
     ("Stair", "pen"): None,              # the stair's own line pen, besides its structure and symbol pens
 }
@@ -1118,8 +1119,9 @@ class PenStandard:
         if self.include_library_parts.get():
             types += [t for t in LIBRARY_PART_TYPES if t not in types]
         if not self.fields_available:
-            # Archicad 25 to 28: no element fields; the elements of the other types are named as not reachable
-            types_without = [t for t in ELEMENT_TYPES if t not in types]
+            # Archicad 25 to 28: no element fields; the elements of the other types are named as not reachable,
+            # except the library parts, which are left out only when the user unticked their pen parameters
+            types_without = [t for t in ELEMENT_TYPES if t not in types and t not in LIBRARY_PART_TYPES]
         else:
             types_without = []
         by_type = self._elements_by_type(types + types_without)
@@ -2286,7 +2288,6 @@ GERMAN = {
     "in a hotlinked module": "in einem Hotlink-Modul",
     "not editable: locked, on a locked or hidden layer, or not reserved in Teamwork":
         "nicht bearbeitbar: gesperrt, auf einer gesperrten oder ausgeblendeten Ebene oder in Teamwork nicht reserviert",
-    "Reading the model...": "Modell wird gelesen...",
     "Cancelled.": "Abgebrochen.",
     "Archicad {version}: Tapir has no command for the pens of this type (element fields: Archicad 29 and later)":
         "Archicad {version}: Tapir hat keinen Befehl für die Stifte dieses Typs (Elementfelder: ab Archicad 29)",
