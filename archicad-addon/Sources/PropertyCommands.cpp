@@ -3122,6 +3122,22 @@ GS::ObjectState RemovePropertyFromAttributesCommand::Execute (const GS::ObjectSt
 #endif
 }
 
+// The names of the property groups are unique in the project (APIERR_NAMEALREADYUSED): the error names the group
+// that has the name, so the caller can use it.
+static GS::UniString DescribeUsedPropertyGroupName (const API_PropertyGroup& refused)
+{
+    GS::UniString message = "a property group named '" + refused.name + "' already exists";
+    GS::Array<API_PropertyGroup> groups;
+    ACAPI_Property_GetPropertyGroups (groups);
+    for (const API_PropertyGroup& group : groups) {
+        if (group.name == refused.name) {
+            message += " (propertyGroupId \"" + APIGuidToString (group.guid) + "\")";
+            break;
+        }
+    }
+    return message;
+}
+
 CreatePropertyGroupsCommand::CreatePropertyGroupsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -3197,7 +3213,9 @@ GS::ObjectState CreatePropertyGroupsCommand::Execute (const GS::ObjectState& par
             propertyGroup->Get ("description", apiPropertyGroup.description);
             GSErrCode err = ACAPI_Property_CreatePropertyGroup (apiPropertyGroup);
             if (err != NoError) {
-                propertyGroupIds (CreateErrorResponse (err, "failed to create the property group"));
+                propertyGroupIds (CreateErrorResponse (err, err == APIERR_NAMEALREADYUSED
+                    ? DescribeUsedPropertyGroupName (apiPropertyGroup)
+                    : GS::UniString ("failed to create the property group")));
                 continue;
             }
 
@@ -3478,6 +3496,22 @@ static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
     return readBack.canValueBeEditable;
 }
 
+// Archicad refuses a second property of the same name in a group (APIERR_NAMEALREADYUSED). The error names
+// the one that is there, so the caller can use or rename it instead of searching for it.
+static GS::UniString DescribeUsedPropertyName (const API_PropertyDefinition& refused)
+{
+    GS::UniString message = "a property named '" + refused.name + "' already exists in the property group";
+    GS::Array<API_PropertyDefinition> definitions;
+    ACAPI_Property_GetPropertyDefinitions (refused.groupGuid, definitions);
+    for (const API_PropertyDefinition& definition : definitions) {
+        if (definition.name == refused.name) {
+            message += " (propertyId \"" + APIGuidToString (definition.guid) + "\")";
+            break;
+        }
+    }
+    return message;
+}
+
 // Archicad 25-30 refused (APIERR_BADPARS) a custom enum property whose options carry a
 // nonLocalizedValue, and accepted the same property without it (#3877, #3954). Whether that is
 // why it refused this one is told by trying it again without them: when Archicad then accepts
@@ -3667,7 +3701,9 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
 
             GSErrCode err = ACAPI_Property_CreatePropertyDefinition (apiPropertyDefinition);
             if (err != NoError) {
-                propertyIds (CreateErrorResponse (err, ExplainRefusedPropertyDefinition (apiPropertyDefinition)));
+                propertyIds (CreateErrorResponse (err, err == APIERR_NAMEALREADYUSED
+                    ? DescribeUsedPropertyName (apiPropertyDefinition)
+                    : ExplainRefusedPropertyDefinition (apiPropertyDefinition)));
                 continue;
             }
 
