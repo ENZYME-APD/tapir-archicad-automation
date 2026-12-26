@@ -126,6 +126,22 @@ static GS::ObjectState CreateCutPolygonObjectState (const Geometry::Polygon2D& p
     return polygonOS;
 }
 
+// Archicad throws a C++ exception out of its cut functions for some bodies (MeshBodyEditor::
+// PgonToPolygon2DData on a mesh with smooth ridges and a level line, Archicad 29, #4533). Uncaught,
+// it closed Archicad; caught here, the element gets an error item. An access violation is no C++
+// exception and is not caught.
+template <typename ApiCall>
+static GSErrCode CallCatchingCutException (const ApiCall& apiCall, bool& outThrown)
+{
+    outThrown = false;
+    try {
+        return apiCall ();
+    } catch (...) {
+        outThrown = true;
+        return APIERR_GENERAL;
+    }
+}
+
 #ifdef ServerMainVers_2800
 
 // The surface type of every polygon of every body of one element of the model. The element is read
@@ -646,6 +662,7 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
         const bool planeMissesElement = PlaneMissesBox (cutPlane, info3D.bounds);
 
         GSErrCode bodyErr = NoError;
+        GS::UniString bodyErrMessage;
         for (Int32 iBody = info3D.fbody; iBody <= info3D.lbody && info3D.fbody > 0; ++iBody) {
             GS::Array<Geometry::MultiPolygon2D> resPolygons;
             double area = 0.0;
@@ -655,8 +672,13 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
                 bodies (bodyOS);
                 continue;
             }
-            bodyErr = ACAPI_CuttingPlane_GetCutPolygonInfo (iBody, cutPlane, &resPolygons, &area);
+            bool thrown = false;
+            bodyErr = CallCatchingCutException ([&] () {
+                return ACAPI_CuttingPlane_GetCutPolygonInfo (iBody, cutPlane, &resPolygons, &area);
+            }, thrown);
             if (bodyErr != NoError) {
+                bodyErrMessage = thrown ? "Archicad stopped with an exception while cutting a body of the element with the plane"
+                                        : "Failed to cut a body of the element with the plane";
                 break;
             }
 
@@ -671,7 +693,7 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
         }
 
         if (bodyErr != NoError) {
-            cutPolygons (CreateErrorResponse (bodyErr, "Failed to cut a body of the element with the plane"));
+            cutPolygons (CreateErrorResponse (bodyErr, bodyErrMessage));
         } else {
             cutPolygons (result);
         }
@@ -801,9 +823,13 @@ GS::ObjectState GetCutPolygonsOfElementsCommand::Execute (const GS::ObjectState&
 
             GS::Array<Geometry::MultiPolygon2D> resPolygons;
             double area = 0.0;
-            bodyErr = ACAPI_CuttingPlane_GetCutPolygonInfo_New (elemIdx, bodyIdx, cutPlane, &resPolygons, &area);
+            bool thrown = false;
+            bodyErr = CallCatchingCutException ([&] () {
+                return ACAPI_CuttingPlane_GetCutPolygonInfo_New (elemIdx, bodyIdx, cutPlane, &resPolygons, &area);
+            }, thrown);
             if (bodyErr != NoError) {
-                bodyErrMessage = "Failed to cut a body of the element with the plane";
+                bodyErrMessage = thrown ? "Archicad stopped with an exception while cutting a body of the element with the plane"
+                                        : "Failed to cut a body of the element with the plane";
                 break;
             }
 
