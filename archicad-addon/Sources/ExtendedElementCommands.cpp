@@ -1012,6 +1012,27 @@ WindowOrDoorDefaultsWithFavorite::~WindowOrDoorDefaultsWithFavorite ()
             ACAPI_Element_ChangeDefaults (&snapshot, &snapshotMemo, &mask);
         }
 
+        // Archicad 28 (GER) did not keep the door's width with the whole element and memo written
+        // back: the next door came out 0.115 m wider than the defaults read before (#4348). So the
+        // width and height are read back, and written again on their own when they differ, the way
+        // ModifyDoors writes a size.
+        API_Element restored = {};
+#ifdef ServerMainVers_2600
+        restored.header.type = typeId;
+#else
+        restored.header.typeID = typeId;
+#endif
+        if (ACAPI_Element_GetDefaults (&restored, nullptr) == NoError &&
+            (std::fabs (restored.window.openingBase.width - snapshot.window.openingBase.width) > 1e-6 ||
+             std::fabs (restored.window.openingBase.height - snapshot.window.openingBase.height) > 1e-6)) {
+            restored.window.openingBase.width = snapshot.window.openingBase.width;
+            restored.window.openingBase.height = snapshot.window.openingBase.height;
+            API_Element sizeMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (sizeMask);
+            SetOpeningSizeMask (sizeMask);
+            ACAPI_Element_ChangeDefaults (&restored, nullptr, &sizeMask);
+        }
+
         // The classifications: the favorite's items are added to the defaults, so every item
         // that was not there before is removed and every one that was is added back.
         GS::Array<GS::Pair<API_Guid, API_Guid>> current;
