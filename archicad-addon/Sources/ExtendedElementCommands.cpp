@@ -38021,6 +38021,10 @@ struct RailingCheck {
     GS::Array<RailingSegmentChange> segmentChanges;
     GS::Array<RailingNodeChange>    nodeChanges;
     GS::Array<RailingWrite>         writes;
+    // The write of a segment, node or component Archicad refused (its error), after which the item wrote
+    // nothing more; empty when every write was taken. The item then fails with it and the fields read back.
+    GS::UniString                   refusal;
+    GSErrCode                       refusalErr = NoError;
 };
 
 }
@@ -38600,12 +38604,14 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     }
                 }
             }
-            if (!subelementError.IsEmpty ()) {
-                results.Push (CreateFailedExecutionResult (err, subelementError));
-                continue;
-            }
+            // A refused write of a segment, node or component does not end the item here: it is read back
+            // like the others, so the error names each field Archicad did not keep, and what the item wrote
+            // before it is put back (Archicad 26 refuses the added handrails and rails models of a segment
+            // with an error where later versions take the write and keep nothing, #4490).
 
             RailingCheck check;
+            check.refusal = subelementError;
+            check.refusalErr = err;
             check.resultIndex = results.GetSize ();
             check.wanted = element;
             check.hasFloorIndex = hasFloorIndex;
@@ -38987,7 +38993,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     AppendRailingNodeModelsNotApplied (notApplied, GS::UniString::Printf ("node %u", static_cast<unsigned> (change.index)), change.models, node.railingNode, tolerance);
                 }
             }
-            if (!notApplied.IsEmpty ()) {
+            if (!notApplied.IsEmpty () || !check.refusal.IsEmpty ()) {
                 // A railing placed on the edge of a slab, roof, wall or stair follows that edge: its
                 // nodes are associated with it (isStatic false), and Archicad puts the railing back on
                 // the edge, so its bottomOffset, floor and node positions do not change (#3248). The
@@ -39068,7 +39074,22 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                 } else if (!notPutBackFields.IsEmpty ()) {
                     message = "Not put back (" + notPutBackFields + "). Archicad did not apply every value:";
                 }
-                results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, message + notApplied + notPutBack);
+                GSErrCode code = APIERR_REFUSEDPAR;
+                if (!check.refusal.IsEmpty ()) {
+                    // Archicad refused a write with an error, so nothing more of the item was written.
+                    const GS::UniString colon = notApplied.IsEmpty () ? GS::UniString (".") : GS::UniString (":");
+                    if (notPutBack.IsEmpty ()) {
+                        message = check.refusal + " Archicad refused that write, so everything this item wrote before it, if anything, to the railing, its segments, nodes and components was put back as it was and read back" + colon;
+                    } else if (!notPutBackFields.IsEmpty ()) {
+                        message = "Not put back (" + notPutBackFields + "). " + check.refusal + " Archicad refused that write" + colon;
+                    } else {
+                        message = check.refusal + " Archicad refused that write" + colon;
+                    }
+                    if (check.refusalErr != NoError) {
+                        code = check.refusalErr;
+                    }
+                }
+                results[check.resultIndex] = CreateFailedExecutionResult (code, message + notApplied + notPutBack);
             }
         }
     });
