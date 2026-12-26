@@ -178,7 +178,7 @@ public:
     };
     static bool GetLastBuiltInScriptsUnpack (LastBuiltInScriptsUnpack& last);
     // Writing the built-in scripts out from the add-on, measured in a scratch folder: the first time (every file
-    // written) and the next (only the pack's id compared with what is on disk). It sends no request.
+    // written) and the next (only the pack's id and its files' sizes compared with what is on disk). It sends no request.
     struct BuiltInScriptsMeasurement
     {
         bool   packFound = false;
