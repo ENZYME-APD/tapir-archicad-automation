@@ -24,6 +24,8 @@
 #include "OnlineChecks.hpp"
 #include "ShareDialog.hpp"
 #include "SettingsDialog.hpp"
+#include "Config.hpp"
+#include "FileSystem.hpp"
 
 #include "ApplicationCommands.hpp"
 #include "AppCommandCommands.hpp"
@@ -236,6 +238,14 @@ GSErrCode Initialize (void)
     const std::chrono::steady_clock::time_point initializeStart = std::chrono::steady_clock::now ();
     GSErrCode err = NoError;
 
+    // Documents/Tapir/config.json is written by Tapir the first time it starts (Config), and by nothing before
+    // Initialize, so without it Tapir starts for the first time on this computer: the palette then opens by itself
+    // with the first project, as new users did not know it was in the Tapir menu (#4469). Read before anything
+    // below may create the file.
+    bool configFileExists = true;
+    const bool firstStartOnThisComputer =
+        IO::fileSystem.Contains (Config::GetConfigFileLocation (), &configFileExists) == NoError && !configFileExists;
+
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_PALETTE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_UPDATE, MenuCommandHandler);
@@ -257,6 +267,9 @@ GSErrCode Initialize (void)
     // The add-on's one project event handler: drops the element states of CaptureElementState when
     // the project closes and passes window, floor and project events to the notification clients.
     err |= InstallProjectEventHandler ();
+    if (firstStartOnThisComputer) {
+        ShowPaletteWhenProjectOpens ();
+    }
 
     // The Add-On is preloaded, so this runs before Archicad opens the first project.
     ApplyDialogAutoCloseFromEnvironment ();
