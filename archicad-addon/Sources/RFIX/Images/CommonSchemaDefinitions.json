@@ -24898,8 +24898,7 @@
             },
             "firstExtrusionLength": {
                 "type": "number",
-                "minimum": 0.0,
-                "description": "The length of the first extrusion of the connection (API_RailingRailConnectionType::firstExtrusionLength)."
+                "description": "The length of the first extrusion of the connection (API_RailingRailConnectionType::firstExtrusionLength). Archicad keeps a negative one on some models, such as the top rail connection of a new railing's default node, so it is taken as GetDetailsOfElements returns it and read back."
             },
             "secondExtrusionLength": {
                 "type": "number",
@@ -26348,13 +26347,13 @@
         "properties": {
             "bottomRailIndex": {
                 "type": "integer",
-                "minimum": 0,
-                "description": "The index of the rail at the bottom of the component (API_RailingVerticalPosData::bottomRailIndex)."
+                "minimum": -1,
+                "description": "The index of the rail at the bottom of the component (API_RailingVerticalPosData::bottomRailIndex). -1, as GetDetailsOfElements returns it for an index Archicad keeps with all bits set, is written back the same way."
             },
             "topRailIndex": {
                 "type": "integer",
-                "minimum": 0,
-                "description": "The index of the rail at the top of the component (API_RailingVerticalPosData::topRailIndex)."
+                "minimum": -1,
+                "description": "The index of the rail at the top of the component (API_RailingVerticalPosData::topRailIndex). -1, as GetDetailsOfElements returns it for an index Archicad keeps with all bits set, is written back the same way."
             }
         },
         "additionalProperties": false

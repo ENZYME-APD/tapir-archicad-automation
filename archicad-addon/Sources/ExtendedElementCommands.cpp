@@ -34893,18 +34893,20 @@ const char* GetRailingPartName (RailingPartKind kind)
 }
 
 // Reads a verticalPosition object of a part change. Returns an error text, or nothing.
+// -1, which GetDetailsOfElements returns for an index Archicad keeps with all bits set (#4126), is
+// written back the same way.
 GS::Optional<GS::UniString> ReadRailingVerticalPositionChange (const GS::ObjectState& os, RailingPartChange& change)
 {
     Int32 value = 0;
     if (os.Get ("bottomRailIndex", value)) {
-        if (value < 0) {
-            return GS::UniString ("bottomRailIndex must not be negative.");
+        if (value < -1) {
+            return GS::UniString ("bottomRailIndex must not be less than -1.");
         }
         change.bottomRailIndex = static_cast<UInt32> (value);
     }
     if (os.Get ("topRailIndex", value)) {
-        if (value < 0) {
-            return GS::UniString ("topRailIndex must not be negative.");
+        if (value < -1) {
+            return GS::UniString ("topRailIndex must not be less than -1.");
         }
         change.topRailIndex = static_cast<UInt32> (value);
     }
