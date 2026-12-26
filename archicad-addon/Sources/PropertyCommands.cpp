@@ -85,18 +85,16 @@ static GS::UniString GetPropertyTypeString (API_VariantType type)
 
 static GS::UniString GetPropertyTypeString (API_PropertyMeasureType type)
 {
-    static GS::HashTable<API_PropertyMeasureType, GS::UniString> TypeToString ({
-        { API_PropertyUndefinedMeasureType, "Undefined" },
-        { API_PropertyDefaultMeasureType, "Default" },
-        { API_PropertyLengthMeasureType, "Length" },
-        { API_PropertyAreaMeasureType, "Area" },
-        { API_PropertyVolumeMeasureType, "Volume" },
-        { API_PropertyAngleMeasureType, "Angle" }
-    });
-    if (!TypeToString.ContainsKey (type)) {
-        return GS::EmptyUniString;
+    switch (type) {
+        case API_PropertyUndefinedMeasureType:  return "Undefined";
+        case API_PropertyLengthMeasureType:     return "Length";
+        case API_PropertyAreaMeasureType:       return "Area";
+        case API_PropertyVolumeMeasureType:     return "Volume";
+        case API_PropertyAngleMeasureType:      return "Angle";
+        // Archicad 30 has further types for the attribute indices and text settings of some
+        // built-in properties. They are no measures, and earlier versions give Default for them.
+        default:                                return "Default";
     }
-    return TypeToString[type];
 }
 
 static API_Guid GetRandomGuid ()
