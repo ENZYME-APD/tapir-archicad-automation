@@ -9,6 +9,12 @@
     "entry": "PenStandard.py",
     "versions": [
         {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "The report after Apply counts each element once (a door changed in its pen fields and its library part pens was counted twice) and lists the elements of which Archicad kept only some pens as partly changed, not as not changed; the hint to change a pen in the pen set instead is only given when the whole project was read, with hidden elements and library parts, and no building material uses that pen, and says what else to check first; the progress while reading no longer runs past 100 %."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
