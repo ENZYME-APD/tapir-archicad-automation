@@ -470,11 +470,10 @@ class ModelReader:
         for detail in self._of_type("Wall", ["floorIndex", "details", "floorPlanPolygons"]):
             self._add_wall(detail)
         self.progress(_("Reading the curtain walls..."), 3, steps)
-        for detail in self._of_type("CurtainWall", ["floorIndex", "floorPlanPolygons"]):
-            body = element_body(detail)
-            if body is not None:
-                self.walls.append({"guid": detail["elementId"]["guid"], "kind": "cw", "body": body,
-                                   "floor": int(detail.get("floorIndex", 0)), "bottom": None, "top": None})
+        curtain_walls = self._of_type("CurtainWall", ["floorIndex", "details", "floorPlanPolygons"])
+        boxes = self._boxes([c["elementId"] for c in curtain_walls])
+        for detail in curtain_walls:
+            self._add_curtain_wall(detail, boxes.get(detail["elementId"]["guid"]))
         self.progress(_("Reading the windows and doors..."), 4, steps)
         for kind in ("Window", "Door"):
             for detail in self._of_type(kind, ["floorIndex", "details"]):
@@ -486,9 +485,11 @@ class ModelReader:
             self._add_roof(detail)
         # a shell covering a room is its roof as well
         shells = self._of_type("Shell", ["floorIndex", "details", "floorPlanPolygons"])
-        footprints = self._footprints([s["elementId"] for s in shells])
+        ids = [s["elementId"] for s in shells]
+        projections, boxes = self._projections(ids), self._boxes(ids)
         for detail in shells:
-            self._add_shell(detail, footprints.get(detail["elementId"]["guid"]))
+            guid = detail["elementId"]["guid"]
+            self._add_shell(detail, projections.get(guid), boxes.get(guid))
         self.progress(_("Reading the terrain..."), 6, steps)
         # the terrain is often on a hidden layer: every mesh is read
         for detail in self._of_type("Mesh", ["floorIndex", "details"], visible=False):
@@ -611,6 +612,31 @@ class ModelReader:
                            "axis": axis, "thickness": thickness})
         self._base_of(guid, d, thickness)
 
+    def _add_curtain_wall(self, detail: dict, box: dict | None) -> None:
+        """ A curtain wall over its whole height: from the bottom to the top of its 3D bounding box, or from its
+        absolute bottom and height when that box has no height, so a curtain wall drawn once over several storeys
+        bounds the rooms of each of them. Only when neither can be read does it bound the rooms of its home storey
+        alone. """
+        d = detail.get("details") or {}
+        body = element_body(detail)
+        if body is None:
+            line = read_ring(d.get("referenceLine"))
+            width = float(d.get("nominalWidth") or 0.0) or 0.1
+            if len(line) >= 2:
+                body = LineString(line).buffer(width / 2.0, cap_style="flat", join_style="mitre")
+        if body is None or body.is_empty:
+            return
+        bottom = top = None
+        if box and float(box["zMax"]) - float(box["zMin"]) > EPSILON:
+            bottom, top = float(box["zMin"]), float(box["zMax"])
+        else:
+            height = d.get("actualHeight") if isinstance(d.get("actualHeight"), (int, float)) else d.get("height")
+            if isinstance(d.get("zCoordinate"), (int, float)) and isinstance(height, (int, float)) and height > EPSILON:
+                bottom = float(d["zCoordinate"])
+                top = bottom + float(height)
+        self.walls.append({"guid": detail["elementId"]["guid"], "kind": "cw", "body": body,
+                           "floor": int(detail.get("floorIndex", 0)), "bottom": bottom, "top": top})
+
     def _add_opening(self, kind: str, detail: dict) -> None:
         d = detail.get("details") or {}
         owner = (d.get("ownerElementId") or {}).get("guid")
@@ -656,31 +682,74 @@ class ModelReader:
                            "pitch": math.degrees(float(angle))})
         self._base_of(guid, d, thickness)
 
-    def _footprints(self, ids: list[dict]) -> dict[str, Polygon]:
-        """ The plan view of the 3D bounding box of each element, by GUID. A shell over a hall lies above the floor
-        plan cut plane, so it has no cut fill to take its outline from. """
-        footprints = {}
+    def _boxes(self, ids: list[dict]) -> dict[str, dict]:
+        """ The 3D bounding box of each element (xMin ... zMax, from the project origin), by GUID. """
+        boxes = {}
         for chunk in batched(ids, 200):
             try:
-                boxes = run_tapir("Get3DBoundingBoxes", {"elements": [{"elementId": i} for i in chunk]}).get(
+                answer = run_tapir("Get3DBoundingBoxes", {"elements": [{"elementId": i} for i in chunk]}).get(
                     "boundingBoxes3D", [])
             except ArchicadError as e:
                 print(f"Cannot read the 3D bounding boxes: {e}")
                 continue
-            for element_id, item in zip(chunk, boxes):
+            for element_id, item in zip(chunk, answer):
                 box = item.get("boundingBox3D") if isinstance(item, dict) else None
-                if not box:
-                    continue
-                x0, y0, x1, y1 = (float(box[k]) for k in ("xMin", "yMin", "xMax", "yMax"))
-                if x1 - x0 > EPSILON and y1 - y0 > EPSILON:
-                    footprints[element_id["guid"]] = Polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
-        return footprints
+                if isinstance(box, dict) and all(isinstance(box.get(k), (int, float))
+                                                 for k in ("xMin", "yMin", "zMin", "xMax", "yMax", "zMax")):
+                    boxes[element_id["guid"]] = box
+        return boxes
 
-    def _add_shell(self, detail: dict, footprint: Polygon | None = None) -> None:
-        """ A shell as a roof: the plan view of its 3D bounding box (its cut fill when that cannot be read), its
-        thickness and construction. Its pitch is not read. """
+    def _projections(self, ids: list[dict]) -> dict:
+        """ The plan view of the 3D model of each element, by GUID: its faces projected onto the plan and joined. A
+        shell over a hall lies above the floor plan cut plane, so it has no cut fill to take its outline from, and
+        the plan view of its bounding box also covers the rooms beside it where the shell is not parallel to the
+        project axes. """
+        projections = {}
+        for chunk in batched(ids, 20):
+            try:
+                answer = run_tapir("Get3DGeometryOfElements", {"elements": [{"elementId": i} for i in chunk]}).get(
+                    "geometries3D", [])
+            except ArchicadError as e:
+                print(f"Cannot read the 3D model of the shells: {e}")
+                continue
+            for element_id, geometry in zip(chunk, answer):
+                if not isinstance(geometry, dict) or "error" in geometry:
+                    continue
+                faces = []
+                for body in geometry.get("bodies") or []:
+                    vertices = [_xy(v) if isinstance(v, dict) and "x" in v and "y" in v else None
+                                for v in body.get("vertices") or []]
+                    for face in body.get("polygons") or []:
+                        try:
+                            ring = [vertices[i] for i in face.get("vertexIds") or []]
+                        except (IndexError, TypeError):
+                            continue
+                        if None in ring or len(ring) < 3:
+                            continue
+                        polygon = Polygon(ring)
+                        if not polygon.is_valid:
+                            polygon = shapely.make_valid(polygon)
+                        if polygon.area > 1e-6:
+                            faces.append(polygon)
+                if not faces:
+                    continue
+                # the faces meet at their edges: joined with a little room, so no slivers stay open between them
+                plan = unary_union([f.buffer(0.002, join_style="mitre") for f in faces])
+                plan = plan.buffer(-0.002, join_style="mitre")
+                if not plan.is_empty and plan.area > MIN_AREA:
+                    projections[element_id["guid"]] = plan
+        return projections
+
+    def _add_shell(self, detail: dict, projection=None, box: dict | None = None) -> None:
+        """ A shell as a roof: the plan view of its 3D model; when that cannot be read, the plan view of its 3D
+        bounding box, else its cut fill. Its thickness and construction; its pitch is not read. "exact" says whether
+        the outline is where the shell lies (its 3D model) or only around it (its box or cut fill). """
         d = detail.get("details") or {}
-        polygon = footprint
+        polygon = projection
+        if polygon is None and box is not None:
+            x0, y0, x1, y1 = (float(box[k]) for k in ("xMin", "yMin", "xMax", "yMax"))
+            if x1 - x0 > EPSILON and y1 - y0 > EPSILON:
+                polygon = Polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
         if polygon is None:
             body = element_body(detail)
             polygon = largest_polygon(body) if body is not None else None
@@ -689,7 +758,7 @@ class ModelReader:
         guid = detail["elementId"]["guid"]
         thickness = float(d.get("thickness") or 0.0)
         self.roofs.append({"guid": guid, "kind": "shell", "polygon": polygon, "slope": 1.0, "thickness": thickness,
-                           "pitch": 0.0})
+                           "pitch": 0.0, "exact": projection is not None})
         self._base_of(guid, d, thickness)
 
     def _add_mesh(self, detail: dict) -> None:
@@ -923,7 +992,7 @@ class ModelReader:
         return found[0] if found else None
 
     def _spans(self, wall: dict, zone: dict) -> bool:
-        if wall["kind"] == "cw":
+        if wall["bottom"] is None or wall["top"] is None:  # a curtain wall whose height could not be read
             return wall["floor"] == zone["floor"]
         overlap = min(wall["top"], zone["top"]) - max(wall["bottom"], zone["bottom"])
         return overlap >= min(SPAN_OVERLAP, 0.5 * zone["height"])
@@ -1196,8 +1265,12 @@ class ModelReader:
             for roof in self.roofs:
                 if roof["polygon"].intersects(polygon):
                     overlap = roof["polygon"].intersection(polygon).area
-                    # a shell wins a near tie: a tiled roof further up lies over it
-                    score = overlap * (1.15 if roof["kind"] == "shell" else 1.0)
+                    shell = roof["kind"] == "shell"
+                    # a shell known only by its bounding box is the roof only of a room lying wholly inside that box
+                    if shell and not roof.get("exact") and overlap < 0.95 * zone["area"]:
+                        continue
+                    # a shell over most of the room wins a near tie: a tiled roof further up lies over it
+                    score = overlap * (1.15 if shell and overlap >= 0.5 * zone["area"] else 1.0)
                     if overlap > 0.1 * zone["area"] and (best is None or score > best[0]):
                         best = (score, roof)
             zone["roof"] = best[1] if best else None
@@ -2383,6 +2456,12 @@ class RoomHeatLoad:
         warning = bool(missing_u) or not self.results
         text = _("{count} heated room(s), {total} W in all.", count=len(self.results),
                  total=fmt(sum(r["phiHL"] for r in self.results)))
+        calculated = [zones[r["guid"]] for r in self.results]
+        by_curtain_walls = sum(1 for z in calculated if any(piece["kind"] == "cw" for piece in z["pieces"]))
+        under_shells = sum(1 for z in calculated if z["roof"] and z["roof"]["kind"] == "shell")
+        if by_curtain_walls or under_shells:
+            text += " " + _("Curtain walls bound {walls} of them, a shell is the roof of {shells}.",
+                            walls=by_curtain_walls, shells=under_shells)
         if missing_u:
             text += " " + _("{count} construction(s) have no U-value and are left out: see the Constructions tab.",
                             count=len(missing_u))
@@ -2565,7 +2644,7 @@ class RoomHeatLoad:
                                 _("Source"), "A m²"]
         follows, reasons = self.conformity
         report = [[_("Project"), self.project_name], [_("Date"), time.strftime("%Y-%m-%d %H:%M")],
-                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.1 (Tapir marketplace)"],
+                  [_("Archicad"), self.archicad_version], [_("Script"), "Room Heat Load 1.1.2 (Tapir marketplace)"],
                   [_("Method"), _("EN 12831-1: design heat load = transmission + ventilation + heating-up, per room")],
                   [_("National data set"), _(DATA_SETS[p["dataSet"]]["label"])],
                   [_("Measurement basis"), _(MEASUREMENTS[p["measurement"]])],
@@ -2875,6 +2954,8 @@ GERMAN = {
     "Unknown construction (no element found)": "Unbekannter Aufbau (kein Bauteil gefunden)",
     "the external outline could not be built; internal lengths are used":
         "der Außenumriss ließ sich nicht bilden; es werden Innenmaße verwendet",
+    "Curtain walls bound {walls} of them, a shell is the roof of {shells}.":
+        "Vorhangfassaden begrenzen {walls} davon, eine Schale ist das Dach von {shells}.",
     "parts of the outline have no wall or zone behind them; counted as outside":
         "Teile des Umrisses haben keine Wand oder Zone dahinter; als außen gerechnet",
     "curved zone edges are taken as straight": "gekrümmte Zonenkanten werden gerade gerechnet",
