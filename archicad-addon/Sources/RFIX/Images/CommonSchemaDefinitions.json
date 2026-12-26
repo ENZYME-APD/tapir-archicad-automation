@@ -2342,7 +2342,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index. Only a positive index takes effect. Default: the tool default."
+                "description": "Layer attribute index of an existing, unlocked layer. Only a positive index takes effect. Default: the tool default."
             },
             "parameters": {
                 "type": "array",
