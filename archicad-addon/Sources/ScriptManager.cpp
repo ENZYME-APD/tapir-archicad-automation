@@ -61,7 +61,9 @@ static const char* const HelperFiles[][2] = {
     { "utilities", "__init__.py" },
     { "utilities", "archicad.py" },
     { "utilities", "export.py" },
+    { "utilities", "i18n.py" },
     { "utilities", "navigator_utils.py" },
+    { "utilities", "settings.py" },
     { "utilities", "ui.py" }
 };
 

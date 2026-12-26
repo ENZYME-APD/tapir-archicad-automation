@@ -9,6 +9,12 @@
     "entry": "PenStandard.py",
     "versions": [
         {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.1",
+            "changelog": "Works as before; its code is split into smaller parts, and it uses the settings, translation and table helpers that Tapir 3.0.1 brings to the scripts' utilities. A text of the window that has no German translation yet is named in the palette's output when the window closes."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
