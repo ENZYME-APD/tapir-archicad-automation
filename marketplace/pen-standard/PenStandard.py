@@ -46,6 +46,7 @@ lines, one for the fill backgrounds, and so on, by pen rules per element type.
 The window follows the language of Archicad (German or English), and can be switched by hand.
 """
 
+import contextlib
 import csv
 import hashlib
 import json
@@ -534,6 +535,7 @@ class PenStandard:
             min_width=900, min_height=620)
         self.root = self.window.root
         self.cancel_requested = False
+        self.working = False
         self.project_name = "Untitled"
         self.project_location = ""                    # the project file or BIMcloud project; "" when untitled
         self.archicad_version = 0
@@ -772,14 +774,62 @@ class PenStandard:
         if self.cancel_requested:
             raise Cancelled()
 
+    @contextlib.contextmanager
     def _working(self, text: str):
+        """ While reading or applying only Cancel works: the scope, the options, the rules and every other control
+        are locked, so what is read or changed is what was chosen when it started. """
         self.cancel_requested = False
+        self.working = True
+        unlock = self._lock_controls()
         self.cancel_button.state(["!disabled"])
-        return self.window.busy(text)
+        try:
+            with self.window.busy(text):
+                yield
+        finally:
+            self.working = False
+            if self.cancel_button.winfo_exists():
+                self.cancel_button.state(["disabled"])
+            unlock()
+            end_progress()
 
-    def _done_working(self) -> None:
-        self.cancel_button.state(["disabled"])
-        end_progress()
+    def _lock_controls(self):
+        """ Disables the controls of the window above the bottom buttons (which busy disables); returns what
+        enables them again as they were. The scrollbars and the tabs keep working, as they change nothing. """
+        restore = []
+        widgets = list(self.window.body.winfo_children())
+        while widgets:
+            widget = widgets.pop()
+            widgets += widget.winfo_children()
+            if widget is self.cancel_button:
+                continue
+            if isinstance(widget, (ttk.Button, ttk.Checkbutton, ttk.Radiobutton, ttk.Combobox, ttk.Entry)):
+                if not widget.instate(["disabled"]):
+                    widget.state(["disabled"])
+                    restore.append(lambda w=widget: w.state(["!disabled"]))
+            elif isinstance(widget, tk.Listbox):
+                state = str(widget.cget("state"))
+                widget.configure(state="disabled")
+                restore.append(lambda w=widget, s=state: w.configure(state=s))
+            elif isinstance(widget, ttk.Treeview):
+                mode = str(widget.cget("selectmode"))
+                widget.configure(selectmode="none")
+                restore.append(lambda w=widget, m=mode: w.configure(selectmode=m))
+
+        def unlock() -> None:
+            for action in restore:
+                try:
+                    action()
+                except tk.TclError:  # the window is gone
+                    pass
+        return unlock
+
+    def _can_close(self) -> bool:
+        """ Esc or closing the window while reading or applying means Cancel: the window stays open until the
+        running step has stopped and said what it did. """
+        if self.working:
+            self._request_cancel()
+            return False
+        return True
 
     # -- names --
 
@@ -1023,23 +1073,24 @@ class PenStandard:
         return (self.scope.get(), self._story_index(), bool(self.visible_only.get()),
                 bool(self.include_library_parts.get()))
 
-    def _filters(self) -> list[str]:
+    def _filters(self, options: tuple) -> list[str]:
+        scope, _story, visible_only, _library_parts = options
         filters = []
-        if self.visible_only.get():
+        if visible_only:
             filters += ["IsVisibleByLayer", "IsVisibleByRenovation"]
-        if self.scope.get() == "currentStory":
+        if scope == "currentStory":
             filters.append("OnActualFloor")
         return filters
 
-    def _elements_by_type(self, types: list[str]) -> dict[str, list[dict]]:
-        """ The elements of the scope, per type. """
+    def _elements_by_type(self, types: list[str], options: tuple) -> dict[str, list[dict]]:
+        """ The elements of the scope of options (taken by read_model when the read started), per type. """
         result: dict[str, list[dict]] = {}
-        scope = self.scope.get()
+        scope, story_index = options[0], options[1]
         if scope == "selection":
             selected = read_tapir("GetSelectedElements").get("elements", [])
             if not selected:
                 raise ArchicadError(_("Nothing is selected. Select the elements first, or pick another scope."))
-            filters = self._filters()
+            filters = self._filters(options)
             if filters:
                 # Only the elements the current view shows, as for the other scopes.
                 kept = []
@@ -1058,9 +1109,9 @@ class PenStandard:
                 if element_type in types:
                     result.setdefault(element_type, []).append(element)
             return result
-        if scope == "story" and self._story_index() is None:
+        if scope == "story" and story_index is None:
             raise ArchicadError(_("Pick the story first."))
-        filters = self._filters()
+        filters = self._filters(options)
         for number, element_type in enumerate(types):
             self._step(_("Listing the elements..."), number, len(types))
             parameters = {"elementType": element_type}
@@ -1074,7 +1125,7 @@ class PenStandard:
             if scope == "story" and elements:
                 kept = []
                 for chunk in batched(elements, FILTER_BATCH):
-                    kept += read_tapir("FilterElements", {"elements": chunk, "floorIndices": [self._story_index()]}) \
+                    kept += read_tapir("FilterElements", {"elements": chunk, "floorIndices": [story_index]}) \
                         .get("elements", [])
                 elements = kept
             if elements:
@@ -1109,28 +1160,30 @@ class PenStandard:
         """ Reads the pens of the elements of the scope; reason says why, when it is not the Read model button. """
         self.save_data()
         self.model_read = False
-        text = reason or _("Reading the pens of {scope}...", scope=self._scope_text())
+        # The options of this read, taken once: the pens read are those of this scope, whatever changes later.
+        options = self._read_options()
+        scope_text = self._scope_text()
+        text = reason or _("Reading the pens of {scope}...", scope=scope_text)
         try:
             with self._working(text):
-                self._read_model()
+                self._read_model(options)
         except Cancelled:
             self.window.set_status(_("Cancelled."), "warning")
             return
-        finally:
-            self._done_working()
         self.model_read = True
-        self.read_with = self._read_options()
+        self.read_with = options
         self._index_purposes()
         self._fill_in_use()
         self._fill_types()
         self._fill_purposes()
         self._fill_rules()
         self.window.set_status(_("Read {slots} pen(s) of {elements} element(s) in {scope}.", slots=len(self.slots),
-                                 elements=self.element_count, scope=self._scope_text()), "success")
+                                 elements=self.element_count, scope=scope_text), "success")
 
-    def _read_model(self) -> None:
+    def _read_model(self, options: tuple) -> None:
+        library_parts = options[3]
         types = list(self.pen_fields)
-        if self.include_library_parts.get():
+        if library_parts:
             types += [t for t in LIBRARY_PART_TYPES if t not in types]
         if not self.fields_available:
             # Archicad 25 to 28: no element fields; the elements of the other types are named as not reachable,
@@ -1138,7 +1191,7 @@ class PenStandard:
             types_without = [t for t in ELEMENT_TYPES if t not in types and t not in LIBRARY_PART_TYPES]
         else:
             types_without = []
-        by_type = self._elements_by_type(types + types_without)
+        by_type = self._elements_by_type(types + types_without, options)
         self.slots = []
         self.not_reachable = []
         self.purpose_labels = {}
@@ -1156,10 +1209,11 @@ class PenStandard:
                     count))
         self._step(_("Checking which elements can be changed..."), 0, 0)
         self.blocked = self._find_blocked(all_elements)
-        self._read_slot_pens(types, by_type)
+        self._read_slot_pens(types, by_type, library_parts)
 
-    def _read_slot_pens(self, types: list[str], by_type: dict[str, list[dict]]) -> None:
-        """ Adds the pens of the given elements, per type, to the slots. """
+    def _read_slot_pens(self, types: list[str], by_type: dict[str, list[dict]], library_parts: bool) -> None:
+        """ Adds the pens of the given elements, per type, to the slots; library_parts: the pen parameters of placed library
+        parts too. """
         total = sum(len(by_type.get(t, [])) for t in types)
         done = 0
         for element_type in types:
@@ -1191,7 +1245,7 @@ class PenStandard:
                             self.slots.append({"guid": element["elementId"]["guid"], "type": element_type, "source": "field",
                                                "key": path, "purpose": field["purpose"], "pen": pen, "optional": optional})
                     done += len(chunk)
-            if element_type in LIBRARY_PART_TYPES and self.include_library_parts.get():
+            if element_type in LIBRARY_PART_TYPES and library_parts:
                 self._read_gdl_pens(element_type, elements, done, total)
                 if not fields:
                     done += len(elements)
@@ -1487,6 +1541,8 @@ class PenStandard:
     def _purpose_clicked(self, _event=None) -> None:
         """ A pen field of its own picked under its element type while the rule is for all types: the rule is for
         that type, as another type's field of the same API name (pen, textPen, ...) is another pen. """
+        if self.working:  # the rule editor is locked while reading or applying
+            return
         item = self._chosen_purpose_item()
         if not item or not item[1] or ALL_TYPES not in self._chosen_types() or item[1] not in self._type_keys:
             return
@@ -1953,8 +2009,6 @@ class PenStandard:
         except Cancelled:
             self.window.set_status(_("Cancelled."), "warning")
             return False
-        finally:
-            self._done_working()
         kept = []
         for change in self.changes:
             reason = None
@@ -2028,8 +2082,6 @@ class PenStandard:
             cancelled = True
         except Exception as e:  # noqa: BLE001 - the steps already made stay made, so their report must be shown
             stopped = self._error_text(e)
-        finally:
-            self._done_working()
         before = len(self.changes)
         read_error = None
         try:
@@ -2092,11 +2144,9 @@ class PenStandard:
         try:
             with self._working(_("Reading the pens of the changed elements again, to check which ones Archicad "
                                  "kept...")):
-                self._read_slot_pens(list(by_type), by_type)
+                self._read_slot_pens(list(by_type), by_type, self.read_with[3])
         except Cancelled:
             return
-        finally:
-            self._done_working()
         self.model_read = True
         self._index_purposes()
         self._fill_in_use()
@@ -2146,7 +2196,7 @@ class PenStandard:
         self.window.set_status(_("Exported to {path}.", path=path), "success")
 
     def run(self) -> None:
-        self.window.run(on_start=self.load, on_close=self.save_data)
+        self.window.run(on_start=self.load, on_close=self.save_data, can_close=self._can_close)
 
 
 # ---- German ----
