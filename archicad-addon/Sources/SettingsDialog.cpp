@@ -1,5 +1,6 @@
 #include "SettingsDialog.hpp"
 
+#include "AddOnLanguage.hpp"
 #include "Config.hpp"
 #include "OfficePolicy.hpp"
 #include "OnlineCheckRules.hpp"
@@ -21,7 +22,7 @@ namespace {
 
 GS::UniString SettingsText (short index)
 {
-    return RSGetIndString (ID_SETTINGS_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_SETTINGS_STRINGS, index);
 }
 
 std::string Utf8Of (const GS::UniString& text)
@@ -91,7 +92,7 @@ constexpr short FixedSourceRows = 2;
 }
 
 SettingsDialog::SettingsDialog () :
-    DG::ModalDialog (ACAPI_GetOwnResModule (), ID_SETTINGS_DIALOG, ACAPI_GetOwnResModule ()),
+    DG::ModalDialog (GetLocalizedResModule (), ID_SETTINGS_DIALOG, ACAPI_GetOwnResModule ()),
     okButton (GetReference (), ID_SETTINGS_DIALOG_OK_BUTTON),
     cancelButton (GetReference (), ID_SETTINGS_DIALOG_CANCEL_BUTTON),
     onlineChecksPopUp (GetReference (), ID_SETTINGS_DIALOG_ONLINE_POPUP),
@@ -117,7 +118,10 @@ SettingsDialog::SettingsDialog () :
     uvLabel (GetReference (), ID_SETTINGS_DIALOG_UV_LABEL),
     pythonLabel (GetReference (), ID_SETTINGS_DIALOG_PYTHON_LABEL),
     sourcesSeparator (GetReference (), DG::Rect (10, 172, 730, 174)),
-    updatesSeparator (GetReference (), DG::Rect (10, 318, 730, 320))
+    updatesSeparator (GetReference (), DG::Rect (10, 318, 730, 320)),
+    languageLabel (GetReference (), ID_SETTINGS_DIALOG_LANGUAGE_LABEL),
+    languagePopUp (GetReference (), ID_SETTINGS_DIALOG_LANGUAGE_POPUP),
+    languageHint (GetReference (), ID_SETTINGS_DIALOG_LANGUAGE_HINT)
 {
     Attach (*this);
     SetMinClientSize (GetClientWidth (), GetClientHeight ());
@@ -143,6 +147,29 @@ SettingsDialog::SettingsDialog () :
             onlineChecksPopUp.SelectItem (static_cast<short> (i + 1));
         }
     }
+    // The language: Automatic (no language key, or an empty one), then every language the add-on has texts of. A
+    // code config.json names that this version has no texts of is listed too, so OK keeps it.
+    languageCodes.push_back (GS::EmptyUniString);
+    for (const GS::UniString& code : GetAvailableLanguageCodes ()) {
+        languageCodes.push_back (code);
+    }
+    const GS::UniString configLanguage = config.Language ();
+    bool configLanguageListed = configLanguage.IsEmpty ();
+    for (const GS::UniString& code : languageCodes) {
+        configLanguageListed = configLanguageListed || code.Compare (configLanguage, CaseInsensitive) == GS::UniString::Equal;
+    }
+    if (!configLanguageListed) {
+        languageCodes.push_back (configLanguage);
+    }
+    for (std::size_t i = 0; i < languageCodes.size (); ++i) {
+        languagePopUp.AppendItem ();
+        languagePopUp.SetItemText (DG::PopUp::BottomItem, languageCodes[i].IsEmpty () ?
+            SettingsText (ID_SETTINGS_STRINGS_LANGUAGE_AUTOMATIC) : GetLanguageName (languageCodes[i]));
+        if (languageCodes[i].Compare (configLanguage, CaseInsensitive) == GS::UniString::Equal) {
+            languagePopUp.SelectItem (static_cast<short> (i + 1));
+        }
+    }
+    languageHint.SetTextColor (Gfx::Color (0x80, 0x80, 0x80));
     askUpdateAtStartCheckBox.SetState (config.AskUpdatingAddOnAtStart ());
     askUpdateCheckBox.SetState (config.AskUpdatingAddOnBeforeEachExecution ());
     EnableUpdateQuestions ();
@@ -230,6 +257,13 @@ OnlineChecksSetting SettingsDialog::SelectedOnlineChecksSetting () const
         OnlineChecksItems[selected - 1] : CurrentOnlineChecksSetting ();
 }
 
+GS::UniString SettingsDialog::SelectedLanguage () const
+{
+    const short selected = languagePopUp.GetSelectedItem ();
+    return (selected >= 1 && selected <= static_cast<short> (languageCodes.size ())) ?
+        languageCodes[selected - 1] : Config::Instance ().Language ();
+}
+
 void SettingsDialog::EnableUpdateQuestions ()
 {
     // With "Only when I ask" Tapir does not look for a new version by itself, so there is nothing to ask about. The
@@ -281,7 +315,8 @@ void SettingsDialog::PanelResized (const DG::PanelResizeEvent& ev)
     removeSourceButton.Move (dx, dy);
     openScriptsFolderButton.Move (dx, dy);
     renameSourceButton.Move (dx, dy);
-    DG::Item* const movedDown[] = { &updatesHeader, &advancedHeader, &onlineChecksLabel, &onlineChecksPopUp, &uvLabel, &pythonLabel };
+    DG::Item* const movedDown[] = { &updatesHeader, &advancedHeader, &onlineChecksLabel, &onlineChecksPopUp, &uvLabel, &pythonLabel,
+        &languageLabel, &languagePopUp, &languageHint };
     for (DG::Item* item : movedDown) {
         item->Move (0, dy);
     }
@@ -779,6 +814,7 @@ bool SettingsDialog::Save ()
     const bool askUpdate = askUpdateCheckBox.IsChecked ();
     const GS::UniString uvLocation = Trimmed (uvLocationEdit.GetText ());
     const GS::UniString pythonLocation = Trimmed (pythonLocationEdit.GetText ());
+    const GS::UniString language = SelectedLanguage ();
 
     // Only the members whose value changed are written: a file without a key keeps going without it.
     const bool onlineChanged = setting != CurrentOnlineChecksSetting ();
@@ -786,13 +822,15 @@ bool SettingsDialog::Save ()
     const bool askChanged = askUpdate != config.AskUpdatingAddOnBeforeEachExecution ();
     const bool uvChanged = uvLocation != config.uvLocation ();
     const bool pythonChanged = pythonLocation != config.pythonLocation ();
+    // Taken into account at the next Archicad start, when the add-on opens its language's texts
+    const bool languageChanged = language.Compare (config.Language (), CaseInsensitive) != GS::UniString::Equal;
     ApplyBuiltInCheckBox ();
     const bool sourcesChanged = SourcesChanged ();
     // The two first rows' names, top-level keys written only once renamed ("" gives back the
     // default)
     const bool builtInNameChanged = builtInName != savedBuiltInName;
     const bool myScriptsNameChanged = myScriptsName != savedMyScriptsName;
-    if (!onlineChanged && !askAtStartChanged && !askChanged && !uvChanged && !pythonChanged && !builtInNameChanged && !myScriptsNameChanged) {
+    if (!onlineChanged && !askAtStartChanged && !askChanged && !uvChanged && !pythonChanged && !languageChanged && !builtInNameChanged && !myScriptsNameChanged) {
         if (sourcesChanged && !SaveSources ()) {
             ShowSaveFailed ();
             return false;
@@ -828,6 +866,12 @@ bool SettingsDialog::Save ()
         }
         if (pythonChanged) {
             if (!SetTopLevelJsonString (text, "pythonLocation", Utf8Of (pythonLocation), result)) {
+                return false;
+            }
+            text = result;
+        }
+        if (languageChanged) {
+            if (!SetTopLevelJsonString (text, "language", Utf8Of (language), result)) {
                 return false;
             }
             text = result;
