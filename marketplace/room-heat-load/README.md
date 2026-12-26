@@ -189,7 +189,9 @@ norm, which counts the ventilation of the whole building differently.
     pilaster, a niche, a reveal) make the moved edges cross, the outline is closed over them and
     every edge is lengthened by the same factor. Heights run from the room's floor to the top of
     its ceiling or roof (level to level), and a floor on the ground or over outside air adds its
-    slabs' thickness. Floor and ceiling areas to the ground and outside air use the moved outline.
+    slabs' thickness. Every floor and ceiling area uses the moved outline: to the ground and outside
+    air, and to the rooms below and above (a cellar, an attic, a heated room at another temperature),
+    each scaled by the room's external over internal area.
     The volume for the ventilation is always the internal one.
 
 ## What it changes
@@ -258,7 +260,8 @@ With **external dimensions** (data set *Germany*): the outline becomes 5.60 × 4
 20.40 × 3.10 − 1.875 = 61.365 m² → **815.8 W**. The window stays **84.0 W**. The roof is
 25.76 m² → **242.8 W**. For the floor, B' = 25.76 / 10.20 = 2.525 m and U = 0.2540, so
 25.76 × 0.3540 × 1.45 × 10 = **132.2 W**. Ventilation stays **272.0 W** (internal volume). Together
-**1546.9 W, 77.3 W/m²**.
+**1546.9 W, 77.3 W/m²**. Had the room an unheated attic zone above instead of the roof, its ceiling
+to the attic would count 25.76 m² with external dimensions and 20.00 m² with internal ones.
 
 This hand calculation checks that the script applies the formulas above to what it reads from the
 model. **It has not yet been compared with the script's result in Archicad, nor with a heat load
