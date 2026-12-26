@@ -9,6 +9,12 @@
     "entry": "PenStandard.py",
     "versions": [
         {
+            "version": "1.2.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Import rules... reads the rules again after they were edited in Excel: CSV files with commas or semicolons, in UTF-8 or Windows-1252, and Excel workbooks (.xlsx); the element types may be the names Archicad shows (Wand); every rule left out is named with the reason; the question offers Replace, Add and Cancel, and Cancel imports nothing. Export writes the element types of a rule separated by |."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
