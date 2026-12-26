@@ -23,6 +23,8 @@
         '<b>プロジェクト</b><strong>ファイルのその他の部分</strong><span>フロア、属性、ナビゲータのビュー、レイアウト、課題、お気に入り、ライブラリ。</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'どの Tapir コマンドにコンポーネントがあり、それぞれがどの設定に対応しているかは、<a href="../gh-coverage/">Grasshopper カバレッジ</a>のページにあります。',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        '要素を変更するコンポーネント（MoveElements や SetClassifications など）は、受け取った要素を最後の出力からそのまま渡します。それを次に同じ要素を変更するコンポーネントにつなぐと、Grasshopper はその順に実行します。',
 
     // Tool components
     'Tool components': 'ツールコンポーネント',
