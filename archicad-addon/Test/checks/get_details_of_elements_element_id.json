@@ -1,0 +1,59 @@
+{
+  "title": "GetDetailsOfElements returns elementId as {guid}, the form the other commands take, with and without elements",
+  "minTapir": "3.1.1",
+  "requiresEmpty": ["Wall"],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 705, "y": 700},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {"w1": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "without elements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filter": {"types": ["Wall"]}, "fields": ["elementId", "type"]},
+      "save": {"found": "detailsOfElements[0].elementId.guid"},
+      "expect": [
+        {"path": "detailsOfElements", "len": 1, "name": "the wall is the only one"},
+        {"path": "detailsOfElements[0].elementId.guid", "eq": "${w1}", "name": "query: elementId has the guid"},
+        {"path": "detailsOfElements[0].elementId.elementId", "exists": false, "name": "query: not nested"}
+      ]
+    },
+    {
+      "id": "elementId asked for a listed element",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${w1}"}}], "fields": ["elementId"]},
+      "expect": [
+        {"path": "detailsOfElements[0].elementId.guid", "eq": "${w1}", "name": "listed: elementId has the guid"},
+        {"path": "detailsOfElements[0].elementId.elementId", "exists": false, "name": "listed: not nested"}
+      ]
+    },
+    {
+      "id": "the entry of the query is an elements item of another command",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${found}"}}], "connectedElementType": "Window"},
+      "expect": [{"path": "connectedElements[0].elements", "exists": true, "name": "the wall is found by it"}]
+    }
+  ]
+}

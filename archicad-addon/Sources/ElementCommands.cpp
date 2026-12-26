@@ -5218,7 +5218,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
                 GS::ObjectState detailsOfElement;
                 if (addElementId) {
-                    detailsOfElement.Add ("elementId", CreateElementIdObjectState (header.guid));
+                    detailsOfElement.Add ("elementId", CreateGuidObjectState (header.guid));
                 }
                 if (isFieldRequested ("type")) {
                     detailsOfElement.Add ("type", GetElementTypeNonLocalizedName (header, GetElemTypeId (header)));
@@ -5261,7 +5261,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         GS::ObjectState detailsOfElement;
 
         if (addElementId) {
-            detailsOfElement.Add ("elementId", CreateElementIdObjectState (elem.header.guid));
+            detailsOfElement.Add ("elementId", CreateGuidObjectState (elem.header.guid));
         }
         if (isFieldRequested ("type")) {
             detailsOfElement.Add ("type", GetElementTypeNonLocalizedName (elem.header, typeID));
