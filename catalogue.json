@@ -1154,6 +1154,48 @@
       "downloads": 38
     },
     {
+      "slug": "pen-mapping",
+      "name": "Pen Mapping",
+      "summary": "Replaces one pen number with another in objects, doors, windows, model and 2D elements, and optionally in building materials and composites.",
+      "category": "element-data-properties",
+      "tags": [
+        "pens",
+        "graphics",
+        "replace",
+        "cleanup",
+        "templates",
+        "drafting"
+      ],
+      "author": {
+        "name": "sta.arch",
+        "discord": "sta.arch"
+      },
+      "license": "MIT",
+      "entry": "PenMapping.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.0.1",
+          "changelog": "First version.",
+          "commit": "16c6b1324fd06588577c8f09db18325fe3e6626e",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@16c6b1324fd06588577c8f09db18325fe3e6626e/marketplace/pen-mapping/PenMapping.py",
+          "sha256": "9ed65ad111d369601d80445e6dd0d73c60541c37d5a366af89810a793962f36d",
+          "date": "2026-12-26",
+          "time": "2026-12-26T15:23:37Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "pen-standard",
       "name": "Pen Standard",
       "summary": "Sets the pens of the model to one standard (cut lines, fills, view lines) by rules per element type, with a preview before anything changes.",
