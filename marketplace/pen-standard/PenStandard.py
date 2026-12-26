@@ -57,7 +57,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 
 try:
-    from utilities.archicad import ArchicadError, batched, get_details_of_elements, run_command, run_tapir, select_elements
+    from utilities.archicad import ArchicadError, batched, run_command, run_tapir, select_elements
     from utilities.export import FILE_TYPES, write_table, write_workbook
     from utilities.ui import ScriptWindow, make_tree, require_archicad
 except ModuleNotFoundError as error:
@@ -485,6 +485,16 @@ def pick_language() -> str:
 
 class Cancelled(Exception):
     pass
+
+
+def read_tapir(command: str, parameters: dict | None = None) -> dict:
+    """ run_tapir for a command that reads. Stopped with Esc in Archicad or the Stop button of the palette, such a
+    command answers only what it had read until then, with "cancelled": true (shorter lists than asked for); that
+    answer is never taken as complete, it stops the read with Cancelled. """
+    answer = run_tapir(command, parameters)
+    if answer.get("cancelled") is True:
+        raise Cancelled()
+    return answer
 
 
 def resizable_columns(tree: ttk.Treeview) -> ttk.Treeview:
@@ -1025,7 +1035,7 @@ class PenStandard:
         result: dict[str, list[dict]] = {}
         scope = self.scope.get()
         if scope == "selection":
-            selected = run_tapir("GetSelectedElements").get("elements", [])
+            selected = read_tapir("GetSelectedElements").get("elements", [])
             if not selected:
                 raise ArchicadError(_("Nothing is selected. Select the elements first, or pick another scope."))
             filters = self._filters()
@@ -1033,12 +1043,15 @@ class PenStandard:
                 # Only the elements the current view shows, as for the other scopes.
                 kept = []
                 for chunk in batched(selected, FILTER_BATCH):
-                    kept += run_tapir("FilterElements", {"elements": chunk, "filters": filters}).get("elements", [])
+                    kept += read_tapir("FilterElements", {"elements": chunk, "filters": filters}).get("elements", [])
                 selected = kept
                 if not selected:
                     raise ArchicadError(_("The current view shows none of the selected elements (layers, renovation "
                                           "filter)."))
-            details = get_details_of_elements(selected, ["type"])
+            details = []
+            for chunk in batched(selected, READ_BATCH):
+                details += read_tapir("GetDetailsOfElements", {"elements": chunk, "fields": ["type"]}) \
+                    .get("detailsOfElements", [])
             for element, detail in zip(selected, details):
                 element_type = detail.get("type") if isinstance(detail, dict) else None
                 if element_type in types:
@@ -1053,14 +1066,14 @@ class PenStandard:
             if filters:
                 parameters["filters"] = filters
             try:
-                elements = run_tapir("GetElementsByType", parameters).get("elements", [])
+                elements = read_tapir("GetElementsByType", parameters).get("elements", [])
             except ArchicadError as e:
                 print(f"Skipping {element_type}: {e}")
                 continue
             if scope == "story" and elements:
                 kept = []
                 for chunk in batched(elements, FILTER_BATCH):
-                    kept += run_tapir("FilterElements", {"elements": chunk, "floorIndices": [self._story_index()]}) \
+                    kept += read_tapir("FilterElements", {"elements": chunk, "floorIndices": [self._story_index()]}) \
                         .get("elements", [])
                 elements = kept
             if elements:
@@ -1072,8 +1085,8 @@ class PenStandard:
         (locked, on a locked or hidden layer, or in Teamwork not reserved by you). """
         blocked = {}
         for chunk in batched(elements, FILTER_BATCH):
-            hotlinked = run_tapir("FilterElements", {"elements": chunk, "fromHotlink": True}).get("elements", [])
-            editable = run_tapir("FilterElements", {"elements": chunk, "filters": ["IsEditable"]}).get("elements", [])
+            hotlinked = read_tapir("FilterElements", {"elements": chunk, "fromHotlink": True}).get("elements", [])
+            editable = read_tapir("FilterElements", {"elements": chunk, "filters": ["IsEditable"]}).get("elements", [])
             hotlinked_ids = {e["elementId"]["guid"] for e in hotlinked}
             editable_ids = {e["elementId"]["guid"] for e in editable}
             for element in chunk:
@@ -1159,7 +1172,7 @@ class PenStandard:
                 by_path = {f["path"]: f for f in fields}
                 for chunk in batched(elements, READ_BATCH):
                     self._step(_("Reading the pens of {type}...", type=self.type_label(element_type)), done, total)
-                    answers = run_tapir("GetElementFields", {"elements": chunk, "fields": paths}).get("elementFields", [])
+                    answers = read_tapir("GetElementFields", {"elements": chunk, "fields": paths}).get("elementFields", [])
                     for element, answer in zip(chunk, answers):
                         if not isinstance(answer, dict) or "fields" not in answer:
                             continue
@@ -1188,7 +1201,7 @@ class PenStandard:
         for chunk in batched(elements, READ_BATCH):
             self._step(_("Reading the pens of {type}...", type=self.type_label(element_type)), done, total)
             try:
-                answers = run_tapir("GetDetailsOfElements", {"elements": chunk, "fields": ["details"]}) \
+                answers = read_tapir("GetDetailsOfElements", {"elements": chunk, "fields": ["details"]}) \
                     .get("detailsOfElements", [])
             except ArchicadError as e:
                 print(f"Cannot read the pens of {element_type}: {e}")
@@ -1211,7 +1224,7 @@ class PenStandard:
         for chunk in batched(elements, GDL_BATCH):
             self._step(_("Reading the library part pens of {type}...", type=self.type_label(element_type)), done, total)
             try:
-                answers = run_tapir("GetGDLParametersOfElements", {"elements": chunk, "includePossibleValues": False}) \
+                answers = read_tapir("GetGDLParametersOfElements", {"elements": chunk, "includePossibleValues": False}) \
                     .get("gdlParametersOfElements", [])
             except ArchicadError as e:
                 print(f"Cannot read the parameters of {element_type}: {e}")
@@ -1256,7 +1269,7 @@ class PenStandard:
         if element_type not in ("Object", "Lamp", "Window", "Door"):
             return {}
         try:
-            answers = run_tapir("GetMissingLibPartNames", {"elements": chunk}).get("libPartNames", [])
+            answers = read_tapir("GetMissingLibPartNames", {"elements": chunk}).get("libPartNames", [])
         except ArchicadError as e:
             print(f"The library part names of {element_type} cannot be read: {e}")
             return {}
