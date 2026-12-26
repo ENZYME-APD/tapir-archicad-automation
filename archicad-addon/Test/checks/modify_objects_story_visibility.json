@@ -212,7 +212,8 @@
       "expect": [
         { "path": "executionResults", "len": 1, "name": "one result" },
         { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad does not keep all stories below without all stories above on an Object (#3417)" },
-        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply visibility.showAllBelow (read back false)", "name": "the error names showAllBelow and the kept false" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad does not keep visibility.showAllBelow true with visibility.showAllAbove false on an Object or Lamp", "name": "the error names showAllBelow without showAllAbove, in every version (Archicad 30 reads back both false, Archicad 28 both true, #4403)" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply visibility.showAll", "name": "the error names the all-stories flag Archicad did not keep, with its read-back value" },
         { "path": "executionResults[0].error.message", "contains": "The story visibility was put back as it was.", "name": "the refused visibility was put back" }
       ]
     },
