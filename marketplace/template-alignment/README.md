@@ -22,10 +22,12 @@ Save the project first, or work on a copy.
 3. Press *Compare*. Every attribute of the project gets a row, with its type, its index, whether the
    project uses it (*Used*), and what the template has:
    - *same*: an attribute of the same name (green),
-   - *similar*: a name that differs only in case, spaces, separators (`Punktlinie, eng` and
-     `Punktlinie eng`) or a few letters, or that is the template's name once an office prefix is taken
-     off (orange, marked *(without prefix)*), named in *Template attribute*, with its index in the
-     template,
+   - *similar*: a name that differs only in case, spaces or separators (`Punktlinie, eng` and
+     `Punktlinie eng`), that differs in a few letters (marked *(close name)*), or that is the template's
+     name once an office prefix is taken off (marked *(without prefix)*), in orange, named in
+     *Template attribute*, with its index in the template. Names with other numbers are never similar:
+     `Beton 1` and `Beton 2`, `Stahlbeton C25` and `Stahlbeton C30`, `Linie 0.25` and `Linie 0.35`,
+     `24 Wand` and `Wand`,
    - *none*: nothing like it,
    - *template only*: an attribute only the template has (blue rows),
    - *template not read*: the template's attributes of this type could not be read (see step 2).
@@ -46,8 +48,11 @@ Save the project first, or work on a copy.
      your own attributes do not clash with the template's.
    - *Import* / *Leave out*: for rows only the template has.
    *Suggest decisions* fills in the usual ones for the rows still on *Keep*: the template's version for
-   the same name, the similar attribute as replacement, and deleting unused attributes the template
-   does not have. Check them before you apply them.
+   the same name, the template's attribute as replacement when the names differ only in case, spaces
+   or separators, and deleting unused attributes the template does not have. A name similar
+   *(without prefix)* or as a *(close name)* stays on *Keep*: such a name may mean another attribute,
+   so you pick its replacement yourself; with the row selected, the template's close names come first
+   under *Replacement*. Check the suggestions before you apply them.
 5. *Save decisions* keeps them for this project; the next time you run the script for it, *Compare*
    restores them. Closing the window asks whether to save them.
 6. For several hundred rows it can be quicker to decide in Excel: *Export...*, fill in the *Decision*
@@ -107,10 +112,13 @@ only when every element was moved.
 - *Template open in*: none.
 - *Language*: like Archicad (German for a German, Austrian or Swiss Archicad, English for every other).
   Kept for the next run.
-- *Match names without an office prefix*: on. Takes off the text before ` | ` or `, `, a short first
-  word in capitals (`MW Kalksandstein` → `Kalksandstein`, `Decke | Holzrahmen` → `Holzrahmen`,
-  `Boden, Kies` → `Kies`), and the prefixes you type, separated by `;` (empty by default). Such a
-  match is always *similar*, never *same*, and only counts when the rest is the template's name.
+- *Match names without an office prefix*: on. Takes off the text before ` | `, the text before `, `
+  when it is one of your prefixes or shorter than the rest, a short first word in capital letters
+  followed by a space, `:` or `|` (`MW Kalksandstein` → `Kalksandstein`, `Decke | Holzrahmen` →
+  `Holzrahmen`, `AB, Kies` → `Kies`), and the prefixes you type, separated by `;` (empty by default).
+  `WU-Beton`, `KS-Mauerwerk`, `0.25 Linie` and `Beton, rauh` stay whole. Such a match is always
+  *similar*, never *same*, only counts when the rest is the template's name and has the same numbers,
+  and is never suggested as a replacement.
 - *Prefix for Rename*: `Own - ` (`Eigen - ` in German).
 - *Keep references by index*: off. With it, an imported Composite, Profile or Layer Combination refers
   to the Building Material, Surface or Layer of the same index in the project; use it only when the
@@ -188,4 +196,5 @@ it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities
 ## Credits
 
 Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
-test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording.
+test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording,
+and version 1.2.1 their review of the name matching in #4256.
