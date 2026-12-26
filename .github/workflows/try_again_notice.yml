@@ -28,7 +28,7 @@ name: Try Again Notice
 # nothing is checked out - no code of a pull request or of the repository
 # runs. Logins, comments and commit ids read from GitHub are data: a login
 # goes into the comment only when it is a valid GitHub login, and nothing read
-# is evaluated. The token's only write is the comment (issues: write).
+# is evaluated. The token's only write is the comment (issues: write, and pull-requests: write, which a comment on a pull request needs).
 # A failed GitHub call skips only that pull request; the run then ends as
 # failed, and the next run tries it again.
 # The repository variable TRY_AGAIN_NOTICE set to `false` turns this off.
@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       issues: write          # the comment
-      pull-requests: read
+      pull-requests: write   # a comment on a pull request needs this too (403 without it, since 9 Dec on #3676)
       actions: read          # whether the head has a successful build
     steps:
       - name: Ask for a new try where the head has none
