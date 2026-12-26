@@ -1,0 +1,217 @@
+{
+  "title": "SetViewSettings fails an item when Archicad did not keep a setting given, and names it",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a story of the Project Map",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"navigatorMapId": "ProjectMap"},
+      "save": {
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the stories group of the project is a story" }
+      ]
+    },
+    {
+      "id": "a model view option combination of the project",
+      "command": "GetModelViewOptions",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": {
+        "mvo": "modelViewOptions[1].name"
+      },
+      "expect": [
+        { "path": "modelViewOptions[1].name", "ne": "", "name": "a named one: once the view options were changed by hand or by SetViewOptions, the first is that custom set, with an empty name" }
+      ]
+    },
+    {
+      "id": "a pen set of the project",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"attributeType": "PenTable"},
+      "save": {
+        "penSet": "attributes[0].name"
+      },
+      "expect": [
+        { "path": "attributes[0].name", "exists": true }
+      ]
+    },
+    {
+      "id": "folder at the View Map root",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"folderName": "TapirCheck settings not kept folder"},
+      "save": {
+        "folder": "navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemId.guid", "exists": true, "name": "folder created" }
+      ]
+    },
+    {
+      "id": "view of the story",
+      "command": "CreateViewsInViewMap",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"viewsData": [{"navigatorItemId": {"guid": "${story}"}, "parentNavigatorItemId": {"guid": "${folder}"}, "name": "TapirCheck settings not kept view"}]},
+      "save": {
+        "view": "navigatorItems[0].navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "view created" }
+      ]
+    },
+    {
+      "id": "settings Archicad keeps",
+      "command": "SetViewSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIdsWithViewSettings": [
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"modelViewOptions": "${mvo}", "penSetName": "${penSet}", "drawingScale": 50, "structureDisplay": "CoreOnly", "ignoreSavedZoom": true, "zoom": {"xMin": 1, "yMin": 2, "xMax": 30, "yMax": 20}} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "no kept setting is reported as not kept" }
+      ]
+    },
+    {
+      "id": "the view has them, and stores every setting",
+      "command": "GetViewSettings",
+      "creates": false,
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${view}"}}]},
+      "save": {
+        "filter": "viewSettings[0].renovationFilterGuid.guid",
+        "overrides": "viewSettings[0].graphicOverrideCombination"
+      },
+      "expect": [
+        { "path": "viewSettings[0].modelViewOptions", "eq": "${mvo}" },
+        { "path": "viewSettings[0].penSetName", "eq": "${penSet}" },
+        { "path": "viewSettings[0].drawingScale", "eq": 50 },
+        { "path": "viewSettings[0].structureDisplay", "eq": "CoreOnly" },
+        { "path": "viewSettings[0].ignoreSavedZoom", "eq": true },
+        { "path": "viewSettings[0].zoom.xMax", "approx": 30, "tol": 1e-06 },
+        { "path": "viewSettings[0].saveFlags.displayOptions", "eq": true },
+        { "path": "viewSettings[0].saveFlags.layers", "eq": true },
+        { "path": "viewSettings[0].saveFlags.drawingScale", "eq": true },
+        { "path": "viewSettings[0].saveFlags.dimensions", "eq": true },
+        { "path": "viewSettings[0].saveFlags.penSet", "eq": true },
+        { "path": "viewSettings[0].saveFlags.structureDisplay", "eq": true }
+      ]
+    },
+    {
+      "id": "each stored setting turned off",
+      "command": "SetViewSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIdsWithViewSettings": [
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"saveFlags": {"displayOptions": false}} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"saveFlags": {"layers": false}} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"saveFlags": {"drawingScale": false}} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"saveFlags": {"dimensions": false}} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"saveFlags": {"penSet": false}} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"saveFlags": {"structureDisplay": false}} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "saveFlags.displayOptions: Archicad still stores it, so the item fails" },
+        { "path": "executionResults[1].success", "eq": false, "name": "saveFlags.layers: Archicad still stores it, so the item fails" },
+        { "path": "executionResults[2].success", "eq": false, "name": "saveFlags.drawingScale: Archicad still stores it, so the item fails" },
+        { "path": "executionResults[3].success", "eq": false, "name": "saveFlags.dimensions: Archicad still stores it, so the item fails" },
+        { "path": "executionResults[4].success", "eq": false, "name": "saveFlags.penSet: Archicad still stores it, so the item fails" },
+        { "path": "executionResults[5].success", "eq": false, "name": "saveFlags.structureDisplay: Archicad still stores it, so the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "saveFlags.displayOptions true", "name": "the error names it" },
+        { "path": "executionResults[1].error.message", "contains": "saveFlags.layers true", "name": "the error names it" },
+        { "path": "executionResults[2].error.message", "contains": "saveFlags.drawingScale true", "name": "the error names it" },
+        { "path": "executionResults[3].error.message", "contains": "saveFlags.dimensions true", "name": "the error names it" },
+        { "path": "executionResults[4].error.message", "contains": "saveFlags.penSet true", "name": "the error names it" },
+        { "path": "executionResults[5].error.message", "contains": "saveFlags.structureDisplay true", "name": "the error names it" }
+      ]
+    },
+    {
+      "id": "names and values Archicad ignores",
+      "command": "SetViewSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIdsWithViewSettings": [
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"modelViewOptions": ""} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"penSetName": ""} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"graphicOverrideCombination": "TapirCheck no such combination"} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"renovationFilterGuid": {"guid": "00000000-0000-0000-0000-00000000BEEF"}} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"usePhotoRendering": true} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"drawingScale": 0} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "modelViewOptions \"\": the view keeps its own, so the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "still has: modelViewOptions ", "name": "the error names modelViewOptions only" },
+        { "path": "executionResults[1].success", "eq": false, "name": "penSetName \"\": the view keeps its own, so the item fails" },
+        { "path": "executionResults[1].error.message", "contains": "still has: penSetName ", "name": "the error names penSetName only" },
+        { "path": "executionResults[2].success", "eq": false, "name": "graphicOverrideCombination \"TapirCheck no such combination\": the view keeps its own, so the item fails" },
+        { "path": "executionResults[2].error.message", "contains": "still has: graphicOverrideCombination ", "name": "the error names graphicOverrideCombination only" },
+        { "path": "executionResults[3].success", "eq": false, "name": "renovationFilterGuid {\"guid\": \"00000000-0000-0000-0000-00000000BEEF\"}: the view keeps its own, so the item fails" },
+        { "path": "executionResults[3].error.message", "contains": "still has: renovationFilterGuid ", "name": "the error names renovationFilterGuid only" },
+        { "path": "executionResults[4].success", "eq": false, "name": "usePhotoRendering true: the view keeps its own, so the item fails" },
+        { "path": "executionResults[4].error.message", "contains": "still has: usePhotoRendering ", "name": "the error names usePhotoRendering only" },
+        { "path": "executionResults[5].success", "eq": false, "name": "drawingScale 0: the view keeps its own, so the item fails" },
+        { "path": "executionResults[5].error.message", "contains": "still has: drawingScale ", "name": "the error names drawingScale only" }
+      ]
+    },
+    {
+      "id": "the view still has all of them",
+      "command": "GetViewSettings",
+      "creates": false,
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${view}"}}]},
+      "expect": [
+        { "path": "viewSettings[0].saveFlags.displayOptions", "eq": true },
+        { "path": "viewSettings[0].saveFlags.layers", "eq": true },
+        { "path": "viewSettings[0].saveFlags.drawingScale", "eq": true },
+        { "path": "viewSettings[0].saveFlags.dimensions", "eq": true },
+        { "path": "viewSettings[0].saveFlags.penSet", "eq": true },
+        { "path": "viewSettings[0].saveFlags.structureDisplay", "eq": true },
+        { "path": "viewSettings[0].modelViewOptions", "eq": "${mvo}" },
+        { "path": "viewSettings[0].penSetName", "eq": "${penSet}" },
+        { "path": "viewSettings[0].graphicOverrideCombination", "eq": "${overrides}" },
+        { "path": "viewSettings[0].renovationFilterGuid.guid", "eq": "${filter}" },
+        { "path": "viewSettings[0].usePhotoRendering", "eq": false },
+        { "path": "viewSettings[0].drawingScale", "eq": 50 }
+      ]
+    },
+    {
+      "id": "one setting Archicad ignores and one it keeps",
+      "command": "SetViewSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIdsWithViewSettings": [
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"penSetName": "", "drawingScale": 20} },
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": {"saveFlags": {"zoom": false}} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "penSetName was not kept" },
+        { "path": "executionResults[0].error.message", "contains": "penSetName '${penSet}'", "name": "the error names it with what the view has" },
+        { "path": "executionResults[1].success", "eq": true, "name": "the zoom is the flag Archicad does turn off" }
+      ]
+    },
+    {
+      "id": "the kept ones are written",
+      "command": "GetViewSettings",
+      "creates": false,
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${view}"}}]},
+      "expect": [
+        { "path": "viewSettings[0].drawingScale", "eq": 20 },
+        { "path": "viewSettings[0].penSetName", "eq": "${penSet}" },
+        { "path": "viewSettings[0].saveFlags.zoom", "eq": false }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteNavigatorItems", "creates": false, "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ] } },
+    { "command": "DeleteNavigatorItems", "creates": false, "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] } }
+  ]
+}

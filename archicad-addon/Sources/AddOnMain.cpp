@@ -2900,7 +2900,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetViewSettingsCommand> (
             navigatorCommands, "1.1.4",
-            "Sets the view settings of navigator items"
+            "Sets the view settings of navigator items. Each view is read back: when Archicad did not keep a setting given, its item fails and names the setting with what the view still has; the other settings given are written."
         );
         err |= RegisterCommand<GetActiveGraphicalOverrideCombinationCommand> (
             navigatorCommands, "1.7.2",
