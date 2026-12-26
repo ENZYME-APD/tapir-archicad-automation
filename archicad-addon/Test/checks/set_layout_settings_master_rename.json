@@ -59,7 +59,8 @@
       },
       "expect": [
         { "path": "executionResults", "len": 1 },
-        { "path": "executionResults[0].success", "eq": true, "name": "master renamed" }
+        { "path": "executionResults[0].success", "eq": true, "name": "master renamed" },
+        { "path": "executionResults[0].error", "exists": false, "name": "no error renaming the master by its database id" }
       ]
     },
     {
@@ -82,7 +83,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "master renamed" }
+        { "path": "executionResults[0].success", "eq": true, "name": "master renamed" },
+        { "path": "executionResults[0].error", "exists": false, "name": "no error renaming the master by its navigator item" }
       ]
     },
     {
@@ -98,7 +100,8 @@
       "expect": [
         { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check master renamed twice", "name": "second name read back" },
         { "path": "layoutSettings[1].horizontalSize", "approx": 420, "tol": 0.01, "name": "master width kept" },
-        { "path": "layoutSettings[1].verticalSize", "approx": 297, "tol": 0.01, "name": "master height kept" }
+        { "path": "layoutSettings[1].verticalSize", "approx": 297, "tol": 0.01, "name": "master height kept" },
+        { "path": "layoutSettings[1].layoutName", "eq": "Tapir check master renamed twice", "name": "the master's own name read back" }
       ]
     },
     {
