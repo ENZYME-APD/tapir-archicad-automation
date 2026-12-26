@@ -21421,7 +21421,7 @@
             },
             "level": {
                 "type": "number",
-                "description": "The Z coordinate value of the reference line of the slab."
+                "description": "The absolute height of the reference level of the slab, measured from the Project Zero, not from its story: 3.0 on a story at 3.0 puts it on the floor level. It is the zCoordinate of GetDetailsOfElements; the level returned there is the distance from the floor level."
             },
             "thickness": {
                 "type": "number",
@@ -21555,14 +21555,15 @@
             },
             "level": {
                 "type": "number",
-                "description": "Distance of the reference level of the slab from the floor level."
+                "description": "Distance of the reference level of the slab from the floor level of its story. CreateSlabs takes the absolute height instead: pass it zCoordinate, not this value."
             },
             "offsetFromTop": {
                 "type": "number",
                 "description": "Vertical distance between the reference level and the top of the slab."
             },
             "zCoordinate": {
-                "type": "number"
+                "type": "number",
+                "description": "The absolute height of the reference level of the slab, measured from the Project Zero: the level CreateSlabs takes."
             },
             "polygonOutline": {
                 "type": "array",
@@ -35423,7 +35424,7 @@
             },
             "availability": {
         "type": "array",
-        "description": "The identifiers of classification items the new property is available for.",
+        "description": "The identifiers of classification items the new property is available for: an element has the property only when it is classified as one of them. With an empty list the property is created, but no element has it, so its value cannot be set on any element.",
         "items": {
             "$ref": "#/ClassificationItemIdArrayItem"
         }
