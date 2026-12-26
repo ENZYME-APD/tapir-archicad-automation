@@ -1,0 +1,114 @@
+{
+  "title": "ConvertUnitValues follows the Working Units that SetProjectPreferences sets: the angle, the layout length and the model length (#3927)",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "read the working units of the template",
+      "command": "GetProjectPreferences",
+      "creates": false,
+      "params": { "preferenceTypes": [ "WorkingUnits" ] },
+      "save": { "units0": "workingUnits" },
+      "expect": [
+        { "path": "workingUnits.length.unit", "exists": true, "name": "working units read" }
+      ]
+    },
+    {
+      "id": "set millimeters with 0 decimals and decimal degrees with 0 decimals",
+      "command": "SetProjectPreferences",
+      "creates": false,
+      "params": {
+        "workingUnits": {
+          "length": { "unit": "Millimeter", "decimals": 0 },
+          "angle": { "unit": "DecimalDegree", "decimals": 0 }
+        }
+      },
+      "expect": [
+        { "path": "workingUnits.success", "eq": true }
+      ]
+    },
+    {
+      "id": "the working units read back",
+      "command": "GetProjectPreferences",
+      "creates": false,
+      "params": { "preferenceTypes": [ "WorkingUnits" ] },
+      "expect": [
+        { "path": "workingUnits.length.unit", "eq": "Millimeter", "name": "length unit" },
+        { "path": "workingUnits.length.decimals", "eq": 0, "name": "length decimals" },
+        { "path": "workingUnits.angle.unit", "eq": "DecimalDegree", "name": "angle unit" },
+        { "path": "workingUnits.angle.decimals", "eq": 0, "name": "angle decimals" }
+      ]
+    },
+    {
+      "id": "[control] WorkAngle follows the angle unit",
+      "command": "ConvertUnitValues",
+      "creates": false,
+      "params": { "values": [ { "value": 1.5707963267948966, "preference": "WorkAngle" } ] },
+      "expect": [
+        { "path": "convertedValues[0].convertedValue", "contains": "90", "name": "a right angle in degrees" }
+      ]
+    },
+    {
+      "id": "[WorkLayout] 0.5 m in millimeters",
+      "command": "ConvertUnitValues",
+      "creates": false,
+      "params": { "values": [ { "value": 0.5, "preference": "WorkLayout" } ] },
+      "expect": [
+        { "path": "convertedValues[0].convertedValue", "contains": "500", "name": "WorkLayout follows the length unit" }
+      ]
+    },
+    {
+      "id": "[WorkModel] 0.5 m in millimeters",
+      "command": "ConvertUnitValues",
+      "creates": false,
+      "params": { "values": [ { "value": 0.5, "preference": "WorkModel" } ] },
+      "expect": [
+        { "path": "convertedValues[0].convertedValue", "contains": "500", "name": "WorkModel follows the length unit" }
+      ]
+    },
+    {
+      "id": "set meters with 3 decimals",
+      "command": "SetProjectPreferences",
+      "creates": false,
+      "params": { "workingUnits": { "length": { "unit": "Meter", "decimals": 3 } } },
+      "expect": [
+        { "path": "workingUnits.success", "eq": true }
+      ]
+    },
+    {
+      "id": "[WorkModel] 0.1666 m with 3 decimals",
+      "command": "ConvertUnitValues",
+      "creates": false,
+      "params": { "values": [ { "value": 0.1666, "preference": "WorkModel" } ] },
+      "save": { "m3": "convertedValues[0].convertedValue" },
+      "expect": [
+        { "path": "convertedValues[0].convertedValue", "contains": "167", "name": "WorkModel follows the length decimals" }
+      ]
+    },
+    {
+      "id": "set meters with 1 decimal",
+      "command": "SetProjectPreferences",
+      "creates": false,
+      "params": { "workingUnits": { "length": { "unit": "Meter", "decimals": 1 } } },
+      "expect": [
+        { "path": "workingUnits.success", "eq": true }
+      ]
+    },
+    {
+      "id": "[WorkModel] 0.1666 m with 1 decimal",
+      "command": "ConvertUnitValues",
+      "creates": false,
+      "params": { "values": [ { "value": 0.1666, "preference": "WorkModel" } ] },
+      "expect": [
+        { "path": "convertedValues[0].convertedValue", "ne": "${m3}", "name": "fewer decimals than with 3" },
+        { "path": "convertedValues[0].convertedValue", "contains": "2", "name": "rounded to 0.2" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetProjectPreferences",
+      "params": { "workingUnits": "${units0}" }
+    }
+  ]
+}
