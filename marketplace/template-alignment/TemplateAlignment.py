@@ -57,6 +57,15 @@ except ModuleNotFoundError as error:
              "utilities and aclib folders of builtin-scripts "
              "(https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts) next to this script.")
 
+try:
+    from utilities.archicad import end_progress, show_progress
+except ImportError:  # helpers older than the palette's progress ring
+    def show_progress(text: str, done: int = 0, total: int = 0) -> bool:
+        return False
+
+    def end_progress() -> None:
+        pass
+
 SCRIPT_NAME = "Template Alignment"
 
 # The attribute types, in the order they are listed and handled. Per type: its label, its name in
@@ -688,14 +697,20 @@ class TemplateAlignment:
         if self._template_is_project(path):
             return
         with self.window.busy(tr("Reading the project's attributes...")):
-            info = run_tapir("GetProjectInfo")
-            self.project_name = "Untitled" if info.get("isUntitled") else info.get("projectName") or "Untitled"
-            self._read_project_attributes()
-            self.window.set_status(tr("Reading which attributes are used..."))
-            unused = self._read_usage()
-            layer_combinations = self._read_layer_combination_usage()
-            self.window.set_status(tr("Reading the template's attributes..."))
-            template, unread = self._read_template()
+            self._start_progress(tr("Compare"), 4)
+            try:
+                info = run_tapir("GetProjectInfo")
+                self.project_name = "Untitled" if info.get("isUntitled") else info.get("projectName") or "Untitled"
+                self._progress(tr("Reading the project's attributes..."))
+                self._read_project_attributes(show=True)
+                self._progress(tr("Reading which attributes are used..."))
+                unused = self._read_usage()
+                self._progress(tr("Reading which Layer Combinations the views use..."))
+                layer_combinations = self._read_layer_combination_usage()
+                self._progress(tr("Reading the template's attributes..."))
+                template, unread = self._read_template()
+            finally:
+                self._end_progress()
         self.template_names = {t: [a["name"] for a in attributes] for t, attributes in template.items()}
         self.template_indexes = {}
         for attribute_type, attributes in template.items():
@@ -720,9 +735,33 @@ class TemplateAlignment:
         else:
             self.window.set_status(message, "ok")
 
-    def _read_project_attributes(self) -> None:
+    # ---- progress ----
+
+    def _start_progress(self, phase: str, steps: int) -> None:
+        """ Starts counting the steps of Compare or Apply, which the status line and the palette's progress ring show. """
+        self.progress_phase, self.progress_steps, self.progress_step = phase, max(1, steps), 0
+
+    def _progress(self, text: str, advance: bool = True) -> None:
+        """ Shows "Apply - step 3 of 9: text" in the status line and in the palette. advance starts the next step; without
+        it the text says what the current step does now (which type, how many attributes). """
+        if advance:
+            self.progress_step = min(self.progress_step + 1, self.progress_steps)
+        line = tr("{phase} - step {step} of {steps}: {text}", phase=self.progress_phase, step=self.progress_step,
+                  steps=self.progress_steps, text=text)
+        self.window.set_status(line)
+        self.window.root.update()
+        show_progress(line, self.progress_step - 1, self.progress_steps)
+
+    @staticmethod
+    def _end_progress() -> None:
+        end_progress()
+
+    def _read_project_attributes(self, show: bool = False) -> None:
+        """ Reads the attributes of every type; show names each type in the progress of the current step. """
         self.project_attributes = {}
         for attribute_type, label in TYPE_LABELS.items():
+            if show:
+                self._progress(tr("Reading the project's {type}...", type=tr(label)), advance=False)
             try:
                 self.project_attributes[attribute_type] = run_tapir(
                     "GetAttributesByType", {"attributeType": attribute_type}).get("attributes", [])
@@ -1263,12 +1302,14 @@ class TemplateAlignment:
         text = self.index_start.get().strip()
         return int(text) if text.isdigit() and int(text) >= LOWEST_INDEX_TO_MOVE else None
 
-    @staticmethod
-    def _types_to_reindex(plan: dict) -> list[str]:
-        """ The types given the template's indexes: those this apply changes something of, so a type without a
-        decision keeps its indexes. Without any decision (only the indexes are to be aligned), every type. """
-        decided = (set(plan["import"]) | set(plan["overwrite"]) | set(plan["replace"]) |
-                   {r["type"] for r in plan["delete"] + plan["rename"]})
+    def _types_to_reindex(self, plan: dict) -> list[str]:
+        """ The types given the template's indexes: those you decided something for, so a type without a decision
+        keeps its indexes. An Import a row has by default (a template-only attribute with a similar name in the
+        project) is no decision of yours: it does not make its type move. Without any decision (only the indexes are
+        to be aligned), every type. """
+        chosen_imports = {r["type"] for r in self.rows if r["decision"] == IMPORT and r.get("default") != IMPORT}
+        decided = (set(plan["overwrite"]) | set(plan["replace"]) | {r["type"] for r in plan["delete"] + plan["rename"]}
+                   | (chosen_imports & set(plan["import"])))
         return [t for t in REINDEXABLE if t in decided] if decided else list(REINDEXABLE)
 
     def _index_lines(self, plan: dict, start: int) -> tuple[list[str], int]:
@@ -1348,23 +1389,30 @@ class TemplateAlignment:
         for row, problem in plan["problems"]:
             self._report(f"{tr(TYPE_LABELS[row['type']])} '{row['name'] or row['template']}'", tr(row["decision"]),
                          SKIPPED, problem)
+        imports = sum(1 for t in IMPORT_ORDER for names in (plan["import"], plan["overwrite"]) if names.get(t))
+        steps = (imports + len(plan["replace"]) + (1 if plan["delete"] else 0) + (1 if plan["rename"] else 0) + 1 +
+                 (2 * len(reindexed) if start is not None else 0))
         with self.window.busy(tr("Importing from the template...")):
-            if start is not None:
-                self.window.set_status(tr("Moving the project's attributes to the template's indexes..."))
-                self._apply_template_indexes(start, self._leaving_guids(), final=False, types=reindexed)
+            self._start_progress(tr("Apply"), steps)
+            try:
+                if start is not None:
+                    self._apply_template_indexes(start, self._leaving_guids(), final=False, types=reindexed)
+                    self._refresh_row_ids()
+                self._apply_imports(plan)
                 self._refresh_row_ids()
-                self.window.set_status(tr("Importing from the template..."))
-            self._apply_imports(plan)
-            self.window.set_status(tr("Replacing attributes..."))
-            self._refresh_row_ids()
-            self._apply_replacements(plan)
-            self.window.set_status(tr("Deleting and renaming..."))
-            self._apply_deletions(plan)
-            self._apply_renames(plan)
-            if start is not None:
-                self.window.set_status(tr("Moving the imported attributes to the template's indexes..."))
-                self._apply_template_indexes(start, set(), final=True, types=reindexed)
-            self._read_project_attributes()
+                self._apply_replacements(plan)
+                if plan["delete"]:
+                    self._progress(tr("Deleting..."))
+                self._apply_deletions(plan)
+                if plan["rename"]:
+                    self._progress(tr("Renaming..."))
+                self._apply_renames(plan)
+                if start is not None:
+                    self._apply_template_indexes(start, set(), final=True, types=reindexed)
+                self._progress(tr("Reading the project's attributes..."))
+                self._read_project_attributes()
+            finally:
+                self._end_progress()
         failed = sum(1 for r in self.report if r[2] in (FAILED, PARTLY))
         done = sum(1 for r in self.report if r[2] == DONE)
         self.window.set_status(tr("Done: {done} change(s) made, {failed} failed or only partly done. Press Compare to "
@@ -1404,6 +1452,7 @@ class TemplateAlignment:
                     continue
                 label = tr(TYPE_LABELS[attribute_type])
                 action = tr("Overwrite from the template") if overwrite else tr("Import from the template")
+                self._progress(tr("{action}: {count} {type}", action=action, count=len(wanted), type=label))
                 try:
                     result = run_tapir("ImportAttributesFromProject", {
                         "projectFilePath": path, "attributeTypes": [attribute_type], "attributeNames": sorted(wanted),
@@ -1457,6 +1506,7 @@ class TemplateAlignment:
     def _apply_replacements(self, plan: dict) -> None:
         for attribute_type, pairs in plan["replace"].items():
             label = tr(TYPE_LABELS[attribute_type])
+            self._progress(tr("Replacing {count} {type}", count=len(pairs), type=label))
             by_name = {a.get("name"): a["attributeId"] for a in self.project_attributes.get(attribute_type, [])}
             items, rows = [], []
             for row, target in pairs:
@@ -1574,8 +1624,10 @@ class TemplateAlignment:
         attributes in the way first move to free indexes from start on. Before the import (final False) the
         attributes that leave later are left alone, and an index one of them holds waits for the second pass,
         after the import. """
+        phase = tr("Template indexes, imported attributes") if final else tr("Template indexes, project attributes")
         for attribute_type in types:
             label = tr(TYPE_LABELS[attribute_type])
+            self._progress(f"{phase}: {label}")
             template = self.template_indexes.get(attribute_type)
             if not template:
                 if final:
@@ -1615,6 +1667,8 @@ class TemplateAlignment:
             new_ids: dict[str, dict] = {}
             stuck: dict[int, str] = {}
             if moves_out:
+                self._progress(tr("{phase}: {type}, {count} attribute(s) out of the way", phase=phase, type=label,
+                                  count=len(moves_out)), advance=False)
                 answers = self._reindex(attribute_type, [(a["attributeId"], n) for a, n in moves_out])
                 for (attribute, index), answer in zip(moves_out, answers):
                     guid = attribute["attributeId"]["guid"]
@@ -1639,6 +1693,8 @@ class TemplateAlignment:
                     moves_in.append((attribute, new_ids.get(guid, attribute["attributeId"]), index))
             if not moves_in:
                 continue
+            self._progress(tr("{phase}: {type}, {count} attribute(s) to the template's index", phase=phase, type=label,
+                              count=len(moves_in)), advance=False)
             answers = self._reindex(attribute_type, [(attribute_id, index) for _a, attribute_id, index in moves_in])
             # Read back where each one is now.
             after = {a.get("name", ""): a.get("index") for a in self._attributes_now(attribute_type) or []}
@@ -2166,12 +2222,20 @@ GERMAN = {
         "einen für Löschen und Umbenennen, beim Umnummerieren zwei bis drei je Typ. Projekt vorher sichern. Jetzt "
         "anwenden?",
     "Importing from the template...": "Import aus der Vorlage ...",
-    "Moving the project's attributes to the template's indexes...":
-        "Projektattribute werden auf die Indizes der Vorlage umnummeriert ...",
-    "Replacing attributes...": "Attribute werden ersetzt ...",
-    "Deleting and renaming...": "Löschen und Umbenennen ...",
-    "Moving the imported attributes to the template's indexes...":
-        "Importierte Attribute werden auf die Indizes der Vorlage umnummeriert ...",
+    "Apply": "Anwenden",
+    "{phase} - step {step} of {steps}: {text}": "{phase} – Schritt {step} von {steps}: {text}",
+    "Reading which Layer Combinations the views use...": "Von Ausschnitten verwendete Ebenenkombinationen werden ermittelt ...",
+    "Reading the project's {type}...": "{type} des Projekts werden gelesen ...",
+    "{action}: {count} {type}": "{action}: {count} {type}",
+    "Replacing {count} {type}": "{type}: {count} werden ersetzt",
+    "Deleting...": "Löschen ...",
+    "Renaming...": "Umbenennen ...",
+    "Template indexes, project attributes": "Indizes der Vorlage, Projektattribute",
+    "Template indexes, imported attributes": "Indizes der Vorlage, importierte Attribute",
+    "{phase}: {type}, {count} attribute(s) out of the way":
+        "{phase}: {type}, {count} belegende(s) Attribut(e) werden ausgelagert",
+    "{phase}: {type}, {count} attribute(s) to the template's index":
+        "{phase}: {type}, {count} Attribut(e) werden auf den Index der Vorlage umnummeriert",
     "Done: {done} change(s) made, {failed} failed or only partly done. Press Compare to see the project as it is now.":
         "Fertig: {done} Änderung(en) ausgeführt, {failed} fehlgeschlagen oder nur teilweise. Vergleichen zeigt den "
         "neuen Stand.",

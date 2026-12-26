@@ -73,9 +73,14 @@ attributes the template's index* ticked, *Apply...* also:
 2. after the import, the replacements, deletions and renames, does the same for the attributes that
    were imported.
 
-It does so only for the attribute types that have a decision in this *Apply* (one that changes
-something, not *Keep* or *Leave out*), so a type you did not decide on keeps its indexes. With no
-decision at all, *Apply...* only gives every type the template's indexes.
+It does so only for the attribute types you decided something for (a decision that changes
+something, not *Keep* or *Leave out*), so a type you did not decide on keeps its indexes. The *Import*
+a template-only row has by default, when the project has an attribute of a similar name, is not a
+decision of yours: it imports the attribute but does not move its type. With no decision at all,
+*Apply...* only gives every type the template's indexes.
+
+*Compare* and *Apply...* show their progress in the status line and in the Tapir Palette: the step
+of all steps, what it does and, while attributes are moved, the type and how many.
 
 This works for Line Types, Fill Types, Surfaces, Building Materials, Zone Categories and Layers, the
 types Archicad can move to another index. The indexes of Surfaces, Building Materials and Layers are
@@ -170,7 +175,10 @@ attributes of the one you pick. It contacts nothing else.
   so when it is.
 - Replacing or moving an attribute that windows and doors use (a line type or surface of their
   parameters) needs Tapir 3.0.1 or later; an older Tapir reports those windows and doors as elements
-  that could not be changed and leaves the attribute as it was.
+  that could not be changed and leaves the attribute as it was. A window or door whose library part
+  is not loaded (an older Archicad's part whose migration library is missing) cannot be rewritten;
+  with Tapir 3.0.1 or later the report says so, names the part, and lists the failures by element
+  type and reason.
 - When Archicad cannot put the replacement in every place an attribute was used (a Favorite, a tool
   default, a rule), it keeps a copy of the old attribute under its name; the report names it as
   *partly*, with Archicad's warnings.
@@ -188,4 +196,5 @@ it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities
 ## Credits
 
 Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
-test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording.
+test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording,
+version 1.3.0 their third test in #4250.

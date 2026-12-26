@@ -200,6 +200,10 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+// The index of the library part an element is placed from (an object, lamp, window, door, skylight,
+// zone, label, drawing title or curtain wall part); -1 for an element of another type.
+Int32 GetLibraryPartIndexOfElement (const API_Element& apiElement);
+
 // The JSON schemas of a parameter list GDLParametersToObjectStates gives and of the changes
 // SetGDLParametersFromObjectStates takes.
 extern const char* const GDLParameterValuesSchema;

@@ -1,5 +1,6 @@
 #include "AttributeCommands.hpp"
 #include "ApplicationCommands.hpp"
+#include "ElementGDLParameterCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "GraphicOverrideCriterion.hpp"
 #include "ObjectStateJSONConversion.hpp"
@@ -10650,7 +10651,7 @@ void RewriteOpeningFloorPlan (ACAPI::Element::ModifiableOpeningFloorPlanParamete
     }
 }
 
-bool RewriteOpeningElement (const API_Guid& guid, const ReindexJob& job, bool apply, bool& ok)
+bool RewriteOpeningElement (const API_Guid& guid, const ReindexJob& job, bool apply, bool& ok, GS::UniString& failure)
 {
     using ACAPI::Element::Opening;
     ok = true;
@@ -10664,6 +10665,9 @@ bool RewriteOpeningElement (const API_Guid& guid, const ReindexJob& job, bool ap
             RewriteOpeningFloorPlan (floorPlan, job);
         }, "Reindex Attributes");
         ok = !result.IsErr ();
+        if (!ok) {
+            failure = "ACAPI::Element::Opening::Modify refused it";
+        }
     }
     return true;
 }
@@ -10690,7 +10694,7 @@ bool RewriteOpeningDefault (const ReindexJob& job, bool apply, bool& ok)
 struct ReferenceScan {
     GS::Array<ElementInDatabase> elements;         // rewritten, or to be rewritten with dryRun
     GS::Array<ElementInDatabase> failedElements;   // could not be changed
-    GS::Array<GS::UniString>     failureDetails;   // one line per failed element: what Archicad answered
+    GS::Array<GS::UniString>     failureDetails;   // one per failed element, in its order: its type and what Archicad answered
     GS::Array<API_AttributeIndex> layers;          // the layers of the elements, each once
     GS::Array<ElementInDatabase> hotlinkElements;  // from a hotlinked module: not changeable
     GS::Array<API_ElemTypeID>    toolDefaults;
@@ -10700,19 +10704,47 @@ struct ReferenceScan {
     GS::Array<GS::UniString>     warnings;
 };
 
-// Writes a window, door or skylight whose parameters refer to the job's attribute; element holds its fields with
-// the rewritten ones in mask. Archicad refused ACAPI_Element_Change with the parameter list ACAPI_Element_GetMemo
-// reads for every window and door of a real project (APIERR_BADPARS, #4218), so the parameters are changed the way
+// The library part an element is placed from, for a failure message: its name, and whether the loaded libraries
+// miss it (an element of an older library that is not loaded, #4250).
+GS::UniString DescribeLibraryPartOfElement (const API_Element& element)
+{
+    const Int32 libInd = GetLibraryPartIndexOfElement (element);
+    if (libInd <= 0) {
+        return "it has no library part";
+    }
+    API_LibPart libPart = {};
+    libPart.index = libInd;
+    const GSErrCode err = ACAPI_LibraryPart_Get (&libPart);
+    // ACAPI_LibraryPart_Get allocates the location, which the caller frees (ACAPinc.h remarks).
+    delete libPart.location;
+    libPart.location = nullptr;
+    if (err != NoError) {
+        return GS::UniString::Printf ("its library part (index %d) could not be read (%d)", (int) libInd, (int) err);
+    }
+    GS::UniString text = "its library part is '" + GS::UniString (libPart.docu_UName) + "'";
+    if (libPart.missingDef) {
+        text += ", which is missing from the loaded libraries (load the library it comes from, e.g. the migration library of its Archicad version)";
+    }
+    return text;
+}
+
+// Writes a library part element (a window, door, skylight, object, lamp, label or zone) whose parameters refer to
+// the job's attribute; element holds its fields with the rewritten ones in mask. Archicad refused
+// ACAPI_Element_Change with the parameter list ACAPI_Element_GetMemo reads for every window and door of a real project
+// (APIERR_BADPARS, #4218), and for some objects and labels (#4250), so the parameters are changed the way
 // SetGDLParametersOfElements changes them: each value through ACAPI_LibraryPart_ChangeAParameter (which runs the
-// part's parameter script), the list it leaves written with the width and height taken from A and B. The
-// parameters are read back afterwards: an element that still refers to the old index has failed.
-bool WriteOpeningWithParameters (API_Element& element, API_Element& mask, const ReindexJob& job, GS::UniString& failure)
+// part's parameter script), the list it leaves written, for an opening with the width and height taken from A and B.
+// An object's or lamp's xRatio and yRatio are left as they are: they are not in the unit of the list's A and B
+// (see GetStoredSizeScale in ElementGDLParameterCommands.cpp), and a changed attribute does not resize it. The
+// parameters are read back afterwards: an element that still refers to the old index has failed. failure says why,
+// without the element's guid, which the caller adds.
+bool WriteLibraryPartElementWithParameters (API_Element& element, API_Element& mask, const ReindexJob& job, GS::UniString& failure)
 {
     const API_Guid guid = element.header.guid;
     const API_ElemTypeID typeID = GetElemTypeId (element.header);
     API_AddParID wantedType = APIParT_Integer;
     if (!GetParameterTypeOfAttribute (job.type, wantedType)) {
-        failure = GS::UniString::Printf ("%T: no library part parameter holds this attribute type", APIGuidToString (guid).ToPrintf ());
+        failure = "no library part parameter holds this attribute type";
         return false;
     }
 
@@ -10726,7 +10758,7 @@ bool WriteOpeningWithParameters (API_Element& element, API_Element& mask, const 
     paramOwner.guid = guid;
     GSErrCode err = ACAPI_LibraryPart_OpenParameters (&paramOwner);
     if (err != NoError) {
-        failure = GS::UniString::Printf ("%T: ACAPI_LibraryPart_OpenParameters returned %d", APIGuidToString (guid).ToPrintf (), (int) err);
+        failure = GS::UniString::Printf ("ACAPI_LibraryPart_OpenParameters returned %d; %T", (int) err, DescribeLibraryPartOfElement (element).ToPrintf ());
         return false;
     }
     API_GetParamsType getParams = {};
@@ -10739,7 +10771,7 @@ bool WriteOpeningWithParameters (API_Element& element, API_Element& mask, const 
     });
     err = ACAPI_LibraryPart_GetActParameters (&getParams);
     if (err != NoError || getParams.params == nullptr) {
-        failure = GS::UniString::Printf ("%T: ACAPI_LibraryPart_GetActParameters returned %d", APIGuidToString (guid).ToPrintf (), (int) err);
+        failure = GS::UniString::Printf ("ACAPI_LibraryPart_GetActParameters returned %d; %T", (int) err, DescribeLibraryPartOfElement (element).ToPrintf ());
         return false;
     }
 
@@ -10781,7 +10813,7 @@ bool WriteOpeningWithParameters (API_Element& element, API_Element& mask, const 
         changeParam.realValue = to;
         err = ACAPI_LibraryPart_ChangeAParameter (&changeParam);
         if (err != NoError) {
-            failure = GS::UniString::Printf ("%T: ACAPI_LibraryPart_ChangeAParameter returned %d for its parameter %s", APIGuidToString (guid).ToPrintf (), (int) err, item.name.ToCStr ());
+            failure = GS::UniString::Printf ("ACAPI_LibraryPart_ChangeAParameter returned %d for its parameter %s", (int) err, item.name.ToCStr ());
             return false;
         }
     }
@@ -10789,11 +10821,12 @@ bool WriteOpeningWithParameters (API_Element& element, API_Element& mask, const 
     err = ACAPI_LibraryPart_GetActParameters (&getParams);
     if (err != NoError || getParams.params == nullptr) {
         // Committing an APIMemoMask_AddPars memo with no parameter block leaves the parameters unreadable.
-        failure = GS::UniString::Printf ("%T: its parameters could not be read again after the change (%d)", APIGuidToString (guid).ToPrintf (), (int) err);
+        failure = GS::UniString::Printf ("its parameters could not be read again after the change (%d)", (int) err);
         return false;
     }
 
-    // The width and height follow A and B as the parameter script left them, as SetGDLParametersOfElements writes them.
+    // An opening's width and height follow A and B as the parameter script left them, as SetGDLParametersOfElements
+    // writes them.
     switch (typeID) {
         case API_WindowID:
         case API_DoorID:
@@ -10817,22 +10850,50 @@ bool WriteOpeningWithParameters (API_Element& element, API_Element& mask, const 
     ACAPI_LibraryPart_CloseParameters ();
     parametersOpen = false;
     if (err != NoError) {
-        failure = GS::UniString::Printf ("%T: ACAPI_Element_Change returned %d (fields and parameters, through the parameter interface)", APIGuidToString (guid).ToPrintf (), (int) err);
+        failure = GS::UniString::Printf ("ACAPI_Element_Change returned %d (fields and parameters, through the parameter interface)", (int) err);
         return false;
     }
 
     API_ElementMemo check = {};
     if (ACAPI_Element_GetMemo (guid, &check, APIMemoMask_AddPars) != NoError) {
-        failure = GS::UniString::Printf ("%T: it was changed, but its parameters could not be read back", APIGuidToString (guid).ToPrintf ());
+        failure = "it was changed, but its parameters could not be read back";
         return false;
     }
     const bool stillRefers = RewriteAddPars (check.params, job);
     ACAPI_DisposeElemMemoHdls (&check);
     if (stillRefers) {
-        failure = GS::UniString::Printf ("%T: Archicad kept the old index in its parameters (the part's parameter script may set it)", APIGuidToString (guid).ToPrintf ());
+        failure = "Archicad kept the old index in its parameters (the part's parameter script may set it)";
         return false;
     }
     return true;
+}
+
+// The failures of a scan, one line per kind (the element type and what Archicad answered) with how many elements
+// failed that way and the first of them, at most 10 kinds: a few thousand failures of one kind must not hide another
+// kind (#4250).
+GS::UniString SummarizeFailures (const GS::Array<ElementInDatabase>& failedElements, const GS::Array<GS::UniString>& failureDetails)
+{
+    GS::Array<GS::UniString> kinds;
+    GS::Array<UInt32> counts;
+    GS::Array<API_Guid> firsts;
+    for (UIndex i = 0; i < failedElements.GetSize () && i < failureDetails.GetSize (); ++i) {
+        UIndex kind = kinds.FindFirst (failureDetails[i]);
+        if (kind == MaxUIndex) {
+            kinds.Push (failureDetails[i]);
+            counts.Push (0);
+            firsts.Push (failedElements[i].guid);
+            kind = kinds.GetSize () - 1;
+        }
+        ++counts[kind];
+    }
+    GS::UniString summary;
+    for (UIndex k = 0; k < kinds.GetSize () && k < 10; ++k) {
+        summary += GS::UniString::Printf ("%s%T (%u element(s), e.g. %T)", k == 0 ? " " : "; ", kinds[k].ToPrintf (), counts[k], APIGuidToString (firsts[k]).ToPrintf ());
+    }
+    if (kinds.GetSize () > 10) {
+        summary += GS::UniString::Printf ("; and %u more kinds of failure", kinds.GetSize () - 10);
+    }
+    return summary;
 }
 
 // Rewrites one element in the current database. Returns whether the element referred to the attribute; writes
@@ -10842,7 +10903,7 @@ bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJ
     ok = true;
 #ifdef ServerMainVers_2900
     if (typeID == API_OpeningID) {
-        return RewriteOpeningElement (guid, job, apply, ok);
+        return RewriteOpeningElement (guid, job, apply, ok, failure);
     }
 #else
     UNUSED_PARAMETER (typeID);
@@ -10866,7 +10927,7 @@ bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJ
     if (apply && memoChanged && (elemTypeID == API_WindowID || elemTypeID == API_DoorID || elemTypeID == API_SkylightID)) {
         // Their memo is only the parameter list (GetMemoMaskToRewrite): written through the parameter interface.
         ACAPI_DisposeElemMemoHdls (&memo);
-        ok = WriteOpeningWithParameters (element, mask, job, failure);
+        ok = WriteLibraryPartElementWithParameters (element, mask, job, failure);
         return true;
     }
     if (apply && (fieldsChanged || memoChanged)) {
@@ -10883,7 +10944,17 @@ bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJ
         const GSErrCode err = ACAPI_Element_Change (&element, &mask, memoToWrite, memoChanged ? memoMask : 0, true);
         ok = (err == NoError);
         if (!ok) {
-            failure = GS::UniString::Printf ("%T: ACAPI_Element_Change returned %d (%s)", APIGuidToString (guid).ToPrintf (), (int) err, memoChanged ? "fields and memo" : "fields");
+            failure = GS::UniString::Printf ("ACAPI_Element_Change returned %d (%s)", (int) err, memoChanged ? "fields and memo" : "fields");
+        }
+        if (!ok && memoChanged && memoMask == APIMemoMask_AddPars && GetLibraryPartIndexOfElement (element) > 0) {
+            // An object, lamp, label or zone whose parameter list Archicad refused as ACAPI_Element_GetMemo read it
+            // (APIERR_BADPARS, #4250): written again through the parameter interface, as the openings are. The
+            // refused change changed nothing, so element and mask still hold the rewritten fields.
+            GS::UniString retryFailure;
+            ok = WriteLibraryPartElementWithParameters (element, mask, job, retryFailure);
+            if (!ok) {
+                failure += "; through the parameter interface: " + retryFailure;
+            }
         }
     }
     ACAPI_DisposeElemMemoHdls (&memo);
@@ -10932,7 +11003,9 @@ void ScanElements (const GS::Array<API_DatabaseInfo>& databases, const ReindexJo
             if (RewriteElement (guid, GetElemTypeId (head.type), job, apply, ok, failure)) {
                 (ok ? scan.elements : scan.failedElements).Push ({ database, guid });
                 if (!ok) {
-                    scan.failureDetails.Push (failure);
+                    // The element type first, so the summary groups the failures by type and answer (SummarizeFailures).
+                    const GS::UniString typeName = GetElementTypeNonLocalizedName (GetElemTypeId (head.type));
+                    scan.failureDetails.Push (typeName + ": " + (failure.IsEmpty () ? GS::UniString ("not changed") : failure));
                 }
                 if (!scan.layers.Contains (head.layer)) {
                     scan.layers.Push (head.layer);
@@ -11528,10 +11601,7 @@ GS::ObjectState ReindexAttribute (const GS::Array<API_DatabaseInfo>& databases, 
         ScanReferences (databases, back, true);
         restoreLayerFlags ();
         DeleteAttribute (typeID, copy.header.index);
-        GS::UniString details;
-        for (UIndex i = 0; i < scan.failureDetails.GetSize () && i < 5; ++i) {
-            details += (i == 0 ? " " : "; ") + scan.failureDetails[i];
-        }
+        const GS::UniString details = SummarizeFailures (scan.failedElements, scan.failureDetails);
         return finish (CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf ("The %T was not moved: %u of the elements that use it could not be changed (they may be locked, or not reserved in Teamwork): %T.%T", typeName.ToPrintf (), scan.failedElements.GetSize (), ListElementGuids (scan.failedElements).ToPrintf (), details.ToPrintf ())));
     }
 
@@ -12101,10 +12171,7 @@ GS::ObjectState DeleteAndReplaceAttribute (const GS::Array<API_DatabaseInfo>& da
         ScanReferences (databases, back, true);
         restoreLayerFlags ();
         DeleteAttribute (typeID, temporaryIndex);
-        GS::UniString details;
-        for (UIndex i = 0; i < scan.failureDetails.GetSize () && i < 5; ++i) {
-            details += (i == 0 ? " " : "; ") + scan.failureDetails[i];
-        }
+        const GS::UniString details = SummarizeFailures (scan.failedElements, scan.failureDetails);
         return finish (CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf ("The %T was not deleted: %u of the elements that use it could not be changed (they may be locked, or not reserved in Teamwork): %T.%T", typeName.ToPrintf (), scan.failedElements.GetSize (), ListElementGuids (scan.failedElements).ToPrintf (), details.ToPrintf ())));
     }
 
@@ -12711,8 +12778,9 @@ void CollectOpeningReferences (const API_Guid* guid, GS::Array<ElementReference>
         GS::Array<AttributeReference> found;
         const ReindexJob job = { type, APIInvalidAttributeIndex, APIInvalidAttributeIndex, &used, &found };
         bool ok = true;
+        GS::UniString failure;
         if (guid != nullptr) {
-            RewriteOpeningElement (*guid, job, false, ok);
+            RewriteOpeningElement (*guid, job, false, ok, failure);
         } else {
             RewriteOpeningDefault (job, false, ok);
         }
