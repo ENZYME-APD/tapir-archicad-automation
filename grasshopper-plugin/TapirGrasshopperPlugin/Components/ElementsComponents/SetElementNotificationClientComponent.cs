@@ -164,7 +164,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                     .WithTypeName("booleanItem"),
                 GH_ParamAccess.item);
 
-            // Appended last: saved definitions find the inputs by position.
+            // Appended after NotifyOn3DSettingsChanges: saved definitions find the inputs by position.
             InGenerics(
                 "ElementsToObserve",
                 "ElementGuids of the elements whose modification or deletion is notified, together with the " +
@@ -172,7 +172,14 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 "time in proportion to their number, not to the size of the project. Elements created later " +
                 "are not covered. An element that does not exist is an error. Optional.");
 
-            SetOptionality(new[] { 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 });
+            // Appended last: saved definitions find the inputs by position.
+            InText(
+                "ClientId",
+                "An id of your choice that is sent back unchanged as clientId in every message to this client. " +
+                "With a different id in each Archicad, one client can tell which Archicad a message comes from. " +
+                "Without it the messages have no clientId. Optional.");
+
+            SetOptionality(new[] { 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 });
         }
 
         protected override void Solve(
@@ -308,6 +315,13 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 }
 
                 parameters["elementsToObserve"] = JArray.FromObject(elementsToObserve.Elements);
+            }
+
+            string clientId = null;
+            if (da.GetData(20, ref clientId) &&
+                !string.IsNullOrEmpty(clientId))
+            {
+                parameters["clientId"] = clientId;
             }
 
             if (TryGetCadResponse(
