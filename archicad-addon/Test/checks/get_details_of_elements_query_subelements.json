@@ -1,0 +1,195 @@
+{
+  "title": "GetDetailsOfElements without elements leaves out zone stamps unless filters has IncludeSubElemObjects, as GetElementsByType does; a listed stamp is always returned",
+  "minTapir": "3.1.1",
+  "requiresEmpty": ["Zone", "Object"],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the objects of other elements the template has",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object", "filters": ["IncludeSubElemObjects"]},
+      "save": {"subBefore": "elements[*].elementId.guid"}
+    },
+    {
+      "id": "a zone",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck stamp",
+            "numberStr": "98",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [{"x": 700, "y": 700}, {"x": 704, "y": 700}, {"x": 704, "y": 703}, {"x": 700, "y": 703}]
+            }
+          }
+        ]
+      },
+      "save": {"zone": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "zone created"}]
+    },
+    {
+      "id": "the objects of other elements now",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object", "filters": ["IncludeSubElemObjects"]},
+      "save": {"stamp": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements", "len": "count(${subBefore}) + 1", "name": "one more: the stamp of the zone"}]
+    },
+    {
+      "id": "objects",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filter": {"types": ["Object"]}, "fields": ["elementId", "type"]},
+      "expect": [{"path": "detailsOfElements", "len": 0, "name": "the stamp is no object of its own"}]
+    },
+    {
+      "id": "zones",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filter": {"types": ["Zone"]}, "fields": ["elementId", "type"]},
+      "expect": [{"path": "detailsOfElements", "len": 1, "name": "the zone is there"}]
+    },
+    {
+      "id": "every element",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"fields": ["elementId", "type"]},
+      "save": {"all": "detailsOfElements[*].type"},
+      "expect": [{"path": "detailsOfElements[*].type", "contains": "Zone", "name": "the zone is there"}]
+    },
+    {
+      "id": "every element with sub-elements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filters": ["IncludeSubElemObjects"], "fields": ["elementId", "type"]},
+      "expect": [
+        {
+          "path": "detailsOfElements",
+          "len": "count(${all}) + count(${subBefore}) + 1",
+          "name": "the stamp and the template's own as well"
+        },
+        {"path": "detailsOfElements[*].type", "contains": "Object", "name": "it is an Object"}
+      ]
+    },
+    {
+      "id": "objects with sub-elements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filter": {"types": ["Object"]}, "filters": ["IncludeSubElemObjects"], "fields": ["elementId", "type"]},
+      "expect": [
+        {"path": "detailsOfElements", "len": "count(${subBefore}) + 1", "name": "the stamp on request"},
+        {"path": "detailsOfElements[0].type", "eq": "Object", "name": "it is an Object"}
+      ]
+    },
+    {
+      "id": "a stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [{"baseLinePoints": [{"x": 700, "y": 710}, {"x": 704, "y": 710}], "zCoordinate": 0, "totalHeight": 3.0}]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "a railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [{"coordinates": [{"x": 700, "y": 715}, {"x": 704, "y": 715}], "floorIndex": 0, "bottomOffset": 0, "height": 1.1}]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "railing created"}]
+    },
+    {
+      "id": "a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [{"x": 700, "y": 720}, {"x": 706, "y": 720}],
+            "zCoordinate": 0,
+            "height": 3.0,
+            "primaryPattern": {"sizes": [1.5], "logic": "FixedSizes"},
+            "secondaryPattern": {"sizes": [1.0, 2.0], "logic": "FixedSizes"}
+          }
+        ]
+      },
+      "save": {"curtainWall": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created"}]
+    },
+    {
+      "id": "a label with a text on the curtain wall",
+      "command": "CreateLabels",
+      "params": {"labelsData": [{"parentElementId": {"guid": "${curtainWall}"}, "labelClass": "Text", "text": "TapirCheck label"}]},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "label created"}]
+    },
+    {
+      "id": "a text",
+      "command": "CreateTexts",
+      "params": {"textsData": [{"coordinate": {"x": 700, "y": 695, "z": 0}, "text": "TapirCheck text"}]},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "text created"}]
+    },
+    {
+      "id": "the objects of other elements with the parts of the stair, the railing and the curtain wall",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object", "filters": ["IncludeSubElemObjects"]},
+      "save": {"subAfter": "elements[*].elementId.guid"},
+      "expect": [{"expr": "count(${subAfter}) - count(${subBefore})", "gt": 1, "name": "the stair, the railing and the curtain wall have objects of their own"}]
+    },
+    {
+      "id": "objects with the stair, the railing and the curtain wall",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filter": {"types": ["Object"]}, "fields": ["elementId", "type"]},
+      "expect": [{"path": "detailsOfElements", "len": 0, "name": "no part of the stair, the railing or the curtain wall"}]
+    },
+    {
+      "id": "GetAllElements with every new element",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {},
+      "save": {"listed": "elements[*].elementId.guid"}
+    },
+    {
+      "id": "every element now",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"fields": ["elementId", "type"]},
+      "expect": [
+        {"path": "detailsOfElements", "len": "count(${listed})", "name": "as many as GetAllElements lists"},
+        {"path": "detailsOfElements[*].type", "contains": "Stair", "name": "the stair is there"},
+        {"path": "detailsOfElements[*].type", "contains": "Railing", "name": "the railing is there"},
+        {"path": "detailsOfElements[*].type", "contains": "CurtainWall", "name": "the curtain wall is there"},
+        {"path": "detailsOfElements[*].type", "contains": "Text", "name": "the text is there"},
+        {"path": "detailsOfElements[*].type", "contains": "Label", "name": "the label is there"}
+      ]
+    },
+    {
+      "id": "every new element with sub-elements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"filters": ["IncludeSubElemObjects"], "fields": ["elementId", "type"]},
+      "expect": [{"path": "detailsOfElements", "len": "count(${listed}) + count(${subAfter})", "name": "their parts as well on request"}]
+    },
+    {
+      "id": "the stamp listed by its id",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${stamp}"}}], "fields": ["elementId", "type"]},
+      "expect": [{"path": "detailsOfElements[0].type", "eq": "Object", "name": "a listed stamp is returned"}]
+    },
+    {
+      "id": "[filters together with elements]",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${stamp}"}}], "filters": ["IsEditable"], "fields": ["elementId", "type"]},
+      "expect": [{"path": "error.message", "contains": "without elements", "name": "filters is for the query only"}]
+    }
+  ]
+}
