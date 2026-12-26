@@ -9,6 +9,12 @@
     "entry": "PenStandard.py",
     "versions": [
         {
+            "version": "1.2.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Rules can be moved up and down, and the rules table says which of two equally specific rules wins; a cut fill rule can give the pen back to the building material; Select these elements works on the rows of the Changes table; Check in Archicad tries the changes as a dry run, without changing anything, and lists what Archicad would refuse; after Apply only the changed elements are read again, and each command changes all its elements in one Undo step; picking a pen field with the keyboard sets its element type, and every purpose picked suggests its most frequent pen; the rules are saved per project file, and an untitled project asks before taking the rules of the last one; the Selection scope follows Only the elements the current view shows."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
