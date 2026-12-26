@@ -9928,10 +9928,12 @@ bool ApplyMorphCosmeticDetails (const GS::ObjectState& details, API_Element& ele
         const API_Coord3D xAxis = Get3DCoordinateFromObjectState (xAxisOS.Get ());
         const API_Coord3D yAxis = Get3DCoordinateFromObjectState (yAxisOS.Get ());
         const API_Coord3D zAxis = Get3DCoordinateFromObjectState (zAxisOS.Get ());
+        // Each axis is a column of the tranmat (its direction in the project), as
+        // ElementCommands.cpp reads the axes of other elements' tranmats.
         double* tmx = element.morph.tranmat.tmx;
-        tmx[0] = xAxis.x; tmx[1] = xAxis.y; tmx[2] = xAxis.z;
-        tmx[4] = yAxis.x; tmx[5] = yAxis.y; tmx[6] = yAxis.z;
-        tmx[8] = zAxis.x; tmx[9] = zAxis.y; tmx[10] = zAxis.z;
+        tmx[0] = xAxis.x; tmx[4] = xAxis.y; tmx[8] = xAxis.z;
+        tmx[1] = yAxis.x; tmx[5] = yAxis.y; tmx[9] = yAxis.z;
+        tmx[2] = zAxis.x; tmx[6] = zAxis.y; tmx[10] = zAxis.z;
         if (mask != nullptr) {
             ACAPI_ELEMENT_MASK_SET (*mask, API_MorphType, tranmat);
         }
@@ -11002,11 +11004,11 @@ void AddMorphBodyFromMemo (const API_Element& elem, GS::ObjectState& typeSpecifi
     typeSpecificDetails.Add ("origin", Create3DCoordinateObjectState (
         {elem.morph.tranmat.tmx[3], elem.morph.tranmat.tmx[7], elem.morph.tranmat.tmx[11]}));
     typeSpecificDetails.Add ("xAxis", Create3DCoordinateObjectState (
-        {elem.morph.tranmat.tmx[0], elem.morph.tranmat.tmx[1], elem.morph.tranmat.tmx[2]}));
+        {elem.morph.tranmat.tmx[0], elem.morph.tranmat.tmx[4], elem.morph.tranmat.tmx[8]}));
     typeSpecificDetails.Add ("yAxis", Create3DCoordinateObjectState (
-        {elem.morph.tranmat.tmx[4], elem.morph.tranmat.tmx[5], elem.morph.tranmat.tmx[6]}));
+        {elem.morph.tranmat.tmx[1], elem.morph.tranmat.tmx[5], elem.morph.tranmat.tmx[9]}));
     typeSpecificDetails.Add ("zAxis", Create3DCoordinateObjectState (
-        {elem.morph.tranmat.tmx[8], elem.morph.tranmat.tmx[9], elem.morph.tranmat.tmx[10]}));
+        {elem.morph.tranmat.tmx[2], elem.morph.tranmat.tmx[6], elem.morph.tranmat.tmx[10]}));
     if (elem.morph.buildingMaterial != APIInvalidAttributeIndex) {
         typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, elem.morph.buildingMaterial)));
     }
