@@ -101,6 +101,9 @@ void MoveElementToDrawIndex (const API_Elem_Head& head, Int32 target);
 // Optional "layerIndex" of the Create* commands: puts the new element on that layer instead of the layer
 // of the favorite or of the tool defaults. Returns an error response for a missing or locked layer.
 GS::Optional<GS::ObjectState> ApplyLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element);
+// The same for the commands whose layerIndex takes effect only when it is positive: 0 or a negative index
+// keeps the layer of the favorite or of the tool defaults.
+GS::Optional<GS::ObjectState> ApplyPositiveLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element);
 
 class CreateColumnsCommand : public CreateElementsCommandBase
 {

@@ -1,0 +1,99 @@
+{
+  "title": "CreateTexts and CreateLineElements put the new element on the layer given by layerIndex and refuse a locked one, as CreateMeshes does (#4465)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "an open and a locked layer",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check 4465 layer open", "isHidden": false, "isLocked": false },
+          { "name": "Tapir check 4465 layer locked", "isHidden": false, "isLocked": true }
+        ]
+      },
+      "save": { "layerOpen": "attributeIds[0].attributeId.guid", "layerLocked": "attributeIds[1].attributeId.guid" }
+    },
+    {
+      "id": "indices of the two layers",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layerOpen}" } }, { "attributeId": { "guid": "${layerLocked}" } } ],
+        "fields": [ "isLocked" ]
+      },
+      "save": { "indexOpen": "layers[0].index", "indexLocked": "layers[1].index" },
+      "expect": [
+        { "path": "layers[0].isLocked", "eq": false, "name": "first layer is open" },
+        { "path": "layers[1].isLocked", "eq": true, "name": "second layer is locked" }
+      ]
+    },
+    {
+      "id": "text on the open layer",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          { "coordinate": { "x": 1460.0, "y": 1460.0, "z": 0.0 }, "text": "Tapir check 4465 open", "floorIndex": 0, "layerIndex": "${indexOpen}" }
+        ]
+      },
+      "save": { "textOpen": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text on the open layer created" }
+      ]
+    },
+    {
+      "id": "line on the open layer",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          { "begCoordinate": { "x": 1460.0, "y": 1470.0 }, "endCoordinate": { "x": 1464.0, "y": 1470.0 }, "floorInd": 0, "layerIndex": "${indexOpen}" }
+        ]
+      },
+      "save": { "lineOpen": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "line on the open layer created" }
+      ]
+    },
+    {
+      "id": "the text and the line are on the open layer",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${textOpen}" } }, { "elementId": { "guid": "${lineOpen}" } } ] },
+      "save": { "textLayer": "detailsOfElements[0].layerIndex", "lineLayer": "detailsOfElements[1].layerIndex" },
+      "expect": [
+        { "expr": "${textLayer} - ${indexOpen}", "eq": 0, "name": "text is on the given layer" },
+        { "expr": "${lineLayer} - ${indexOpen}", "eq": 0, "name": "line is on the given layer" }
+      ]
+    },
+    {
+      "id": "line on the locked layer",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          { "begCoordinate": { "x": 1460.0, "y": 1480.0 }, "endCoordinate": { "x": 1464.0, "y": 1480.0 }, "floorInd": 0, "layerIndex": "${indexLocked}" }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result" },
+        { "path": "elements[0].elementId", "exists": false, "name": "no line created on the locked layer" },
+        { "path": "elements[0].error.code", "exists": true, "name": "line on the locked layer refused" }
+      ]
+    },
+    {
+      "id": "text on the locked layer (the reported case)",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          { "coordinate": { "x": 1460.0, "y": 1490.0, "z": 0.0 }, "text": "Tapir check 4465 locked", "floorIndex": 0, "layerIndex": "${indexLocked}" }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result" },
+        { "path": "elements[0].elementId", "exists": false, "name": "no text created on the locked layer" },
+        { "path": "elements[0].error.code", "exists": true, "name": "text on the locked layer refused" }
+      ]
+    }
+  ]
+}

@@ -770,6 +770,19 @@ GS::Optional<GS::ObjectState> ApplyLayerIndexFromParameters (const GS::ObjectSta
     return GS::NoValue;
 }
 
+// For the commands whose layerIndex takes effect only when it is positive (a 0 or negative index keeps
+// the layer of the tool defaults): a positive layerIndex is checked as ApplyLayerIndexFromParameters
+// checks it. CreateTexts put a text on a locked layer given by layerIndex, which DeleteElements then
+// could not delete, while CreateMeshes refused the same layer (#4465).
+GS::Optional<GS::ObjectState> ApplyPositiveLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element)
+{
+    Int32 layerIndex = 0;
+    if (!parameters.Get ("layerIndex", layerIndex) || layerIndex <= 0) {
+        return GS::NoValue;
+    }
+    return ApplyLayerIndexFromParameters (parameters, element);
+}
+
 GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -2789,9 +2802,9 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     const GS::Optional<GS::ObjectState> settingsError = ApplyPolylineSettings (parameters, element, nullptr);
@@ -3196,9 +3209,9 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState begCoordinate;
@@ -3262,9 +3275,9 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState origin;
@@ -3340,9 +3353,9 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState origin;
@@ -3398,9 +3411,9 @@ GS::Optional<GS::ObjectState> CreateHotspotsCommand::SetTypeSpecificParameters (
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState position;
@@ -3954,9 +3967,9 @@ GS::Optional<GS::ObjectState> CreateHatchesCommand::SetTypeSpecificParameters (A
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::Array<GS::ObjectState> coordinates;
@@ -4518,9 +4531,9 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::Array<GS::ObjectState> coordinates;
@@ -10241,9 +10254,9 @@ GS::Optional<GS::ObjectState> CreateTextsCommand::SetTypeSpecificParameters (API
         element.header.floorInd = floorIndexAndOffset.first;
     }
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     element.text.loc.x = apiCoordinate.x;
@@ -10809,9 +10822,9 @@ GS::Optional<GS::ObjectState> CreateLevelDimensionsCommand::SetTypeSpecificParam
         element.header.floorInd = static_cast<short> (floorIndex);
     }
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     // ACAPI_Element_Create reads the custom texts after this returns, so they are kept in the command.
