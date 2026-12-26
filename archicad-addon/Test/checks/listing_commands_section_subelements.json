@@ -1,0 +1,175 @@
+{
+  "title": "GetElementsByType, GetAllElements, GetElementsInDrawOrder and GetElementsByCriteria leave out the objects of other elements in a Section window too, and list an object of its own",
+  "minTapir": "3.1.1",
+  "requiresEmpty": ["CutPlane", "CurtainWall", "Object"],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "own object library part",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Section Listing",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckSectionListing/Tapir Check Section Listing.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [{"path": "libraryParts[0].path", "exists": true, "name": "library part created"}]
+    },
+    {
+      "id": "an object",
+      "command": "CreateObjects",
+      "params": {"objectsData": [{"libraryPartName": "Tapir Check Section Listing", "coordinates": {"x": 710, "y": 700, "z": 0}}]},
+      "save": {"object": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "object created"}]
+    },
+    {
+      "id": "a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [{"x": 700, "y": 700}, {"x": 706, "y": 700}],
+            "zCoordinate": 0,
+            "height": 3.0,
+            "primaryPattern": {"sizes": [1.5], "logic": "FixedSizes"},
+            "secondaryPattern": {"sizes": [1.0, 2.0], "logic": "FixedSizes"}
+          }
+        ]
+      },
+      "save": {"curtainWall": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created"}]
+    },
+    {
+      "id": "a section looking at both",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": {"x": 698, "y": 695},
+            "endCoordinate": {"x": 713, "y": 695},
+            "depth": 10.0,
+            "name": "TapirCheck section listing",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": {"section": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "section created"}]
+    },
+    {
+      "id": "the section's database",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${section}"}}]},
+      "save": {"sectionDb": "detailsOfElements[0].databaseId.guid"},
+      "expect": [{"path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database"}]
+    },
+    {
+      "id": "the Section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"databaseId": {"guid": "${sectionDb}"}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "objects with sub-elements",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object", "filters": ["IncludeSubElemObjects"]},
+      "save": {"allObjects": "elements[*].elementId.guid"},
+      "expect": [
+        {"path": "elements[*].elementId.guid", "contains": "${object}", "name": "the object"},
+        {"expr": "count(${allObjects})", "gt": 1, "name": "and the parts of the curtain wall"}
+      ]
+    },
+    {
+      "id": "GetElementsByType",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object"},
+      "expect": [
+        {"path": "elements", "len": 1, "name": "GetElementsByType: no part of the curtain wall"},
+        {"path": "elements[0].elementId.guid", "eq": "${object}", "name": "GetElementsByType: the object"}
+      ]
+    },
+    {
+      "id": "GetElementsByCriteria",
+      "command": "GetElementsByCriteria",
+      "creates": false,
+      "params": {"types": ["Object"]},
+      "expect": [
+        {"path": "elements", "len": 1, "name": "GetElementsByCriteria: no part of the curtain wall"},
+        {"path": "elements[0].elementId.guid", "eq": "${object}", "name": "GetElementsByCriteria: the object"}
+      ]
+    },
+    {
+      "id": "GetAllElements",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {},
+      "save": {"listed": "elements[*].elementId.guid"},
+      "expect": [
+        {"path": "elements[*].elementId.guid", "contains": "${object}", "name": "GetAllElements: the object"},
+        {"path": "elements[*].elementId.guid", "contains": "${curtainWall}", "name": "GetAllElements: the curtain wall"}
+      ]
+    },
+    {
+      "id": "GetAllElements with sub-elements",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {"filters": ["IncludeSubElemObjects"]},
+      "expect": [
+        {
+          "path": "elements",
+          "len": "count(${listed}) + count(${allObjects}) - 1",
+          "name": "GetAllElements: the parts of the curtain wall only on request"
+        }
+      ]
+    },
+    {
+      "id": "GetElementsInDrawOrder",
+      "command": "GetElementsInDrawOrder",
+      "creates": false,
+      "params": {},
+      "save": {"ordered": "elements[*].elementId.guid"},
+      "expect": [{"path": "elements[*].elementId.guid", "contains": "${object}", "name": "GetElementsInDrawOrder: the object"}]
+    },
+    {
+      "id": "GetElementsInDrawOrder with sub-elements",
+      "command": "GetElementsInDrawOrder",
+      "creates": false,
+      "params": {"filters": ["IncludeSubElemObjects"]},
+      "expect": [
+        {
+          "path": "elements",
+          "len": "count(${ordered}) + count(${allObjects}) - 1",
+          "name": "GetElementsInDrawOrder: the parts of the curtain wall only on request"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    }
+  ]
+}

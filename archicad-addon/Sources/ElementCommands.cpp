@@ -1870,59 +1870,29 @@ static GS::UniString StructureTypeToString (API_ModelElemStructureType structure
     }
 }
 
-// Tells whether an object belongs to another element, such as a zone stamp or a part of a stair or
-// railing. The listing commands leave these out unless the IncludeSubElemObjects filter asks for them.
-// Reading a whole object (ACAPI_Element_Get) takes milliseconds, which on a large project blocked
-// Archicad for minutes (#1839), so two cheap checks come first: the zone stamps, read once per
-// listing from the zones of the current database (ReadZoneStamps, before the listing starts), and
-// the hierarchical element owner (the parts of stairs, railings and curtain walls). Only an object
-// neither of them recognizes is read in full, so the result is the same as reading every object.
-class SubElemObjectChecker {
-public:
-    void ReadZoneStamps ()
-    {
-        zoneStampGuids.Clear ();
-        GS::Array<API_Guid> zoneGuids;
-        if (ACAPI_Element_GetElemList (API_ZoneID, &zoneGuids) != NoError) {
-            return;
-        }
-        for (const API_Guid& zoneGuid : zoneGuids) {
-            API_Element zone = {};
-            zone.header.guid = zoneGuid;
-            if (ACAPI_Element_Get (&zone) == NoError && zone.zone.stampGuid != APINULLGuid) {
-                zoneStampGuids.Add (zone.zone.stampGuid);
-            }
+// The API filter flags of the filters of a listing (#/ElementFilter). IncludeSubElemObjects is no API flag:
+// without it the objects that belong to another element (zone stamps, the parts of stairs, railings and
+// curtain walls) are left out by Archicad's own IsIndependent filter. Reading every object to see whether it
+// has an owner gives the same list, but takes milliseconds per object, which on a large project blocked
+// Archicad for minutes (#1839). canListObjects: only a listing of Objects or of every type can contain them.
+static API_ElemFilterFlags GetListingFilterFlags (const GS::ObjectState& parameters, bool canListObjects)
+{
+    API_ElemFilterFlags filterFlags = APIFilt_None;
+    bool includeSubElemObjects = false;
+    GS::Array<GS::UniString> filters;
+    parameters.Get ("filters", filters);
+    for (const GS::UniString& filter : filters) {
+        if (filter == "IncludeSubElemObjects") {
+            includeSubElemObjects = true;
+        } else {
+            filterFlags |= ConvertFilterStringToFlag (filter);
         }
     }
-
-    bool IsSubElemObject (const API_Guid& elemGuid) const
-    {
-        API_Elem_Head header = {};
-        header.guid = elemGuid;
-        if (ACAPI_Element_GetHeader (&header) != NoError || GetElemTypeId (header) != API_ObjectID) {
-            return false;
-        }
-
-        if (zoneStampGuids.Contains (elemGuid)) {
-            return true;
-        }
-
-        const API_HierarchicalOwnerType ownerType = API_ParentHierarchicalOwner;
-        API_HierarchicalElemType hierarchicalElemType = API_UnknownElemType;
-        API_Guid ownerGuid = APINULLGuid;
-        if (ACAPI_HierarchicalEditing_GetHierarchicalElementOwner (&elemGuid, &ownerType, &hierarchicalElemType, &ownerGuid) == NoError &&
-            hierarchicalElemType == API_ChildElemInMultipleElem) {
-            return true;
-        }
-
-        API_Element elem = {};
-        elem.header = header;
-        return ACAPI_Element_Get (&elem) != NoError || elem.object.owner != APINULLGuid;
+    if (canListObjects && !includeSubElemObjects) {
+        filterFlags |= APIFilt_IsIndependent;
     }
-
-private:
-    GS::HashSet<API_Guid> zoneStampGuids;
-};
+    return filterFlags;
+}
 
 // The owners of elemType of the section elements of the current database. A section, elevation or
 // interior elevation database holds no model elements, only the section elements drawn from them, so
@@ -1978,18 +1948,7 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         elemType = GetElementTypeFromNonLocalizedName (elementTypeStr);
     }
 
-    bool includeSubElemObjects = false;
-    API_ElemFilterFlags filterFlags = APIFilt_None;
-    GS::Array<GS::UniString> filters;
-    if (parameters.Get ("filters", filters)) {
-        for (const GS::UniString& filter : filters) {
-            if (filter == "IncludeSubElemObjects") {
-                includeSubElemObjects = true;
-            } else {
-                filterFlags |= ConvertFilterStringToFlag (filter);
-            }
-        }
-    }
+    const API_ElemFilterFlags filterFlags = GetListingFilterFlags (parameters, elemType == API_ObjectID || elemType == API_ZombieElemID);
 
     GS::Array<API_Guid> elemList;
     GSErrCode err = ACAPI_Element_GetElemList (elemType, &elemList, filterFlags);
@@ -1997,12 +1956,6 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         return err;
     }
 
-    // Only a listing of Objects or of every type (GetAllElements) can contain sub-element objects.
-    const bool skipSubElemObjects = !includeSubElemObjects && (elemType == API_ObjectID || elemType == API_ZombieElemID);
-    SubElemObjectChecker subElemObjectChecker;
-    if (skipSubElemObjects) {
-        subElemObjectChecker.ReadZoneStamps ();
-    }
     GS::HashSet<API_Guid> listedGuids;
     CommandProgress progress ("Listing elements", elemList.GetSize (), cancelled != nullptr);
     UInt32 done = 0;
@@ -2012,9 +1965,6 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
             return NoError;
         }
         const API_Guid parentGuid = GetParentElemOfSectElem (elemGuid);
-        if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (parentGuid)) {
-            continue;
-        }
         // Archicad can list the circles among the arcs as well (GetElemTypeIdOfElement): they are Circles.
         if (elemType == API_ArcID) {
             API_Element arc = {};
@@ -2031,7 +1981,7 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
 
     // In a section or elevation database the elements of the type are found through their section elements.
     for (const API_Guid& ownerGuid : GetOwnersOfSectionElementsOfType (elemType, filterFlags)) {
-        if (listedGuids.Contains (ownerGuid) || (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (ownerGuid))) {
+        if (listedGuids.Contains (ownerGuid)) {
             continue;
         }
         listedGuids.Add (ownerGuid);
@@ -3211,24 +3161,7 @@ static GSErrCode GetElementsInDrawOrderFromCurrentDatabase (const GS::ObjectStat
         elemType = GetElementTypeFromNonLocalizedName (elementTypeStr);
     }
 
-    bool includeSubElemObjects = false;
-    API_ElemFilterFlags filterFlags = APIFilt_None;
-    GS::Array<GS::UniString> filters;
-    if (parameters.Get ("filters", filters)) {
-        for (const GS::UniString& filter : filters) {
-            if (filter == "IncludeSubElemObjects") {
-                includeSubElemObjects = true;
-            } else {
-                filterFlags |= ConvertFilterStringToFlag (filter);
-            }
-        }
-    }
-
-    // Read before the draw order walk starts, so nothing but the walk itself lists the database.
-    SubElemObjectChecker subElemObjectChecker;
-    if (!includeSubElemObjects && (elemType == API_ObjectID || elemType == API_ZombieElemID)) {
-        subElemObjectChecker.ReadZoneStamps ();
-    }
+    const API_ElemFilterFlags filterFlags = GetListingFilterFlags (parameters, elemType == API_ObjectID || elemType == API_ZombieElemID);
 
     const DrawOrderWalk walk;
     if (walk.error != NoError) {
@@ -3259,9 +3192,6 @@ static GSErrCode GetElementsInDrawOrderFromCurrentDatabase (const GS::ObjectStat
         }
         const API_ElemTypeID reportedType = GetElemTypeId (reportedHead);
         if (elemType != API_ZombieElemID && reportedType != elemType) {
-            continue;
-        }
-        if (!includeSubElemObjects && reportedType == API_ObjectID && subElemObjectChecker.IsSubElemObject (elemGuid)) {
             continue;
         }
         if (reportedGuids.Contains (elemGuid)) {
@@ -19986,28 +19916,14 @@ bool PropertyCriteria::Matches (const API_Guid& elemGuid) const
 
 GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
-    // IncludeSubElemObjects is no API filter flag: as in GetElementsByType and GetAllElements,
-    // objects that belong to another element (zone stamps, parts of stairs, railings and curtain
-    // walls) are left out unless it is given.
-    bool includeSubElemObjects = false;
-    API_ElemFilterFlags filterFlags = APIFilt_None;
-    GS::Array<GS::UniString> filterStrings;
-    if (parameters.Get ("filters", filterStrings)) {
-        for (const GS::UniString& fs : filterStrings) {
-            if (fs == "IncludeSubElemObjects") {
-                includeSubElemObjects = true;
-            } else {
-                filterFlags = filterFlags | ConvertFilterStringToFlag (fs);
-            }
-        }
-    }
-
     // types, floorIndices and layerIndices are the fields of #/ElementTypeFloorLayerFilter.
     ElementTypeFloorLayerFilter elementFilter;
     const auto filterError = elementFilter.Read (parameters);
     if (filterError.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, filterError.Get ());
     }
+
+    const API_ElemFilterFlags filterFlags = GetListingFilterFlags (parameters, elementFilter.types.IsEmpty () || elementFilter.types.Contains (API_ObjectID));
 
     bool countOnly = false;
     parameters.Get ("countOnly", countOnly);
@@ -20020,10 +19936,6 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
     if (criteriaError.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, criteriaError.Get ());
     }
-
-    // Only a listing that can contain Objects can contain sub-element objects.
-    const bool skipSubElemObjects = !includeSubElemObjects &&
-        (elementFilter.types.IsEmpty () || elementFilter.types.Contains (API_ObjectID));
 
     GS::ObjectState response;
     auto elementsAdder = response.AddList<GS::ObjectState> ("elements");
@@ -20046,11 +19958,6 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
             }
         }
 
-        SubElemObjectChecker subElemObjectChecker;
-        if (skipSubElemObjects) {
-            subElemObjectChecker.ReadZoneStamps ();
-        }
-
         for (const API_Guid& elemGuid : candidateGuids) {
             if (evaluatedGuids.Contains (elemGuid)) {
                 continue;
@@ -20064,10 +19971,6 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
             }
 
             if (!elementFilter.Matches (head)) {
-                continue;
-            }
-
-            if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (elemGuid)) {
                 continue;
             }
 
