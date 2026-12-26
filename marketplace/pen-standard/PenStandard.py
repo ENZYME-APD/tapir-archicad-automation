@@ -54,14 +54,17 @@ The window follows the language of Archicad (German or English), and can be swit
 import contextlib
 import csv
 import hashlib
+import io
 import json
 import re
 import sys
 import tkinter as tk
 import traceback
+import xml.etree.ElementTree as ET
+import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 try:
     from utilities.archicad import ArchicadError, batched, run_command, run_tapir, select_elements
@@ -502,6 +505,210 @@ def valid_rule(rule) -> bool:
             and ((isinstance(pen, int) and not isinstance(pen, bool))
                  or (pen == MATERIAL_PEN and rule.get("purpose") in MATERIAL_PURPOSES))
             and isinstance(rule.get("types"), list) and all(isinstance(t, str) for t in rule["types"]))
+
+
+# ---- importing rules ----
+
+SPREADSHEET_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+RELATIONSHIP_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+PACKAGE_RELATIONSHIP_NS = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+# Between the element types of one rule: | is written, ; and , are read too (files of version 1.1.0 and
+# hand-made ones).
+TYPE_SEPARATOR = "|"
+_TYPE_SEPARATORS = re.compile(r"[|;,]")
+_SPECIAL_PURPOSE = re.compile(r"(field|gdl|gdlshown):\S.*")
+
+
+def read_text(path: str) -> str:
+    """ A text file as UTF-8 (with or without BOM), else as Windows-1252, which Excel writes in Western Europe. """
+    with open(path, "rb") as file:
+        data = file.read()
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):  # Excel's "Unicode text"
+        return data.decode("utf-16")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
+def parse_pen(value) -> int | str | None:
+    """ A pen number from a cell or a JSON value: 12, "12", "12.0" or "12,0" (Excel in German), or MATERIAL_PEN;
+    None otherwise. """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if str(value).strip().lower() == MATERIAL_PEN:
+        return MATERIAL_PEN
+    try:
+        number = float(str(value).strip().replace(",", "."))
+    except ValueError:
+        return None
+    return int(number) if number.is_integer() else None
+
+
+def read_csv_rows(path: str) -> list[list[str]]:
+    """ The rows of a CSV file separated by commas, semicolons (Excel in German and other languages) or tabs:
+    the separator that gives the most rows with a pen in the third column. """
+    text = read_text(path)
+    first_line = text.split("\n", 1)[0]
+
+    def rows_with(delimiter: str) -> list[list[str]]:
+        return list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
+
+    def score(delimiter: str) -> tuple[int, int]:
+        rows = rows_with(delimiter)
+        return sum(1 for row in rows if len(row) >= 3 and parse_pen(row[2]) is not None), first_line.count(delimiter)
+
+    return rows_with(max((",", ";", "\t"), key=score))
+
+
+def _text_of(element) -> str:
+    if element is None:
+        return ""
+    return "".join(t.text or "" for t in element.iter(f"{SPREADSHEET_NS}t"))
+
+
+def _column_index(reference: str) -> int:
+    letters = re.match(r"[A-Za-z]+", reference)
+    index = 0
+    for char in (letters.group(0).upper() if letters else "A"):
+        index = index * 26 + ord(char) - 64
+    return index - 1
+
+
+def read_xlsx_rows(path: str) -> list[list[str]]:
+    """ The first sheet of an Excel workbook as rows of text. """
+    with zipfile.ZipFile(path) as archive:
+        names = set(archive.namelist())
+        shared: list[str] = []
+        if "xl/sharedStrings.xml" in names:
+            shared = [_text_of(si) for si in ET.fromstring(archive.read("xl/sharedStrings.xml")).iter(f"{SPREADSHEET_NS}si")]
+        sheet_path = None
+        if "xl/workbook.xml" in names and "xl/_rels/workbook.xml.rels" in names:
+            first = next(ET.fromstring(archive.read("xl/workbook.xml")).iter(f"{SPREADSHEET_NS}sheet"), None)
+            if first is not None:
+                relationship_id = first.get(f"{RELATIONSHIP_NS}id")
+                for rel in ET.fromstring(archive.read("xl/_rels/workbook.xml.rels")).iter(
+                        f"{PACKAGE_RELATIONSHIP_NS}Relationship"):
+                    if rel.get("Id") == relationship_id:
+                        target = rel.get("Target", "").lstrip("/")
+                        sheet_path = target if target.startswith("xl/") else f"xl/{target}"
+        if sheet_path not in names:
+            sheets = sorted(n for n in names if n.startswith("xl/worksheets/") and n.endswith(".xml"))
+            if not sheets:
+                raise ValueError(_("The workbook has no sheet."))
+            sheet_path = sheets[0]
+        rows: list[list[str]] = []
+        for row in ET.fromstring(archive.read(sheet_path)).iter(f"{SPREADSHEET_NS}row"):
+            cells: dict[int, str] = {}
+            for position, cell in enumerate(row.iter(f"{SPREADSHEET_NS}c")):
+                column = _column_index(cell.get("r", "")) if cell.get("r") else position
+                kind = cell.get("t")
+                if kind == "inlineStr":
+                    value = _text_of(cell.find(f"{SPREADSHEET_NS}is"))
+                else:
+                    v = cell.find(f"{SPREADSHEET_NS}v")
+                    value = (v.text or "") if v is not None else ""
+                    if kind == "s":
+                        value = shared[int(value)] if value.isdigit() and int(value) < len(shared) else ""
+                cells[column] = value
+            rows.append([cells.get(i, "") for i in range(max(cells, default=-1) + 1)])
+        return rows
+
+
+def rules_from_rows(rows: list[list[str]]) -> list[dict]:
+    """ The rules of a table, unchecked: {"where", "types" (the words of the first column), "purpose", "pen"}.
+    The heading row and empty rows are left out. """
+    candidates = []
+    for number, row in enumerate(rows, start=1):
+        cells = [str(cell).strip() for cell in row]
+        if not any(cells) or (number == 1 and cells[0].lower() == "types"):
+            continue
+        cells += [""] * (3 - len(cells))
+        candidates.append({"where": _("Row {number}", number=number),
+                           "types": [t.strip() for t in _TYPE_SEPARATORS.split(cells[0]) if t.strip()],
+                           "purpose": cells[1], "pen": cells[2]})
+    return candidates
+
+
+def rules_from_json(data) -> list[dict]:
+    """ The rules of an exported .json file ({"penStandardRules": [...]} or the list alone), unchecked. """
+    rules = data.get("penStandardRules") if isinstance(data, dict) else data
+    if not isinstance(rules, list):
+        raise ValueError(_("The file holds no list of pen rules (penStandardRules)."))
+    candidates = []
+    for number, rule in enumerate(rules, start=1):
+        rule = rule if isinstance(rule, dict) else {}
+        types = rule.get("types")
+        candidates.append({"where": _("Rule {number}", number=number),
+                           "types": types if isinstance(types, list) else None,
+                           "purpose": rule.get("purpose"), "pen": rule.get("pen")})
+    return candidates
+
+
+def check_rules(candidates: list[dict], known_types: dict[str, str], resolve) -> tuple[list[dict], list[str]]:
+    """ The valid rules, and one line per rule left out, saying why. known_types: a name in lower case ->
+    its API element type (or ALL_TYPES). resolve(names) -> {name: (API types found, close matches)}, for the
+    names known_types lacks (ResolveNames in Archicad). """
+    purposes = {key.lower(): key for key in PURPOSES}
+    for key, label in PURPOSES.items():
+        purposes.setdefault(label.lower(), key)
+        purposes.setdefault(GERMAN.get(label, label).lower(), key)
+    unknown = sorted({str(name).strip() for c in candidates if isinstance(c["types"], list) for name in c["types"]
+                      if str(name).strip() and str(name).strip().lower() not in known_types})
+    resolved = resolve(unknown) if unknown else {}
+
+    rules, problems = [], []
+    for candidate in candidates:
+        where = candidate["where"]
+        faults = []
+        types = []
+        if not isinstance(candidate["types"], list):
+            faults.append(_("the element types are not a list of names"))
+        else:
+            for name in candidate["types"]:
+                name = str(name).strip()
+                if not name:
+                    continue
+                if name.lower() in known_types:
+                    types.append(known_types[name.lower()])
+                    continue
+                found, close = resolved.get(name, ([], []))
+                usable = [t for t in found if t in ELEMENT_TYPES]
+                if usable:
+                    types.append(usable[0])
+                elif found:
+                    faults.append(_("the element type \"{name}\" has no pens Pen Standard sets", name=name))
+                elif close:
+                    faults.append(_("the element type \"{name}\" is not clear, close names: {names}", name=name,
+                                    names=short_list(close, 3)))
+                else:
+                    faults.append(_("no such element type \"{name}\"", name=name))
+        purpose = str(candidate["purpose"] or "").strip()
+        if purpose.lower() in purposes:
+            purpose = purposes[purpose.lower()]
+        elif not _SPECIAL_PURPOSE.fullmatch(purpose):
+            faults.append(_("unknown purpose \"{purpose}\"", purpose=purpose) if purpose else _("no purpose"))
+        pen = parse_pen(candidate["pen"])
+        if pen == MATERIAL_PEN:
+            if purpose not in MATERIAL_PURPOSES:
+                faults.append(_("only a cut fill pen (cutFillForeground, cutFillBackground) can follow the building "
+                                "material"))
+        elif pen in SPECIAL_PENS:
+            # Which GDL names are behind a shown name is known only once the model is read: the preview checks those.
+            if not purpose.startswith("gdlshown:") and not purpose_takes_special_pens(purpose):
+                faults.append(_("{pen} is only for fill backgrounds", pen=_(SPECIAL_PENS[pen])))
+        elif pen is None or not 1 <= pen <= 255:
+            faults.append(_("the pen \"{pen}\" is not a number from 1 to 255",
+                            pen="" if candidate["pen"] is None else candidate["pen"]))
+        if faults:
+            problems.append(f"{where}: " + "; ".join(faults))
+            continue
+        types = list(dict.fromkeys(types))
+        rules.append({"types": [ALL_TYPES] if not types or ALL_TYPES in types else types, "purpose": purpose,
+                      "pen": pen})
+    return rules, problems
 
 
 def plan_changes(slots: list[dict], rules: list[dict], blocked: dict[str, str], override_material: bool,
@@ -1963,49 +2170,103 @@ class PenStandard:
 
     def _rules_table(self) -> tuple[list[str], list[list]]:
         """ The rules as a table, in their order. The first three columns are what Import reads back, in no language
-        (the pen "material" gives a cut fill pen back to the building material). """
+        (the pen "material" gives a cut fill pen back to the building material); the element types are separated by
+        |, which no CSV separator of Excel uses. """
         headers = ["types", "purpose", "pen", _("Element types"), _("Purpose"), _("Pen")]
-        rows = [[";".join(r["types"]), r["purpose"], r["pen"], ", ".join(self.type_label(t) for t in r["types"]),
-                 self.purpose_label(r["purpose"]), self.pen_label(r["pen"])] for r in self.rules]
+        rows = [[TYPE_SEPARATOR.join(r["types"]), r["purpose"], r["pen"],
+                 ", ".join(self.type_label(t) for t in r["types"]), self.purpose_label(r["purpose"]),
+                 self.pen_label(r["pen"])] for r in self.rules]
         return headers, rows
 
+    def _known_type_names(self) -> dict[str, str]:
+        """ The element type names Import takes without asking Archicad, in lower case: the API names, the names
+        Archicad shows, the German names and the words for all types. """
+        known = {name.lower(): ALL_TYPES for name in (ALL_TYPES, "All types", GERMAN["All types"])}
+        for element_type in ELEMENT_TYPES:
+            for name in (element_type, self.type_names.get(element_type), TYPE_NAMES_DE.get(element_type)):
+                if name:
+                    known.setdefault(name.strip().lower(), element_type)
+        return known
+
+    def _resolve_type_names(self, names: list[str]) -> dict[str, tuple[list[str], list[str]]]:
+        """ Looks the names up among the element types with ResolveNames, which also knows the names the
+        Archicad interface shows in its language (Archicad 27 and later): name -> (API types found, close
+        matches as "name (API type)"). """
+        try:
+            answer = run_tapir("ResolveNames", {"names": [{"name": n, "kind": "ElementType"} for n in names],
+                                                "maxCloseMatches": 3})
+        except ArchicadError as e:
+            print(f"The element type names cannot be looked up in Archicad: {e}")
+            return {}
+        resolved = {}
+        for name, result in zip(names, answer.get("results") or []):
+            if not isinstance(result, dict):
+                continue
+            found = [m.get("elementType") for m in result.get("found") or [] if isinstance(m, dict) and m.get("elementType")]
+            close = [f"{m.get('name')} ({m.get('elementType')})" if m.get("name") != m.get("elementType")
+                     else str(m.get("name")) for m in result.get("closeMatches") or []
+                     if isinstance(m, dict) and m.get("elementType") in ELEMENT_TYPES]
+            resolved[name] = (found, close)
+        return resolved
+
+    def _read_rule_file(self, path: str) -> list[dict]:
+        if path.lower().endswith(".json"):
+            try:
+                data = json.loads(read_text(path))
+            except json.JSONDecodeError as e:
+                raise ValueError(_("the file is not valid JSON (line {line}, column {column}: {error}).",
+                                   line=e.lineno, column=e.colno, error=e.msg)) from None
+            return rules_from_json(data)
+        if path.lower().endswith(".xlsx"):
+            return rules_from_rows(read_xlsx_rows(path))
+        return rules_from_rows(read_csv_rows(path))
+
     def import_rules(self) -> None:
-        path = filedialog.askopenfilename(parent=self.root, title=_("Import rules"),
-                                          filetypes=[(_("Pen rules"), "*.json"), ("CSV", "*.csv")])
+        path = filedialog.askopenfilename(parent=self.root, title=_("Import rules"), filetypes=[
+            (_("Pen rules, Excel or CSV"), "*.json *.xlsx *.csv"), (_("Pen rules"), "*.json"),
+            (_("Excel workbook"), "*.xlsx"), ("CSV", "*.csv")])
         if not path:
             return
-        rules = []
-        if path.lower().endswith(".json"):
-            with open(path, encoding="utf-8") as file:
-                data = json.load(file)
-            rules = data.get("penStandardRules", []) if isinstance(data, dict) else data
-            rules = [r for r in rules if valid_rule(r)] if isinstance(rules, list) else []
-        else:
-            with open(path, encoding="utf-8-sig", newline="") as file:
-                for row in list(csv.reader(file))[1:]:
-                    if len(row) < 3:
-                        continue
-                    if row[2].strip().lower() == MATERIAL_PEN:
-                        pen = MATERIAL_PEN
-                    else:
-                        try:
-                            pen = int(float(row[2]))
-                        except ValueError:
-                            continue
-                    types = [t.strip() for t in row[0].split(";") if t.strip()] or [ALL_TYPES]
-                    rule = {"types": types, "purpose": row[1].strip(), "pen": pen}
-                    if valid_rule(rule):
-                        rules.append(rule)
-        if not rules:
-            self.window.set_status(_("No rules found in {path}.", path=path), "warning")
+        try:
+            candidates = self._read_rule_file(path)
+        except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError, csv.Error) as e:
+            self.window.set_status(_("Cannot read {path}: {error}", path=path, error=e), "error")
             return
-        replace = self.window.ask_ok_cancel(_("Import rules"), _(
-            "Replace the {old} rule(s) with the {new} imported one(s)?\n\nCancel adds them to the rules instead.",
-            old=len(self.rules), new=len(rules)))
+        rules, problems = check_rules(candidates, self._known_type_names(), self._resolve_type_names)
+        if problems:
+            print(_("Not imported from {path}:", path=path))
+            for line in problems:
+                print(f"  {line}")
+        problem_text = ""
+        if problems:
+            problem_text = "\n\n" + _("{count} rule(s) are not imported:", count=len(problems)) + "\n" + "\n".join(
+                problems[:12]) + ("\n" + _("... and {count} more (see the palette's output).",
+                                           count=len(problems) - 12) if len(problems) > 12 else "")
+        if not rules:
+            messagebox.showwarning(_("Import rules"), _("No valid rules found in {path}.", path=path) + problem_text,
+                                   parent=self.root)
+            self.window.set_status(_("No valid rules found in {path}.", path=path), "warning")
+            return
+        replace = True
+        if self.rules:
+            replace = messagebox.askyesnocancel(_("Import rules"), _(
+                "Replace the {old} rule(s) with the {new} imported one(s)?\n\nYes replaces them, No adds the imported "
+                "rules to them, Cancel imports nothing.", old=len(self.rules), new=len(rules)) + problem_text,
+                                                parent=self.root)
+            if replace is None:
+                self.window.set_status(_("Import cancelled: the rules are unchanged."))
+                return
+        elif problems:
+            messagebox.showwarning(_("Import rules"), _("{count} rule(s) are imported.", count=len(rules)) + problem_text,
+                                   parent=self.root)
         self.rules = rules if replace else self.rules + rules
         self._fill_rules()
         self.save_data()
-        self.window.set_status(_("Imported {count} rule(s).", count=len(rules)), "success")
+        if problems:
+            self.window.set_status(_("Imported {count} rule(s); {left} left out, each named in the palette's output.",
+                                     count=len(rules), left=len(problems)), "warning")
+        else:
+            self.window.set_status(_("Imported {count} rule(s).", count=len(rules)), "success")
 
     # -- preview --
 
@@ -2661,9 +2922,39 @@ GERMAN = {
     "Pen rules": "Stiftregeln",
     "Exported {count} rule(s) to {path}.": "{count} Regel(n) nach {path} exportiert.",
     "Import rules": "Regeln importieren",
-    "No rules found in {path}.": "Keine Regeln in {path} gefunden.",
-    "Replace the {old} rule(s) with the {new} imported one(s)?\n\nCancel adds them to the rules instead.":
-        "Die {old} Regel(n) durch die {new} importierte(n) ersetzen?\n\nAbbrechen fügt sie stattdessen hinzu.",
+    "Pen rules, Excel or CSV": "Stiftregeln, Excel oder CSV",
+    "Excel workbook": "Excel-Arbeitsmappe",
+    "The workbook has no sheet.": "Die Arbeitsmappe hat kein Tabellenblatt.",
+    "Row {number}": "Zeile {number}",
+    "Rule {number}": "Regel {number}",
+    "The file holds no list of pen rules (penStandardRules).":
+        "Die Datei enthält keine Liste von Stiftregeln (penStandardRules).",
+    "the element types are not a list of names": "die Elementtypen sind keine Liste von Namen",
+    "the element type \"{name}\" has no pens Pen Standard sets":
+        "der Elementtyp \"{name}\" hat keine Stifte, die Pen Standard setzt",
+    "the element type \"{name}\" is not clear, close names: {names}":
+        "der Elementtyp \"{name}\" ist nicht eindeutig, ähnliche Namen: {names}",
+    "no such element type \"{name}\"": "es gibt keinen Elementtyp \"{name}\"",
+    "unknown purpose \"{purpose}\"": "unbekannter Zweck \"{purpose}\"",
+    "no purpose": "kein Zweck",
+    "only a cut fill pen (cutFillForeground, cutFillBackground) can follow the building material":
+        "nur ein Stift der Schnittfüllung (cutFillForeground, cutFillBackground) kann dem Baustoff folgen",
+    "the pen \"{pen}\" is not a number from 1 to 255": "der Stift \"{pen}\" ist keine Zahl von 1 bis 255",
+    "the file is not valid JSON (line {line}, column {column}: {error}).":
+        "die Datei ist kein gültiges JSON (Zeile {line}, Spalte {column}: {error}).",
+    "Cannot read {path}: {error}": "{path} kann nicht gelesen werden: {error}",
+    "Not imported from {path}:": "Nicht aus {path} importiert:",
+    "{count} rule(s) are not imported:": "{count} Regel(n) werden nicht importiert:",
+    "... and {count} more (see the palette's output).": "... und {count} weitere (siehe die Ausgabe der Palette).",
+    "No valid rules found in {path}.": "Keine gültigen Regeln in {path} gefunden.",
+    "Replace the {old} rule(s) with the {new} imported one(s)?\n\nYes replaces them, No adds the imported rules to "
+    "them, Cancel imports nothing.":
+        "Die {old} Regel(n) durch die {new} importierte(n) ersetzen?\n\nJa ersetzt sie, Nein fügt die importierten "
+        "Regeln hinzu, Abbrechen importiert nichts.",
+    "Import cancelled: the rules are unchanged.": "Import abgebrochen: die Regeln sind unverändert.",
+    "{count} rule(s) are imported.": "{count} Regel(n) werden importiert.",
+    "Imported {count} rule(s); {left} left out, each named in the palette's output.":
+        "{count} Regel(n) importiert; {left} ausgelassen, jede in der Ausgabe der Palette genannt.",
     "Imported {count} rule(s).": "{count} Regel(n) importiert.",
     "the library part locks this parameter": "das Bibliotheksteil sperrt diesen Parameter",
     "Write at least one rule first (Rules tab).": "Zuerst mindestens eine Regel schreiben (Registerkarte Regeln).",

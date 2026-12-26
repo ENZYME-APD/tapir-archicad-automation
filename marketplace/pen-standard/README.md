@@ -53,10 +53,16 @@ by its shown name (below) uses a name the library translates.
      *loses to 5*, by the numbers of the first column).
    - On *Pens in use*, *Rule from the most frequent pen* turns the selected rows into rules with the
      pen most elements use today, as a start.
-   - *Export rules...* writes the rules as a `.json` file (or as Excel or CSV for reading);
-     *Import rules...* reads a `.json` or a CSV file back (its first three columns: the element
-     types as API names separated by `;` or `*` for all types, the purpose key, the pen, or
-     `material` for the building material). The rules keep their order.
+   - *Export rules...* writes the rules as a `.json`, Excel or CSV file; *Import rules...* reads
+     any of them back, in their order, also after editing in Excel. A table's first three columns
+     are read: the element types separated by `|` (or `;`, `,`), `*` for all types; the purpose key;
+     the pen, `material` for the building material (cut fills), or `0` (transparent) or `-1` (window
+     background) for a fill background. A CSV file may be separated by commas or semicolons (as
+     Excel saves it in German) and be UTF-8 or Windows-1252. The element types may be API names
+     (`Wall`) or the names Archicad shows (`Wand`), which are looked up in Archicad. Import names
+     every row it leaves out and why (an unknown element type or purpose, a pen the purpose cannot
+     have), then asks: *Yes* replaces the rules, *No* adds the imported ones, *Cancel* imports
+     nothing.
    - The columns of every table can be made wider or narrower one by one, by dragging the line
      between two headings; they keep their widths while the window is open.
 6. Press **Preview**. *Preview and report* lists every change (element type, purpose, from pen, to
