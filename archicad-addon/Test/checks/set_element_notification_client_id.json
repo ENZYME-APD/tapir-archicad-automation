@@ -1,7 +1,7 @@
 {
-  "title": "SetElementNotificationClient takes a clientId, also when the same client is registered again",
+  "title": "SetElementNotificationClient takes a clientId, also when registered again, and a client nobody listens for does not stop Archicad",
   "minTapir": "3.1.1",
-  "requiresEmpty": [],
+  "requiresEmpty": ["Wall"],
   "steps": [
     {
       "id": "register with an id",
@@ -49,6 +49,67 @@
       },
       "expect": [{"path": "__envelopeError__", "exists": true, "name": "refused by the schema"}],
       "allowEnvelopeError": true
+    },
+    {
+      "id": "register a client nobody listens for, for new elements",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19896,
+        "notifyOnModificationOfAnElement": false,
+        "notifyOnReservationChanges": false,
+        "notifyOnNewElement": true,
+        "clientId": "nobody listens"
+      },
+      "expect": [{"path": "success", "eq": true, "name": "changed"}]
+    },
+    {
+      "id": "wall 1, whose event cannot be delivered",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 760, "y": 761},
+            "endCoordinate": {"x": 764, "y": 761},
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "created"}]
+    },
+    {
+      "id": "wall 2, whose event cannot be delivered",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 760, "y": 762},
+            "endCoordinate": {"x": 764, "y": 762},
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "created"}]
+    },
+    {
+      "id": "wall 3, whose event cannot be delivered",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 760, "y": 763},
+            "endCoordinate": {"x": 764, "y": 763},
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "created"}]
     },
     {
       "id": "remove the client",

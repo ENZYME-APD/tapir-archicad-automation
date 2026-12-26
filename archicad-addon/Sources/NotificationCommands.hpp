@@ -1,21 +1,11 @@
 #pragma once
 
 #include "CommandBase.hpp"
-#include "Thread.hpp"
-#include "URI.hpp"
-#include "HTTP/MessageHeader/StatusCode.hpp"
 
 #include <set>
 #include <map>
 #include <atomic>
 #include <vector>
-
-namespace HTTP {
-namespace Client {
-class Response;
-class Request;
-}
-}
 
 class AddElementNotificationClientCommand : public CommandBase
 {
@@ -31,7 +21,7 @@ public:
 
     struct Client {
         Client(
-            const IO::URI::URI& url,
+            const GS::UniString& url,
             bool onNew, bool onMod, bool onResChanges, bool onSelChange, bool onWindowChange, bool onProjectEvents, bool onAttrReplacement,
             bool onToolChange, bool onViewEvents, bool onLockableResChanges, bool onToolDefaultChanges,
             bool onAttributeChanges, bool onClassificationChanges, bool onPropertyDefinitionChanges, bool onMarqueeChange, bool on3DSettingsChanges,
@@ -45,7 +35,7 @@ public:
               notifyOn3DSettingsChanges(on3DSettingsChanges),
               elementTypesToObserve(typesToObserve), elementsToObserve(elemsToObserve) {}
 
-        IO::URI::URI             url;
+        GS::UniString            url;
         bool                     notifyOnNew;
         bool                     notifyOnModification;
         bool                     notifyOnReservationChanges;
@@ -101,8 +91,6 @@ public:
             }
             return false;
         }
-
-        void Send(HTTP::Client::Request& request, const GS::UniString* body);
     };
 
 public:
@@ -119,7 +107,9 @@ public:
     static void UninstallSelectionChangeHandlerIfNotNeeded ();
     static void SendEventToNotificationClient (ElementEventType eventType, const GS::ObjectState& os);
     static void SendQueuedEventsToNotificationClient ();
-    static void SendMessageToNotificationClient (Client& client, const GS::ObjectState& os);
+    // Hands the message to the client's sender thread, so Archicad never waits for a client.
+    static void SendMessageToNotificationClient (const Client& client, const GS::ObjectState& os);
+    static void StopSendingOnQuit ();
     static GSErrCode ElementEventHandlerProc (const API_NotifyElementType *elemType);
     static bool HasClientToNotifyOnModification ();
     static GS::ObjectState CreateElementEvent (const API_Elem_Head& elemHead);
@@ -151,7 +141,6 @@ public:
     static void ProjectEventHandler (API_NotifyEventID notifID, Int32 param);
 
 private:
-    friend class MessageSenderTask;
     friend class RemoveElementNotificationClientCommand;
     static std::map<GS::UniString, Client> clients;
     static bool hasClientToNotifyOnNew;
@@ -172,8 +161,6 @@ private:
 
     using EventQueue = std::map<ElementEventType, std::vector<GS::ObjectState>>;
     static std::unique_ptr<EventQueue> queuedEvents;
-
-    static GS::Thread messageSenderThread;
 };
 
 // Reports the elements a Tapir command changed or deleted to the notification clients as

@@ -12,8 +12,17 @@
 
 #include "ApplicationCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "Thread.hpp"
+#include "URI.hpp"
 
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
+#include <deque>
+#include <list>
+#include <memory>
+#include <mutex>
+#include <string>
 
 static void CatchViewEvents (APIViewEventHandlerProc* handlerProc);
 
@@ -36,53 +45,190 @@ GS::String ElementEventTypeToString (AddElementNotificationClientCommand::Elemen
     }
 }
 
-// Sends the queued events on a thread of its own. It works on a copy of the clients, taken on the
-// main thread when the task is made: SetElementNotificationClient and RemoveElementNotificationClient
-// change AddElementNotificationClientCommand::clients on the main thread while this thread may still
-// be sending, and iterating the shared map then read freed memory and ended Archicad
-// (ACCESS_VIOLATION in MessageSenderTask::Run, set_element_notification_client_elements.json).
-class MessageSenderTask : public GS::Runnable {
-    AddElementNotificationClientCommand::EventQueue eventQueue;
-    std::map<GS::UniString, AddElementNotificationClientCommand::Client> clients;
+namespace {
+
+// What the main thread and the sender thread of one client share. Only plain strings are handed
+// over, never the client itself, which the main thread may change while the other one sends.
+struct SenderState {
+    explicit SenderState (const std::string& url) : url (url) {}
+
+    const std::string                       url;
+    std::mutex                              mutex;
+    std::condition_variable                 wakeUp;
+    std::deque<std::string>                 messages;
+    std::chrono::steady_clock::time_point   pausedUntil;
+    UInt32                                  endPauseCount = 0;
+    bool                                    finishing = false;
+    bool                                    ended = false;
+};
+
+// Sends the messages of one client in order, on a thread of its own: connecting to a client that is
+// gone takes Windows 2 to 4 seconds, which ClientConnection::SetTimeout does not limit, and neither
+// Archicad nor the other clients may wait for that.
+class SenderTask : public GS::Runnable {
 public:
-    MessageSenderTask (AddElementNotificationClientCommand::EventQueue& q) :
-        clients (AddElementNotificationClientCommand::clients)
-    {
-        std::swap (eventQueue, q);
-    }
-    virtual void Run ()
-    {
-        for (auto& kv : clients) {
-            auto& client = kv.second;
+    explicit SenderTask (const std::shared_ptr<SenderState>& state) : state (state) {}
 
-            bool isEmptyMessage = true;
-            GS::ObjectState message;
-            for (const auto& kv : eventQueue) {
-                std::vector<const GS::ObjectState*> acceptedEvents;
-                for (const auto& os : kv.second) {
-                    if (client.acceptsNotificationsForEventType (kv.first, os)) {
-                        acceptedEvents.push_back (&os);
-                    }
-                }
-                if (acceptedEvents.empty ()) {
-                    continue;
-                }
-
-                const auto& events = message.AddList<GS::ObjectState> (ElementEventTypeToString (kv.first));
-                for (const GS::ObjectState* os : acceptedEvents) {
-                    events (*os);
-                    isEmptyMessage = false;
-                }
+    virtual void Run () override
+    {
+        std::unique_lock<std::mutex> lock (state->mutex);
+        while (true) {
+            state->wakeUp.wait (lock, [this] () { return state->finishing || !state->messages.empty (); });
+            if (state->messages.empty ()) {
+                state->ended = true;
+                return;
             }
-
-            if (isEmptyMessage) {
+            const std::string message = std::move (state->messages.front ());
+            state->messages.pop_front ();
+            if (std::chrono::steady_clock::now () < state->pausedUntil) {
                 continue;
             }
 
-            AddElementNotificationClientCommand::SendMessageToNotificationClient (client, message);
+            const UInt32 endPauseCountBefore = state->endPauseCount;
+            lock.unlock ();
+            const bool reached = Send (message);
+            lock.lock ();
+            if (!reached && state->endPauseCount == endPauseCountBefore) {
+                state->pausedUntil = std::chrono::steady_clock::now () + std::chrono::seconds (10);
+            }
         }
     }
+
+private:
+    // Returns false when no connection could be made.
+    bool Send (const std::string& message) const
+    {
+        bool connected = false;
+        try {
+            HTTP::Client::ClientConnection clientConnection (IO::URI::URI (GS::UniString (state->url.c_str (), CC_UTF8)));
+            clientConnection.SetKeepAlive (false);
+            clientConnection.SetTimeout (100); // 0.1 seconds
+            clientConnection.Connect ();
+            connected = true;
+
+            HTTP::Client::Request request (HTTP::MessageHeader::Method::Post, "/element_notification");
+            request.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::ContentType, "application/json");
+            clientConnection.Send (request, message.c_str (), static_cast<USize> (message.size ()));
+            clientConnection.Close (true);
+        } catch (const GS::Exception& e) {
+            e.Print (dbChannel);
+        } catch (...) {
+        }
+        return connected;
+    }
+
+    std::shared_ptr<SenderState> state;
 };
+
+// The sender threads, by the address of their client. Used on the main thread only.
+class Senders {
+public:
+    static void AddMessage (const std::string& url, std::string&& message)
+    {
+        if (stopped) {
+            return;
+        }
+        auto found = senders.find (url);
+        if (found == senders.end ()) {
+            Sender sender;
+            sender.state = std::make_shared<SenderState> (url);
+            sender.thread = GS::Thread (new SenderTask (sender.state), "TapirNotifications");
+            sender.thread.Start ();
+            found = senders.emplace (url, sender).first;
+        }
+        SenderState& state = *found->second.state;
+        {
+            std::lock_guard<std::mutex> lock (state.mutex);
+            state.messages.push_back (std::move (message));
+        }
+        state.wakeUp.notify_one ();
+    }
+
+    // For a client that is registered again: it gets the next message, also when it could not be
+    // reached until now.
+    static void EndPause (const std::string& url)
+    {
+        const auto found = senders.find (url);
+        if (found != senders.end ()) {
+            SenderState& state = *found->second.state;
+            std::lock_guard<std::mutex> lock (state.mutex);
+            state.pausedUntil = std::chrono::steady_clock::time_point ();
+            ++state.endPauseCount;
+        }
+    }
+
+    // For a client that is removed: its thread sends what still waits and ends.
+    static void Finish (const std::string& url)
+    {
+        for (auto it = finishingSenders.begin (); it != finishingSenders.end ();) {
+            if (HasEnded (*it->state)) {
+                it->thread.Join ();
+                it = finishingSenders.erase (it);
+            } else {
+                ++it;
+            }
+        }
+
+        const auto found = senders.find (url);
+        if (found != senders.end ()) {
+            StartFinishing (*found->second.state);
+            finishingSenders.push_back (found->second);
+            senders.erase (found);
+        }
+    }
+
+    // Sends what still waits (the Close and Quit events) and ends every thread: none may run any
+    // more when Archicad unloads the add-on.
+    static void Stop ()
+    {
+        stopped = true;
+        for (const auto& kv : senders) {
+            StartFinishing (*kv.second.state);
+            finishingSenders.push_back (kv.second);
+        }
+        senders.clear ();
+        for (Sender& sender : finishingSenders) {
+            sender.thread.Join ();
+        }
+        finishingSenders.clear ();
+    }
+
+private:
+    struct Sender {
+        std::shared_ptr<SenderState> state;
+        GS::Thread                   thread;
+    };
+
+    static void StartFinishing (SenderState& state)
+    {
+        {
+            std::lock_guard<std::mutex> lock (state.mutex);
+            state.finishing = true;
+        }
+        state.wakeUp.notify_one ();
+    }
+
+    static bool HasEnded (SenderState& state)
+    {
+        std::lock_guard<std::mutex> lock (state.mutex);
+        return state.ended;
+    }
+
+    static std::map<std::string, Sender> senders;
+    static std::list<Sender>             finishingSenders;
+    static bool                          stopped;
+};
+
+std::map<std::string, Senders::Sender> Senders::senders;
+std::list<Senders::Sender>             Senders::finishingSenders;
+bool                                   Senders::stopped = false;
+
+std::string ToUtf8 (const GS::UniString& text)
+{
+    return text.ToCStr (0, MaxUSize, CC_UTF8).Get ();
+}
+
+}
 
 std::map<GS::UniString, AddElementNotificationClientCommand::Client> AddElementNotificationClientCommand::clients;
 bool AddElementNotificationClientCommand::hasClientToNotifyOnNew = false;
@@ -98,22 +244,6 @@ bool AddElementNotificationClientCommand::hasClientToNotifyOnViewEvents = false;
 bool AddElementNotificationClientCommand::hasClientToNotifyOnLockableReservationChanges = false;
 bool AddElementNotificationClientCommand::hasClientToNotifyOnToolDefaultChanges = false;
 std::unique_ptr<AddElementNotificationClientCommand::EventQueue> AddElementNotificationClientCommand::queuedEvents;
-GS::Thread AddElementNotificationClientCommand::messageSenderThread;
-
-void AddElementNotificationClientCommand::Client::Send(HTTP::Client::Request& request, const GS::UniString* body)
-{
-    try {
-        HTTP::Client::ClientConnection clientConnection (url);
-        clientConnection.SetKeepAlive (false);
-        clientConnection.SetTimeout (100); // 0.1 seconds
-        clientConnection.Connect ();
-        clientConnection.Send (request, body->ToCStr ().Get (), body->GetLength ());
-        clientConnection.Close (true);
-    } catch (const GS::Exception& e) {
-        e.Print (dbChannel);
-    } catch (...) {
-    }
-}
 
 AddElementNotificationClientCommand::AddElementNotificationClientCommand () :
     CommandBase (CommonSchema::NotUsed)
@@ -136,7 +266,7 @@ GS::Optional<GS::UniString> AddElementNotificationClientCommand::GetInputParamet
             },
             "port": {
                 "type": "integer",
-                "description": "The port number of the notification client."
+                "description": "The port number of the notification client. The messages are sent in the background, so Archicad does not wait for the client. When the client cannot be reached, the message is lost and no other one is tried for 10 seconds, or until the client is registered again; it stays registered."
             },
             "clientId": {
                 "type": "string",
@@ -360,9 +490,9 @@ GS::ObjectState AddElementNotificationClientCommand::Execute (const GS::ObjectSt
     }
 
     const GS::UniString connectionUrlStr = GS::UniString::Printf ("http://%T:%d/", host.ToPrintf (), port);
-    const IO::URI::URI connectionUrl (connectionUrlStr);
-    auto result = clients.emplace(std::piecewise_construct, std::forward_as_tuple(connectionUrlStr), std::forward_as_tuple(connectionUrl, notifyOnNew, notifyOnModification, notifyOnReservationChanges, notifyOnSelectionChange, notifyOnWindowChange, notifyOnProjectEvents, notifyOnAttributeReplacement, notifyOnToolChange, notifyOnViewEvents, notifyOnLockableReservationChanges, notifyOnToolDefaultChanges, notifyOnAttributeChanges, notifyOnClassificationChanges, notifyOnPropertyDefinitionChanges, notifyOnMarqueeChange, notifyOn3DSettingsChanges, elementTypesToObserve, elementsToObserve));
+    auto result = clients.emplace(std::piecewise_construct, std::forward_as_tuple(connectionUrlStr), std::forward_as_tuple(connectionUrlStr, notifyOnNew, notifyOnModification, notifyOnReservationChanges, notifyOnSelectionChange, notifyOnWindowChange, notifyOnProjectEvents, notifyOnAttributeReplacement, notifyOnToolChange, notifyOnViewEvents, notifyOnLockableReservationChanges, notifyOnToolDefaultChanges, notifyOnAttributeChanges, notifyOnClassificationChanges, notifyOnPropertyDefinitionChanges, notifyOnMarqueeChange, notifyOn3DSettingsChanges, elementTypesToObserve, elementsToObserve));
     result.first->second.clientId = clientId;
+    Senders::EndPause (ToUtf8 (connectionUrlStr));
     if (!result.second) {
         result.first->second.notifyOnNew = notifyOnNew;
         result.first->second.notifyOnModification = notifyOnModification;
@@ -1292,24 +1422,39 @@ AddElementNotificationClientCommand::SendQueuedEventsToNotificationClient ()
         return;
     }
 
-    // The thread before this one is waited for: putting a new GS::Thread over a thread that still
-    // runs let its task be freed while it was sending (ACCESS_VIOLATION in MessageSenderTask::Run
-    // when a command ran BeginEvents and EndEvents in quick succession, e.g. deleting a layout).
-    static bool senderStarted = false;
-    if (senderStarted) {
-        messageSenderThread.Join ();
+    for (auto& kv : clients) {
+        auto& client = kv.second;
+
+        bool isEmptyMessage = true;
+        GS::ObjectState message;
+        for (const auto& eventsOfType : *queuedEvents) {
+            std::vector<const GS::ObjectState*> acceptedEvents;
+            for (const auto& os : eventsOfType.second) {
+                if (client.acceptsNotificationsForEventType (eventsOfType.first, os)) {
+                    acceptedEvents.push_back (&os);
+                }
+            }
+            if (acceptedEvents.empty ()) {
+                continue;
+            }
+
+            const auto& events = message.AddList<GS::ObjectState> (ElementEventTypeToString (eventsOfType.first));
+            for (const GS::ObjectState* os : acceptedEvents) {
+                events (*os);
+                isEmptyMessage = false;
+            }
+        }
+
+        if (!isEmptyMessage) {
+            SendMessageToNotificationClient (client, message);
+        }
     }
-    messageSenderThread = GS::Thread (new MessageSenderTask (*queuedEvents), "ElementNotifications");
-    messageSenderThread.Start ();
-    senderStarted = true;
     queuedEvents.reset ();
 }
 
 void
-AddElementNotificationClientCommand::SendMessageToNotificationClient (Client& client, const GS::ObjectState& os)
+AddElementNotificationClientCommand::SendMessageToNotificationClient (const Client& client, const GS::ObjectState& os)
 {
-    HTTP::Client::Request postRequest (HTTP::MessageHeader::Method::Post, "/element_notification");
-
     GS::ObjectState message = os;
     if (!client.clientId.IsEmpty ()) {
         message.Add ("clientId", client.clientId);
@@ -1321,9 +1466,13 @@ AddElementNotificationClientCommand::SendMessageToNotificationClient (Client& cl
         postBody.Append ("\n");
     }
 
-    postRequest.GetRequestHeaderFieldCollection ().Add (HTTP::MessageHeader::HeaderFieldName::ContentType, "application/json");
+    Senders::AddMessage (ToUtf8 (client.url), ToUtf8 (postBody));
+}
 
-    client.Send (postRequest, &postBody);
+void
+AddElementNotificationClientCommand::StopSendingOnQuit ()
+{
+    Senders::Stop ();
 }
 
 static GS::ObjectState
@@ -1465,7 +1614,7 @@ AddElementNotificationClientCommand::ReportElementEvents (const std::vector<GS::
     }
 
     // Inside a batch opened by APINotifyElement_BeginEvents the events join it; otherwise
-    // they form a batch of their own, sent in one message per client by the sender thread,
+    // they form a batch of their own, sent in one message per client by its sender thread,
     // so the command does not wait for the clients one event at a time.
     const bool ownBatch = (queuedEvents == nullptr);
     if (ownBatch) {
@@ -1684,6 +1833,7 @@ GS::ObjectState RemoveElementNotificationClientCommand::Execute (const GS::Objec
     if (AddElementNotificationClientCommand::clients.erase (connectionUrlStr) == 0) {
         return CreateFailedExecutionResult (APIERR_BADPARS, "No such notification client registered.");
     }
+    Senders::Finish (ToUtf8 (connectionUrlStr));
 
     AddElementNotificationClientCommand::UpdateElementObservers ();
     AddElementNotificationClientCommand::UninstallSelectionChangeHandlerIfNotNeeded ();
