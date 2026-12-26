@@ -229,6 +229,7 @@ inline GSErrCode ACAPI_ModelAccess_GetTextureCoord (API_TexCoordPars* texCoordPa
 // switches the database the API works on and leaves the front window as it is, which is
 // what ACAPI_Database_ChangeCurrentDatabase below is for.
 #define ACAPI_Window_ChangeWindow(par1) ACAPI_Automate (APIDo_ChangeWindowID, (void*) par1)
+#define ACAPI_View_GoToView(par1) ACAPI_Automate (APIDo_GoToViewID, (void*) par1)
 #define ACAPI_Database_GetLayoutDatabases(par1, par2) ACAPI_Database (APIDb_GetLayoutDatabasesID, par1, par2)
 #define ACAPI_Database_GetMasterLayoutDatabases(par1, par2) ACAPI_Database (APIDb_GetMasterLayoutDatabasesID, par1, par2)
 #define ACAPI_Database_GetSectionDatabases(par1, par2) ACAPI_Database (APIDb_GetSectionDatabasesID, par1, par2)
