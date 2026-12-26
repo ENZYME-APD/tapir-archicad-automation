@@ -2889,13 +2889,11 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     if (!resolved) {
         return false;
     }
-#if defined (ServerMainVers_2700)
     const GS::Optional<API_Guid> projectMapItem = FindProjectMapItemOfWorksheetOrDetail (database);
     if (projectMapItem.HasValue ()) {
         const GS::UniString guidStr = APIGuidToString (projectMapItem.Get ());
         return ACAPI_View_GoToView (guidStr.ToCStr ().Get ()) == NoError;
     }
-#endif
     // #3159: any other database whose window was never opened (a section or an elevation just
     // made by CreateSections or by hand) gets one when its window is opened, as ChangeWindow does.
     if (database.typeID == APIWind_SectionID || database.typeID == APIWind_ElevationID || database.typeID == APIWind_InteriorElevationID) {
