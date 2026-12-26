@@ -1,0 +1,61 @@
+{
+  "title": "SetElementNotificationClient takes a clientId, also when the same client is registered again",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "register with an id",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19896,
+        "notifyOnNewElement": false,
+        "notifyOnModificationOfAnElement": false,
+        "notifyOnReservationChanges": false,
+        "clientId": "first Archicad"
+      },
+      "expect": [{"path": "success", "eq": true, "name": "registered"}]
+    },
+    {
+      "id": "register again with another id",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19896,
+        "notifyOnNewElement": false,
+        "notifyOnModificationOfAnElement": false,
+        "notifyOnReservationChanges": false,
+        "clientId": "second Archicad"
+      },
+      "expect": [{"path": "success", "eq": true, "name": "changed"}]
+    },
+    {
+      "id": "register again without an id",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {"port": 19896, "notifyOnNewElement": false, "notifyOnModificationOfAnElement": false, "notifyOnReservationChanges": false},
+      "expect": [{"path": "success", "eq": true, "name": "changed"}]
+    },
+    {
+      "id": "empty id refused",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19896,
+        "notifyOnNewElement": false,
+        "notifyOnModificationOfAnElement": false,
+        "notifyOnReservationChanges": false,
+        "clientId": ""
+      },
+      "expect": [{"path": "__envelopeError__", "exists": true, "name": "refused by the schema"}],
+      "allowEnvelopeError": true
+    },
+    {
+      "id": "remove the client",
+      "command": "RemoveElementNotificationClient",
+      "creates": false,
+      "params": {"port": 19896},
+      "expect": [{"path": "success", "eq": true, "name": "removed"}]
+    }
+  ]
+}

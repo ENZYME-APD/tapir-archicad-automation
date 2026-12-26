@@ -138,6 +138,11 @@ GS::Optional<GS::UniString> AddElementNotificationClientCommand::GetInputParamet
                 "type": "integer",
                 "description": "The port number of the notification client."
             },
+            "clientId": {
+                "type": "string",
+                "description": "An id of your choice that Tapir sends back unchanged as clientId, next to the event, in every message to this client: {\"projectEvent\": ..., \"clientId\": ...}. With a different id in each Archicad, one client can tell which Archicad a message comes from. Registering the same client again replaces its id, or removes it when no clientId is given. Optional parameter, by default the messages have no clientId.",
+                "minLength": 1
+            },
             "notifyOnNewElement": {
                 "type": "boolean",
                 "description": "Notify on creation of a new element. Optional parameter, by default true."
@@ -241,6 +246,9 @@ GS::ObjectState AddElementNotificationClientCommand::Execute (const GS::ObjectSt
 
     GS::UniString host = "localhost";
     parameters.Get ("host", host);
+
+    GS::UniString clientId;
+    parameters.Get ("clientId", clientId);
 
     bool notifyOnNew = true;
     parameters.Get ("notifyOnNewElement", notifyOnNew);
@@ -354,6 +362,7 @@ GS::ObjectState AddElementNotificationClientCommand::Execute (const GS::ObjectSt
     const GS::UniString connectionUrlStr = GS::UniString::Printf ("http://%T:%d/", host.ToPrintf (), port);
     const IO::URI::URI connectionUrl (connectionUrlStr);
     auto result = clients.emplace(std::piecewise_construct, std::forward_as_tuple(connectionUrlStr), std::forward_as_tuple(connectionUrl, notifyOnNew, notifyOnModification, notifyOnReservationChanges, notifyOnSelectionChange, notifyOnWindowChange, notifyOnProjectEvents, notifyOnAttributeReplacement, notifyOnToolChange, notifyOnViewEvents, notifyOnLockableReservationChanges, notifyOnToolDefaultChanges, notifyOnAttributeChanges, notifyOnClassificationChanges, notifyOnPropertyDefinitionChanges, notifyOnMarqueeChange, notifyOn3DSettingsChanges, elementTypesToObserve, elementsToObserve));
+    result.first->second.clientId = clientId;
     if (!result.second) {
         result.first->second.notifyOnNew = notifyOnNew;
         result.first->second.notifyOnModification = notifyOnModification;
@@ -1301,8 +1310,13 @@ AddElementNotificationClientCommand::SendMessageToNotificationClient (Client& cl
 {
     HTTP::Client::Request postRequest (HTTP::MessageHeader::Method::Post, "/element_notification");
 
+    GS::ObjectState message = os;
+    if (!client.clientId.IsEmpty ()) {
+        message.Add ("clientId", client.clientId);
+    }
+
     GS::UniString postBody;
-    JSON::CreateFromObjectState (os, postBody);
+    JSON::CreateFromObjectState (message, postBody);
     if (postBody.GetLast () != '\n') {
         postBody.Append ("\n");
     }

@@ -68,6 +68,8 @@ public:
         // The elements whose modifications this client is notified of, besides the elements of
         // elementTypesToObserve (#2493). With both empty the client observes every element.
         GS::HashSet<API_Guid>    elementsToObserve;
+        // Sent as clientId in every message to this client; empty: not sent.
+        GS::UniString            clientId;
 
         bool observesEveryElement () const
         {
