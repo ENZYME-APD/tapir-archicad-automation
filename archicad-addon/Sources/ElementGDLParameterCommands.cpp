@@ -15,7 +15,7 @@
 constexpr const char* ParameterValueFieldName = "value";
 constexpr USize MaxStrValueLength = 512;
 
-static Int32 GetLibIndOfElement (const API_Element& apiElement)
+Int32 GetLibraryPartIndexOfElement (const API_Element& apiElement)
 {
     switch (GetElemTypeId (apiElement.header)) {
         case API_ObjectID:                return apiElement.object.libInd;
@@ -750,7 +750,7 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
             continue;
         }
 
-        const Int32 libInd = GetLibIndOfElement (apiElement);
+        const Int32 libInd = GetLibraryPartIndexOfElement (apiElement);
 
         // The library part's own parameter list, for the display names. Its handle is the
         // caller's to dispose of (ACAPI_LibraryPart_GetParams remarks in ACAPinc.h), and it is
@@ -4264,7 +4264,7 @@ GS::ObjectState GetHotspotsOfElementsCommand::Execute (const GS::ObjectState& pa
             continue;
         }
 
-        const Int32 libInd = GetLibIndOfElement (apiElement);
+        const Int32 libInd = GetLibraryPartIndexOfElement (apiElement);
         if (libInd <= 0) {
             const GS::UniString errorMsg = GS::UniString::Printf ("The element with guid %T is not a library part instance!", APIGuidToString (apiElement.header.guid).ToPrintf ());
             hotspotsOfElementsAdder (CreateErrorResponse (APIERR_BADPARS, errorMsg));
@@ -4376,7 +4376,7 @@ GS::ObjectState RunParameterScriptOfElementsCommand::Execute (const GS::ObjectSt
             // Only an element placed from a library part (an object, lamp, window, door, ...) has
             // a parameter script. On another element (a wall, a slab) nothing would run, which
             // must not be reported as success.
-            if (GetLibIndOfElement (apiElement) <= 0) {
+            if (GetLibraryPartIndexOfElement (apiElement) <= 0) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADELEMENTTYPE, GS::UniString::Printf ("Element with guid %T is a %T, which has no library part, so it has no parameter script to run", APIGuidToString (elemGuid).ToPrintf (), GetElementTypeNonLocalizedName (GetElemTypeId (apiElement.header)).ToPrintf ())));
                 continue;
             }
