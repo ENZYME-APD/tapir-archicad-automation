@@ -151,7 +151,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          run by hand),
                          the website's fonts, copied from Google Fonts into docs/assets/fonts/ so
                          the pages load nothing from Google (self_host_fonts.py, run by hand),
-                         release notes summary (release_notes.py)
+                         release notes summary (release_notes.py),
+                         a green build of main published as a beta (beta_release.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
     triage-command/      The Discord /triage slash command and the "File as issue" message command
                          (Cloudflare Worker that starts that workflow;
@@ -809,6 +810,20 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   writes; the installer build tools are pinned in
   `Installer/requirements-build.txt`, used by both workflows. The README's
   "Code signing policy" section is required by the SignPath Foundation.
+- `beta_release.yml` — publishes every green build of `main` as a beta, a GitHub pre-release tagged
+  `<version>-beta.<number>` with the add-on for every version in `devkits.json`, Windows and Mac. The
+  add-on build check's last job on `main` (`start_beta_release`) dispatches it with its run's id, as GitHub
+  starts no `workflow_run` after a run `GITHUB_TOKEN` started; nothing is built again, but the Mac add-ons are
+  signed and notarized first, with the release's script and secrets (the build check signs them only ad hoc). The number is that
+  run's number, compiled in as `ADDON_BETA_BUILD` (a CMake option, empty in every other build) and shown
+  with the commit in the About dialog; `ADDON_VERSION` stays `main`'s version, so the updater and the
+  installer do not tell a beta from the release of that version. `tools/beta_release.py` holds the rules:
+  a merge whose build a newer merge cancelled gets no beta (the next green one holds it), nor does a build
+  that is red, not newer than the newest beta, of a version already released, or without the add-on of every
+  version; only the newest `BETA_RELEASE_KEEP` (default 20) stay, the older are deleted with their tags.
+  Everything that looks for a release leaves betas out: GitHub's `releases/latest` never is a pre-release,
+  the last tag is looked for without a `-`, and the download counts skip pre-releases; new code that lists
+  releases or tags does the same. No model; `BETA_RELEASE=false` turns it off.
 - `weekly_release.yml` — tags and releases `main` every Monday when it changed
   (see Versioning for which version it ships), unless the repository variable `RELEASE_SKIP_UNTIL`
   holds a later date (`YYYY-MM-DD`, UTC; the Tuesday after a Monday skips that week): a scheduled run

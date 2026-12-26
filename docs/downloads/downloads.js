@@ -996,7 +996,7 @@
         }
         var rows = [];
         var good = answer.every (function (release) {
-            if (!release || release.draft) {
+            if (!release || release.draft || release.prerelease) { // a pre-release is a beta build of main
                 return !!release;
             }
             var published = parseTime (release.published_at || '');

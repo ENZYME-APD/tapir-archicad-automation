@@ -17,7 +17,8 @@ user: the add-on's auto-update downloads the installer and the add-on file on ev
      "history": [{"date": "2026-12-05", "total": 105230,
                   "files": {"TapirAddOn_AC29_Win": 20811, "TapirInstaller_Win": 16380, ...}}, ...]}
 
-releases: every published release (no drafts), oldest first, with when it was published (to the
+releases: every published release (no drafts, no beta builds, which beta_release.yml publishes as
+pre-releases and deletes again), oldest first, with when it was published (to the
 second, as releases published on the same day follow one another in it) and each file's downloads.
 history: per day, the downloads of all releases summed, in total and per kind of file.
 A file's kind is its name without the extension and with the release's version written
@@ -55,7 +56,7 @@ def release_rows (releases):
     """The published releases, oldest first, each with its downloads per kind of file."""
     rows = []
     for release in releases:
-        if release.get ('draft'):
+        if release.get ('draft') or release.get ('prerelease'):
             continue
         files = collections.Counter ()
         for asset in release.get ('assets', []):

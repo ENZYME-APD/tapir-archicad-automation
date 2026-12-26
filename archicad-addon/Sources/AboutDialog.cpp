@@ -18,8 +18,13 @@ AboutDialog::AboutDialog () :
     GS::UShort portNumber = 0;
     ACAPI_Command_GetHttpConnectionPort (&portNumber);
 
-    // The commit tells a pull request's or a local build from the release of the same version.
+    // The commit tells a pull request's or a local build from the release of the same version, and
+    // the beta number one beta build of main from another.
     GS::UniString addOnVersion (ADDON_VERSION);
+    const GS::UniString betaBuild (ADDON_BETA_BUILD);
+    if (!betaBuild.IsEmpty ()) {
+        addOnVersion += GS::UniString (" beta ") + betaBuild;
+    }
     const GS::UniString buildCommit (ADDON_BUILD_COMMIT);
     if (!buildCommit.IsEmpty ()) {
         addOnVersion += GS::UniString (" (") + buildCommit + ")";

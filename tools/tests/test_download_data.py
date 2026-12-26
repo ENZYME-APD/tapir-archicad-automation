@@ -40,6 +40,7 @@ class SnapshotTest (unittest.TestCase):
                                              'TapirInstaller_Win_2.1.0.exe': 1}),
             release ('2.2.0', '2026-12-10', {'TapirAddOn_AC29_Win.apx': 99}, draft=True),
             release ('2.0.2', '2026-11-30', {'TapirAddOn_AC29_Win.apx': 20, 'TapirInstaller_Win.exe': 6}),
+            dict (release ('2.1.1-beta.10962', '2026-12-04', {'TapirAddOn_AC29_Win.apx': 7}), prerelease=True),
         ])
         self.assertEqual ([row['tag'] for row in rows], ['2.0.2', '2.1.0'])
         self.assertEqual (rows[1]['published'], '2026-12-03T07:35:00Z')
