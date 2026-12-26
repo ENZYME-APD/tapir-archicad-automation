@@ -13573,7 +13573,7 @@ GS::Optional<GS::UniString> ScaleElementsCommand::GetInputParametersSchema () co
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch or Hotspot, in the current database."
+                "description": "The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch, Hotspot or Morph, in the current database."
             },
             "center": {
                 "$ref": "#/Coordinate2D",
@@ -13588,6 +13588,15 @@ GS::Optional<GS::UniString> ScaleElementsCommand::GetInputParametersSchema () co
                 "type": "number",
                 "minimum": 0, "not": {"enum": [0]},
                 "description": "Optional scale factor in Y. Archicad's Resize scales X and Y by one ratio, so it must be the same as factor (or left out); a different value is refused."
+            },
+            "factorZ": {
+                "type": "number",
+                "minimum": 0, "not": {"enum": [0]},
+                "description": "Optional scale factor in Z, default 1 (heights kept). Only a Morph is scaled in Z: its vertical distances from centerZ are multiplied by factorZ, so factor 1 with factorZ 0.9 makes a morph 10% lower and keeps its plan. An element of another type gets a failed execution result when factorZ is not 1."
+            },
+            "centerZ": {
+                "type": "number",
+                "description": "Optional height of the fixed point of factorZ, from the project zero. Default: the bottom of each morph's 3D bounding box, so a morph keeps its base and its top moves."
             }
         },
         "additionalProperties": false,
@@ -13619,8 +13628,9 @@ GS::Optional<GS::UniString> ScaleElementsCommand::GetRawResponseSchema () const
 // the Resize edit scales around its center. Library parts (Object, Lamp, doors, windows, ...)
 // keep their size in parameters that the Resize dialog's options decide about, and those options
 // cannot be set through the API; Stair, Railing and CurtainWall are built by rules from their
-// settings, Shell and Morph are 3D bodies, Text keeps its font size, and subelements, dimensions
-// and labels follow what they belong to. So these are refused rather than scaled unpredictably.
+// settings, Shell is a 3D body built from its own profiles, Text keeps its font size, and
+// subelements, dimensions and labels follow what they belong to. So these are refused rather
+// than scaled unpredictably. A Morph is scaled by its transformation (ScaleMorph), not by Resize.
 static bool IsScalableType (API_ElemTypeID typeId)
 {
     switch (typeId) {
@@ -13642,6 +13652,65 @@ static bool IsScalableType (API_ElemTypeID typeId)
         default:
             return false;
     }
+}
+
+// A morph's body is placed by its tranmat (x' = tmx[0] x + tmx[1] y + tmx[2] z + tmx[3], and the
+// same for y' with tmx[4..7] and z' with tmx[8..11]), so scaling the morph around (center, centerZ)
+// by (factor, factor, factorZ) multiplies each row by its factor and moves the translation the same
+// way, without touching the body's vertices (#4522). The transformation is read back: when Archicad
+// did not keep it, the morph gets its old one back and the item fails.
+static GS::Optional<GS::UniString> ScaleMorph (const API_Guid& elemGuid, const API_Coord& center, double factor, double factorZ, const GS::Optional<double>& requestedCenterZ)
+{
+    API_Element element = {};
+    element.header.guid = elemGuid;
+    if (ACAPI_Element_Get (&element) != NoError) {
+        return GS::UniString ("Failed to read the morph before scaling it.");
+    }
+
+    double centerZ = 0.0;
+    if (requestedCenterZ.HasValue ()) {
+        centerZ = requestedCenterZ.Get ();
+    } else if (std::abs (factorZ - 1.0) > 1e-9) {
+        API_Box3D box3D = {};
+        if (ACAPI_Element_CalcBounds (&element.header, &box3D) != NoError) {
+            return GS::UniString ("The morph was not scaled, because its bottom could not be read; give centerZ.");
+        }
+        centerZ = box3D.zMin;
+    }
+
+    const API_Tranmat original = element.morph.tranmat;
+    const double factors[3] = { factor, factor, factorZ };
+    const double centers[3] = { center.x, center.y, centerZ };
+    for (UIndex row = 0; row < 3; ++row) {
+        double* tmxRow = element.morph.tranmat.tmx + 4 * row;
+        for (UIndex column = 0; column < 3; ++column) {
+            tmxRow[column] *= factors[row];
+        }
+        tmxRow[3] = centers[row] + factors[row] * (tmxRow[3] - centers[row]);
+    }
+    const API_Tranmat wanted = element.morph.tranmat;
+
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_MorphType, tranmat);
+    const GSErrCode err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return GS::UniString::Printf ("Failed to scale the morph (error %d).", (int) err);
+    }
+
+    API_Element changed = {};
+    changed.header.guid = elemGuid;
+    if (ACAPI_Element_Get (&changed) != NoError) {
+        return GS::UniString ("Failed to read the morph back after scaling it.");
+    }
+    for (UIndex i = 0; i < 12; ++i) {
+        if (std::abs (changed.morph.tranmat.tmx[i] - wanted.tmx[i]) > 1e-6) {
+            changed.morph.tranmat = original;
+            ACAPI_Element_Change (&changed, &mask, nullptr, 0, true);
+            return GS::UniString ("The morph was not scaled, because Archicad did not keep its scaled transformation; it was put back as it was.");
+        }
+    }
+    return GS::Optional<GS::UniString> ();
 }
 
 GS::ObjectState ScaleElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -13669,6 +13738,22 @@ GS::ObjectState ScaleElementsCommand::Execute (const GS::ObjectState& parameters
         if (std::abs (factorY - factor) > 1e-9) {
             return CreateErrorResponse (APIERR_BADPARS, "Archicad's Resize scales X and Y by one ratio, so factorY must be the same as factor. Scaling by different factors in X and Y is not supported.");
         }
+    }
+
+    double factorZ = 1.0;
+    if (parameters.Contains ("factorZ")) {
+        parameters.Get ("factorZ", factorZ);
+        if (factorZ <= 0.0) {
+            return CreateErrorResponse (APIERR_BADPARS, "factorZ must be a number greater than 0.");
+        }
+    }
+    const bool scalesZ = std::abs (factorZ - 1.0) > 1e-9;
+
+    GS::Optional<double> centerZ;
+    if (parameters.Contains ("centerZ")) {
+        double value = 0.0;
+        parameters.Get ("centerZ", value);
+        centerZ = value;
     }
 
     // Resize scales around begC by a ratio given as a reference vector (endC - begC) and its
@@ -13718,9 +13803,31 @@ GS::ObjectState ScaleElementsCommand::Execute (const GS::ObjectState& parameters
             }
 
             const API_ElemTypeID typeId = GetElemTypeId (elemHead);
+            if (typeId == API_MorphID) {
+                if (isIdentity && !scalesZ) {
+                    executionResults (CreateSuccessfulExecutionResult ());
+                    continue;
+                }
+                changeReporter.Add (elemGuid);
+                const GS::Optional<GS::UniString> morphError = ScaleMorph (elemGuid, center, factor, factorZ, centerZ);
+                if (morphError.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, morphError.Get ()));
+                } else {
+                    changeReporter.MarkChanged (elemGuid);
+                    executionResults (CreateSuccessfulExecutionResult ());
+                }
+                continue;
+            }
+
             if (!IsScalableType (typeId)) {
                 executionResults (CreateFailedExecutionResult (APIERR_NOTSUPPORTED,
                     GS::UniString::Printf ("The element was not scaled, because elements of type %T are not supported.", GetElementTypeNonLocalizedName (typeId).ToPrintf ())));
+                continue;
+            }
+
+            if (scalesZ) {
+                executionResults (CreateFailedExecutionResult (APIERR_NOTSUPPORTED,
+                    GS::UniString::Printf ("The element was not scaled, because only morphs are scaled in Z (factorZ), not elements of type %T.", GetElementTypeNonLocalizedName (typeId).ToPrintf ())));
                 continue;
             }
 
