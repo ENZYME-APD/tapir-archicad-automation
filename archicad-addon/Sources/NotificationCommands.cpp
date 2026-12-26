@@ -128,7 +128,7 @@ public:
         if (stopped) {
             return;
         }
-        auto found = senders.find (url);
+        auto found = FindRunning (url);
         if (found == senders.end ()) {
             Sender sender;
             sender.state = std::make_shared<SenderState> (url);
@@ -148,7 +148,7 @@ public:
     // reached until now.
     static void EndPause (const std::string& url)
     {
-        const auto found = senders.find (url);
+        const auto found = FindRunning (url);
         if (found != senders.end ()) {
             SenderState& state = *found->second.state;
             std::lock_guard<std::mutex> lock (state.mutex);
@@ -198,6 +198,35 @@ private:
         std::shared_ptr<SenderState> state;
         GS::Thread                   thread;
     };
+
+    // A removed client that is registered again while its thread still sends gets that thread back:
+    // with a second one the last messages of the old client could arrive after the new ones.
+    static std::map<std::string, Sender>::iterator FindRunning (const std::string& url)
+    {
+        const auto found = senders.find (url);
+        if (found != senders.end ()) {
+            return found;
+        }
+        for (auto it = finishingSenders.begin (); it != finishingSenders.end (); ++it) {
+            if (it->state->url == url && CancelFinishing (*it->state)) {
+                const auto resumed = senders.emplace (url, *it).first;
+                finishingSenders.erase (it);
+                return resumed;
+            }
+        }
+        return senders.end ();
+    }
+
+    // Returns false when the thread has already ended.
+    static bool CancelFinishing (SenderState& state)
+    {
+        std::lock_guard<std::mutex> lock (state.mutex);
+        if (state.ended) {
+            return false;
+        }
+        state.finishing = false;
+        return true;
+    }
 
     static void StartFinishing (SenderState& state)
     {
