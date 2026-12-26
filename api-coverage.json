@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-26 13:41 UTC",
+ "generatedAt": "2026-12-26 22:24 UTC",
  "versions": [
   25,
   26,
@@ -4730,7 +4730,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4536,
+     "title": "GetCutPolygonsOfElements: catch Archicad's exception instead of closing Archicad (#4533)"
+    }
+   ],
    "issues": []
   },
   {
@@ -4748,8 +4753,18 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 4536,
+     "title": "GetCutPolygonsOfElements: catch Archicad's exception instead of closing Archicad (#4533)"
+    }
+   ],
+   "issues": [
+    {
+     "number": 4533,
+     "title": "GetCutPolygonsOfElements crashes Archicad on a smooth Mesh with a level line"
+    }
+   ]
   },
   {
    "id": "ACAPI_Database_BuildWindowValidator",
@@ -7333,6 +7348,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4538,
+     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
+    },
     {
      "number": 4526,
      "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
@@ -10044,6 +10063,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4536,
+     "title": "GetCutPolygonsOfElements: catch Archicad's exception instead of closing Archicad (#4533)"
+    },
     {
      "number": 3943,
      "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
@@ -13912,12 +13935,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4497,
-     "title": "SetViewSettings: fail an item when Archicad did not keep a setting given"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 688,
@@ -14462,12 +14480,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4497,
-     "title": "SetViewSettings: fail an item when Archicad did not keep a setting given"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25582,6 +25595,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4538,
+     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
+    },
+    {
      "number": 4524,
      "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
     },
@@ -31274,6 +31291,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4538,
+     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
+    },
     {
      "number": 4524,
      "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
@@ -37929,6 +37950,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4538,
+     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
+    },
+    {
+     "number": 4530,
+     "title": "SetElementNotificationClient: clientId, and no more waiting for a client that is gone"
+    },
+    {
      "number": 4525,
      "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
     },
@@ -43739,6 +43768,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4530,
+     "title": "SetElementNotificationClient: clientId, and no more waiting for a client that is gone"
+    },
+    {
      "number": 3863,
      "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
@@ -44809,6 +44842,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4538,
+     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
+    },
     {
      "number": 4524,
      "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
@@ -48019,6 +48056,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4538,
+     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
+    },
     {
      "number": 4524,
      "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"

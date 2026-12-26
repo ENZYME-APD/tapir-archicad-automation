@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-26 13:41 UTC",
+ "generatedAt": "2026-12-26 22:24 UTC",
  "counts": {
   "done": 840,
   "open": 5,
@@ -14314,7 +14314,7 @@
    "id": "SetViewSettings",
    "group": "Navigator Commands",
    "version": "1.1.4",
-   "brief": "Sets the view settings of navigator items",
+   "brief": "Sets the view settings of navigator items. Each view is read back: when Archicad did not keep a setting given, its item fails and names the setting with what the view still has; the other settings given are written.",
    "status": "done",
    "reason": "",
    "components": [
