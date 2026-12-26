@@ -22437,7 +22437,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item. A new height, primaryPattern, secondaryPattern or cells make Archicad rebuild the frames of the curtain wall, which takes their type and contour from their class: the type (objectType: Invisible, GDL, ...) and the frameContour each frame had before are written back on the rebuilt frames on its line, also on a piece Archicad adds to it at a new top, and on the frame a lower or higher edge moved (a frame whose class the cells changed keeps its class's, except a customized frame; with cornerFrame or boundaryFrame in the same item only customized frames are written back). The other settings of a frame (surface, pens, panel connection hole) are not written back, and Archicad may keep a frame in two pieces where it was one. A frame Archicad does not keep so fails the item, the other fields applied.",
                 "items": { "$ref": "#/CurtainWallModificationData" }
             }
         },
@@ -23430,6 +23430,182 @@ GS::UniString CheckCurtainWallSettings (const GS::ObjectState& item, const API_C
     return notApplied;
 }
 
+// The placed frames of a curtain wall, as its cWallFrames memo holds them.
+GS::Array<API_CWFrameType> GetCurtainWallFrames (const API_Guid& curtainWallGuid)
+{
+    GS::Array<API_CWFrameType> frames;
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (curtainWallGuid, &memo, APIMemoMask_CWallFrames) != NoError || memo.cWallFrames == nullptr) {
+        return frames;
+    }
+    const UInt32 nFrames = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallFrames)) / sizeof (API_CWFrameType));
+    for (UInt32 i = 0; i < nFrames; ++i) {
+        frames.Push (memo.cWallFrames[i]);
+    }
+    return frames;
+}
+
+// How frame b lies to the reference line of frame a, when the two are parallel: its distance from
+// a's line and the length along a's line the two share (negative for the gap between them).
+bool CompareCurtainWallFrameLines (const API_CWFrameType& a, const API_CWFrameType& b, double& distance, double& shared)
+{
+    const double ax = a.endC.x - a.begC.x, ay = a.endC.y - a.begC.y, az = a.endC.z - a.begC.z;
+    const double bx = b.endC.x - b.begC.x, by = b.endC.y - b.begC.y, bz = b.endC.z - b.begC.z;
+    const double aLength = std::sqrt (ax * ax + ay * ay + az * az);
+    const double bLength = std::sqrt (bx * bx + by * by + bz * bz);
+    if (aLength < 1e-6 || bLength < 1e-6) {
+        return false;
+    }
+    const double ux = ax / aLength, uy = ay / aLength, uz = az / aLength;
+    const double vx = bx / bLength, vy = by / bLength, vz = bz / bLength;
+    const double cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+    if (std::sqrt (cx * cx + cy * cy + cz * cz) > 1e-3) {
+        return false;
+    }
+    const double px = b.begC.x - a.begC.x, py = b.begC.y - a.begC.y, pz = b.begC.z - a.begC.z;
+    const double t0 = px * ux + py * uy + pz * uz;
+    const double t1 = (b.endC.x - a.begC.x) * ux + (b.endC.y - a.begC.y) * uy + (b.endC.z - a.begC.z) * uz;
+    distance = std::sqrt (std::max (0.0, px * px + py * py + pz * pz - t0 * t0));
+    shared = std::min (aLength, std::max (t0, t1)) - std::max (0.0, std::min (t0, t1));
+    return true;
+}
+
+// Archicad rebuilds the frames of a curtain wall from its pattern when its height or pattern is
+// changed, and the rebuilt frames take the type and contour of their class: a frame made Invisible
+// or given its own contour with ModifyCurtainWallFrames came back with the default contour, and an
+// Invisible boundary frame ended below the new top with a new visible frame above it (#4519). So the
+// type (objectType) and contour (a1, a2, b1, b2) each frame had before are written back on the
+// frames on its line: every rebuilt frame on the reference line of a frame of before (a piece of it,
+// or one that continues it) takes that frame's, and a frame on no such line (the top frame of a lower
+// curtain wall) takes those of the nearest parallel frame of before no rebuilt frame lies on, each of
+// those once. A frame whose class the change gave another one (the cells) keeps its class's, except a
+// customized frame, which stays customized; with customizedOnly (a change of the default boundary or
+// corner frames) only customized frames are written back. Answers the frames Archicad did not keep so.
+GS::UniString RestoreCurtainWallFrames (const API_Guid& curtainWallGuid, const GS::Array<API_CWFrameType>& before, bool customizedOnly)
+{
+    const GS::Array<API_CWFrameType> after = GetCurtainWallFrames (curtainWallGuid);
+    const UInt32 noFrame = 0xFFFFFFFF;
+    GS::Array<UInt32> source;
+    GS::Array<bool> onLine;
+    for (UIndex i = 0; i < after.GetSize (); ++i) {
+        source.Push (noFrame);
+    }
+    for (UIndex j = 0; j < before.GetSize (); ++j) {
+        onLine.Push (false);
+    }
+    const double tolerance = 1e-3;
+    // A rebuilt frame on the line of a frame of before: the one it shares the most of that line with.
+    for (UIndex i = 0; i < after.GetSize (); ++i) {
+        double bestShared = -tolerance;
+        for (UIndex j = 0; j < before.GetSize (); ++j) {
+            double distance = 0.0;
+            double shared = 0.0;
+            if (before[j].segmentID != after[i].segmentID || !CompareCurtainWallFrameLines (before[j], after[i], distance, shared) || distance > tolerance) {
+                continue;
+            }
+            if (shared >= bestShared) {
+                bestShared = shared;
+                source[i] = j;
+            }
+        }
+        if (source[i] != noFrame) {
+            onLine[source[i]] = true;
+        }
+    }
+    // The other rebuilt frames: the nearest pairs first, with a parallel frame of before alongside it
+    // that no rebuilt frame lies on.
+    for (;;) {
+        UInt32 bestAfter = noFrame;
+        UInt32 bestBefore = noFrame;
+        double bestDistance = 0.0;
+        for (UIndex i = 0; i < after.GetSize (); ++i) {
+            if (source[i] != noFrame) {
+                continue;
+            }
+            for (UIndex j = 0; j < before.GetSize (); ++j) {
+                double distance = 0.0;
+                double shared = 0.0;
+                if (onLine[j] || before[j].segmentID != after[i].segmentID || !CompareCurtainWallFrameLines (before[j], after[i], distance, shared) || shared <= tolerance) {
+                    continue;
+                }
+                if (bestAfter == noFrame || distance < bestDistance) {
+                    bestAfter = i;
+                    bestBefore = j;
+                    bestDistance = distance;
+                }
+            }
+        }
+        if (bestAfter == noFrame) {
+            break;
+        }
+        source[bestAfter] = bestBefore;
+        onLine[bestBefore] = true;
+    }
+
+    const auto differs = [] (double a, double b) { return std::fabs (a - b) > 1e-6; };
+    const auto sameTypeAndContour = [&] (const API_CWFrameType& a, const API_CWFrameType& b) {
+        return a.objectType == b.objectType && !differs (a.a1, b.a1) && !differs (a.a2, b.a2) && !differs (a.b1, b.b1) && !differs (a.b2, b.b2);
+    };
+    UInt32 notKept = 0;
+    for (UIndex i = 0; i < after.GetSize (); ++i) {
+        if (source[i] == noFrame) {
+            continue;
+        }
+        const API_CWFrameType& old = before[source[i]];
+        const bool customized = old.classID == APICWFrameClass_Customized;
+        if ((customizedOnly && !customized) || (!customized && old.classID != after[i].classID)) {
+            continue;
+        }
+        if (sameTypeAndContour (old, after[i]) && (!customized || after[i].classID == APICWFrameClass_Customized)) {
+            continue;
+        }
+        API_Element frameElement = {};
+        frameElement.header.guid = after[i].head.guid;
+        if (ACAPI_Element_Get (&frameElement) != NoError) {
+            ++notKept;
+            continue;
+        }
+        API_Element changed = frameElement;
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        changed.cwFrame.objectType = old.objectType;
+        changed.cwFrame.a1 = old.a1;
+        changed.cwFrame.a2 = old.a2;
+        changed.cwFrame.b1 = old.b1;
+        changed.cwFrame.b2 = old.b2;
+        ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, objectType);
+        ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, a1);
+        ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, a2);
+        ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, b1);
+        ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, b2);
+        if (customized) {
+            changed.cwFrame.classID = APICWFrameClass_Customized;
+            ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
+        }
+        const auto kept = [&] () {
+            API_Element readBack = {};
+            readBack.header.guid = frameElement.header.guid;
+            return ACAPI_Element_Get (&readBack) == NoError && sameTypeAndContour (old, readBack.cwFrame);
+        };
+        bool done = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true) == NoError && kept ();
+        // A frame of a class may take its type and contour from the class, as ModifyCurtainWallFrames
+        // finds: such a frame is made a customized one to keep them.
+        if (!done && !customized) {
+            changed.cwFrame.classID = APICWFrameClass_Customized;
+            ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
+            done = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true) == NoError && kept ();
+        }
+        if (!done) {
+            ++notKept;
+        }
+    }
+    if (notKept == 0) {
+        return GS::UniString ();
+    }
+    return GS::UniString::Printf ("Archicad rebuilt the frames of the curtain wall and did not keep the type and contour they had before on %u of them", notKept);
+}
+
 GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& stories)
 {
     if (item.Get ("elementId") == nullptr) {
@@ -23708,6 +23884,9 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         return CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the curtain wall.");
     }
     const double originalActualHeight = actualHeight;
+    // The frames as they were, whose type and contour are written back on the frames Archicad
+    // rebuilds from a new height or pattern (#4519, RestoreCurtainWallFrames).
+    const GS::Array<API_CWFrameType> framesBefore = hasHeight || patternFieldsGiven ? GetCurtainWallFrames (element.header.guid) : GS::Array<API_CWFrameType> ();
     // Writes a height (the new one, or the old one when a refused item is put back): the height of
     // the curtain wall, and when Archicad ignores it (Archicad 29, #2523) the top edges of its
     // segment contours. Answers an error text, or none once the height reads back as wanted.
@@ -23909,6 +24088,13 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             const GS::UniString putBackText = notPutBack.IsEmpty () ? GS::UniString (" The curtain wall was put back as it was.") :
                 " The curtain wall was not put back as it was: " + notPutBack + ".";
             return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame and curtain wall setting to the curtain wall:") + frameNotApplied + putBackText);
+        }
+    }
+
+    if (!framesBefore.IsEmpty ()) {
+        const GS::UniString framesNotKept = RestoreCurtainWallFrames (element.header.guid, framesBefore, cornerFrame != nullptr || boundaryFrame != nullptr);
+        if (!framesNotKept.IsEmpty ()) {
+            return CreateFailedExecutionResult (APIERR_REFUSEDPAR, framesNotKept + ". The other fields of the item were applied; GetSubelementsOfHierarchicalElements and GetDetailsOfElements read the frames, and ModifyCurtainWallFrames writes them.");
         }
     }
 
