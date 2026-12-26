@@ -3104,6 +3104,31 @@ static bool IsWallEndLibraryPart (Int32 libInd)
     return err == NoError;
 }
 
+// The placeable library part named name, found by its name alone, when it is of libTypeId (an
+// Object element also takes a lamp part, as CheckLibraryPartTypeOfElement allows). A search with
+// the typeID APILib_ObjectID finds only the descendants of the Model Element ("APILib_ObjectID
+// corresponds to Model Elements", ACAPinc.h at the library part searches), so it missed a
+// placeable Object part of another subtype, such as the revision table of a master layout, even
+// for the part it had (#4477).
+static bool SearchPlaceableLibraryPartOfTypeByName (const GS::UniString& name, LibPartTypeId libTypeId, Int32& libInd)
+{
+    API_LibPart libPart = {};
+    const USize maxNameLength = sizeof (libPart.docu_UName) / sizeof (libPart.docu_UName[0]) - 1;
+    GS::ucscpy (libPart.docu_UName, name.ToUStr (0, GS::Min (name.GetLength (), maxNameLength)).Get ());
+    const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
+    delete libPart.location;
+    libPart.location = nullptr;
+    if (err != NoError || libPart.index <= 0 || libPart.missingDef || !libPart.isPlaceable) {
+        return false;
+    }
+    const API_LibTypeID partTypeId = GetLibPartTypeId (libPart);
+    if (partTypeId != libTypeId && !(libTypeId == APILib_ObjectID && partTypeId == APILib_LampID)) {
+        return false;
+    }
+    libInd = libPart.index;
+    return true;
+}
+
 // Resolves the library part given by name, index or main guid. The part has to be of libTypeId,
 // or a descendant of the subtype parentUnID when that is given (wall ends), which a search with
 // that typeID or parentUnID checks (see FindWindowOrDoorLibraryPart: the typeID
@@ -3179,6 +3204,11 @@ static GSErrCode ResolveLibraryPart (const GS::ObjectState& libraryPart, LibPart
     const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, true);
     delete libPart.location;
     if (err != NoError) {
+        Int32 foundIndex = 0;
+        if (parentUnID.IsEmpty () && SearchPlaceableLibraryPartOfTypeByName (name, libTypeId, foundIndex)) {
+            libInd = (index != 0) ? index : foundIndex;
+            return NoError;
+        }
         errMessage = GS::UniString::Printf ("Not found a placeable library part named '%T' of the element's type%s in the loaded libraries", name.ToPrintf (), parentUnID.IsEmpty () ? "" : " (Wall End)");
         return err;
     }
