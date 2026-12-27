@@ -51,6 +51,46 @@ class FixedIssuesTest(unittest.TestCase):
         self.assertIsNone(r.blocker_versions({"body": "Fixes #7"}, {7}))  # versions unknown
 
 
+class BlockerChecksTest(unittest.TestCase):
+    """The check a test-blocker issue is about always runs with its fix: the related checks, made from the code,
+    left it out of the tests of #4341, so its passing rows proved nothing."""
+    ISSUES = [{"number": 7, "title": "x fails on main in Archicad 26 GER", "body": "<!-- baseline-failure: b.json -->\ntext"},
+              {"number": 8, "title": "y (AC30 INT)", "body": "a person's text on c.json <!-- baseline-failure: c.json -->"},
+              {"number": 9, "title": "a pull request", "body": "<!-- baseline-failure: d.json -->", "pull_request": {}}]
+    PULL = {"number": 1, "body": "Fixes #7", "labels": [{"name": "needs-test"}], "head": {"ref": "claude/issue-7-x", "sha": "a" * 40}}
+
+    def selected(self, related, own=(), pull=None):
+        gh = r.GitHub.__new__(r.GitHub)
+        with mock.patch.object(r.GitHub, "_request", return_value=self.ISSUES) as asked, \
+                mock.patch.object(r.GitHub, "check_paths", return_value=["checks/" + n for n in own]), \
+                mock.patch.object(r.GitHub, "related", return_value=related):
+            chosen = r.selection(gh, {}, pull or self.PULL, "checks/")
+            r.selection(gh, {}, pull or self.PULL, "checks/")
+        self.assertLessEqual(asked.call_count, 1)  # the issues are read once
+        return chosen["related"], chosen["every"]
+
+    def test_the_issues_check_is_added(self):
+        related = {"checks": ["a.json"], "every": False, "why": ""}
+        self.assertEqual(self.selected(related), (["a.json", "b.json"], False))
+        self.assertEqual(self.selected({**related, "checks": ["b.json"]}), (["b.json"], False))
+        self.assertEqual(self.selected({**related, "checks": []}), (["b.json"], False))
+        self.assertEqual(self.selected(related, own=["b.json"]), (["a.json"], False))
+        self.assertEqual(self.selected(None, own=["a.json"]), (["b.json"], False))
+
+    def test_as_before_without_one(self):
+        related = {"checks": ["a.json"], "every": False, "why": ""}
+        for number in (6, 8, 9):  # no blocker, one that names no check, a pull request
+            pull = {**self.PULL, "body": f"Fixes #{number}", "head": {"ref": "fix/x", "sha": "a" * 40}}
+            self.assertEqual(self.selected(related, pull=pull), (["a.json"], False))
+        self.assertEqual(self.selected(None), ([], True))
+        self.assertEqual(self.selected({**related, "every": True}), ([], True))
+
+    def test_github_not_answering_leaves_the_related_ones(self):
+        gh = mock.Mock()
+        gh.blocker_checks.side_effect = OSError("down")
+        self.assertEqual(r.blocker_checks(gh, self.PULL), [])
+
+
 class PlanTest(unittest.TestCase):
     SOURCE = ["archicad-addon/Sources/ElementCommands.cpp", "archicad-addon/Test/checks/c.json"]
     CHECK = ["archicad-addon/Test/checks/c.json"]

@@ -2177,10 +2177,18 @@ class GitHub:
     def open_blockers(self) -> dict[int, set[str]]:
         """The open issues labelled test-blocker, each with the Archicad versions it fails on (failing_versions):
         a community test fails for a reason outside the pull request it tested, and the pull requests it
-        parked wait for their fixes."""
-        return {i["number"]: failing_versions(i)
-                for i in self._request(f"issues?labels={BLOCKER_LABEL}&state=open&per_page=100")
-                if "pull_request" not in i}
+        parked wait for their fixes. Their check files are kept for blocker_checks."""
+        issues = [i for i in self._request(f"issues?labels={BLOCKER_LABEL}&state=open&per_page=100")
+                  if "pull_request" not in i]
+        self._blocker_checks = {i["number"]: failing_checks(i) for i in issues}
+        return {i["number"]: failing_versions(i) for i in issues}
+
+    def blocker_checks(self) -> dict[int, list[str]]:
+        """The check files the open test-blocker issues are about (failing_checks), as open_blockers last read
+        them, or read now when it has not run yet."""
+        if "_blocker_checks" not in self.__dict__:
+            self.open_blockers()
+        return self._blocker_checks
 
     def baseline_issue(self) -> dict | None:
         """The issue test_bundle.yml keeps open for the results of main itself (see test_baseline)."""
@@ -2343,7 +2351,9 @@ def selection(gh: GitHub, cfg: dict, pull: dict, folder: str) -> dict:
     """The checks a pull request is tested with: {"own": its check paths, "related": names of the other
     checks of the commands its change reaches, "every": whether every check runs instead, "why"}.
     Its own checks prove its change; the related ones find what it breaks elsewhere (the build check's
-    list, tools/related_checks.py). Every check runs on a new Archicad version (a claude/devkit- branch),
+    list, tools/related_checks.py), with the check of a test-blocker issue it fixes (blocker_checks): the
+    list is made from the code and can miss it, and #4341 was tested without the one check that proves it.
+    Every check runs on a new Archicad version (a claude/devkit- branch),
     when the list says only every check can test it, when no check reaches a change labelled to test, and,
     for a build without the list, as before: labelled to test with no check of its own. Every check runs on
     main once a day anyway (test_baseline)."""
@@ -2356,11 +2366,12 @@ def selection(gh: GitHub, cfg: dict, pull: dict, folder: str) -> dict:
     except (OSError, ValueError):
         related = None
     if related is None:
-        return {"own": own, "related": [], "every": labelled and not own,
+        return {"own": own, "related": [n for n in blocker_checks(gh, pull) if own and folder + n not in own],
+                "every": labelled and not own,
                 "why": "its build has no list of related checks" if labelled and not own else ""}
     if related["every"]:
         return {"own": own, "related": [], "every": True, "why": related["why"] or "its change reaches every check"}
-    names = [n for n in related["checks"] if folder + n not in own]
+    names = list(dict.fromkeys(n for n in related["checks"] + blocker_checks(gh, pull) if folder + n not in own))
     if labelled and not own and not names:
         return {"own": own, "related": [], "every": True, "why": "no check reaches its change"}
     return {"own": own, "related": names, "every": False, "why": ""}
@@ -2948,6 +2959,24 @@ def failing_versions(issue: dict) -> set[str]:
                      if text.strip() and not text.strip().startswith("<!--")), "")
         named = set(FAILS_IN.findall(line))
     return named
+
+
+def failing_checks(issue: dict) -> list[str]:
+    """The check file a test-blocker issue that baseline_failures.py opened is about, named by its marker
+    ("<!-- baseline-failure: a.json -->"); none for an issue without one."""
+    return re.findall(r"\A\s*<!-- baseline-failure: (\w[\w.-]*\.json) -->", issue.get("body") or "")
+
+
+def blocker_checks(gh: GitHub, pull: dict) -> list[str]:
+    """The check files of the open test-blocker issues a pull request fixes; none when GitHub does not answer."""
+    fixed = fixed_issues(pull)
+    if not fixed:
+        return []
+    try:
+        known = gh.blocker_checks()
+        return sorted({name for n in fixed for name in known.get(n, [])})
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
 
 
 def fixed_issues(pull: dict) -> set[int]:

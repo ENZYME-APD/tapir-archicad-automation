@@ -1534,7 +1534,9 @@ jobs:
               expression, a raised minArchicad) only with results from the
               older version showing it behaves differently, never a language
               gate (skipInLanguage): a failure only in a non-INT Archicad is a
-              language or template issue, not the check's. A refused write is
+              language or template issue, not the check's (but a status
+              "still fails #<n>" names the issue this pull request fixes, and
+              making that check pass there is its job). A refused write is
               put back and read back, and the check asserts the old values;
               refusals are found by read-back, never predicted; no success when
               Archicad kept nothing, and no silent fallback (an element put on

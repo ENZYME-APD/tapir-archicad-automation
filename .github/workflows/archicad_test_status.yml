@@ -43,7 +43,16 @@ name: Archicad Test Status
 # language and is set as a success that is no pass ("...; informative only"). A failure in INT
 # stays a failure and says the count ("FAIL 3/5 INT new 0, ..."): with "new 0" the steward lets
 # the pull request wait for main's own failures instead of calling a person (#4443). Only
-# "PASS ... INT, ..., trusted tester" counts as a pass anywhere.
+# "PASS ... INT, ..., trusted tester" counts as a pass anywhere, with one exception:
+#
+# A fix of a test-blocker issue that fails in other languages' Archicads only (Archicad 26 GER,
+# never INT) is judged there, by the issue's own check (.github/scripts/blocker_fix.py). When that
+# check passes whole and nothing fails that main passes, a trusted tester's result is set as
+# "FIXED #4338 837/847 GER, tested by ..., trusted tester", which auto-merge takes for such a fix.
+# When it still fails, main failing it too is no excuse: the status is a failure ("FAIL 617/838 GER
+# still fails #4314, ...") and a review starts, whose verdict blocks, so the steward starts a fix
+# round. Before, the first waited for ever for an INT pass that could prove nothing, and the second
+# was informative and nobody looked at it again.
 #
 # Who counts: everyone (the maintainer's decision). Testers run the runner
 # under their own GitHub accounts, which need no access to this repository, and
@@ -54,8 +63,10 @@ name: Archicad Test Status
 # (#4063). Anything else in a comment is ignored.
 #
 # Security: the job runs no model and never checks out or runs the pull
-# request's code. It reads nothing from the comment but its first line, which
-# must match the runner's format exactly; the commit it sets the status on is
+# request's code (it checks out .github/scripts of the default branch). It reads
+# nothing from the comment but its first line, which must match the runner's
+# format exactly, and, for a fix of a test-blocker issue, the line that says how
+# many rows of the issue's check passed; the commit it sets the status on is
 # the head read from the API, and the comment's commit only has to be a prefix
 # of it (a result for an older head is ignored). The comment text reaches the
 # shell only through an environment variable.
@@ -86,6 +97,7 @@ jobs:
       last_version: ${{ steps.set.outputs.last_version }}
       placed: ${{ steps.set.outputs.placed }}
       overrode: ${{ steps.set.outputs.overrode }}
+      still_fails: ${{ steps.set.outputs.still_fails }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -96,6 +108,13 @@ jobs:
       COMMENT_URL: ${{ github.event.comment.html_url }}
       BODY: ${{ github.event.comment.body }}
     steps:
+      # The default branch's scripts (an issue_comment event's commit), never the pull request's.
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/scripts/blocker_fix.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Set the status from the result line
         id: set
         run: |
@@ -211,6 +230,17 @@ jobs:
           # language gates); a check is made universal for them instead (CLAUDE.md).
           statusContext="archicad-test/AC$version"
           isInformative=false
+          # The fix of a test-blocker issue that fails only in other languages' Archicads (see the
+          # header): "fixed" or "still" says what became of the issue's own check here, else "".
+          blockerOutcome=""
+          fixesIssue=""
+          branch=$(jq -r '.headRefName' <<<"$info")
+          if [ -n "$language" ] && [ "$language" != INT ] && [[ "$branch" =~ ^claude/issue-([0-9]+)- ]]; then
+            fixesIssue=${BASH_REMATCH[1]}
+            if gh api "repos/$REPO/issues/$fixesIssue" > "$RUNNER_TEMP/blocker.json" 2>/dev/null; then
+              blockerOutcome=$(python3 -I .github/scripts/blocker_fix.py outcome "$RUNNER_TEMP/blocker.json") || blockerOutcome=""
+            fi
+          fi
           # An INT failure stays one, also when main fails every one of its rows too ("new 0"): parking
           # on a test-blocker issue reads a failed status, and a fix of such an issue that does not work
           # fails with "new 0" as well. The count is for the steward's step 4 (#4443).
@@ -224,6 +254,17 @@ jobs:
               if [ -n "$place" ]; then description+=", $place"; fi
               if [ "$trusted" = true ]; then description+=", trusted tester"; fi
               echo "$newCount failing row(s) in $language Archicad are new with this change: a failure."
+            elif [ "$blockerOutcome" = fixed ] && [ "$trusted" = true ]; then
+              status=success
+              description="FIXED #$fixesIssue $passed/$scored $language, tested by $AUTHOR${place:+, $place}, trusted tester"
+              echo "The check of #$fixesIssue passes in $language Archicad on AC$version, and main fails the other failing rows too."
+            elif [ "$status" = failure ] && [ "$blockerOutcome" = still ]; then
+              # No comma after the language, so nothing reads it as another language's failure
+              # (as with "new 2" above).
+              description="FAIL $passed/$scored $language still fails #$fixesIssue, tested by $AUTHOR${place:+, $place}"
+              if [ "$trusted" = true ]; then description+=", trusted tester"; fi
+              echo "still_fails=true" >> "$GITHUB_OUTPUT"
+              echo "The check of #$fixesIssue, the issue this pull request fixes, still fails there: a failure of its own."
             elif [ "$status" = failure ]; then
               status=success
               isInformative=true
@@ -270,7 +311,6 @@ jobs:
             # A fix of an open test-blocker issue merges on its first trusted pass
             # on a version the issue fails on (auto_merge.sh, which reads them the
             # same way), so auto-merge is started at once for such a pass.
-            branch=$(jq -r '.headRefName' <<<"$info")
             if [[ "$branch" =~ ^claude/issue-([0-9]+)- ]]; then
               blocker=${BASH_REMATCH[1]}
               failsIn=$(gh api "repos/$REPO/issues/$blocker" --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
@@ -296,8 +336,10 @@ jobs:
     # review that failure started may have blocked, and a PASS starts no review, so claude-review would
     # hold the pull request for a failure that no longer counts. Start a fresh one, which
     # reads the statuses (claude_pr_review.yml); only when the head's claude-review failed.
+    # Also for a fix that still fails its test-blocker issue's check in another language's Archicad:
+    # the result comment starts no review there (main fails those rows too), so this starts one.
     needs: status
-    if: needs.status.outputs.overrode == 'true'
+    if: needs.status.outputs.overrode == 'true' || needs.status.outputs.still_fails == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -308,10 +350,17 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.issue.number }}
+      STILL_FAILS: ${{ needs.status.outputs.still_fails }}
     steps:
       - name: Review again when the review blocked
         run: |
           set -euo pipefail
+          if [ "$STILL_FAILS" = true ]; then
+            gh workflow run claude_pr_review.yml --repo "$REPO" --ref main -f pr_number="$PR_NUMBER" \
+              || echo "::warning::could not start claude_pr_review.yml"
+            echo "#$PR_NUMBER still fails the check of the issue it fixes: a review started."
+            exit 0
+          fi
           head=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.head.sha')
           review=$(gh api "repos/$REPO/commits/$head/status?per_page=100" \
             --jq '[.statuses[] | select(.context == "claude-review")][0].state // ""')

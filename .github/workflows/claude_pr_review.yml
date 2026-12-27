@@ -712,7 +712,13 @@ jobs:
             the status `informative only` or `outweighed by the INT pass`
             (`gh api repos/@REPO@/commits/<head>/status`),
             starts no review, never blocks and is never parked: name it as
-            that Archicad's difference and judge the rest.
+            that Archicad's difference and judge the rest. One exception:
+            the status `FAIL <n>/<m> <language> still fails #<n>` says that
+            the check of the test-blocker issue this pull request fixes
+            still fails in the Archicad that issue is about. Those rows
+            are this pull request's own, whatever part of the result they
+            are in: read the newest result comment, say why the fix does
+            not work there and what to change, and block.
           - A language version issue is never a new issue: when a failing
             row's cause is the language of the tester's Archicad (a name,
             default or element its template has under another name or not
@@ -1120,6 +1126,18 @@ jobs:
           # (#3694 waited for #3691, which it fixes). So it blocks, and the
           # steward starts a fix round.
           own=""
+          # The same in another language's Archicad, which archicad_test_status.yml finds without a
+          # model ("FAIL 617/838 GER still fails #4314, ..."): blocking whatever the review says.
+          if [ "$VERDICT" = clean ]; then
+            own=$(gh api "repos/$REPO/commits/$HEAD_SHA/status?per_page=100" \
+              --jq '[.statuses[] | select((.context | startswith("archicad-test/")) and .state == "failure") | (.description // "")
+                     | capture("^FAIL [0-9]+/[0-9]+ [A-Z]{2,8} still fails (?<n>#[0-9]+), .*, trusted tester$").n][0] // ""') || own=""
+            if [ -n "$own" ]; then
+              VERDICT=blocking
+              echo "VERDICT=blocking" >> "$GITHUB_ENV"
+              echo "The test still fails on $own, which this pull request fixes: blocking."
+            fi
+          fi
           if [ "$VERDICT" = clean ] && [[ "$BLOCKER" =~ ^#[0-9]+$ ]]; then
             fixes=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' \
               | grep -oiE '(fix(e[sd])?|close[sd]?|resolve[sd]?) +#[0-9]+' | grep -oE '[0-9]+' || true)

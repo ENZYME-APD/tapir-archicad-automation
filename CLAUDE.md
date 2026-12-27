@@ -480,7 +480,14 @@ python test_examples.py
   it). A trusted INT pass also turns an older failure in another language's Archicad that names no `new` into
   outweighed, and starts a fresh review when the head's `claude-review` failed. A failure in another
   language's Archicad with no new rows starts no review; the review reads only a result's new rows as the
-  change's, for every language, and neither blocks nor parks on the rows `main` fails too. A computer with one version in two languages (Archicad 30 GER and 30 INT)
+  change's, for every language, and neither blocks nor parks on the rows `main` fails too. One exception: the
+  bot's fix of a `test-blocker` issue that names no INT Archicad (only Archicad 26 GER, say) is judged where the
+  issue fails, by the issue's own check (`.github/scripts/blocker_fix.py`), as an INT pass proves nothing there and
+  often no tester has that version in INT. The runner always runs that check with the fix (`blocker_checks`). When it
+  passes whole and nothing fails that `main` passes, a trusted tester's status is `FIXED #4338 837/847 GER, ...`, which
+  auto-merge takes once every Archicad the issue names has it; when it still fails, the status is a failure, `FAIL
+  617/838 GER still fails #4314, ...`, that no INT pass outweighs, and a review starts, which blocks, so the steward
+  starts a fix round. A result without that check says nothing and stays informative. A computer with one version in two languages (Archicad 30 GER and 30 INT)
   has an entry per language in `runner.json` (`"language"`, written by `setup`), keyed `30 INT` / `30 GER` where the
   version alone was (`ac_id`), with its own add-on list, and tests the INT one first (#4003).
   A failure the tester's Archicad language causes (a translated name, a default its template lacks) the review
@@ -1066,7 +1073,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks, except a
   failure in another language's Archicad (*Testing the Add-On*). Only a pass or try in the international
   Archicad counts (`PASS 5/5 INT, …`): one in another language's Archicad, or one that names no language,
-  neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
+  neither merges nor counts, and a failure there is listed in the log, informative only. The exception is the
+  bot's fix of a `test-blocker` issue that fails in no INT Archicad: `FIXED #<n> …` from a trusted tester in every
+  Archicad the issue names merges it (*Testing the Add-On*). A bot PR that
   changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
   such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
   the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*). It labels

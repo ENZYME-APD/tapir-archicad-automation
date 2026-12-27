@@ -127,6 +127,7 @@ prs=$(jq '[.[].data.repository.pullRequests.nodes[]]' <<<"$pages")
 # Prints one line per finding; fails when it cannot tell, which skips the
 # pull request (fail closed). A new check file is not compared.
 GUARDRAILS=${GUARDRAILS:-tools/check_guardrails.py}
+BLOCKER_FIX=.github/scripts/blocker_fix.py
 changed_check_expectations () {
   local pr=$1 head=$2 base files dir status name prev out rc
   [ -f "$GUARDRAILS" ] || return 1
@@ -441,7 +442,8 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     #     those of the commands its change reaches (every check on a new
     #     Archicad version, or when no check reaches the change); a fix
     #     of an open test-blocker issue on its first trusted pass, the
-    #     others once the tester's last version is in;
+    #     others once the tester's last version is in; the fix of one that
+    #     fails in no INT Archicad when it works where the issue fails;
     #   - one labelled needs-try (a dialog, the palette, a menu, which no
     #     check reaches; the steward labels a change to builtin-scripts/
     #     and a pull request with a "## Try it in Archicad" section): a
@@ -588,7 +590,24 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       tested="the PR Smasher, started by a person"
       echo "the PR Smasher: merged without a test in Archicad if it is otherwise ready"
     elif [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ] || [ "$needsTry" = "true" ]; then
-      if { [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ]; } && [ -z "$passedTests" ]; then
+      # The one test in another language's Archicad that counts: the bot's fix of a test-blocker
+      # issue that fails in no INT Archicad, when its own check passes in every Archicad the issue
+      # names and nothing fails that main passes ("FIXED #4338 837/847 GER, ..., trusted tester",
+      # set by archicad_test_status.yml; blocker_fix.py). An INT pass cannot prove such a fix.
+      fixedThere=""
+      if [ -z "$passedTests" ] && [ "$isBot" = "true" ] && [[ "$headName" =~ ^claude/issue-([0-9]+)- ]]; then
+        blocker=${BASH_REMATCH[1]}
+        fixFiles=$(mktemp -d)
+        if gh api "repos/$REPO/issues/$blocker" > "$fixFiles/blocker.json" 2>/dev/null; then
+          jq -c '[.[] | select(.__typename == "StatusContext")]' <<<"$contexts" > "$fixFiles/statuses.json"
+          fixedThere=$(python3 -I "$BLOCKER_FIX" ready "$fixFiles/blocker.json" "$fixFiles/statuses.json") || fixedThere=""
+        fi
+        rm -rf "$fixFiles"
+        if [ -n "$fixedThere" ]; then
+          echo "it fixes the test-blocker issue #$blocker where it fails, which is in no INT Archicad: $fixedThere"
+        fi
+      fi
+      if { [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ]; } && [ -z "$passedTests$fixedThere" ]; then
         if [ "$personTested" = "true" ]; then
           echo "skip: waiting for a trusted tester's community test of $headOid (labelled needs-test)"
         else
@@ -669,6 +688,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
         echo "::endgroup::"; continue
       fi
       [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)${blockerFix:+, fixes test-blocker #$blockerFix}"
+      [ -z "$fixedThere" ] || tested="a trusted tester passed the check of test-blocker #$blocker where it fails ($fixedThere)"
       if [ -n "$worksBy" ]; then
         tested="${tested:+$tested; }a trusted tester tried it by hand (by$worksBy)"
       fi

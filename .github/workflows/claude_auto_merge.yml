@@ -41,7 +41,10 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #   - a trusted tester tried that head in the international (INT) Archicad:
 #     a pass or a try in another language's Archicad, or one that names no
 #     language, counts for nothing, and a failure there (a language or
-#     template issue) is shown in the log but does not block. Trusted: the
+#     template issue) is shown in the log but does not block. The exception
+#     is the bot's fix of a test-blocker issue that names no INT Archicad:
+#     "FIXED #<n> ..." in every Archicad it names counts instead
+#     (archicad_test_status.yml, .github/scripts/blocker_fix.py). Trusted: the
 #     repository's owner, members, collaborators and the logins in the
 #     TRUSTED_TESTERS repository variable; anyone can post a result,
 #     including whoever opened the issue, so anyone else's pass counts for
