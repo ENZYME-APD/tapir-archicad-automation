@@ -187,7 +187,8 @@
   "GetSurfaceQuantitiesOfElements answers an error for a Text, a Label or another 2D element instead of closing Archicad.",
   "CreateTexts, CreateLineElements and the other 2D drafting creation commands refuse a locked layerIndex like CreateMeshes, instead of creating an element that cannot be deleted afterwards.",
   "RecreateWindows keeps the side of the wall a window's reveal is measured from, instead of turning it around.",
-  "CreateSurfaces with overwriteExisting now replaces an existing surface's texture picture and switches texture options such as mirroring and the alpha channel off when they are sent as false."
+  "CreateSurfaces with overwriteExisting now replaces an existing surface's texture picture and switches texture options such as mirroring and the alpha channel off when they are sent as false.",
+  "The Tapir palette keeps its handle and all its buttons in Archicad's window when it is docked, moved or pulled out, and when Archicad's window changes its width."
  ],
  "newScripts": [
   "Pen Mapping"
