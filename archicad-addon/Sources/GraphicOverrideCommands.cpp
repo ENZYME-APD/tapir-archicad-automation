@@ -634,23 +634,6 @@ GS::ObjectState GetGraphicOverrideRulesByNameCommand::Execute (const GS::ObjectS
 #endif
 }
 
-// Archicad throws an exception out of ACAPI_GraphicalOverride_CreateOverrideRule and
-// ACAPI_GraphicalOverride_ChangeOverrideRule for a criterion it cannot use, e.g. "is not" on a
-// multiple choice option set property (found on Archicad 29). Uncaught, it ended the undoable
-// command: the rules written before it were undone while the response still listed them, and the
-// rules after it got no result at all. Caught here, that one rule gets an error result.
-template <typename ApiCall>
-static GSErrCode CallCatchingArchicadException (const ApiCall& apiCall, bool& outThrown)
-{
-    outThrown = false;
-    try {
-        return apiCall ();
-    } catch (...) {
-        outThrown = true;
-        return APIERR_GENERAL;
-    }
-}
-
 CreateGraphicOverrideRulesCommand::CreateGraphicOverrideRulesCommand () :
     CommandBase (CommonSchema::Used)
 {

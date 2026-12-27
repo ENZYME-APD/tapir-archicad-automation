@@ -735,6 +735,25 @@ inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDat
     return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
 }
 
+// Calls an Archicad API function that may throw a C++ exception out of Archicad and returns its
+// error code, or APIERR_GENERAL with `outThrown` set when it threw. Uncaught, such an exception ended
+// the undoable command or closed Archicad; caught, only that one item gets an error. Found in
+// ACAPI_GraphicalOverride_CreateOverrideRule / ChangeOverrideRule for a criterion they cannot use
+// (e.g. "is not" on a multiple choice option set property, Archicad 29), and in the cut functions
+// of ACAPI_CuttingPlane for a mesh with smooth ridges and a level line (MeshBodyEditor::
+// PgonToPolygon2DData, Archicad 29, #4533). An access violation is no C++ exception and is not caught.
+template <typename ApiCall>
+GSErrCode CallCatchingArchicadException (const ApiCall& apiCall, bool& outThrown)
+{
+    outThrown = false;
+    try {
+        return apiCall ();
+    } catch (...) {
+        outThrown = true;
+        return APIERR_GENERAL;
+    }
+}
+
 // Makes one database of a scan over every view and layout database the current one, and tells
 // whether to scan it. A database Archicad answers does not exist (APIERR_BADDATABASE) holds no
 // element and is skipped without a warning: a view that was never generated (#3527), or a

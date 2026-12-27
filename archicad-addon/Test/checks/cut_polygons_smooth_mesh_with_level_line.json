@@ -1,0 +1,140 @@
+{
+  "title": "GetCutPolygonsOfElements answers for a smooth Mesh with a level line instead of closing Archicad (#4533)",
+  "minTapir": "1.8.1",
+  "steps": [
+    {
+      "id": "sharp mesh with a level line, x 40 to 50, y 80 to 90",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "floorIndex": 0, "level": 0,
+            "skirtType": "SolidBodyWithSkirt", "skirtLevel": 5, "ridges": "AllSharp",
+            "polygonCoordinates": [ { "x": 40, "y": 80, "z": 0 }, { "x": 50, "y": 80, "z": 2 }, { "x": 50, "y": 90, "z": 1 }, { "x": 40, "y": 90, "z": 0 } ],
+            "sublines": [ { "coordinates": [ { "x": 43, "y": 85, "z": 3 }, { "x": 47, "y": 85, "z": -1 } ] } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "sharp mesh created" }
+      ],
+      "save": { "sharp": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "smooth mesh without a level line, x 40 to 50, y 20 to 30",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "floorIndex": 0, "level": 0,
+            "skirtType": "SolidBodyWithSkirt", "skirtLevel": 5, "ridges": "AllSmooth",
+            "polygonCoordinates": [ { "x": 40, "y": 20, "z": 0 }, { "x": 50, "y": 20, "z": 2 }, { "x": 50, "y": 30, "z": 1 }, { "x": 40, "y": 30, "z": 0 } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "smooth mesh without level line created" }
+      ],
+      "save": { "smoothPlain": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "cut the sharp mesh at z 0.5",
+      "command": "GetCutPolygonsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${sharp}" } } ],
+        "cutPlane": { "basePoint": { "x": 0, "y": 0, "z": 0.5 }, "axisX": { "x": 1, "y": 0, "z": 0 }, "axisY": { "x": 0, "y": 1, "z": 0 }, "axisZ": { "x": 0, "y": 0, "z": 1 } }
+      },
+      "expect": [
+        { "path": "cutPolygons", "len": 1, "name": "one item" },
+        { "path": "cutPolygons[0].bodies[0].area", "gt": 0, "name": "sharp mesh: the plane cuts it" }
+      ]
+    },
+    {
+      "id": "cut the smooth mesh without a level line at z 0.5",
+      "command": "GetCutPolygonsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${smoothPlain}" } } ],
+        "cutPlane": { "basePoint": { "x": 0, "y": 0, "z": 0.5 }, "axisX": { "x": 1, "y": 0, "z": 0 }, "axisY": { "x": 0, "y": 1, "z": 0 }, "axisZ": { "x": 0, "y": 0, "z": 1 } }
+      },
+      "expect": [
+        { "path": "cutPolygons", "len": 1, "name": "one item" },
+        { "path": "cutPolygons[0].bodies[0].area", "gt": 0, "name": "smooth mesh without level line: the plane cuts it" }
+      ]
+    },
+    {
+      "id": "smooth mesh with a level line, x 40 to 50, y 40 to 50",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "floorIndex": 0, "level": 0,
+            "skirtType": "SolidBodyWithSkirt", "skirtLevel": 5, "ridges": "AllSmooth",
+            "polygonCoordinates": [ { "x": 40, "y": 40, "z": 0 }, { "x": 50, "y": 40, "z": 2 }, { "x": 50, "y": 50, "z": 1 }, { "x": 40, "y": 50, "z": 0 } ],
+            "sublines": [ { "coordinates": [ { "x": 43, "y": 45, "z": 3 }, { "x": 47, "y": 45, "z": -1 } ] } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "smooth mesh with level line created" }
+      ],
+      "save": { "smoothLine": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "cut the smooth mesh with a level line at z -1, below its surface",
+      "command": "GetCutPolygonsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${smoothLine}" } } ],
+        "cutPlane": { "basePoint": { "x": 0, "y": 0, "z": -1 }, "axisX": { "x": 1, "y": 0, "z": 0 }, "axisY": { "x": 0, "y": 1, "z": 0 }, "axisZ": { "x": 0, "y": 0, "z": 1 } }
+      },
+      "expect": [
+        { "path": "cutPolygons", "len": 1, "name": "one item" },
+        { "path": "cutPolygons[0].bodies[0].area", "gt": 0, "name": "z -1: the plane cuts the solid body" }
+      ]
+    },
+    {
+      "id": "reported mesh as reported, x 40 to 50, y 0 to 10",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "floorIndex": 0, "level": 0,
+            "skirtType": "SolidBodyWithSkirt", "skirtLevel": 5, "ridges": "AllSmooth",
+            "polygonCoordinates": [ { "x": 40, "y": 0, "z": 0 }, { "x": 50, "y": 0, "z": 2 }, { "x": 50, "y": 10, "z": 1 }, { "x": 40, "y": 10, "z": 0 } ],
+            "sublines": [ { "coordinates": [ { "x": 43, "y": 5, "z": 3 }, { "x": 47, "y": 5, "z": -1 } ] } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "second smooth mesh with level line created" }
+      ],
+      "save": { "reported": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "reported case: cut the smooth meshes with a level line at z 0.5",
+      "command": "GetCutPolygonsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${smoothLine}" } }, { "elementId": { "guid": "${reported}" } } ],
+        "cutPlane": { "basePoint": { "x": 40, "y": 0, "z": 0.5 }, "axisX": { "x": 1, "y": 0, "z": 0 }, "axisY": { "x": 0, "y": 1, "z": 0 }, "axisZ": { "x": 0, "y": 0, "z": 1 } }
+      },
+      "expect": [
+        { "path": "cutPolygons", "len": 2, "name": "Archicad answers: one item per mesh" }
+      ]
+    },
+    {
+      "id": "Archicad still answers after the cut",
+      "command": "GetCutPolygonsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${sharp}" } } ],
+        "cutPlane": { "basePoint": { "x": 0, "y": 0, "z": 0.5 }, "axisX": { "x": 1, "y": 0, "z": 0 }, "axisY": { "x": 0, "y": 1, "z": 0 }, "axisZ": { "x": 0, "y": 0, "z": 1 } }
+      },
+      "expect": [
+        { "path": "cutPolygons[0].bodies[0].area", "gt": 0, "name": "the sharp mesh is still cut after the reported case" }
+      ]
+    }
+  ]
+}
