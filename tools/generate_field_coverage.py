@@ -19,12 +19,16 @@ readable name.
 Status of a field:
 
 - key, written: code outside the field table writes it by name (assigns it or
-  sets its change mask), so a command most likely takes it;
+  sets its change mask, also the mask of a struct type an element holds, or
+  goes through a table of member pointers that names it), so a command most
+  likely takes it;
 - key, read: code reads it by name and none writes it, so a command most likely
-  returns it;
+  returns it; a rule of tools/field_coverage_rules/ makes it refused (proven) or
+  not needed as for a generic-only field, and a refused rule makes a field that a
+  command writes only to fail the item (Archicad does not keep it) refused (proven);
 - generic only: no code names it; GetElementFields reads it and, unless the
   table marks it read only, SetElementFields writes it;
-- refused (proven): no code names it, and Archicad provably keeps no value written
+- refused (proven): no code writes it, and Archicad provably keeps no value written
   there: a "refused" rule of tools/field_coverage_rules/ names the field, its row of
   docs/limits/index.html (an anchor or a text of the page) and the check file and
   row that assert the refusal, and the generator stops with an error when the row,
@@ -32,10 +36,10 @@ Status of a field:
   key, so the share can only rise by a refusal a check proves;
 - read only: no code names it, and the table marks it read only (owners and
   counts Archicad computes, and the fields that choose an element's shape);
-- not needed: no code names it, and a rule of tools/field_coverage_rules/ rules it out,
+- not needed: no code writes it, and a rule of tools/field_coverage_rules/ rules it out,
   with a reason (a field that describes one placed sub-element rather than a
-  setting, for example). A field that code names keeps its key status whatever a
-  rule says, and a rule that matches no generic-only field is reported, so a rule
+  setting, for example). A field that code writes keeps its key status whatever a
+  rule says, and a rule that matches no field without a write is reported, so a rule
   that a new key has made stale is found.
 
 The headline share (and the badge) is the fields a command can set (key, written);
@@ -414,6 +418,111 @@ def helper_parameters (blanks, union_names, member_structs, element_members, dec
     return found
 
 
+POINTER_MEMBER_RE = re.compile (r'::\s*\*\s*(' + IDENT + r')\s*$')
+POINTER_ENTRY_RE = re.compile (r'^&\s*(API_[A-Za-z0-9_]+)\s*::\s*(' + IDENT + r'(?:\s*\.\s*' + IDENT + r')*)\s*$')
+TABLE_STRUCT_RE = re.compile (r'\bstruct\s+(' + IDENT + r'\s*)?\{')
+POINTER_USE_RE = re.compile (r'\.\*\s*(' + IDENT + r')\s*\.\s*(' + IDENT + r')')
+MASK_BYTE_BEFORE_RE = re.compile (r'reinterpret_cast\s*<\s*char\s*\*\s*>\s*\(\s*&\s*\(\s*[^;()]*$')
+MASK_BYTE_AFTER_RE = re.compile (r'\s*\)\s*\)\s*=(?!=)')
+
+
+MEMBER_MACRO_RE = re.compile (r'^[ \t]*#define[ \t]+(' + IDENT + r')[ \t]+(' + IDENT + r')[ \t]*$', re.MULTILINE)
+
+
+def expand_member_macros (blank):
+    """The text with a macro that stands for a member name (#define STAIR_MONOLITH_CUT_FILL_BACKGROUND_PEN
+    cutFillBackgroundPen, the AC27+ name; cutFillBackPen before) replaced by that name after a ., -> or a comma (the field of a mask macro), so
+    target.STAIR_MONOLITH_CUT_FILL_BACKGROUND_PEN names the field. A macro defined twice (one name per
+    Archicad version, #ifdef first) takes its first definition, the newer versions' name."""
+    macros = {}
+    for m in MEMBER_MACRO_RE.finditer (blank):
+        macros.setdefault (m.group (1), m.group (2))
+    if not macros:
+        return blank
+    return re.sub (r'((?:\.|->|,)\s*)(' + '|'.join (map (re.escape, macros)) + r')\b', lambda m: m.group (1) + macros[m.group (2)], blank)
+
+
+def member_pointer_tables (blanks):
+    """Tables of member pointers ({"name", &API_StairRulesData::riserHeightMinValue, ...}), which code
+    goes through to write each field by name (rules.*field.value = ...): {'types': {struct name: {position:
+    member}}, 'arrays': {blank index: [(position in the blank, array name, type key)]}, 'entries': {(type key,
+    member): [(API type, field path)]}}. A named struct is its own type key; an unnamed one (const struct
+    {...} lengths[] = {...}) is keyed by its array."""
+    types, arrays, entries = {}, collections.defaultdict (list), collections.defaultdict (list)
+
+    def members_of (body):
+        return {i: m.group (1) for i, declaration in enumerate (d.strip () for d in body.split (';') if d.strip ())
+                for m in [POINTER_MEMBER_RE.search (declaration)] if m}
+
+    def read_entries (blank, open_pos, key, positions):
+        for item in split_top_level (blank[open_pos + 1:matching_brace (blank, open_pos)]):
+            item = item.strip ()
+            if not (item.startswith ('{') and item.endswith ('}')):
+                continue
+            parts = split_top_level (item[1:-1])
+            for position, member in positions.items ():
+                m = POINTER_ENTRY_RE.match (parts[position]) if position < len (parts) else None
+                if m:
+                    entries[(key, member)].append ((m.group (1), re.sub (r'\s+', '', m.group (2))))
+
+    unnamed = []
+    for index, blank in enumerate (blanks):
+        for m in TABLE_STRUCT_RE.finditer (blank):
+            close = matching_brace (blank, m.end () - 1)
+            body = blank[m.end ():close]
+            positions = members_of (body) if '{' not in body else {}
+            if not positions:
+                continue
+            if m.group (1):
+                types[m.group (1).strip ()] = positions
+            else:
+                a = re.match (r'\s*(' + IDENT + r')\s*\[[^\]]*\]\s*=\s*\{', blank[close + 1:])
+                if a:
+                    key = ('unnamed', index, close)
+                    arrays[index].append ((close, a.group (1), key))
+                    unnamed.append ((index, close + 1 + a.end () - 1, key, positions))
+    for index, open_pos, key, positions in unnamed:
+        read_entries (blanks[index], open_pos, key, positions)
+    if types:
+        array_re = re.compile (r'\b(' + '|'.join (map (re.escape, types)) + r')\s*(?:<[^;{}<>]*>)?\s+(' + IDENT + r')\s*\[[^\]]*\]\s*=\s*\{')
+        for index, blank in enumerate (blanks):
+            for m in array_re.finditer (blank):
+                arrays[index].append ((m.start (), m.group (2), m.group (1)))
+                read_entries (blank, m.end () - 1, m.group (1), types[m.group (1)])
+    return {'types': types, 'arrays': arrays, 'entries': entries}
+
+
+def member_pointer_accesses (blank, tables, index):
+    """[(API type, field path, 'read' or 'write')] of the accesses through a table's member pointers in one
+    file: data.*field.attribute = ..., or its mask byte set (*reinterpret_cast<char*> (&(mask.*field.pen)) = -1),
+    is a write of every field the table's entries give that member; the loop variable (const StairRuleField&
+    field : StairRuleFields, const auto& length : lengths) says which table."""
+    if not tables['entries']:
+        return []
+    found = []
+    for m in POINTER_USE_RE.finditer (blank):
+        variable, member = m.group (1), m.group (2)
+        declaration_re = re.compile (r'(?:\b(' + IDENT + r')\s*(?:<[^<>;{}()]*>)?|\bauto)\s*(?:const\s*)?[&*]*\s*\b'
+                                     + re.escape (variable) + r'\s*:\s*(' + IDENT + r')')
+        declarations = [d for d in declaration_re.finditer (blank, max (0, m.start () - 6000), m.start ())]
+        if not declarations:
+            continue
+        d = declarations[-1]
+        key = d.group (1) if d.group (1) in tables['types'] else None
+        if key is None:
+            candidates = [a for a in tables['arrays'].get (index, []) if a[1] == d.group (2) and a[0] < d.start ()]
+            if not candidates:
+                continue
+            key = max (candidates, key=lambda a: a[0])[2]
+        kind = 'read'
+        if WRITE_AFTER_RE.match (blank, m.end ()) or (MASK_BYTE_AFTER_RE.match (blank, m.end ()) and
+                                                       MASK_BYTE_BEFORE_RE.search (blank, max (0, m.start () - 200), m.start ())):
+            kind = 'write'
+        for owner_type, path in tables['entries'].get ((key, member), []):
+            found.append ((owner_type, path, kind))
+    return found
+
+
 def scan_sources (sources, members, nested):
     """{struct: {path: {'read', 'write'}}}: the paths the sources name, outside the generic field commands."""
     found = collections.defaultdict (lambda: collections.defaultdict (set))
@@ -445,17 +554,23 @@ def scan_sources (sources, members, nested):
 
     blanks = [blank_comments_and_strings (read_text (path)) for path in sorted (sources.rglob ('*.[ch]pp'))
               if path.name not in GENERIC_SOURCES]
-    element_members = {(struct, member): type_name for type_name, owners in nested.items () if type_name in members
+    blanks = [expand_member_macros (blank) for blank in blanks]
+    pointer_tables =member_pointer_tables (blanks)
+    element_members ={(struct, member): type_name for type_name, owners in nested.items () if type_name in members
                        for struct, member in owners if struct in members}
     for blank, start, end, name, owners in helper_parameters (blanks, union_names, member_structs, element_members, decl_re, typed):
         for m in re.finditer (r'(?<![\w.>])' + re.escape (name) + CHAIN, blank[start:end]):
             record (owners, chain_path (m.group (1)), kind_at (blank, start + m.end ()))
-    for blank in blanks:
+    for blank_index, blank in enumerate (blanks):
         for m in union_re.finditer (blank):
             record ([(s, '') for s in member_structs[m.group (1)]], chain_path (m.group (2)), kind_at (blank, m.end ()))
         for m in MASK_RE.finditer (blank):
-            if m.group (2) in members:
-                record ([(m.group (2), '')], chain_path ('.' + m.group (3)), 'write' if m.group (1) == 'SET' else 'read')
+            # The mask of an element struct, or of a struct type an element holds (the stair's
+            # API_StairLayoutData in fpdLayout and rcpdLayout), names the field the code writes.
+            if m.group (2) in typed:
+                record (typed[m.group (2)], chain_path ('.' + m.group (3)), 'write' if m.group (1) == 'SET' else 'read')
+        for owner_type, path, kind in member_pointer_accesses (blank, pointer_tables, blank_index):
+            record ([(owner_type, '')] if owner_type in members else typed.get (owner_type, []), path, kind)
         # A macro that sets a mask bit by a field path it is given (TEXT_MASK_SET (pen) in the text style
         # helper, for a Text and a Text label's u.text): each use in the file names the field it is given.
         for d in MASK_MACRO_RE.finditer (blank):
@@ -593,9 +708,11 @@ def rule_matches (pattern, path):
     return plain == pattern
 
 
-def matching_rule (rules, struct, path):
-    """The rule of a generic-only field, counted as matched, or None."""
+def matching_rule (rules, struct, path, kinds=None):
+    """The rule of a field no code writes (or, with kinds, the rule of one of those kinds), counted as matched, or None."""
     for rule in rules:
+        if kinds is not None and rule.get ('kind', 'notNeeded') not in kinds:
+            continue
         if rule['struct'] == struct and any (rule_matches (p, path) for p in rule['paths']):
             rule['matched'] += 1
             return rule
@@ -675,8 +792,10 @@ def build (support, sources, version, rules=(), measured=None):
             else:
                 status = 'generic only'
             row = dict (field, status=status)
-            if status == 'generic only':
-                rule = matching_rule (rules, struct, field['path'])
+            # A rule also rules out a field code only reads: GetDetailsOfElements returning it is no write key.
+            # A field a command writes only to fail the item, as Archicad does not keep it, is refused.
+            if status in ('generic only', 'key, read', 'key, written'):
+                rule = matching_rule (rules, struct, field['path'], ('refused',) if status == 'key, written' else None)
                 if rule and rule.get ('kind', 'notNeeded') == 'refused':
                     row.update (status=REFUSED, reason=rule['reason'],
                                 evidence={'limits': rule['limits'], 'check': rule['check']['file'], 'row': rule['check']['row']})
@@ -921,7 +1040,7 @@ def main ():
     # A rule that matches nothing names a field that has a key now, or that the table no longer has.
     for rule in rules:
         if not rule['matched']:
-            print (f'warning: the {rule["kind"]} rule for {rule["struct"]} {rule["paths"]} matches no generic-only field')
+            print (f'warning: the {rule["kind"]} rule for {rule["struct"]} {rule["paths"]} matches no field without a write')
 
 
 if __name__ == '__main__':

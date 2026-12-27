@@ -27,6 +27,8 @@ Parameters:
   - `pen` (integer): Pen index of the dimension and witness lines. Optional parameter.
   - `textHeight` (number): Height of the dimension text in millimeters (paper size). Optional parameter.
   - `textPen` (integer): Pen index of the dimension text. Optional parameter.
+  - `textContent` (LevelDimensionTextContent): Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as GetDetailsOfElements returns it (API note.contentType). Optional parameter; giving customText alone also switches to Custom.
+  - `customText` (string): The custom content of the dimension text, own text and Autotext keys, e.g. 'ANGLE <MEASUREDVALUE>', written with the autotext flag off and read back. Cannot be given with textContent 'Measured'. Optional parameter.
   - `onlyDimensionText` (boolean): Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter.
   - `textPosition` (AngleDimensionTextPosition): Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter.
   - `textDirection` (AngleDimensionTextDirection): Optional.
@@ -129,6 +131,8 @@ Parameters:
   - `pen` (integer): Pen index of the dimension and witness lines. Optional parameter.
   - `textHeight` (number): Height of the dimension text in millimeters (paper size). Optional parameter.
   - `textPen` (integer): Pen index of the dimension text. Optional parameter.
+  - `textContent` (LevelDimensionTextContent): Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as GetDetailsOfElements returns it (API note.contentType). Optional parameter; giving customText alone also switches to Custom.
+  - `customText` (string): The custom content of the dimension text, own text and Autotext keys, e.g. 'ANGLE <MEASUREDVALUE>', written with the autotext flag off and read back. Cannot be given with textContent 'Measured'. Optional parameter.
   - `onlyDimensionText` (boolean): Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter.
   - `textPosition` (AngleDimensionTextPosition): Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter.
   - `textDirection` (AngleDimensionTextDirection): Optional.
@@ -210,7 +214,7 @@ Parameters:
   - `buildingMaterialId` (AttributeId)
   - `compositeId` (AttributeId)
   - `profileId` (AttributeId)
-  - `referenceLineLocation` (WallReferenceLineLocation)
+  - `referenceLineLocation` (WallReferenceLineLocation): Where the reference line is in the wall. It is read back: a value Archicad does not keep fails the item, and the wall is put back as it was. Archicad keeps the reference line of a Polygonal or Trapezoid wall on its outside, so only Outside is kept there; use flipped to put the wall body on the other side of the reference line.
   - `flipped` (boolean): True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped).
   - `geometryType` (WallModificationGeometryType): Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again) or, in ModifyWalls, did not take the new outline. ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted, and cannot switch an existing wall between Polygonal and Straight or Trapezoid, which the Archicad API does not allow: such an item fails and nothing is written; create the new wall with CreateWalls instead. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on.
   - `polygonOutline` (array of Coordinate2D): The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.
@@ -239,6 +243,7 @@ Parameters:
   - `displayOption` (DisplayOption)
   - `viewDepthLimitation` (ViewDepthLimitation): Only has an effect on a multi-story wall (relativeTopStory/topOffset making it span more than one story).
   - `useCompositePriority` (boolean): When true, the Composite's own priority is used at junctions instead of connectionPriority.
+  - `connectionPriority` (integer): The priority of the wall where it meets other elements (wallConnPriority of the Archicad API), as GetDetailsOfElements returns it. Archicad keeps no value written through any write path of the API: an item that changes it fails, naming it, and the wall is put back as it was (see the limits page).
   - `linkToSettings` (LinkToSettings)
   - `inheritEndSurface` (boolean): The end surface of the wall is inherited from the adjoining wall.
   - `alignTexture` (boolean): Align texture mapping to the wall's edges.
@@ -473,26 +478,26 @@ object: The text box of a dimension text (API_NoteType): its angle, background a
 - `opaque` (boolean): Whether the text has a background fill (API opaque).
 - `frame` (boolean): Whether the text has a frame (API frame).
 - `backgroundPen` (integer): The pen of the background fill, used while opaque is true (API backgroundPen).
-- `framePen` (integer): The pen of the frame, used while frame is true (API framePen).
-- `layerId` (AttributeId): The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it.
+- `framePen` (integer): The pen of the frame, used while frame is true (API framePen). GetDetailsOfElements leaves it out when Archicad stores 0 (a frame pen never set, as on a level dimension's second text), so the text box read can be written back as it is.
+- `layerId` (AttributeId): The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. The commands that take a textBox write it and read it back: where Archicad keeps the text on the dimension's layer, the item fails naming textBox.layerId and the dimension is put back (a new one is deleted).
 - `justification` (Justification): The alignment of a multiline text (API just).
 - `anchorRow` (DimensionNoteAnchorRow)
 - `anchorPoint` (LabelLeaderLineAnchorPoint): Where the leader line is attached to the text (API anchorPoint).
 - `useLeaderLine` (boolean): Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not. anchorAtTextEnd takes effect only on a text with a leader line (#3852).
 - `anchorAtTextEnd` (boolean): Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd). Archicad keeps it only on a text with a leader line (useLeaderLine).
-- `leaderPen` (integer): The pen of the leader line (API leaderPen).
+- `leaderPen` (integer): The pen of the leader line (API leaderPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set).
 - `leaderLineTypeId` (AttributeId): The line type of the leader line (API leaderLineType). On input it must be an existing line type.
 - `leaderShape` (DimensionLeaderShape)
 - `arrowType` (LabelArrowType): The arrowhead at the beginning of the leader line (API arrowData.arrowType).
 - `arrowVisible` (boolean): Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line).
-- `arrowPen` (integer): The pen of the arrowhead (API arrowData.arrowPen).
-- `arrowSize` (number): The size of the arrowhead in millimeters (API arrowData.arrowSize).
+- `arrowPen` (integer): The pen of the arrowhead (API arrowData.arrowPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set).
+- `arrowSize` (number): The size of the arrowhead in millimeters (API arrowData.arrowSize). GetDetailsOfElements leaves it out when Archicad stores 0 (never set).
 
 ### OverriddenMaterial
 
 object: A surface material that may override the one inherited from the element's structure (building material, composite or profile).
 - `overridden` (boolean, required): True if the material is overridden on the element level.
-- `attributeId` (AttributeId)
+- `attributeId` (AttributeId): The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone.
 
 ### OverriddenPen
 

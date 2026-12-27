@@ -634,23 +634,6 @@ GS::ObjectState GetGraphicOverrideRulesByNameCommand::Execute (const GS::ObjectS
 #endif
 }
 
-// Archicad throws an exception out of ACAPI_GraphicalOverride_CreateOverrideRule and
-// ACAPI_GraphicalOverride_ChangeOverrideRule for a criterion it cannot use, e.g. "is not" on a
-// multiple choice option set property (found on Archicad 29). Uncaught, it ended the undoable
-// command: the rules written before it were undone while the response still listed them, and the
-// rules after it got no result at all. Caught here, that one rule gets an error result.
-template <typename ApiCall>
-static GSErrCode CallCatchingArchicadException (const ApiCall& apiCall, bool& outThrown)
-{
-    outThrown = false;
-    try {
-        return apiCall ();
-    } catch (...) {
-        outThrown = true;
-        return APIERR_GENERAL;
-    }
-}
-
 CreateGraphicOverrideRulesCommand::CreateGraphicOverrideRulesCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -669,35 +652,7 @@ GS::Optional<GS::UniString> CreateGraphicOverrideRulesCommand::GetInputParameter
             "graphicOverrideRules": {
                 "type": "array",
                 "description": "The graphic override rules to create.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the rule, unique within the project."
-                        },
-                        "ruleGroupName": {
-                            "type": "string",
-                            "description": "The name of the rule group to put the rule in. Created when it does not exist."
-                        },
-                        "criterionXML": {
-                            "type": "string",
-                            "description": "The criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements. Left out together with 'criterion': Archicad's default criterion for new rules."
-                        },
-                        "criterion": {
-                            "$ref": "#/GraphicOverrideCriterion",
-                            "description": "The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
-                        },
-                        "style": {
-                            "$ref": "#/GraphicOverrideStyle"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "ruleGroupName"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideRuleCreationData" }
             }
         },
         "additionalProperties": false,
@@ -807,33 +762,7 @@ GS::Optional<GS::UniString> ModifyGraphicOverrideRulesCommand::GetInputParameter
             "graphicOverrideRules": {
                 "type": "array",
                 "description": "The graphic override rules to modify.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "graphicOverrideRuleId": {
-                            "$ref": "#/GraphicOverrideRuleId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the rule."
-                        },
-                        "criterionXML": {
-                            "type": "string",
-                            "description": "The new criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements."
-                        },
-                        "criterion": {
-                            "$ref": "#/GraphicOverrideCriterion",
-                            "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
-                        },
-                        "style": {
-                            "$ref": "#/GraphicOverrideStyle"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "graphicOverrideRuleId"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideRuleModificationData" }
             }
         },
         "additionalProperties": false,
@@ -1113,27 +1042,7 @@ GS::Optional<GS::UniString> CreateGraphicOverrideCombinationsCommand::GetInputPa
             "graphicOverrideCombinations": {
                 "type": "array",
                 "description": "The graphic override combinations to create.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the combination, unique within the project."
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The rules of the combination, in priority order.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "graphicOverrideRuleIds"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideCombinationCreationData" }
             }
         },
         "additionalProperties": false,
@@ -1216,29 +1125,7 @@ GS::Optional<GS::UniString> ModifyGraphicOverrideCombinationsCommand::GetInputPa
             "graphicOverrideCombinations": {
                 "type": "array",
                 "description": "The graphic override combinations to modify.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "graphicOverrideCombinationId": {
-                            "$ref": "#/GraphicOverrideCombinationId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the combination, unique within the project. The current name is kept when omitted."
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The new rules of the combination, in priority order. They replace the current rules. The current rules are kept when omitted.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "graphicOverrideCombinationId"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideCombinationModificationData" }
             }
         },
         "additionalProperties": false,

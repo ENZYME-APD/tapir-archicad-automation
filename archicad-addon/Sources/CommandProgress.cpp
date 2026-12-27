@@ -57,11 +57,10 @@ bool CommandProgress::Step (UInt32 done)
     }
     lastUpdate = now;
 
-    double left = 0, top = 0, right = 0, bottom = 0;
     if (SystemInput::WasEscPressed ()) {
         cancelled = true;
         cancelledBy = "Esc";
-    } else if (TapirPalette::GetStopButtonScreenRect (left, top, right, bottom) && SystemInput::WasClickedIn (left, top, right, bottom)) {
+    } else if (TapirPalette::WasStopButtonClicked ()) {
         cancelled = true;
         cancelledBy = "StopButton";
     }

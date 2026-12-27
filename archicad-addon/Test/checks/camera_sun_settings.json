@@ -1,0 +1,103 @@
+{
+  "title": "ModifyCameras writes every field of a camera's sun (azimuth, altitude, date, time, summer time), each read back with two values",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a Camera Set",
+      "command": "CreateCameraSets",
+      "params": { "cameraSets": [{"name": "Tapir check camera fields"}] },
+      "save": { "set": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "set created"}]
+    },
+    {
+      "id": "two cameras in it",
+      "command": "CreateCameras",
+      "params": {
+        "cameras": [
+          { "cameraSetElementId": {"guid": "${set}"}, "cameraPosition": {"x": 1751.0, "y": 702.0, "z": 1.75}, "targetPosition": {"x": 1761.0, "y": 702.0, "z": 1.25} },
+          { "cameraSetElementId": {"guid": "${set}"}, "cameraPosition": {"x": 1771.0, "y": 703.0, "z": 1.75}, "targetPosition": {"x": 1771.0, "y": 713.0, "z": 1.25} }
+        ]
+      },
+      "save": { "cam": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[1].elementId.guid", "exists": true, "name": "cameras created"}]
+    },
+    {
+      "id": "sun by angles",
+      "command": "ModifyCameras",
+      "creates": false,
+      "params": { "cameras": [{"cameraElementId": {"guid": "${cam}"}, "sun": {"sunPositionOption": "Angles", "sunAzimuth": 200.0, "sunAltitude": 40.0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "sun by angles written"}]
+    },
+    {
+      "id": "sun by angles read back",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].perspective.sun.sunAzimuth", "contains": 200.0, "name": "sun by angles read back: sunAzimuth" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.sunAltitude", "contains": 40.0, "name": "sun by angles read back: sunAltitude" }
+      ]
+    },
+    {
+      "id": "other angles",
+      "command": "ModifyCameras",
+      "creates": false,
+      "params": { "cameras": [{"cameraElementId": {"guid": "${cam}"}, "sun": {"sunPositionOption": "Angles", "sunAzimuth": 120.0, "sunAltitude": 25.0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "other angles written"}]
+    },
+    {
+      "id": "other angles read back",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].perspective.sun.sunAzimuth", "contains": 120.0, "name": "other angles read back: sunAzimuth" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.sunAltitude", "contains": 25.0, "name": "other angles read back: sunAltitude" }
+      ]
+    },
+    {
+      "id": "sun by a date",
+      "command": "ModifyCameras",
+      "creates": false,
+      "params": { "cameras": [{"cameraElementId": {"guid": "${cam}"}, "sun": {"sunPositionOption": "DateAndTime", "year": 2025, "month": 3, "day": 4, "hour": 5, "minute": 6, "second": 7, "summerTime": true}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "sun by a date written"}]
+    },
+    {
+      "id": "sun by a date read back",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].perspective.sun.year", "contains": 2025, "name": "sun by a date read back: year" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.month", "contains": 3, "name": "sun by a date read back: month" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.day", "contains": 4, "name": "sun by a date read back: day" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.hour", "contains": 5, "name": "sun by a date read back: hour" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.minute", "contains": 6, "name": "sun by a date read back: minute" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.second", "contains": 7, "name": "sun by a date read back: second" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.summerTime", "contains": true, "name": "sun by a date read back: summerTime" }
+      ]
+    },
+    {
+      "id": "sun by another date",
+      "command": "ModifyCameras",
+      "creates": false,
+      "params": { "cameras": [{"cameraElementId": {"guid": "${cam}"}, "sun": {"sunPositionOption": "DateAndTime", "year": 2027, "month": 10, "day": 28, "hour": 16, "minute": 44, "second": 53, "summerTime": false}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "sun by another date written"}]
+    },
+    {
+      "id": "sun by another date read back",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].perspective.sun.year", "contains": 2027, "name": "sun by another date read back: year" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.month", "contains": 10, "name": "sun by another date read back: month" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.day", "contains": 28, "name": "sun by another date read back: day" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.hour", "contains": 16, "name": "sun by another date read back: hour" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.minute", "contains": 44, "name": "sun by another date read back: minute" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.second", "contains": 53, "name": "sun by another date read back: second" },
+        { "path": "cameraSets[*].cameras[*].perspective.sun.summerTime", "contains": false, "name": "sun by another date read back: summerTime" }
+      ]
+    }
+  ]
+}

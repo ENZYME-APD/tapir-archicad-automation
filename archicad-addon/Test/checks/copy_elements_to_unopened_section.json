@@ -1,6 +1,6 @@
 {
   "title": "CopyElementsToDatabase copies a polyline into a section just made by CreateSections, whose window has never been opened (#3159)",
-  "minTapir": "2.0.2",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "CutPlane" ],
   "steps": [
     {
@@ -20,8 +20,19 @@
           { "startCoordinate": { "x": 870.0, "y": 865.0 }, "endCoordinate": { "x": 870.0, "y": 875.0 }, "depth": 3.0, "name": "TapirCheck unopened section", "floorIndex": 0 }
         ]
       },
+      "save": { "sectionGuid": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "the section's own database, read from the section (another check can leave a Section database behind)",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionGuid}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" }
       ]
     },
     {
@@ -29,9 +40,8 @@
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
       "expect": [
-        { "path": "databases[0].databaseId.guid", "exists": true }
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the section's own database is among the Section databases" }
       ]
     },
     {

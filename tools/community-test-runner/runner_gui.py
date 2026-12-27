@@ -19,6 +19,8 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 import runner_bench
+import runner_hotswap
+import runner_parallel
 import runner_trace
 import tapir_test_runner as r
 
@@ -90,6 +92,7 @@ class RunnerWindow:
         self.stop_requested = False
         self.control: r.Control | None = None  # the running test's progress and Stop now
         self.progress: dict = {}
+        self.slots: dict[int, dict] = {}  # what each of several tests at once is doing (show_slots)
         self.progress_since = 0.0
         self.trying: TryWindow | None = None  # open while a change is tried by hand: no automatic pass meanwhile
         self.rows: list[dict] = []
@@ -158,6 +161,18 @@ class RunnerWindow:
         # Without its own checks a pull request has nothing to test, unless every check is run.
         ttk.Checkbutton(options, text="Run every check, not only the change's own", variable=self.every,
                         command=lambda: self.fill(self.rows)).pack(side="left", padx=12)
+        # Several Archicads at once (runner_parallel); kept in the configuration, so automatic tests use it too.
+        self.at_once = tk.BooleanVar(value=r.at_once(cfg) > 1)
+        possible = any(runner_parallel.possible(ac) for ac in cfg["archicads"])
+        self.at_once_box = ttk.Checkbutton(options, text="Test up to 4 at once", variable=self.at_once,
+                                           command=self.save_at_once, state="normal" if possible else "disabled")
+        self.at_once_box.pack(side="left")
+        # One Archicad for many tests (runner_hotswap); gray where its loader is not there.
+        self.hot_swap = tk.BooleanVar(value=r.hot_swap(cfg))
+        self.hot_swap_box = ttk.Checkbutton(
+            options, text="Hot swap builds", variable=self.hot_swap, command=self.save_hot_swap,
+            state="normal" if any(runner_hotswap.possible(ac) for ac in cfg["archicads"]) else "disabled")
+        self.hot_swap_box.pack(side="left", padx=12)
         ttk.Button(options, text="Ask for a build", command=self.ask_build).pack(side="right")
         # A change no check can test (a dialog, a menu): its build in an Archicad the tester uses (TryWindow).
         self.try_button = ttk.Button(options, text="Try selected by hand", command=self.try_selected)
@@ -367,15 +382,21 @@ class RunnerWindow:
         "trying": "Archicad is yours: try the change, then quit Archicad",
         "closing": "closing Archicad",
         "restoring": "putting your add-on back",
+        "queued": "waiting for the Archicad before it to start",
+        "memory": "waiting for free memory",
+        "swapping": "giving an open Archicad this build and a new project",
     }
 
     def show_progress(self, info: dict | None) -> None:
         """Takes one report of r.Control (a phase, or a step of a check) and draws the bar and the line."""
         if info is None:
-            self.progress = {}
+            self.progress, self.slots = {}, {}
             self.progress_bar.stop()
             self.progress_bar.configure(mode="determinate", value=0)
             self.progress_text.configure(text="")
+            return
+        if "slot" in info:
+            self.show_slots(dict(info))
             return
         if info.get("phase") == "downloading":
             self.progress, self.progress_since = {}, time.monotonic()
@@ -390,8 +411,58 @@ class RunnerWindow:
             self.progress_bar.start(15)
         self.progress_text.configure(text=self.progress_line())
 
+    def show_slots(self, info: dict) -> None:
+        """One report of one of several tests at once: the bar is how far they are together, the line has each."""
+        slot = info.pop("slot")
+        if info.get("phase") == "idle":
+            self.slots.pop(slot, None)
+        else:
+            if not self.slots:
+                self.progress_since = time.monotonic()
+            if info.get("phase") == "downloading":
+                self.slots[slot] = {}
+            self.slots.setdefault(slot, {}).update(info)
+        self.progress = {"slots": True} if self.slots else {}
+        done = [(p["file"] - 1) / p["files"] if p.get("phase") == "checks" else 0 for p in self.slots.values()]
+        self.progress_bar.stop()
+        self.progress_bar.configure(mode="determinate", value=round(100 * sum(done) / len(done)) if done else 0)
+        self.progress_text.configure(text=self.progress_line())
+
+    def slots_line(self) -> str:
+        """"3 at once: #12 check 4 of 9 | #15 starting | #18 check 1 of 30"."""
+        words = {"downloading": "getting the build", "queued": "waiting to start", "starting": "starting",
+                 "memory": "waiting for memory", "swapping": "swapping", "quitting": "quitting", "closing": "closing", "restoring": "closing"}
+        parts = [(f"#{p['number']} " if p.get("number") else "") + (f"part {p['part']} " if p.get("part") else "")
+                 + (f"check {p['file']} of {p['files']}" if p.get("phase") == "checks" else words.get(p.get("phase", ""), "working"))
+                 for _, p in sorted(self.slots.items())]
+        return f"{len(parts)} at once: " + " | ".join(parts)
+
+    def save_at_once(self) -> None:
+        """The checkbox: kept for the next start, and used from the next pass on."""
+        try:
+            r.save_setting(self.cfg, "atOnce", runner_parallel.MOST if self.at_once.get() else 1)
+        except (OSError, ValueError) as exc:
+            self.log(f"could not save this setting ({exc}); it is used until the runner is closed")
+        if self.at_once.get():
+            self.log("Up to 4 Archicads test at the same time, side by side, from the next pass on. They start one after "
+                     "the other; another one starts only with enough free memory.")
+
+    def save_hot_swap(self) -> None:
+        """The checkbox: kept for the next start, and used from the next pass on."""
+        try:
+            r.save_setting(self.cfg, "hotSwap", self.hot_swap.get())
+        except (OSError, ValueError) as exc:
+            self.log(f"could not save this setting ({exc}); it is used until the runner is closed")
+        if self.hot_swap.get():
+            self.log("Archicad stays open between tests from the next pass on, and gets each test's build and a new project. "
+                     "What fails there is run again in a fresh Archicad before it counts. Main and the combined build "
+                     "always get a fresh one.")
+
     def progress_line(self) -> str:
         p = self.progress
+        if self.slots:
+            took = int(time.monotonic() - self.progress_since)
+            return f"{took // 60}:{took % 60:02d}  {self.slots_line()}"
         head = f"#{p['number']} AC{p['ac']}: " if "number" in p else ""
         if p.get("phase") == "checks":
             what = f"check {p['file']} of {p['files']}, step {p['step']} of {p['steps']} ({p['check']})"
@@ -560,7 +631,8 @@ class RunnerWindow:
         def job():
             results = r.run_pass(self.cfg, self.post.get(), numbers, every=self.every.get(), as_brief=True,
                                  log=lambda text: self.events.put(("log", text)), stop=lambda: self.stop_requested,
-                                 control=control)
+                                 control=control, at_once=runner_parallel.MOST if self.at_once.get() else 1,
+                                 hot_swap=self.hot_swap.get())
             tested = [x for x in results if x["state"] == "tested"]
             self.events.put(("progress", None))
             self.events.put(("log", f"pass finished: {len(tested)} tested, {len(results) - len(tested)} skipped or stopped"

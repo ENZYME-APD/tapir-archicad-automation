@@ -22,6 +22,71 @@
  },
  "commands": [
   {
+   "name": "RecreateDoors",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29). The new door is created as CreateDoors creates one, from the Door tool defaults with the tool's marker, with the old door's settings (size, sill, anchor, reveal, sides, pens, line types, surfaces and the rest of API_DoorType), library part and GDL parameters, layer and renovation status; its marker gets the old marker's parameters when both are of the same marker library part. It also gets the old door's Element ID, classifications, element categories and property values, and the old door is then deleted. Each door is recreated in its own undo step, and when any step fails nothing is changed for that door. The new door has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old door, group).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "doors": {
+      "type": "array",
+      "description": "The doors to recreate in another wall.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId",
+         "description": "The door to recreate."
+        },
+        "ownerWallId": {
+         "$ref": "#/ElementId",
+         "description": "The wall to place the new door in, as CreateDoors takes it: a wall that is not polygonal. It may also be the door's own wall."
+        },
+        "centerOffset": {
+         "type": "number",
+         "minimum": 0.0,
+         "description": "Optional position of the center of the new door along the wall, from the wall's beginning (API_WindowType::objLoc), as CreateDoors and ModifyDoors take it and GetDetailsOfElements returns it. When omitted, the old door's centerOffset is kept."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "ownerWallId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "doors"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "$ref": "#/RecreatedElementsOrErrors",
+      "description": "One item per input door: the new door, or an error. After an error nothing was changed for that door. Labels of the old door are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "results"
+    ]
+   },
+   "grasshopperComponents": [
+    "RecreateDoorsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/RecreateDoors.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateDoors.py",
+    "description": "Creates two walls and a door in the first one, then moves the door into the second wall with RecreateDoors, keeping its position along the wall. Archicad does not move a door into another wall through ModifyDoors (ACAPI_Element_Change keeps its owner), so RecreateDoors creates it again in ownerWallId with the old door's settings, library part and GDL parameters, and deletes the old one. Without centerOffset the door keeps its old position along the wall. The result gives the new door and lists what could not be carried over (labels, dimensions, group).",
+    "code": "\"\"\"Creates two walls and a door in the first one, then moves the door into the second wall with RecreateDoors, keeping its position along the wall.\n\nArchicad does not move a door into another wall through ModifyDoors (ACAPI_Element_Change keeps its\nowner), so RecreateDoors creates it again in ownerWallId with the old door's settings, library part and\nGDL parameters, and deletes the old one. Without centerOffset the door keeps its old position along the\nwall. The result gives the new door and lists what could not be carried over (labels, dimensions, group).\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [\n    {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 6.0, 'y': 0.0}, 'height': 3.0},\n    {'begCoordinate': {'x': 0.0, 'y': 5.0}, 'endCoordinate': {'x': 6.0, 'y': 5.0}, 'height': 3.0}\n]})['elements']\n\ndoor = aclib.RunTapirCommand ('CreateDoors', {'doorsData': [{\n    'ownerWallId': walls[0]['elementId'],\n    'centerOffset': 4.0,\n    'width': 0.9,\n    'height': 2.1,\n    'id': 'DOOR-01'\n}]})['elements'][0]\n\nresult = aclib.RunTapirCommand ('RecreateDoors', {'doors': [{\n    'elementId': door['elementId'],\n    'ownerWallId': walls[1]['elementId']\n}]})\naclib.PrintJson (result)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [{'elementId': result['results'][0]['elementId']}], 'fields': ['details']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateDoors"
+  },
+  {
    "name": "RecreateSkylights",
    "group": "Element Commands",
    "version": "2.0.1",
@@ -343,7 +408,15 @@
         },
         "linkToSettings": {
          "$ref": "#/LinkToSettings",
-         "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created."
+         "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode, an instruction for creating an element, is written and read back too: Archicad does not keep it on an existing zone, so the item fails and the zone is put back as it was."
+        },
+        "boundaryMethod": {
+         "type": "string",
+         "enum": [
+          "ReferenceLine",
+          "InnerEdge"
+         ],
+         "description": "How an automatic zone finds its boundary: the reference lines of the walls around it or their inner edges, as GetDetailsOfElements returns it. Written on its own, last, with every write path of the API, and read back: Archicad keeps it on an automatic zone; on a manual zone it keeps none, and the item fails, naming it, and the zone is put back as it was."
         },
         "contourLine": {
          "$ref": "#/ZoneContourLine",
@@ -889,61 +962,6 @@
     "code": "\"\"\"Removes the repeated points of a polyline with RegularizePolylines, and reports which input point each result point came from.\n\nThe result is in the format of CreatePolylines; nothing is created.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('RegularizePolylines', {\n    'polylines': [{\n        'coordinates': [\n            {'x': 0.0, 'y': 0.0},\n            {'x': 2.0, 'y': 0.0},\n            {'x': 2.0, 'y': 0.0},\n            {'x': 2.0, 'y': 3.0}\n        ]\n    }],\n    'withAncestry': True\n}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#RegularizePolylines"
-  },
-  {
-   "name": "GetSplineMaxDistances",
-   "group": "Element Commands",
-   "version": "2.0.0",
-   "description": "Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline. The output is aligned with the input array. Changes nothing in the project.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "splines": {
-      "type": "array",
-      "description": "The spline segments to measure and the coordinates to measure from them.",
-      "items": {
-       "$ref": "#/SplineDistanceInput"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "splines"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "results": {
-      "type": "array",
-      "description": "The result of each input item, in the same order, or an error.",
-      "items": {
-       "oneOf": [
-        {
-         "$ref": "#/SplineMaxDistance"
-        },
-        {
-         "$ref": "#/ErrorItem"
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "results"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetSplineMaxDistancesComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/GetSplineMaxDistances.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSplineMaxDistances.py",
-    "description": "GetSplineMaxDistances measures how far coordinates are from a segment of a Spline element (between its fit points segmentIndex and segmentIndex + 1), with the spline's own Bezier handles, and returns the largest distance. Here a spline is created and the midpoint of the straight line between its first two fit points is measured from its first segment.",
-    "code": "\"\"\"GetSplineMaxDistances measures how far coordinates are from a segment of a Spline element (between its fit\npoints segmentIndex and segmentIndex + 1), with the spline's own Bezier handles, and returns the largest\ndistance. Here a spline is created and the midpoint of the straight line between its first two fit points is\nmeasured from its first segment.\n\"\"\"\nimport aclib\n\nfitPoints = [\n    {'x': 0.0, 'y': 0.0},\n    {'x': 2.0, 'y': 1.0},\n    {'x': 4.0, 'y': 0.0},\n    {'x': 6.0, 'y': 1.0}\n]\n\ncreated = aclib.RunTapirCommand ('CreateSplines', {\n    'splinesData': [\n        {'coordinates': fitPoints}\n    ]\n})['elements']\nspline = created[0]['elementId']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSplineMaxDistances', {\n    'splines': [\n        {\n            'elementId': spline,\n            'segmentIndex': 0,\n            'coordinates': [{'x': 1.0, 'y': 0.5}]\n        },\n        {\n            'elementId': spline,\n            'segmentIndex': 10,\n            'coordinates': [{'x': 1.0, 'y': 0.5}]\n        }\n    ]\n}))\n\naclib.RunTapirCommand ('DeleteElements', {\n    'elements': [{'elementId': spline}]\n})\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSplineMaxDistances"
   }
  ],
  "schemaDefinitions": {
@@ -1371,49 +1389,6 @@
     "yMax",
     "zMax"
    ]
-  },
-  "SplineMaxDistance": {
-   "type": "object",
-   "properties": {
-    "maxDistance": {
-     "type": "number",
-     "description": "The largest distance of the given coordinates from the spline segment."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "maxDistance"
-   ],
-   "description": "The maximum-distance result for a spline input."
-  },
-  "SplineDistanceInput": {
-   "type": "object",
-   "properties": {
-    "elementId": {
-     "$ref": "#/ElementId",
-     "description": "A Spline element."
-    },
-    "segmentIndex": {
-     "type": "integer",
-     "description": "The segment of the spline between its fit points segmentIndex and segmentIndex + 1, from 0 to the number of fit points - 2 (the fit points are the coordinates GetDetailsOfElements returns for the spline).",
-     "minimum": 0
-    },
-    "coordinates": {
-     "type": "array",
-     "description": "The 2D coordinates to measure from the segment.",
-     "items": {
-      "$ref": "#/Coordinate2D"
-     },
-     "minItems": 1
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementId",
-    "segmentIndex",
-    "coordinates"
-   ],
-   "description": "A spline input for a maximum-distance calculation."
   },
   "RecreatedElementLostRelation": {
    "type": "string",
@@ -1933,7 +1908,7 @@
     "from": {
      "type": "integer",
      "minimum": 0,
-     "description": "The position in the content where the replaced range starts."
+     "description": "The position in the content where the replaced range starts, counted in characters; the content's length with range 0 appends to the end."
     },
     "range": {
      "type": "integer",

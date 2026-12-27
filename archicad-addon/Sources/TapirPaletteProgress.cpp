@@ -33,8 +33,8 @@ struct Rgb {
 
 // Colours of Archicad's dark mode table (the DevKit's SVG_ColorChange_Darkmode.json), light and dark, as for the
 // palette's icons. The ring is the arc alone, the accent green #06A647 / #0CCA59: a grey track was too faint to see
-// (1.8:1), and the arc has 3.2:1 / 4.6:1 to the frame's fill. The Stop button is #FF4114 on the light bar (3.1:1) and
-// the orange #FD8014 on the dark one, where the red had 2.9:1.
+// (1.8:1), and the arc has 3.2:1 / 4.6:1 to the frame's fill. Once stopped it is the Stop icon's red, #FF4114, on
+// the light bar (3.1:1) and the orange #FD8014 on the dark one, where the red had 2.9:1.
 struct ThemeColors {
     Rgb arc, stop;
 };
@@ -88,49 +88,12 @@ Gfx::Color LabelTextColor ()
 #endif
 }
 
-// What the most used commands do, in plain words; any other command is "Working...". The command's name is in the
-// text's tooltip.
-GS::UniString CommandPhrase (const GS::UniString& commandName)
+// The palette's line for a phrase: with the ellipsis of something going on.
+GS::UniString WithEllipsis (const GS::UniString& phrase)
 {
-    GS::UniString Ellipsis;
-    Ellipsis.Append (GS::UniChar (static_cast<GS::UniChar::Layout> (0x2026)));   // the ellipsis
-    static const struct { const char* name; const char* phrase; } Phrases[] = {
-        { "GetAllElements", "Reading the elements" },
-        { "GetElementsByType", "Reading the elements" },
-        { "GetSelectedElements", "Reading the selection" },
-        { "GetDetailsOfElements", "Reading element details" },
-        { "SetDetailsOfElements", "Changing elements" },
-        { "GetPropertyValuesOfElements", "Reading property values" },
-        { "GetTypedPropertyValuesOfElements", "Reading property values" },
-        { "SetPropertyValuesOfElements", "Setting property values" },
-        { "GetAllProperties", "Reading the properties" },
-        { "GetClassificationsOfElements", "Reading classifications" },
-        { "SetClassificationsOfElements", "Setting classifications" },
-        { "GetQuantitiesOfElements", "Reading quantities" },
-        { "GetModelSummary", "Summing up the model" },
-        { "GetElementTable", "Reading the elements" },
-        { "GetLayers", "Reading the layers" },
-        { "GetStories", "Reading the stories" },
-        { "CreateWalls", "Creating walls" },
-        { "CreateSlabs", "Creating slabs" },
-        { "CreateColumns", "Creating columns" },
-        { "CreateBeams", "Creating beams" },
-        { "CreateZones", "Creating zones" },
-        { "CreateObjects", "Creating objects" },
-        { "CreateDoors", "Placing doors" },
-        { "CreateWindows", "Placing windows" },
-        { "MoveElements", "Moving elements" },
-        { "DeleteElements", "Deleting elements" },
-        { "HighlightElements", "Highlighting elements" },
-        { "ChangeSelectionOfElements", "Selecting elements" },
-        { "ExecuteCommands", "Working through a batch" },
-    };
-    for (const auto& phrase : Phrases) {
-        if (commandName == phrase.name) {
-            return GS::UniString (phrase.phrase) + Ellipsis;
-        }
-    }
-    return GS::UniString ("Working") + Ellipsis;
+    GS::UniString text = phrase;
+    text.Append (GS::UniChar (static_cast<GS::UniChar::Layout> (0x2026)));
+    return text;
 }
 
 constexpr double Pi = 3.14159265358979323846;
@@ -144,8 +107,12 @@ constexpr short  TextLeft = 6;                 // where the pop-up's text starts
 // The ring turns this often between commands (the Windows timer; on the Mac the palette's idle event turns it).
 constexpr std::chrono::milliseconds TickInterval (33);
 #endif
-// The spinner stays this long after a command, so the next command of a chain finds it still there.
-constexpr std::chrono::milliseconds GraceTime (1200);
+// The spinner stays this long after a command: an AI assistant or a script mostly sends the next one within it, and
+// the script pop-up coming back in between would be one more flicker.
+constexpr std::chrono::milliseconds GraceTime (3000);
+// The Stop button, and Esc in the text with it, show once a command has run this long: before that nobody can stop
+// it, and for the many that end at once they would only flash.
+constexpr std::chrono::milliseconds StopDelay (1000);
 
 void DrawArc (NewDisplay::NativeContext& context, float cx, float cy, float radius, double startTurn, double turns)
 {
@@ -185,12 +152,19 @@ protected:
         NewDisplay::UserItemUpdateNativeContext context (ev);
         const ProgressState& progress = palette.progress;
         if (ev.GetSource () == &palette.progressStopItem) {
-            // The Stop button, a square where the Run button's triangle is.
-            const float cx = palette.progressStopItem.GetClientWidth () / 2.0f;
-            const float cy = palette.progressStopItem.GetClientHeight () / 2.0f;
-            // Always red: it shows only while a click stops something; once stopped, the ring turns red instead.
-            const Rgb color = Colors ().stop;
-            context.FillRect (cx - 5.0f, cy - 5.0f, cx + 5.0f, cy + 5.0f, color.r, color.g, color.b);
+            // The same Stop icon as the Run button's while a script runs, in the same place, so that Stop looks the
+            // same whatever runs. On the Mac the item also stands in for Run while nothing can be stopped
+            // (UpdateProgressDisplay): grey Run.
+            constexpr short IconSize = 24;
+            const short left = static_cast<short> ((palette.progressStopItem.GetClientWidth () - IconSize) / 2);
+            const short top = static_cast<short> ((palette.progressStopItem.GetClientHeight () - IconSize) / 2);
+            const DG::Rect rect (left, top, left + IconSize, top + IconSize);
+            const DG::Icon icon (ACAPI_GetOwnResModule (), progress.stopDisplayed ? ID_KILL_BUTTON_ICON : ID_RUN_DISABLED_BUTTON_ICON);
+#ifdef ServerMainVers_3000
+            DG::DrawIcon (context, rect, icon);
+#else
+            DG::Utils::DrawIcon (context, rect, icon);
+#endif
             return;
         }
         if (ev.GetSource () != &palette.progressTextItem) {
@@ -323,42 +297,55 @@ bool TapirPalette::ProgressStopped () const
 void TapirPalette::UpdateProgressDisplay (bool paintNow)
 {
     const auto now = std::chrono::steady_clock::now ();
+    const bool wasDisplayed = progress.displayed;
+    const bool wasStopDisplayed = progress.stopDisplayed;
     const bool wantDisplay = progress.commandRunning || progress.scriptShown || now < progress.graceUntil;
-    const bool wantStop = wantDisplay && (progress.commandStoppable || progress.scriptShown);
-    const bool runWasDisabled = progress.displayed && !progress.stopDisplayed;
+    const bool wantStop = wantDisplay &&
+        (progress.scriptShown || (progress.commandStoppable && now - progress.commandBegan >= StopDelay));
 
     if (wantDisplay && !progress.displayed) {
         progress.displayed = true;
         progress.spinStart = now;
         progressTextItem.Show ();
+        progressTextItem.Redraw (true, true);   // it comes back with the text of the last time
         scriptSelectionPopUp.Hide ();
         favouriteButton.Disable ();
         StartProgressTimer ();
     }
-    if (wantStop && !progress.stopDisplayed) {
-        progress.stopDisplayed = true;
+    if (wantStop != progress.stopDisplayed) {
+        progress.stopDisplayed = wantStop;
+        progressStopItem.Redraw ();
+    }
+#if defined (WINDOWS)
+    const bool wantStopItem = wantStop;
+#else
+    // On the Mac an item shown at a command's first Step never appeared, while the text shown as the command began
+    // did (#4101), so the Stop item takes Run's place with the text and draws Run's grey triangle until what runs
+    // can be stopped.
+    // While the chosen script runs, Run is its Stop button already.
+    const GS::Ref<PopUpItemData> chosenScript = GetSelectedScript ();
+    const bool isRunStop = chosenScript != nullptr && IsScriptRunning (chosenScript->fileLocation);
+    const bool wantStopItem = wantStop || (wantDisplay && !isRunStop);
+#endif
+    if (wantStopItem && !progress.stopItemShown) {
+        progress.stopItemShown = true;
         progressStopItem.Show ();
         runScriptButton.Hide ();
-    } else if (!wantStop && progress.stopDisplayed) {
-        progress.stopDisplayed = false;
+    } else if (!wantStopItem && progress.stopItemShown) {
+        progress.stopItemShown = false;
         runScriptButton.Show ();
         progressStopItem.Hide ();
     }
     if (!wantDisplay && progress.displayed) {
         progress.displayed = false;
+        progress.pacer.Reset ();
         StopProgressTimer ();
         scriptSelectionPopUp.Show ();
         progressTextItem.Hide ();
     }
-    // Run, when it shows while nothing can be stopped, is a grey triangle and disabled.
-    const bool runDisabled = progress.displayed && !progress.stopDisplayed;
-    if (runDisabled != runWasDisabled) {
+    // Run, when it shows while nothing can be stopped, is a grey triangle and disabled (SetRunButtonIcon).
+    if (progress.displayed != wasDisplayed || progress.stopDisplayed != wasStopDisplayed) {
         SetRunButtonIcon ();
-        if (runDisabled) {
-            runScriptButton.Disable ();
-        } else {
-            runScriptButton.Enable ();
-        }
     }
     if (!progress.displayed) {
         SetFavouriteButtonIcon ();
@@ -366,8 +353,16 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
     }
     progress.lastPaint = now;
     progressTextItem.Redraw (true, paintNow);
-    if (progress.stopDisplayed && paintNow) {
+    if (progress.stopItemShown && paintNow) {
         progressStopItem.Redraw (true, true);
+    }
+}
+
+void TapirPalette::EndSpinnerWait ()
+{
+    progress.graceUntil = std::chrono::steady_clock::now ();
+    if (progress.displayed) {
+        UpdateProgressDisplay (false);
     }
 }
 
@@ -413,6 +408,12 @@ void TapirPalette::TickProgress ()
             return;
         }
     }
+    // A text that waited for its turn is there to be read too, also after the last command.
+    const auto now = std::chrono::steady_clock::now ();
+    if (progress.pacer.Tick (now)) {
+        progress.graceUntil = std::max (progress.graceUntil, now + CommandTextPacer::HoldTime);
+        palette.TakeCommandText ();
+    }
     // Between commands Archicad paints at once after this; while one runs (a timer only fires when the command
     // lets Archicad read its messages) Step repaints.
     palette.UpdateProgressDisplay (false);
@@ -457,14 +458,13 @@ void TapirPalette::BeginCommandSpinner (const GS::UniString& commandName)
     }
     TapirPalette& palette = *instance;
     ProgressState& progress = palette.progress;
-    const GS::UniString text = CommandPhrase (commandName);
-    progress.commandName = commandName;
-    const bool changed = !progress.displayed || (!progress.scriptShown && text != progress.commandText);
     progress.commandRunning = true;
-    progress.commandText = text;
+    progress.commandBegan = std::chrono::steady_clock::now ();
     progress.commandStoppable = false;
     progress.commandStopped = false;
-    if (changed) {
+    const bool newText = progress.pacer.Begin (commandName.ToCStr (0, MaxUSize, CC_UTF8).Get (), progress.commandBegan);
+    palette.TakeCommandText ();
+    if (!progress.displayed || (newText && !progress.scriptShown)) {
         // A command that keeps the main thread long and never calls Step shows at least this, with the ring still.
         palette.UpdateProgressDisplay (true);
     }
@@ -480,13 +480,35 @@ void TapirPalette::EndCommandSpinner ()
     if (!progress.commandRunning) {
         return;
     }
+    const auto now = std::chrono::steady_clock::now ();
+    progress.pacer.End (now);
     progress.commandRunning = false;
     progress.commandStoppable = false;
     progress.commandStopped = false;
-    progress.graceUntil = std::chrono::steady_clock::now () + GraceTime;
+    progress.graceUntil = now + GraceTime;
     if (progress.displayed) {
         palette.UpdateProgressDisplay (false);
     }
+}
+
+void TapirPalette::NameBatchCommand (const GS::UniString& commandName)
+{
+    if (!HasInstance () || !instance->progress.commandRunning) {
+        return;
+    }
+    TapirPalette& palette = *instance;
+    const auto now = std::chrono::steady_clock::now ();
+    palette.progress.pacer.End (now);   // the command of the batch before this one
+    if (palette.progress.pacer.Begin (commandName.ToCStr (0, MaxUSize, CC_UTF8).Get (), now)) {
+        palette.TakeCommandText ();
+        palette.UpdateProgressDisplay (true);
+    }
+}
+
+void TapirPalette::TakeCommandText ()
+{
+    progress.commandName = GS::UniString (progress.pacer.ShownName ().c_str (), CC_UTF8);
+    progress.commandText = WithEllipsis (GS::UniString (progress.pacer.ShownPhrase ().c_str (), CC_UTF8));
 }
 
 bool TapirPalette::ShowCommandProgress (const GS::UniString& what, bool stopped)
@@ -497,8 +519,10 @@ bool TapirPalette::ShowCommandProgress (const GS::UniString& what, bool stopped)
     TapirPalette& palette = *instance;
     ProgressState& progress = palette.progress;
     if (!progress.commandRunning) {
-        progress.commandText = CommandPhrase (GS::EmptyUniString);   // not a command's (none runs Step outside one so far)
+        progress.commandText = WithEllipsis (what);   // not a command's (none runs Step outside one so far)
         progress.commandName = what;
+    } else if (progress.pacer.Tick (std::chrono::steady_clock::now ())) {
+        palette.TakeCommandText ();   // it runs longer than the text before it needed to be read
     }
     const bool firstStep = !progress.commandStoppable;
     progress.commandStoppable = true;
@@ -564,22 +588,31 @@ void TapirPalette::EndScriptProgress ()
     palette.UpdateProgressDisplay (false);
 }
 
-bool TapirPalette::GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom)
+bool TapirPalette::WasStopButtonClicked ()
 {
     if (!HasInstance ()) {
         return false;
     }
     const ProgressState& progress = instance->progress;
-    if (!progress.stopDisplayed || !progress.commandStoppable || progress.commandStopped) {
+    if (!progress.stopItemShown || !progress.stopDisplayed || !progress.commandStoppable || progress.commandStopped) {
+        return false;
+    }
+    if (!SystemInput::WasLeftButtonPressed ()) {
         return false;
     }
     // The whole Stop item, where the Run button is.
     const DG::NativeRect rect = instance->progressStopItem.GetNativeRectInScreenSpace ();
-    left = rect.GetLeft ().GetValue ();
-    right = rect.GetRight ().GetValue ();
-    top = rect.GetTop ().GetValue ();
-    bottom = rect.GetBottom ().GetValue ();
-    return true;
+    if (SystemInput::IsPointerIn (rect.GetLeft ().GetValue (), rect.GetTop ().GetValue (), rect.GetRight ().GetValue (), rect.GetBottom ().GetValue ())) {
+        return true;
+    }
+#if defined (WINDOWS)
+    return false;
+#else
+    // The pointer as DG gives it, in the rectangle's own coordinates: the system's differ on a Mac with a display
+    // above the main one (#4101).
+    DG::MousePosData mousePos;
+    return mousePos.Retrieve () && rect.Contains (mousePos.GetMouseOffsetInNativeUnits ());
+#endif
 }
 
 bool TapirPalette::IsJustAfterCommandProgress () const

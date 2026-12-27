@@ -1,0 +1,209 @@
+{
+  "title": "ReindexLayers and ReindexAttributes rewrite the attribute index a graphic override rule's criterion holds (a Layer and a Building Material condition), list the rule with dryRun and leave it alone then",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "layers A and B",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check criterion layer A", "isHidden": false, "isLocked": false },
+          { "name": "Tapir check criterion layer B", "isHidden": false, "isLocked": false }
+        ]
+      },
+      "save": { "layerA": "attributeIds[0].attributeId.guid", "layerB": "attributeIds[1].attributeId.guid" }
+    },
+    {
+      "id": "indices of A and B",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layerA}" } }, { "attributeId": { "guid": "${layerB}" } } ],
+        "fields": [ "isHidden" ]
+      },
+      "save": { "indexA": "layers[0].index", "indexB": "layers[1].index" },
+      "expect": [
+        { "expr": "${indexB} - ${indexA}", "gt": 0, "name": "B was created above A" }
+      ]
+    },
+    { "id": "a building material", "command": "GetAttributesByType", "creates": false, "params": { "attributeType": "BuildingMaterial" },
+      "save": { "buildingMaterial": "attributes[0].attributeId.guid" } },
+    {
+      "id": "building materials M and N",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": {
+        "attributes": [
+          { "attributeId": { "guid": "${buildingMaterial}" }, "newName": "Tapir check criterion material M" },
+          { "attributeId": { "guid": "${buildingMaterial}" }, "newName": "Tapir check criterion material N" }
+        ]
+      },
+      "save": { "materialM": "attributeIds[0].attributeId.guid", "materialN": "attributeIds[1].attributeId.guid" }
+    },
+    {
+      "id": "indices of M and N",
+      "command": "GetBuildingMaterials",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${materialM}" } }, { "attributeId": { "guid": "${materialN}" } } ]
+      },
+      "save": { "indexM": "buildingMaterials[0].index", "indexN": "buildingMaterials[1].index" },
+      "expect": [
+        { "expr": "${indexN} - ${indexM}", "gt": 0, "name": "N was created above M" }
+      ]
+    },
+    {
+      "id": "rules on layer B and on material N",
+      "command": "CreateGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "name": "Tapir check criterion layer rule",
+            "ruleGroupName": "Tapir check reindex criteria",
+            "criterion": { "and": [ { "elementType": "Wall" }, { "layer": "Tapir check criterion layer B" } ] },
+            "style": { "lineMarkerTextPen": 20 }
+          },
+          {
+            "name": "Tapir check criterion material rule",
+            "ruleGroupName": "Tapir check reindex criteria",
+            "criterion": { "and": [ { "elementType": "Wall" }, { "constructionMaterial": "Tapir check criterion material N" } ] },
+            "style": { "lineMarkerTextPen": 20 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "graphicOverrideRuleIds[0].graphicOverrideRuleId.guid", "exists": true, "name": "layer rule created" },
+        { "path": "graphicOverrideRuleIds[1].graphicOverrideRuleId.guid", "exists": true, "name": "material rule created" }
+      ]
+    },
+    {
+      "id": "free the indices of A and M",
+      "command": "DeleteAttributes",
+      "creates": false,
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layerA}" } } },
+          { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${materialM}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "A deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "M deleted" }
+      ]
+    },
+    {
+      "id": "B to the index of A, dry run",
+      "command": "ReindexLayers",
+      "creates": false,
+      "params": {
+        "dryRun": true,
+        "layers": [ { "attributeId": { "guid": "${layerB}" }, "newIndex": "${indexA}" } ]
+      },
+      "expect": [
+        { "path": "layers[0].error", "exists": false, "name": "no error" },
+        { "path": "layers[0].overrideRules", "len": 1, "name": "lists one rule" },
+        { "path": "layers[0].overrideRules[0]", "eq": "Tapir check criterion layer rule", "name": "the rule whose criterion is on layer B" }
+      ]
+    },
+    {
+      "id": "N to the index of M, dry run",
+      "command": "ReindexAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "BuildingMaterial",
+        "dryRun": true,
+        "attributes": [ { "attributeId": { "guid": "${materialN}" }, "newIndex": "${indexM}" } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].overrideRules", "len": 1, "name": "lists one rule" },
+        { "path": "attributes[0].overrideRules[0]", "eq": "Tapir check criterion material rule", "name": "the rule whose criterion is on material N" }
+      ]
+    },
+    {
+      "id": "criteria unchanged by the dry runs",
+      "command": "GetGraphicOverrideRulesByName",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          { "name": "Tapir check criterion layer rule", "ruleGroupName": "Tapir check reindex criteria" },
+          { "name": "Tapir check criterion material rule", "ruleGroupName": "Tapir check reindex criteria" }
+        ],
+        "includeCriterion": true
+      },
+      "expect": [
+        { "path": "graphicOverrideRules[0].criterionXML", "contains": "<Value>${indexB}</Value>", "name": "layer rule still on B's index" },
+        { "path": "graphicOverrideRules[1].criterionXML", "contains": "<ValueItem>${indexN}</ValueItem>", "name": "material rule still on N's index" }
+      ]
+    },
+    {
+      "id": "B to the index of A",
+      "command": "ReindexLayers",
+      "creates": false,
+      "params": {
+        "layers": [ { "attributeId": { "guid": "${layerB}" }, "newIndex": "${indexA}" } ]
+      },
+      "save": { "movedB": "layers[0].attributeId.guid" },
+      "expect": [
+        { "path": "layers[0].error", "exists": false, "name": "no error" },
+        { "path": "layers[0].overrideRules", "len": 1, "name": "rewrote one rule" },
+        { "path": "layers[0].warnings", "exists": false, "name": "no warnings" }
+      ]
+    },
+    {
+      "id": "N to the index of M",
+      "command": "ReindexAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "BuildingMaterial",
+        "attributes": [ { "attributeId": { "guid": "${materialN}" }, "newIndex": "${indexM}" } ]
+      },
+      "save": { "movedN": "attributes[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].overrideRules", "len": 1, "name": "rewrote one rule" },
+        { "path": "attributes[0].warnings", "exists": false, "name": "no warnings" }
+      ]
+    },
+    {
+      "id": "criteria follow the moved attributes",
+      "command": "GetGraphicOverrideRulesByName",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          { "name": "Tapir check criterion layer rule", "ruleGroupName": "Tapir check reindex criteria" },
+          { "name": "Tapir check criterion material rule", "ruleGroupName": "Tapir check reindex criteria" }
+        ],
+        "includeCriterion": true
+      },
+      "expect": [
+        { "path": "graphicOverrideRules[0].criterionXML", "contains": "<Value>${indexA}</Value>", "name": "layer rule on the new index of B" },
+        { "path": "graphicOverrideRules[1].criterionXML", "contains": "<ValueItem>${indexM}</ValueItem>", "name": "material rule on the new index of N" },
+        { "path": "graphicOverrideRules[0].criterion.and[1].layer", "eq": "Tapir check criterion layer B", "name": "layer condition read back by name" },
+        { "path": "graphicOverrideRules[1].criterion.and[1].constructionMaterial", "eq": "Tapir check criterion material N", "name": "material condition read back by name" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteGraphicOverrideRuleGroups",
+      "params": { "ruleGroupNames": [ "Tapir check reindex criteria" ], "deleteRules": true }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${movedB}" } } },
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layerB}" } } },
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layerA}" } } },
+          { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${movedN}" } } },
+          { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${materialN}" } } },
+          { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${materialM}" } } }
+        ]
+      }
+    }
+  ]
+}

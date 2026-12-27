@@ -764,6 +764,10 @@
          "minimum": 1,
          "maximum": 255,
          "description": "The new pen of the marker symbol, the library part placed as the marker (its markerId in GetDetailsOfElements)."
+        },
+        "markerReference": {
+         "$ref": "#/SectionMarkerReference",
+         "description": "The new Marker Reference of the marker (API_DetailType::linkData), as for a Section: markerType Unlinked makes it an unlinked marker, Linked links an unlinked or a linked marker to a viewpoint or a view, referToDrawing whether it refers to the drawing; a source marker cannot be made again. GetDetailsOfElements reads it back as linkData. Everything is read back: what Archicad does not keep fails the item, and the marker is put back."
         }
        },
        "additionalProperties": false,
@@ -2330,6 +2334,40 @@
     "penIndex",
     "lineTypeIndex"
    ]
+  },
+  "SectionMarkerReference": {
+   "type": "object",
+   "description": "The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.",
+   "properties": {
+    "markerType": {
+     "type": "string",
+     "enum": [
+      "Source",
+      "Linked",
+      "Unlinked"
+     ],
+     "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+    },
+    "referToDrawing": {
+     "type": "boolean",
+     "description": "The marker shows the reference of the drawing placed from the viewpoint (true) instead of the viewpoint's own (false). Meaningful for a source and a linked marker."
+    },
+    "referringLevel": {
+     "type": "string",
+     "enum": [
+      "NotReferred",
+      "Viewpoint",
+      "View",
+      "Drawing"
+     ],
+     "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
+    },
+    "referredId": {
+     "$ref": "#/ElementId",
+     "description": "The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Written with markerType Linked; a guid that is not a viewpoint (referringLevel Viewpoint) or a view (View) is refused before anything is written."
+    }
+   },
+   "additionalProperties": false
   }
  }
 }

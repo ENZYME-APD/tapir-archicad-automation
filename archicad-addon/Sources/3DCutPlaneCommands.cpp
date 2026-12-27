@@ -50,7 +50,7 @@ GS::Optional<GS::UniString> Set3DCutPlanesCommand::GetInputParametersSchema () c
     "properties": {
         "cutPlanes": {
             "type": "array",
-            "description": "The cut planes, replacing the current ones. Each cuts away the side of its plane that its normal vector (pa, pb, pc) points to; several planes cut away the union of those sides. Setting planes also turns 3D Cutaway on (off and on again when it is on), which puts them in force in the 3D window. An empty array switches the 3D cut off. A plane without cutPen or cutSurfaceId keeps those of the current plane in its place, or of the last current plane; where there is none, or it is pen 0 or no surface (which draws black), it takes customPen and customSurfaceId.",
+            "description": "The cut planes, replacing the current ones. Each cuts away the side of its plane that its normal vector (pa, pb, pc) points to; several planes cut away the union of those sides. Setting planes also turns 3D Cutaway on (off and on again when it is on), which puts them in force in the 3D window; when Archicad refuses the planes, 3D Cutaway is put back as it was. An empty array switches the 3D cut off. A plane without cutPen or cutSurfaceId keeps those of the current plane in its place, or of the last current plane; where there is none, or it is pen 0 or no surface (which draws black), it takes customPen and customSurfaceId.",
             "items": {
                 "$ref": "#/CutPlane"
             }
@@ -104,8 +104,13 @@ GS::ObjectState Set3DCutPlanesCommand::Execute (const GS::ObjectState& parameter
         return CreateFailedExecutionResult (APIERR_BADPARS, *inputError);
     }
 
-    // Planes changed while 3D Cutaway is off are dropped when it is turned on, so it is turned on first.
+    // Planes changed while 3D Cutaway is off are dropped when it is turned on, so it is turned on first,
+    // and turned off again when the planes are not set.
+    bool cutawayWasOn = true;
     if (!cutPlanes.IsEmpty ()) {
+        if (Get3DCutawayEnabled (cutawayWasOn) != NoError) {
+            cutawayWasOn = true;
+        }
         const GSErrCode cutawayErr = Set3DCutawayEnabled (true);
         if (cutawayErr != NoError && cutawayErr != APIERR_NOTSUPPORTED) {
             return CreateFailedExecutionResult (cutawayErr, "Failed to turn 3D Cutaway on. Is the 3D window open?");
@@ -120,6 +125,7 @@ GS::ObjectState Set3DCutPlanesCommand::Execute (const GS::ObjectState& parameter
         }
 
         // The current planes, whose pen and surface the new planes keep, so their cut faces are not drawn with pen and surface 0.
+        // Only those two are kept: the rest of a kept shape (cutStatus, the fillers) is Archicad's own.
         GS::Array<API_3DCutShapeType> currentShapes;
         if (cutInfo.shapes != nullptr) {
             for (short i = 0; i < cutInfo.nShapes; ++i) {
@@ -154,9 +160,11 @@ GS::ObjectState Set3DCutPlanesCommand::Execute (const GS::ObjectState& parameter
         }
 
         for (UIndex i = 0; i < cutPlanes.GetSize (); ++i) {
-            API_3DCutShapeType& shape = (*cutInfo.shapes)[i];
+            API_3DCutShapeType& shape = (*cutInfo.shapes)[i];  // all zero (ALLOCATE_CLEAR)
             if (!currentShapes.IsEmpty ()) {
-                shape = currentShapes[i < currentShapes.GetSize () ? i : currentShapes.GetSize () - 1];
+                const API_3DCutShapeType& current = currentShapes[i < currentShapes.GetSize () ? i : currentShapes.GetSize () - 1];
+                shape.cutPen = current.cutPen;
+                shape.cutMater = current.cutMater;
             }
             // Pen 0 and surface 0, which planes set by earlier versions of this command have, draw black.
             if (!IsPenIndex (shape.cutPen)) {
@@ -184,6 +192,9 @@ GS::ObjectState Set3DCutPlanesCommand::Execute (const GS::ObjectState& parameter
     });
 
     if (err != NoError) {
+        if (!cutawayWasOn) {
+            Set3DCutawayEnabled (false);
+        }
         return CreateFailedExecutionResult (err, "Failed to set 3D cut planes.");
     }
 

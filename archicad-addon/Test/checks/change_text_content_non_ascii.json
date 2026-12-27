@@ -1,0 +1,84 @@
+{
+  "title": "ChangeTextContent inserts content with accented and multi-byte characters (#3108)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a text away from the origin",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          {
+            "coordinate": { "x": 980.0, "y": 950.0, "z": 0.0 },
+            "floorIndex": 0,
+            "text": "Foldszint"
+          }
+        ]
+      },
+      "save": { "text": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text created" }
+      ]
+    },
+    {
+      "id": "insert an accented letter",
+      "command": "ChangeTextContent",
+      "creates": false,
+      "params": {
+        "contentChanges": [
+          { "elementId": { "guid": "${text}" }, "from": 1, "range": 1, "content": "ö" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the accented letter is accepted" }
+      ]
+    },
+    {
+      "id": "replace the whole text with a longer one with accents",
+      "command": "ChangeTextContent",
+      "creates": false,
+      "params": {
+        "contentChanges": [
+          { "elementId": { "guid": "${text}" }, "from": 0, "range": 9, "content": "EN Földszint – Lakás" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "content with a 2-byte and a 3-byte character is accepted" }
+      ]
+    },
+    {
+      "id": "read the text back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${text}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.text", "eq": "EN Földszint – Lakás", "name": "the text holds the new content" }
+      ]
+    },
+    {
+      "id": "append at the end of the text",
+      "command": "ChangeTextContent",
+      "creates": false,
+      "params": {
+        "contentChanges": [
+          { "elementId": { "guid": "${text}" }, "from": 20, "range": 0, "content": " 2. emelet" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "an append at the text's length is accepted" }
+      ]
+    },
+    {
+      "id": "read the appended text back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${text}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.text", "eq": "EN Földszint – Lakás 2. emelet", "name": "the content is appended after the last character" }
+      ]
+    }
+  ]
+}

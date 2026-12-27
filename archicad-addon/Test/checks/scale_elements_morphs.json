@@ -1,0 +1,154 @@
+{
+  "title": "ScaleElements scales morphs in plan and in height with factorZ, and refuses factorZ for other types (#4522)",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [ "Morph", "Slab" ],
+  "steps": [
+    {
+      "id": "a 2 x 1 x 3 box morph, a 2 x 2 x 2 box morph 1 m up, and a slab",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 930.0, "y": 140.0, "z": 0.0 },
+            "size": { "x": 2.0, "y": 1.0, "z": 3.0 },
+            "level": 0.0
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 940.0, "y": 140.0, "z": 0.0 },
+            "size": { "x": 2.0, "y": 2.0, "z": 2.0 },
+            "level": 1.0
+          }
+        ]
+      },
+      "save": { "m1": "elements[0].elementId.guid", "m2": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "first morph created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "second morph created" }
+      ]
+    },
+    {
+      "id": "a slab to refuse factorZ for",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          { "level": 0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 950, "y": 140 }, { "x": 954, "y": 140 }, { "x": 954, "y": 144 }, { "x": 950, "y": 144 } ] }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "slab created" }
+      ]
+    },
+    {
+      "id": "the 3D boxes before scaling",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${m1}" } }, { "elementId": { "guid": "${m2}" } }, { "elementId": { "guid": "${s1}" } } ]
+      },
+      "save": {
+        "a_xMin": "boundingBoxes3D[0].boundingBox3D.xMin", "a_xMax": "boundingBoxes3D[0].boundingBox3D.xMax",
+        "a_yMin": "boundingBoxes3D[0].boundingBox3D.yMin", "a_yMax": "boundingBoxes3D[0].boundingBox3D.yMax",
+        "a_zMin": "boundingBoxes3D[0].boundingBox3D.zMin", "a_zMax": "boundingBoxes3D[0].boundingBox3D.zMax",
+        "b_xMin": "boundingBoxes3D[1].boundingBox3D.xMin", "b_xMax": "boundingBoxes3D[1].boundingBox3D.xMax",
+        "b_yMin": "boundingBoxes3D[1].boundingBox3D.yMin", "b_yMax": "boundingBoxes3D[1].boundingBox3D.yMax",
+        "b_zMin": "boundingBoxes3D[1].boundingBox3D.zMin", "b_zMax": "boundingBoxes3D[1].boundingBox3D.zMax",
+        "s_zMin": "boundingBoxes3D[2].boundingBox3D.zMin", "s_zMax": "boundingBoxes3D[2].boundingBox3D.zMax",
+        "s_xMax": "boundingBoxes3D[2].boundingBox3D.xMax"
+      },
+      "expect": [
+        { "expr": "${a_zMax} - ${a_zMin}", "approx": 3.0, "name": "first morph 3 m high" },
+        { "expr": "${a_xMax} - ${a_xMin}", "approx": 2.0, "name": "first morph 2 m long" },
+        { "expr": "${b_zMax} - ${b_zMin}", "approx": 2.0, "name": "second morph 2 m high" },
+        { "expr": "${s_zMax} - ${s_zMin}", "approx": 0.3, "name": "slab 0.3 m thick" }
+      ]
+    },
+    {
+      "id": "only lower the first morph: factor 1, factorZ 0.9, around its bottom",
+      "command": "ScaleElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${m1}" } } ],
+        "center": { "x": 0.0, "y": 0.0 },
+        "factor": 1.0,
+        "factorZ": 0.9
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "first morph scaled in Z" }
+      ]
+    },
+    {
+      "id": "scale the second morph by 2 in plan around (940, 140) and by 1.5 in Z around z 0",
+      "command": "ScaleElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${m2}" } } ],
+        "center": { "x": 940.0, "y": 140.0 },
+        "factor": 2.0,
+        "factorZ": 1.5,
+        "centerZ": 0.0
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "second morph scaled in 3D" }
+      ]
+    },
+    {
+      "id": "factorZ on the slab is refused",
+      "command": "ScaleElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${s1}" } } ],
+        "center": { "x": 950.0, "y": 140.0 },
+        "factor": 1.0,
+        "factorZ": 0.5
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "slab not scaled in Z" }
+      ]
+    },
+    {
+      "id": "the 3D boxes after scaling",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${m1}" } }, { "elementId": { "guid": "${m2}" } }, { "elementId": { "guid": "${s1}" } } ]
+      },
+      "save": {
+        "a2_xMin": "boundingBoxes3D[0].boundingBox3D.xMin", "a2_xMax": "boundingBoxes3D[0].boundingBox3D.xMax",
+        "a2_yMin": "boundingBoxes3D[0].boundingBox3D.yMin", "a2_yMax": "boundingBoxes3D[0].boundingBox3D.yMax",
+        "a2_zMin": "boundingBoxes3D[0].boundingBox3D.zMin", "a2_zMax": "boundingBoxes3D[0].boundingBox3D.zMax",
+        "b2_xMin": "boundingBoxes3D[1].boundingBox3D.xMin", "b2_xMax": "boundingBoxes3D[1].boundingBox3D.xMax",
+        "b2_yMin": "boundingBoxes3D[1].boundingBox3D.yMin", "b2_yMax": "boundingBoxes3D[1].boundingBox3D.yMax",
+        "b2_zMin": "boundingBoxes3D[1].boundingBox3D.zMin", "b2_zMax": "boundingBoxes3D[1].boundingBox3D.zMax",
+        "s2_zMin": "boundingBoxes3D[2].boundingBox3D.zMin", "s2_zMax": "boundingBoxes3D[2].boundingBox3D.zMax",
+        "s2_xMax": "boundingBoxes3D[2].boundingBox3D.xMax"
+      },
+      "expect": [
+        { "expr": "${a2_zMin} - ${a_zMin}", "approx": 0.0, "name": "first morph keeps its bottom" },
+        { "expr": "${a2_zMax} - ${a2_zMin}", "approx": 2.7, "name": "first morph 2.7 m high, not 3" },
+        { "expr": "${a2_xMin} - ${a_xMin}", "approx": 0.0, "name": "first morph keeps its plan (x min)" },
+        { "expr": "${a2_xMax} - ${a_xMax}", "approx": 0.0, "name": "first morph keeps its plan (x max)" },
+        { "expr": "${a2_yMax} - ${a_yMax}", "approx": 0.0, "name": "first morph keeps its plan (y max)" },
+        { "expr": "${b2_xMin} - (940 + 2 * (${b_xMin} - 940))", "approx": 0.0, "name": "second morph x min scaled by 2 around 940" },
+        { "expr": "${b2_xMax} - (940 + 2 * (${b_xMax} - 940))", "approx": 0.0, "name": "second morph x max scaled by 2 around 940" },
+        { "expr": "${b2_yMax} - (140 + 2 * (${b_yMax} - 140))", "approx": 0.0, "name": "second morph y max scaled by 2 around 140" },
+        { "expr": "${b2_zMin} - 1.5 * ${b_zMin}", "approx": 0.0, "name": "second morph bottom scaled by 1.5 from z 0" },
+        { "expr": "${b2_zMax} - 1.5 * ${b_zMax}", "approx": 0.0, "name": "second morph top scaled by 1.5 from z 0" },
+        { "expr": "${s2_zMax} - ${s2_zMin}", "approx": 0.3, "name": "refused slab keeps its thickness" },
+        { "expr": "${s2_xMax} - ${s_xMax}", "approx": 0.0, "name": "refused slab keeps its plan" }
+      ]
+    },
+    {
+      "id": "the scaled morph reads back with its scaled transformation",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${m1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.zAxis.z", "approx": 0.9, "name": "z axis scaled by factorZ" }
+      ]
+    }
+  ]
+}

@@ -879,13 +879,15 @@ API_CoverFillTransformation GetCoverFillTransformationFromObjectState (const GS:
     }
     GS::ObjectState xAxisOs;
     if (os.Get ("xAxis", xAxisOs)) {
-        xAxisOs.Get ("x", transformation.xAxis.x);
-        xAxisOs.Get ("y", transformation.xAxis.y);
+        const API_Coord xAxis = Get2DCoordinateFromObjectState (xAxisOs);
+        transformation.xAxis.x = xAxis.x;
+        transformation.xAxis.y = xAxis.y;
     }
     GS::ObjectState yAxisOs;
     if (os.Get ("yAxis", yAxisOs)) {
-        yAxisOs.Get ("x", transformation.yAxis.x);
-        yAxisOs.Get ("y", transformation.yAxis.y);
+        const API_Coord yAxis = Get2DCoordinateFromObjectState (yAxisOs);
+        transformation.yAxis.x = yAxis.x;
+        transformation.yAxis.y = yAxis.y;
     }
     return transformation;
 }
@@ -1797,13 +1799,21 @@ static bool ArrowTypeFromString (const GS::UniString& str, API_ArrowID& out)
     return false;
 }
 
+// A size of 0 and a pen of 0 are what Archicad stores for an arrowhead that was never set (a line
+// drawn without arrowheads); the commands that write an arrowhead refuse both, so they are left out
+// and the answer can be written back as it is (#4125).
 static GS::ObjectState CreateLineArrowObjectState (bool visible, API_ArrowID arrowType, double arrowSize, short arrowPen)
 {
-    return GS::ObjectState (
+    GS::ObjectState os (
         "visible", visible,
-        "type", ArrowTypeToString (arrowType),
-        "size", arrowSize,
-        "pen", arrowPen);
+        "type", ArrowTypeToString (arrowType));
+    if (arrowSize > 0.0) {
+        os.Add ("size", arrowSize);
+    }
+    if (arrowPen >= 1 && arrowPen <= 255) {
+        os.Add ("pen", arrowPen);
+    }
+    return os;
 }
 
 void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows)
@@ -2291,6 +2301,21 @@ GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
     }
 }
 
+GS::UniString GetElementTypeNonLocalizedName (const API_Elem_Head& header, API_ElemTypeID typeID)
+{
+#ifdef ServerMainVers_2800
+    if (typeID == API_ExternalElemID) {
+        const GS::UniString mepTypeName = GetMEPElementTypeNameOfClassId (header.type.classID);
+        if (!mepTypeName.IsEmpty ()) {
+            return mepTypeName;
+        }
+    }
+#else
+    UNUSED_PARAMETER (header);
+#endif
+    return GetElementTypeNonLocalizedName (typeID);
+}
+
 API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr)
 {
     if (typeStr == "Wall") return API_WallID;
@@ -2518,7 +2543,10 @@ GS::Optional<GS::UniString> ApplyColumnVeneer (const GS::ObjectState& veneer, AP
 
     segment.venType = venType;
     segment.venBuildingMaterial = venBuildingMaterial;
-    veneer.Get ("thickness", segment.venThick);
+    double thickness = segment.venThick;
+    if (veneer.Get ("thickness", thickness)) {
+        segment.venThick = thickness;
+    }
     return GS::NoValue;
 }
 

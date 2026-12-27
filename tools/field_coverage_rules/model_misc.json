@@ -40,6 +40,372 @@
             ],
             "reason": "serialized data by which the add-on behind an external element (the analytical elements) identifies it; their settings are read and written through that add-on's own functions",
             "note": "APIdefs_Elements.h (AC26-AC30), API_ExternalElemType: externalElemData 'Serialized data identifying the element.' (char[API_ExternalElemDataSize], 1024 bytes); the struct's remarks: 'In version 26 the Analytical element types were replaced by the externalElem member. The former structures (e.g. API_AnalyticalLinkType) can be obtained by the appropriate functions (e.g. ACAPI_Analytical_GetLinkFromElement).' Tapir's analytical commands read and write those structures."
+        },
+        {
+            "struct": "API_ArcType",
+            "paths": [
+                "whole"
+            ],
+            "reason": "computed by Archicad from the arc's angles, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_ArcType: whole 'Is this a whole arc? (output only)'."
+        },
+        {
+            "struct": "API_CircleType",
+            "paths": [
+                "whole"
+            ],
+            "reason": "computed by Archicad from the arc's angles, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_CircleType (using API_CircleType = API_ArcType): whole 'Is this a whole arc? (output only)'."
+        },
+        {
+            "struct": "API_BeamSegmentType",
+            "paths": [
+                "assemblySegmentData.relativeHomeStoryLevel"
+            ],
+            "reason": "computed by Archicad for a placed segment, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_AssemblySegmentData: relativeHomeStoryLevel 'Relative Home Story Level of the segment, should not be interpreted on default, only on instance. Output only parameter.'"
+        },
+        {
+            "struct": "API_ColumnSegmentType",
+            "paths": [
+                "assemblySegmentData.relativeHomeStoryLevel"
+            ],
+            "reason": "computed by Archicad for a placed segment, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_AssemblySegmentData: relativeHomeStoryLevel 'Relative Home Story Level of the segment, should not be interpreted on default, only on instance. Output only parameter.'"
+        },
+        {
+            "struct": "API_BeamSegmentType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the beam the segment belongs to, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_BeamSegmentType: owner 'The guid of the owner beam.' (GetSubelementsOfHierarchicalElements gives the segments of a beam)."
+        },
+        {
+            "struct": "API_ColumnSegmentType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the column the segment belongs to, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_ColumnSegmentType: owner 'Guid of the owner column.' (GetSubelementsOfHierarchicalElements gives the segments of a column)."
+        },
+        {
+            "struct": "API_CamSetType",
+            "paths": [
+                "perspPars.showFrom",
+                "perspPars.showTo"
+            ],
+            "reason": "indices of the first and the last camera of the path shown in a slide, into the cameras of the set, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_PersCamSetPars: showFrom 'First camera index in slide.', showTo 'Last camera index in slide.'"
+        },
+        {
+            "struct": "API_DoorType",
+            "paths": [
+                "revealDepthFromSide"
+            ],
+            "reason": "computed by Archicad from revealDepthLocation and revealDepthOffset, which have keys",
+            "note": "APIdefs_Elements.h (AC30), API_WindowType (API_DoorType is the same struct): revealDepthFromSide 'Calculated inset from the clicked side of wall.'"
+        },
+        {
+            "struct": "API_WindowType",
+            "paths": [
+                "revealDepthFromSide"
+            ],
+            "reason": "computed by Archicad from revealDepthLocation and revealDepthOffset, which have keys",
+            "note": "APIdefs_Elements.h (AC30), API_WindowType: revealDepthFromSide 'Calculated inset from the clicked side of wall.'"
+        },
+        {
+            "struct": "API_HotlinkType",
+            "paths": [
+                "hotlinkGroupGuid"
+            ],
+            "reason": "the GUID of the element group Archicad made for the hotlink instance, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_HotlinkType: hotlinkGroupGuid 'Reference to the associated element group.'"
+        },
+        {
+            "struct": "API_LampType",
+            "paths": [
+                "lookId",
+                "owner",
+                "ownerType.classID",
+                "ownerType.typeID",
+                "ownerType.variationID"
+            ],
+            "reason": "the 2D drawing id Archicad gives similar-looking lamps, and the owner of the lamp and its type, not settings",
+            "note": "APIdefs_Elements.h (AC30), API_ObjectType (API_LampType is the same struct): lookId 'Same number for similar-looking objects/lamps 2D draw.', ownerType 'Type of the owner (external object).', owner 'Index of the owner element of the object.' As the labels rule for u.symbol.lookId and ownerType: measured in Archicad 30 INT (#3672), SetElementFields of lookId or ownerType.typeID read back the old value, and lookId changed by itself when the pen changed."
+        },
+        {
+            "struct": "API_ObjectType",
+            "paths": [
+                "lookId",
+                "owner",
+                "ownerType.classID",
+                "ownerType.typeID",
+                "ownerType.variationID"
+            ],
+            "reason": "the 2D drawing id Archicad gives similar-looking objects, and the owner of the object and its type, not settings",
+            "note": "APIdefs_Elements.h (AC30), API_ObjectType: lookId 'Same number for similar-looking objects/lamps 2D draw.', ownerType 'Type of the owner (external object).', owner 'Index of the owner element of the object.' As the labels rule for u.symbol.lookId and ownerType: measured in Archicad 30 INT (#3672), SetElementFields of lookId or ownerType.typeID read back the old value, and lookId changed by itself when the pen changed."
+        },
+        {
+            "struct": "API_MeshType",
+            "paths": [
+                "poly.nArcs",
+                "poly.nCoords",
+                "poly.nSubPolys"
+            ],
+            "reason": "the counts of the mesh polygon's arcs, points and contours, which the polygon (a key) decides",
+            "note": "APIdefs_Base.h (AC30), API_Polygon: nCoords 'Number of elements in the coordinate array. The begin points of contours are duplicated.', nSubPolys 'Number of closed subpolygons including the main polygon.', nArcs 'Number of arched segments in the polygon/polyline.' (the memo holds the polygon itself, which ModifyMeshes takes)."
+        },
+        {
+            "struct": "API_MeshType",
+            "paths": [
+                "use3DHatching"
+            ],
+            "reason": "reserved for internal use by the DevKit; CreateMeshes and ModifyMeshes refuse another value than the mesh has",
+            "note": "APIdefs_Elements.h (AC30) (and AC27-AC29), API_MeshType: use3DHatching 'Reserved for internal use.' (the same member of API_SlabType and API_ShellBaseType is documented as a setting; only the mesh's is internal)."
+        },
+        {
+            "struct": "API_SlabType",
+            "paths": [
+                "offsetFromTop"
+            ],
+            "reason": "computed by Archicad from the slab's structure and reference plane, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_SlabType: offsetFromTop 'Vertical distance between the reference level and the top of the slab (output only)'."
+        },
+        {
+            "struct": "API_WallType",
+            "paths": [
+                "hasDoor",
+                "hasWindow"
+            ],
+            "reason": "computed by Archicad from the openings placed in the wall, not settings",
+            "note": "APIdefs_Elements.h (AC30), API_WallType: hasWindow 'Output only: true, if the Wall has at least one Window.', hasDoor 'Output only: true, if the Wall has at least one Door.'"
+        },
+        {
+            "struct": "API_WallType",
+            "paths": [
+                "offsetFromOutside"
+            ],
+            "reason": "computed by Archicad from the wall's structure and reference line location, not a setting",
+            "note": "APIdefs_Elements.h (AC30), API_WallType: offsetFromOutside 'Distance between reference line and outside face of the wall (output only).'"
+        }
+    ],
+    "refused": [
+        {
+            "struct": "API_BeamType",
+            "paths": [
+                "linkToSettings.newCreationMode"
+            ],
+            "reason": "an instruction for creating an element: Archicad keeps no value on a placed beam",
+            "limits": "Change the creation mode of the home story link (linkToSettings.newCreationMode) of a placed beam, column, mesh or zone",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "beam newCreationMode: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_ColumnType",
+            "paths": [
+                "linkToSettings.newCreationMode"
+            ],
+            "reason": "an instruction for creating an element: Archicad keeps no value on a placed column",
+            "limits": "Change the creation mode of the home story link (linkToSettings.newCreationMode) of a placed beam, column, mesh or zone",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "column newCreationMode: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_MeshType",
+            "paths": [
+                "linkToSettings.newCreationMode"
+            ],
+            "reason": "an instruction for creating an element: Archicad keeps no value on a placed mesh",
+            "limits": "Change the creation mode of the home story link (linkToSettings.newCreationMode) of a placed beam, column, mesh or zone",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "mesh newCreationMode: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_ZoneType",
+            "paths": [
+                "linkToSettings.newCreationMode"
+            ],
+            "reason": "an instruction for creating an element: Archicad keeps no value on a placed zone",
+            "limits": "Change the creation mode of the home story link (linkToSettings.newCreationMode) of a placed beam, column, mesh or zone",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "zone newCreationMode: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_BeamType",
+            "paths": [
+                "sequence"
+            ],
+            "reason": "Archicad numbers the junction order of a beam itself and keeps no value written",
+            "limits": "Set the junction order (sequence) of a beam",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "beam junctionSequence 7: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_WallType",
+            "paths": [
+                "wallConnPriority"
+            ],
+            "reason": "Archicad keeps no connection priority written on a wall",
+            "limits": "Set the connection priority (wallConnPriority) of a wall",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "wall connectionPriority: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_SkylightType",
+            "paths": [
+                "openingBase.wallCutUsing"
+            ],
+            "reason": "Archicad keeps no wallCutUsing written on a skylight",
+            "limits": "Let a skylight inherit the gables of its roof (wallCutUsing)",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "skylight wallCutUsing: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_SlabType",
+            "paths": [
+                "hatchOrientation.matrix00",
+                "hatchOrientation.matrix01",
+                "hatchOrientation.matrix10",
+                "hatchOrientation.matrix11"
+            ],
+            "reason": "Archicad keeps only the type of a slab's cover fill orientation, not its distortion matrix",
+            "limits": "Set the distortion (matrix) or the inner radius of the cover fill orientation of a slab",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "slab floorFill.orientation: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_SlabType",
+            "paths": [
+                "hatchOrientation.innerRadius"
+            ],
+            "reason": "Archicad keeps no inner radius of a slab's cover fill orientation",
+            "limits": "Set the distortion (matrix) or the inner radius of the cover fill orientation of a slab",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "slab floorFill.orientation: the error names innerRadius"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_HatchType",
+            "paths": [
+                "hatchOrientation.innerRadius"
+            ],
+            "reason": "Archicad keeps no circular distortion (inner radius) of a hatch's fill; its matrix is kept",
+            "limits": "Give the fill of a hatch or the cover fill of a morph a circular distortion (inner radius)",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "hatch fillOrientation.innerRadius: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_MorphType",
+            "paths": [
+                "coverFillOrientation.innerRadius"
+            ],
+            "reason": "Archicad keeps no circular distortion (inner radius) of a morph's cover fill; its matrix is kept",
+            "limits": "Give the fill of a hatch or the cover fill of a morph a circular distortion (inner radius)",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "morph coverFillOrientation.innerRadius: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_HatchType",
+            "paths": [
+                "note.begC.x",
+                "note.begC.y",
+                "note.midC.x",
+                "note.midC.y",
+                "note.endC.x",
+                "note.endC.y"
+            ],
+            "reason": "Archicad keeps no leader line points written for a hatch's area text",
+            "limits": "Set the leader line points, the text or the layer of the area text of a hatch",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "hatch areaTextLeaderPoints: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_HatchType",
+            "paths": [
+                "note.content"
+            ],
+            "reason": "Archicad writes the area text of a hatch itself and keeps no text written",
+            "limits": "Set the leader line points, the text or the layer of the area text of a hatch",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "hatch areaTextContent: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_HatchType",
+            "paths": [
+                "note.noteLayer"
+            ],
+            "reason": "Archicad keeps the area text of a hatch on the hatch's layer and no layer written",
+            "limits": "Set the leader line points, the text or the layer of the area text of a hatch",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "hatch areaTextLayerId: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_MorphType",
+            "paths": [
+                "showFill.showOnHome"
+            ],
+            "reason": "Archicad keeps a morph's cover fill shown on its home story",
+            "limits": "Hide the cover fill or the contour of a morph on its home story",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "morph showFill.showOnHome: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
+        },
+        {
+            "struct": "API_MorphType",
+            "paths": [
+                "showContour.showOnHome"
+            ],
+            "reason": "Archicad keeps a morph's contour shown on its home story",
+            "limits": "Hide the cover fill or the contour of a morph on its home story",
+            "check": {
+                "file": "model_elements_write_keys.json",
+                "row": "morph showContour.showOnHome: the error names it"
+            },
+            "note": "Written by the command on its own with ACAPI_Element_Change (mask bit set), ACAPI_Element_ChangeParameters and ACAPI_Element_Change with every mask bit set (ChangeFieldsAndReadBack), read back unchanged in Archicad 30 INT 3001; the item fails naming it and the element is put back and read back (PutElementBack)."
         }
     ]
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 16 16" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
+<!-- Stop, disabled: a square in grey -->
+<rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="#92989B" stroke="#92989B" stroke-width="1" />
+</svg>
