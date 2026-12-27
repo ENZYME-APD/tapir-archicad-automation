@@ -7368,11 +7368,6 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     GS::Array<GS::ObjectState> elementsWithDetails;
     parameters.Get ("elementsWithDetails", elementsWithDetails);
 
-    GS::ObjectState response;
-    // The results, added to the response at the end, so a railing that Archicad did not keep on its
-    // new home story at its height can still fail its item after the undo step (#4518).
-    GS::Array<GS::ObjectState> results;
-    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
     struct RailingStoryCheck {
         UIndex      resultIndex;
         API_Guid    guid;
@@ -7403,18 +7398,28 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     const GS::HashTable<API_Guid, API_Guid> openingToHost = BuildOpeningToHostMap (openingsNeedingHost);
 
     // Process openings first so host manipulation starts from the host's natural position,
-    // not a position already shifted by another element in the same batch.
-    GS::Array<GS::ObjectState> sortedElements;
-    for (const GS::ObjectState& ewd : elementsWithDetails) {
-        const GS::ObjectState* eid = ewd.Get ("elementId");
-        if (eid != nullptr && openingsNeedingHost.Contains (GetGuidFromObjectState (*eid)))
-            sortedElements.Push (ewd);
+    // not a position already shifted by another element in the same batch. The items are
+    // kept by their index in the input, as their results are returned in that order.
+    GS::Array<UIndex> sortedIndices;
+    GS::Array<UIndex> otherIndices;
+    for (UIndex i = 0; i < elementsWithDetails.GetSize (); ++i) {
+        const GS::ObjectState* eid = elementsWithDetails[i].Get ("elementId");
+        if (eid != nullptr && openingsNeedingHost.Contains (GetGuidFromObjectState (*eid))) {
+            sortedIndices.Push (i);
+        } else {
+            otherIndices.Push (i);
+        }
     }
-    for (const GS::ObjectState& ewd : elementsWithDetails) {
-        const GS::ObjectState* eid = ewd.Get ("elementId");
-        if (eid == nullptr || !openingsNeedingHost.Contains (GetGuidFromObjectState (*eid)))
-            sortedElements.Push (ewd);
-    }
+    sortedIndices.Append (otherIndices);
+
+    // The results, added to the response at the end, so a railing that Archicad did not keep on its
+    // new home story at its height can still fail its item after the undo step (#4518).
+    GS::Array<GS::ObjectState> results;
+    results.SetSize (elementsWithDetails.GetSize ());
+    UIndex currentIndex = 0;
+    const auto executionResults = [&results, &currentIndex] (const GS::ObjectState& result) {
+        results[currentIndex] = result;
+    };
 
     ElementChangeReporter changeReporter;
     for (const GS::ObjectState& ewd : elementsWithDetails) {
@@ -7427,7 +7432,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     // The story levels, for keepPosition.
     const Stories stories = GetStories ();
 
-    CommandProgress progress ("Setting element details", static_cast<UInt32> (sortedElements.GetSize ()));
+    CommandProgress progress ("Setting element details", static_cast<UInt32> (sortedIndices.GetSize ()));
     UInt32 done = 0;
     CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() -> GSErrCode {
         // Archicad finds an element of another 2D database (a 3D Document, a worksheet, a detail,
@@ -7447,10 +7452,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
         });
 
-        for (const GS::ObjectState& elementWithDetails : sortedElements) {
+        for (const UIndex index : sortedIndices) {
             if (!progress.Step (done++)) {
                 return APIERR_CANCEL;
             }
+            currentIndex = index;
+            const GS::ObjectState& elementWithDetails = elementsWithDetails[index];
             const GS::ObjectState* elementId = elementWithDetails.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
@@ -8603,7 +8610,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
 
             changeReporter.MarkChanged (elem.header.guid);
             if (isRailingStoryChange) {
-                railingStoryChecks.Push ({ results.GetSize (), elem.header.guid, *requestedFloorIndex, railingBottom,
+                railingStoryChecks.Push ({ currentIndex, elem.header.guid, *requestedFloorIndex, railingBottom,
                     currentHead.floorInd, GetZPos (currentHead.floorInd, originalElem.railing.bottomOffset, stories) });
             }
             executionResults (CreateSuccessfulExecutionResult ());
@@ -8632,12 +8639,13 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         }
     }
 
-    const auto& executionResultsList = response.AddList<GS::ObjectState> ("executionResults");
-    for (const GS::ObjectState& result : results) {
-        executionResultsList (result);
-    }
-
     changeReporter.Report ();
+
+    GS::ObjectState response;
+    const auto& responseResults = response.AddList<GS::ObjectState> ("executionResults");
+    for (const GS::ObjectState& result : results) {
+        responseResults (result);
+    }
 
     return response;
 }
