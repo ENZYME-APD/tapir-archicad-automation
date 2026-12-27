@@ -2637,5 +2637,23 @@
         }
       ]
     }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+            {
+              "path": "TapirCheckRailing2447/Tapir Check Railing Panel 2447.gsm"
+            },
+            {
+              "path": "TapirCheckRailing2447/Tapir Check Railing Inner Post 2447.gsm"
+            },
+            {
+              "path": "TapirCheckRailing2447/Tapir Check Railing Baluster 2447.gsm"
+            }
+        ]
+      }
+    }
   ]
 }

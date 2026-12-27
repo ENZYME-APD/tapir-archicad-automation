@@ -1745,20 +1745,7 @@ GS::Optional<GS::UniString> CreateProjectInfoGroupsCommand::GetInputParametersSc
             "projectInfoGroups": {
                 "type": "array",
                 "description": "The Project Info groups to create, in order. Each is added to the end of the group list.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the new group. It must not be used by another group.",
-                            "minLength": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
-                },
+                "items": { "$ref": "#/ProjectInfoGroupCreationData" },
                 "minItems": 1
             }
         },
@@ -4781,7 +4768,10 @@ GS::Optional<GS::UniString> GetGeoLocationCommand::GetRawResponseSchema () const
 GS::ObjectState GetGeoLocationCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
 {
     API_GeoLocation apiGeoLocation = {};
-    ACAPI_GeoLocation_GetGeoLocation (&apiGeoLocation);
+    const GSErrCode err = ACAPI_GeoLocation_GetGeoLocation (&apiGeoLocation);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the geolocation.");
+    }
 
     GS::ObjectState surveyPoint (
         "position", GS::ObjectState (
@@ -5085,7 +5075,8 @@ GS::ObjectState GetCoordinateOriginsCommand::Execute (const GS::ObjectState& /*p
     return response;
 }
 
-// The fields of File > Info > Project Notes, in the order of API_ProjectNoteInfo.
+// The fields of API_ProjectNoteInfo, in its order: fields of File > Info > Project Info, not of the Project Notes
+// palette, which the Archicad API does not reach (#4026). notes holds 1023 bytes, the others 255.
 static const char* ProjectNotesPropertiesSchema = R"(
             "client": {
                 "type": "string",
@@ -5129,7 +5120,7 @@ static const char* ProjectNotesPropertiesSchema = R"(
             },
             "dateOfIssue": {
                 "type": "string",
-                "description": "Date of issue (free text, as typed in Project Notes)."
+                "description": "Date of issue (free text, as typed in Project Info)."
             },
             "keywords": {
                 "type": "string",
@@ -5137,7 +5128,7 @@ static const char* ProjectNotesPropertiesSchema = R"(
             },
             "notes": {
                 "type": "string",
-                "description": "Notes."
+                "description": "The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write."
             })";
 
 GetProjectNotesCommand::GetProjectNotesCommand () :

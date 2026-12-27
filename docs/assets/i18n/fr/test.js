@@ -177,5 +177,8 @@
     '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
         '<strong>Le journal dit ce qui ne va pas.</strong> Ses dernières lignes nomment le problème et le bouton qui le corrige, le plus souvent <em>Put my add-on back</em>.',
     '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
-        '<strong>Sur le bureau propre au runner.</strong> <em>Show Archicad</em> vous y emmène pour répondre à la question d\'Archicad ; cette fenêtre vous ramène.'
+        '<strong>Sur le bureau propre au runner.</strong> <em>Show Archicad</em> vous y emmène pour répondre à la question d\'Archicad ; cette fenêtre vous ramène.',
+    // Links to How Tapir works (dev/), the page for developers
+    'Where your test fits, from a pull request to its release, is on <a href="../dev/#pr">How Tapir works</a>.':
+        'La place de votre test, d\'une pull request à sa publication, est décrite dans <a href="../dev/#pr">Comment fonctionne Tapir</a>.',
 });

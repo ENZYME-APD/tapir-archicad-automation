@@ -20,8 +20,12 @@ name: Baseline Failure Issues
 # BASELINE_ISSUES_MAX, repository variable, default 3, per run, the most
 # widespread first) with the failing rows and where it passes, and starts the
 # issue bot on it. The label puts its fix first in the runners' queue, and the
-# review finds it when a pull request's test fails the same way. After such an
-# issue is closed, only results posted after the close count for that check.
+# review finds it when a pull request's test fails the same way. A check that
+# fails only in another language's Archicad than INT gets a language-only issue
+# instead, for a person, without the issue bot (#4003): it relies on the
+# international template or library, or a command is wrong for that language's
+# users, and left to the bots such checks were weakened or gated (7-9 Dec 2026).
+# After such an issue is closed, only results posted after the close count for that check.
 #
 # It also closes its own issues whose check passes on main again (--resolved):
 # in every Archicad version and language the issue's table names, each
@@ -96,14 +100,18 @@ jobs:
             jq -s '.[0] + .[1]' comments.json page.json > all.json && mv all.json comments.json
           done
 
-          # Every test-blocker issue, open or closed, by anyone: an open one that names a check covers it.
+          # Every test-blocker and language-only issue, open or closed, by anyone: an open one that
+          # names a check covers it.
           echo '[]' > issues.json
-          for page in 1 2 3; do
-            gh api "repos/$REPO/issues?labels=test-blocker&state=all&per_page=100&page=$page" \
-              --jq '[.[] | select(.pull_request | not) | {number, state, created_at, closed_at, title, body}]' > page.json
-            jq -s '.[0] + .[1]' issues.json page.json > all.json && mv all.json issues.json
-            [ "$(jq length page.json)" -lt 100 ] && break
+          for label in test-blocker language-only; do
+            for page in 1 2 3; do
+              gh api "repos/$REPO/issues?labels=$label&state=all&per_page=100&page=$page" \
+                --jq '[.[] | select(.pull_request | not) | {number, state, created_at, closed_at, title, body}]' > page.json
+              jq -s '.[0] + .[1]' issues.json page.json > all.json && mv all.json issues.json
+              [ "$(jq length page.json)" -lt 100 ] && break
+            done
           done
+          jq 'unique_by(.number)' issues.json > all.json && mv all.json issues.json
 
           python3 -I tools/baseline_failures.py comments.json issues.json "${TRUSTED_TESTERS:-}" "$MAX" \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > plans.json
@@ -115,13 +123,19 @@ jobs:
 
           gh api "repos/$REPO/labels" -f name=test-blocker -f color=B60205 \
             -f description="A failure in Archicad that is not the change's own" >/dev/null 2>&1 || true
+          gh api "repos/$REPO/labels" -f name=language-only -f color=FBCA04 \
+            -f description="Fails on main only in another language's Archicad: for a person (#4003)" >/dev/null 2>&1 || true
           opened=""
           for i in $(seq 0 $(( $(jq length plans.json) - 1 ))); do
             jq -r ".[$i].body" plans.json > body.md
+            # A check that fails only in another language's Archicad goes to a person: the bots
+            # weakened or gated such checks by language on 7-9 Dec 2026 (#4003).
+            kind=$(jq -r ".[$i].kind // \"test-blocker\"" plans.json)
+            case "$kind" in test-blocker|language-only) ;; *) echo "::error::Unexpected kind '$kind'."; exit 1 ;; esac
             number=$(gh api "repos/$REPO/issues" -f title="$(jq -r ".[$i].title" plans.json)" \
-              -F body=@body.md -f "labels[]=test-blocker" --jq .number)
-            echo "Opened #$number for $(jq -r ".[$i].file" plans.json)."
-            opened="$opened $number"
+              -F body=@body.md -f "labels[]=$kind" --jq .number)
+            echo "Opened #$number ($kind) for $(jq -r ".[$i].file" plans.json)."
+            if [ "$kind" = test-blocker ]; then opened="$opened $number"; fi
           done
           echo "issues=${opened# }" >> "$GITHUB_OUTPUT"
 

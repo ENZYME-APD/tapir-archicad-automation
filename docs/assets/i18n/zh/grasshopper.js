@@ -107,5 +107,8 @@
     'Type into a Panel connected to GeometryAndPositioning_JSON': '输入到连接 GeometryAndPositioning_JSON 的 Panel 中',
     // links between the pages (website link map)
     'Coming from Revit and Dynamo? <a href="../dynamo-for-archicad/">Dynamo for Archicad</a> compares Grasshopper with the other ways Archicad offers.':
-        '从 Revit 和 Dynamo 转过来？<a href="../dynamo-for-archicad/">Archicad 的 Dynamo</a>将 Grasshopper 与 Archicad 的其他方式做了比较。'
+        '从 Revit 和 Dynamo 转过来？<a href="../dynamo-for-archicad/">Archicad 的 Dynamo</a>将 Grasshopper 与 Archicad 的其他方式做了比较。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to work on the plugin itself? <a href="../dev/#find-grasshopper">How Tapir works</a> shows where its code lives.':
+        '想参与开发 Grasshopper 插件本身？<a href="../dev/#find-grasshopper">Tapir 的工作原理</a>介绍了它的代码在哪里。',
 });

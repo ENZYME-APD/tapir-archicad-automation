@@ -1,0 +1,30 @@
+{
+    "slug": "template-alignment",
+    "name": "Template Alignment",
+    "summary": "Compares an upgraded project's attributes with a new template, then imports, replaces, deletes or renames them as you decide, in one go, with a report.",
+    "category": "classification-attributes",
+    "tags": ["attributes", "template", "upgrade", "properties", "classifications", "cleanup"],
+    "author": { "name": "willi weltmaister", "github": "weltmaister" },
+    "license": "MIT",
+    "entry": "TemplateAlignment.py",
+    "versions": [
+        {
+            "version": "1.2.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Gives the template's indexes only to the attribute types you decided on. Says when the template file is the open project. Names the references a Composite or Profile could not be imported for. German wording like Archicad's. With Tapir 3.0.1 or later, attributes that windows and doors use can be replaced and moved."
+        },
+        {
+            "version": "1.1.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Can give the template's attributes the template's index, moving the project's attributes in their way. Finds similar names behind office prefixes. Reads decisions back from the exported Excel workbook. German window when Archicad is German. Lists MEP Systems, shows which Layer Combinations views use, and reports an attribute Archicad did not delete or replace instead of calling it done."
+        },
+        {
+            "version": "1.0.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "First version."
+        }
+    ]
+}

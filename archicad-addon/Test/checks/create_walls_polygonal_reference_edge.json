@@ -1,0 +1,85 @@
+{
+  "title": "CreateWalls keeps a polygonal wall's reference line on the edge given, so a later ModifyWalls with only polygonOutline is taken (#4109)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a polygonal wall whose next vertex after the reference edge has another x and y",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "geometryType": "Polygonal",
+            "begCoordinate": { "x": 1500.0, "y": 1600.0 },
+            "endCoordinate": { "x": 1505.0, "y": 1600.0 },
+            "polygonOutline": [
+              { "x": 1500.0, "y": 1600.0 },
+              { "x": 1505.0, "y": 1600.0 },
+              { "x": 1505.0, "y": 1600.3 },
+              { "x": 1502.0, "y": 1600.6 },
+              { "x": 1500.0, "y": 1600.3 }
+            ],
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "poly": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polygonal wall created" },
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (shows where Archicad put the reference line otherwise)" }
+      ]
+    },
+    {
+      "id": "the new wall's reference line is the edge given",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${poly}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Polygonal" },
+        { "path": "detailsOfElements[0].details.polygonOutline", "len": 6, "name": "5 corners, closed" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1500.0, "tol": 0.0001 },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1600.0, "tol": 0.0001 },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1505.0, "tol": 0.0001, "name": "endCoordinate is the end of the reference edge" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1600.0, "tol": 0.0001, "name": "endCoordinate is not the next vertex (1505, 1600.3)" }
+      ]
+    },
+    {
+      "id": "reported case: ModifyWalls with only a new polygonOutline right after the creation",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          {
+            "elementId": { "guid": "${poly}" },
+            "polygonOutline": [
+              { "x": 1500.0, "y": 1600.0 },
+              { "x": 1505.0, "y": 1600.0 },
+              { "x": 1505.0, "y": 1600.5 },
+              { "x": 1502.5, "y": 1601.0 },
+              { "x": 1500.0, "y": 1600.5 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "outline-only change taken" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal (shows the error otherwise)" }
+      ]
+    },
+    {
+      "id": "read the new outline",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${poly}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Polygonal" },
+        { "path": "detailsOfElements[0].details.polygonOutline", "len": 6, "name": "5 corners, closed" },
+        { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": 1502.5, "tol": 0.0001, "name": "the new corner is stored" },
+        { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": 1601.0, "tol": 0.0001 },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1505.0, "tol": 0.0001, "name": "reference edge kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1600.0, "tol": 0.0001 }
+      ]
+    }
+  ]
+}

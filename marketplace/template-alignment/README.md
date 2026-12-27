@@ -1,0 +1,191 @@
+# Template Alignment
+
+Brings a project that was upgraded from an older Archicad (say 26 to 28) onto the template of the
+new version in one pass. It lists the attributes of the project next to those of a template you
+pick, and applies your decisions for all of them at once, after showing what will change. It can
+give the template's attributes the template's index, so the template's library parts and Favorites
+find them. Two more tabs move the values of an old property to another one before it is deleted,
+and move the elements of an old classification system to the items of the same ID in a new one.
+
+The window is in German when Archicad is a German version, and in English otherwise; *Language*
+switches it by hand.
+
+## How to use it
+
+Save the project first, or work on a copy.
+
+1. Run the script with the upgraded project open. On the *Template* line, pick the template file
+   (`.tpl`, or a `.pln` that holds the attributes you want).
+2. Archicad reads Layers, Surfaces, Building Materials and MEP Systems only from an open project. To
+   compare those too, and to know their indexes in the template, open the same template in a second
+   Archicad that has Tapir, press *Find* and pick it under *Template open in*.
+3. Press *Compare*. Every attribute of the project gets a row, with its type, its index, whether the
+   project uses it (*Used*), and what the template has:
+   - *same*: an attribute of the same name (green),
+   - *similar*: a name that differs only in case, spaces, separators (`Punktlinie, eng` and
+     `Punktlinie eng`) or a few letters, or that is the template's name once an office prefix is taken
+     off (orange, marked *(without prefix)*), named in *Template attribute*, with its index in the
+     template,
+   - *none*: nothing like it,
+   - *template only*: an attribute only the template has (blue rows),
+   - *template not read*: the template's attributes of this type could not be read (see step 2).
+   *Used* is `?` where Archicad cannot tell: Operation Profiles and MEP Systems. A Layer Combination
+   counts as used when a view of the View Map uses it.
+   The filters above the list show one type, one kind of match, or only the rows still to decide.
+4. Select one or more rows, pick a decision below the list and press *Set*:
+   - *Keep*: nothing changes (the default).
+   - *Take template*: an attribute of the same name is overwritten with the template's version. A
+     *similar* one (`Beton, rauh` for the template's `Beton rauh`) is not overwritten but replaced: the
+     template's attribute is imported, and the project's one is deleted with the template's taking its
+     place everywhere, as with *Replace with*.
+   - *Replace with*: the attribute is deleted, and the one picked under *Replacement* (of the project,
+     or of the template, which is imported first) takes its place on every element, in the tool
+     settings, Favorites, other attributes and graphic override rules.
+   - *Delete*: an unused attribute is deleted. A used one needs a replacement, as with *Replace with*.
+   - *Rename (prefix)*: the attribute keeps its settings and gets the prefix (default `Own - `), so
+     your own attributes do not clash with the template's.
+   - *Import* / *Leave out*: for rows only the template has.
+   *Suggest decisions* fills in the usual ones for the rows still on *Keep*: the template's version for
+   the same name, the similar attribute as replacement, and deleting unused attributes the template
+   does not have. Check them before you apply them.
+5. *Save decisions* keeps them for this project; the next time you run the script for it, *Compare*
+   restores them. Closing the window asks whether to save them.
+6. For several hundred rows it can be quicker to decide in Excel: *Export...*, fill in the *Decision*
+   column (the decisions as the list names them, in English or German) and *Replacement / new name*
+   (the replacement, or for *Rename (prefix)* the new name; empty takes the prefix), save, and
+   *Read from Excel...*. Rows are found by their *GUID*, else by *Type* and name; rows that do not fit
+   are listed in the *Report* tab.
+7. *Apply...* lists every change it will make and asks first. Then it imports, replaces, deletes and
+   renames, and the *Report* tab lists each change with what was done and what failed. After each step
+   it reads the project again: an attribute that Archicad did not delete, or kept a copy of, is reported
+   as such, never as done.
+8. *Export...* writes the list and the report into an Excel workbook.
+
+### Keeping the template's indexes
+
+Archicad links elements, library parts and Favorites to attributes by their index. In an upgraded
+project the template's indexes are mostly taken by other attributes. With *Give the template's
+attributes the template's index* ticked, *Apply...* also:
+
+1. before the import, moves every attribute of the project that has a name of the template to the
+   template's index, and the attributes in the way to free indexes from the number you type (default
+   1000);
+2. after the import, the replacements, deletions and renames, does the same for the attributes that
+   were imported.
+
+It does so only for the attribute types that have a decision in this *Apply* (one that changes
+something, not *Keep* or *Leave out*), so a type you did not decide on keeps its indexes. With no
+decision at all, *Apply...* only gives every type the template's indexes.
+
+This works for Line Types, Fill Types, Surfaces, Building Materials, Zone Categories and Layers, the
+types Archicad can move to another index. The indexes of Surfaces, Building Materials and Layers are
+known only from a second Archicad with the template open (step 2). Index 1 (the Archicad Layer, the
+solid line) is left alone. As the template's Building Materials, Surfaces and Layers then have their
+template index, *Keep references by index* (see Settings) imports Composites, Profiles and Layer
+Combinations right.
+
+### Properties
+
+Pick the old custom property and the one its values go to, and press *Move values...*. Every
+element with a value in the old property gets it in the new one; an element that already has a
+value in the new property keeps it, unless you tick *Overwrite values*. An element the new property
+is not available for (by its classification) keeps its value in the old property, and the report
+names it. With *Delete the old property* (on by default) the old property is deleted only when every
+value was moved.
+
+### Classifications
+
+Import the new system first (*Classification Manager > Import*). Pick the old and the new system and
+press *Move elements...*: every element classified in the old system gets the item of the same ID in
+the new one (or, with *Match an item without the same ID by its name*, the item of the same name). The
+items without a match, and those whose elements could not be read, are listed in the report and left alone. *Delete the old system* deletes it
+only when every element was moved.
+
+## Settings
+
+- *Template file*: empty; the one of the saved decisions when there are any.
+- *Template open in*: none.
+- *Language*: like Archicad (German for a German, Austrian or Swiss Archicad, English for every other).
+  Kept for the next run.
+- *Match names without an office prefix*: on. Takes off the text before ` | ` or `, `, a short first
+  word in capitals (`MW Kalksandstein` → `Kalksandstein`, `Decke | Holzrahmen` → `Holzrahmen`,
+  `Boden, Kies` → `Kies`), and the prefixes you type, separated by `;` (empty by default). Such a
+  match is always *similar*, never *same*, and only counts when the rest is the template's name.
+- *Prefix for Rename*: `Own - ` (`Eigen - ` in German).
+- *Keep references by index*: off. With it, an imported Composite, Profile or Layer Combination refers
+  to the Building Material, Surface or Layer of the same index in the project; use it only when the
+  project and the template come from the same template, or with the template's indexes kept.
+- *Give the template's attributes the template's index*: off; *free indexes from*: 1000.
+- *Overwrite values* (Properties): off. *Delete the old property*: on.
+- *Match an item without the same ID by its name* (Classifications): on. *Delete the old system*: off.
+
+The options of the Attributes tab are saved with the decisions.
+
+## What it changes
+
+*Apply...* imports attributes from the template file, overwrites the attributes you chose with the
+template's version, deletes attributes and puts their replacement in their place, deletes unused
+attributes, renames attributes and, with the template's indexes kept, moves attributes to other
+indexes, after you confirm. *Move values...* writes property values and may delete the old property;
+*Move elements...* classifies elements and may delete the old system.
+
+Each command is one Undo step in Archicad: an *Apply* makes one per attribute type imported, one per
+type replaced, one for the deletions and one for the renames, and with the template's indexes kept up
+to four per type moved, so Undo several times to take it all back. Comparing, saving, exporting and
+reading from Excel change nothing in the project.
+
+Files it writes:
+- `Documents/Tapir/template-alignment/<project name>.json`: the saved decisions and options.
+- `Documents/Tapir/template-alignment-settings.json`: the language picked.
+- The Excel workbook of *Export...*, where you choose; its default name is
+  `Template Alignment <project> <date> <time>.xlsx`.
+
+It reads the workbook you pick with *Read from Excel...*.
+
+Besides the Archicad it was started from, it asks the other Archicads on this computer
+(`127.0.0.1`, ports 19723 to 19743) for their project name when you press *Find*, and reads the
+attributes of the one you pick. It contacts nothing else.
+
+## Limits
+
+- Archicad 27 to 30, Tapir 2.2.0 or later. In Archicad 27 the window is in English unless you pick
+  German, as Archicad 27 does not tell its language.
+- Archicad does not read Layers, Surfaces, Building Materials and MEP Systems from a closed file, so
+  it cannot import them: for those, *Take template* is not offered, and a replacement must already be in
+  the project (pick it with *Replace with*). Compare them by opening the template in a second Archicad.
+- Composites, Pen Sets, Layer Combinations, Operation Profiles and MEP Systems cannot be replaced:
+  Archicad has no Delete and Replace for them. They can be imported (not MEP Systems), overwritten by the
+  template's version of the same name, renamed, or deleted when unused (Layer Combinations no view uses
+  and Operation Profiles always; MEP Systems never, as their use is not known).
+- Only Line Types, Fill Types, Surfaces, Building Materials, Zone Categories and Layers can be moved
+  to the template's index. Moving one rewrites every element, view, Favorite and attribute that uses
+  it, which takes time in a large project. Layers moved keep their Favorites on the old index (Archicad
+  does not update them), and indexes typed into GDL scripts are not found.
+- An imported Composite, Profile or Layer Combination that refers to Building Materials, Surfaces or
+  Layers is not imported unless *Keep references by index* is on (see Settings), nor when the project
+  has no attribute for one of its references; the report names those references, by the template's
+  index and, when the template is open in a second Archicad, by name, so you can import or map them
+  first.
+- The *Template file* must be the template, not the open project itself; *Compare* and *Apply...* say
+  so when it is.
+- Replacing or moving an attribute that windows and doors use (a line type or surface of their
+  parameters) needs Tapir 3.0.1 or later; an older Tapir reports those windows and doors as elements
+  that could not be changed and leaves the attribute as it was.
+- When Archicad cannot put the replacement in every place an attribute was used (a Favorite, a tool
+  default, a rule), it keeps a copy of the old attribute under its name; the report names it as
+  *partly*, with Archicad's warnings.
+- Attribute names read from a template file are Archicad's short (8-bit) names, so a name with
+  characters outside them may not match.
+- Moving property values copies the value as text, as the old property shows it; an element showing
+  the old property's default value gets that value too when the default could not be told apart.
+- Elements of hotlinked modules keep the old attribute; the report names them.
+- In a Teamwork project, reserve the attributes, properties and classifications first.
+- Moving the project to the new Global Library (libpacks) is not part of this script.
+
+It needs the `utilities/` and `aclib/` folders of [`builtin-scripts/`](../../builtin-scripts/) next to
+it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities-and-aclib)).
+
+## Credits
+
+Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
+test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording.

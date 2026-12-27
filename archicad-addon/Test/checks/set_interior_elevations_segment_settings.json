@@ -1,0 +1,557 @@
+{
+  "title": "SetInteriorElevationsDetails writes every setting of an Interior Elevation segment and GetDetailsOfElements reads each back, with two values; the distant area's shadow fill, its pens and uncut surface fill type the four switches only an Interior Elevation segment has and whether it is active or in drawing mode are refused and put back; a refused change of an Interior Elevation made without a name puts its segment's name and ID back too",
+  "minTapir": "3.0.1",
+  "requiresEmpty": ["InteriorElevation"],
+  "steps": [
+    { "id": "floor plan, story 0", "command": "ChangeWindow", "creates": false, "params": {"windowType": "FloorPlan", "storyIndex": 0}, "expect": [{"path": "success", "eq": true}] },
+    {
+      "id": "a line type to copy",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Line" },
+      "save": { "firstLine": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a line type"}]
+    },
+    {
+      "id": "two line types of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck IE segment line type A"}, {"attributeId": {"guid": "${firstLine}"}, "newName": "TapirCheck IE segment line type B"}] },
+      "save": { "lt1": "attributeIds[0].attributeId.guid", "lt2": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "line type A made" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "line type B made" }
+      ]
+    },
+    {
+      "id": "a fill to copy",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Fill" },
+      "save": { "firstFill": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a fill"}]
+    },
+    {
+      "id": "two fills of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck IE segment fill A"}, {"attributeId": {"guid": "${firstFill}"}, "newName": "TapirCheck IE segment fill B"}] },
+      "save": { "fi1": "attributeIds[0].attributeId.guid", "fi2": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "fill A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "fill B made"}]
+    },
+    {
+      "id": "two fonts",
+      "command": "GetFontsByName",
+      "creates": false,
+      "params": { "fontNames": ["Arial", "Times New Roman"] },
+      "save": { "f1": "fonts[0].fontIndex", "f2": "fonts[1].fontIndex" },
+      "expect": [{"path": "fonts[0].fontIndex", "gt": 0, "name": "Arial is loaded"}, {"path": "fonts[1].fontIndex", "gt": 0, "name": "Times New Roman is loaded"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "interior elevation of one segment",
+      "command": "CreateInteriorElevations",
+      "params": { "interiorElevationsData": [{"nodeCoordinates": [{"x": 1760.0, "y": 1684.0}, {"x": 1766.0, "y": 1684.0}], "depth": 2.0, "name": "TapirCheck IE segment settings", "id": "TC-IESS", "floorIndex": 0}] },
+      "save": { "ie": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "interior elevation created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "a segmented line first (the line pieces at the beginning, middle and end can only be hidden on a segmented line)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": { "interiorElevationsWithDetails": [{"elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"continuous": false}}]}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "continuous false kept"}]
+    },
+    {
+      "id": "segmented line read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${ie}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.segments[0].settings.continuous", "eq": false, "name": "continuous first kept"}]
+    },
+    {
+      "id": "every segment setting, first values",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": { "guid": "${ie}" },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "linePenIndex": 11,
+                    "textPenIndex": 12,
+                    "lineTypeId": { "guid": "${lt1}" },
+                    "sectionLinePenIndex": 13,
+                    "sectionFillPenIndex": 14,
+                    "sectionFillBackgroundPenIndex": 15,
+                    "verticalRange": "Limited",
+                    "relativeToStory": true,
+                    "verticalRangeMin": 0.5,
+                    "verticalRangeMax": 2.5,
+                    "markerSize": 12.0,
+                    "showMarkerAtBeginning": false,
+                    "showMarkerAtEnd": true,
+                    "useElementPens": false,
+                    "showLineAtBeginning": false,
+                    "showLineAtMiddle": true,
+                    "showLineAtEnd": true,
+                    "lineLength": 2.5,
+                    "textSize": 3.5,
+                    "fontIndex": "${f1}",
+                    "effectVectorHatch": true,
+                    "effectVectorShadow": true,
+                    "effectSunFrom3D": false,
+                    "shadowFillId": { "guid": "${fi1}" },
+                    "shadowFillPenIndex": 16,
+                    "shadowFillBackgroundPenIndex": 17,
+                    "limitLineTypeId": { "guid": "${lt1}" },
+                    "limitLinePenIndex": 18,
+                    "sunAzimuth": 0.5,
+                    "sunAltitude": 0.6,
+                    "useOneModelPen": true,
+                    "modelPenIndex": 19,
+                    "modelUncutSurfaceFillType": "PenColor",
+                    "modelUncutSurfaceFillBackgroundPenIndex": 20,
+                    "useUncutSurfaceFill": true,
+                    "transparent": true,
+                    "markedDistantArea": true,
+                    "useOneDistantAreaPen": true,
+                    "distantAreaPenIndex": 21,
+                    "distantAreaUncutSurfaceFillBackgroundPenIndex": 24,
+                    "useUncutSurfaceFillInDistantArea": true,
+                    "storyHandleAppearance": "All",
+                    "storyHandleLineTypeId": { "guid": "${lt1}" },
+                    "storyHandleLinePenIndex": 25,
+                    "storyHandleMarkerPenIndex": 26,
+                    "storyHandleUseSymbolPens": false,
+                    "storyHandleLeftMarkerVisible": true,
+                    "storyHandleRightMarkerVisible": false,
+                    "storyHandleLineVisible": true,
+                    "storyHandleLeftMarkerOffset": 0.4,
+                    "storyHandleRightMarkerOffset": 0.6,
+                    "storyHandleMarkerFontIndex": "${f1}",
+                    "storyHandleMarkerBold": true,
+                    "storyHandleMarkerItalic": false,
+                    "storyHandleMarkerUnderline": true,
+                    "storyHandleMarkerTextSize": 2.5,
+                    "storyHandleMarkerSize": 7.0,
+                    "boundaryDisplayMode": "OverrideContours",
+                    "boundaryPenIndex": 27,
+                    "boundaryLineTypeId": { "guid": "${lt1}" }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "first values kept (a setting not kept is named here)"}]
+    },
+    {
+      "id": "first values read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${ie}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments", "len": 1, "name": "one segment" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.linePenIndex", "eq": 11, "name": "linePenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.textPenIndex", "eq": 12, "name": "textPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.lineTypeId.guid", "eq": "${lt1}", "name": "lineTypeId first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sectionLinePenIndex", "eq": 13, "name": "sectionLinePenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sectionFillPenIndex", "eq": 14, "name": "sectionFillPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sectionFillBackgroundPenIndex", "eq": 15, "name": "sectionFillBackgroundPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRange", "eq": "Limited", "name": "verticalRange first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.relativeToStory", "eq": true, "name": "relativeToStory first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRangeMin", "approx": 0.5, "tol": 0.0001, "name": "verticalRangeMin first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRangeMax", "approx": 2.5, "tol": 0.0001, "name": "verticalRangeMax first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.markerSize", "approx": 12.0, "tol": 0.0001, "name": "markerSize first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showMarkerAtBeginning", "eq": false, "name": "showMarkerAtBeginning first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showMarkerAtEnd", "eq": true, "name": "showMarkerAtEnd first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useElementPens", "eq": false, "name": "useElementPens first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showLineAtBeginning", "eq": false, "name": "showLineAtBeginning first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showLineAtMiddle", "eq": true, "name": "showLineAtMiddle first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showLineAtEnd", "eq": true, "name": "showLineAtEnd first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.lineLength", "approx": 2.5, "tol": 0.0001, "name": "lineLength first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.textSize", "approx": 3.5, "tol": 0.0001, "name": "textSize first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.fontIndex", "eq": "${f1}", "name": "fontIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.effectVectorHatch", "eq": true, "name": "effectVectorHatch first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.effectVectorShadow", "eq": true, "name": "effectVectorShadow first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.effectSunFrom3D", "eq": false, "name": "effectSunFrom3D first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.shadowFillId.guid", "eq": "${fi1}", "name": "shadowFillId first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.shadowFillPenIndex", "eq": 16, "name": "shadowFillPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.shadowFillBackgroundPenIndex", "eq": 17, "name": "shadowFillBackgroundPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.limitLineTypeId.guid", "eq": "${lt1}", "name": "limitLineTypeId first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.limitLinePenIndex", "eq": 18, "name": "limitLinePenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sunAzimuth", "approx": 0.5, "tol": 0.0001, "name": "sunAzimuth first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sunAltitude", "approx": 0.6, "tol": 0.0001, "name": "sunAltitude first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useOneModelPen", "eq": true, "name": "useOneModelPen first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.modelPenIndex", "eq": 19, "name": "modelPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.modelUncutSurfaceFillType", "eq": "PenColor", "name": "modelUncutSurfaceFillType first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.modelUncutSurfaceFillBackgroundPenIndex", "eq": 20, "name": "modelUncutSurfaceFillBackgroundPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useUncutSurfaceFill", "eq": true, "name": "useUncutSurfaceFill first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.transparent", "eq": true, "name": "transparent first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.markedDistantArea", "eq": true, "name": "markedDistantArea first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useOneDistantAreaPen", "eq": true, "name": "useOneDistantAreaPen first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.distantAreaPenIndex", "eq": 21, "name": "distantAreaPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.distantAreaUncutSurfaceFillBackgroundPenIndex", "eq": 24, "name": "distantAreaUncutSurfaceFillBackgroundPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useUncutSurfaceFillInDistantArea", "eq": true, "name": "useUncutSurfaceFillInDistantArea first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleAppearance", "eq": "All", "name": "storyHandleAppearance first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLineTypeId.guid", "eq": "${lt1}", "name": "storyHandleLineTypeId first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLinePenIndex", "eq": 25, "name": "storyHandleLinePenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerPenIndex", "eq": 26, "name": "storyHandleMarkerPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleUseSymbolPens", "eq": false, "name": "storyHandleUseSymbolPens first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLeftMarkerVisible", "eq": true, "name": "storyHandleLeftMarkerVisible first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleRightMarkerVisible", "eq": false, "name": "storyHandleRightMarkerVisible first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLineVisible", "eq": true, "name": "storyHandleLineVisible first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLeftMarkerOffset", "approx": 0.4, "tol": 0.0001, "name": "storyHandleLeftMarkerOffset first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleRightMarkerOffset", "approx": 0.6, "tol": 0.0001, "name": "storyHandleRightMarkerOffset first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerFontIndex", "eq": "${f1}", "name": "storyHandleMarkerFontIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerBold", "eq": true, "name": "storyHandleMarkerBold first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerItalic", "eq": false, "name": "storyHandleMarkerItalic first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerUnderline", "eq": true, "name": "storyHandleMarkerUnderline first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerTextSize", "approx": 2.5, "tol": 0.0001, "name": "storyHandleMarkerTextSize first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerSize", "approx": 7.0, "tol": 0.0001, "name": "storyHandleMarkerSize first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.boundaryDisplayMode", "eq": "OverrideContours", "name": "boundaryDisplayMode first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.boundaryPenIndex", "eq": 27, "name": "boundaryPenIndex first kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.boundaryLineTypeId.guid", "eq": "${lt1}", "name": "boundaryLineTypeId first kept" }
+      ]
+    },
+    {
+      "id": "every segment setting, second values",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": { "guid": "${ie}" },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "linePenIndex": 31,
+                    "textPenIndex": 32,
+                    "lineTypeId": { "guid": "${lt2}" },
+                    "sectionLinePenIndex": 33,
+                    "sectionFillPenIndex": 34,
+                    "sectionFillBackgroundPenIndex": 35,
+                    "verticalRange": "Infinite",
+                    "relativeToStory": false,
+                    "verticalRangeMin": 0.25,
+                    "verticalRangeMax": 2.75,
+                    "markerSize": 9.0,
+                    "showMarkerAtBeginning": true,
+                    "showMarkerAtEnd": false,
+                    "useElementPens": true,
+                    "showLineAtBeginning": true,
+                    "showLineAtMiddle": false,
+                    "showLineAtEnd": false,
+                    "lineLength": 1.25,
+                    "textSize": 2.0,
+                    "fontIndex": "${f2}",
+                    "effectVectorHatch": false,
+                    "effectVectorShadow": false,
+                    "effectSunFrom3D": true,
+                    "shadowFillId": { "guid": "${fi2}" },
+                    "shadowFillPenIndex": 36,
+                    "shadowFillBackgroundPenIndex": 37,
+                    "limitLineTypeId": { "guid": "${lt2}" },
+                    "limitLinePenIndex": 38,
+                    "sunAzimuth": 1.0,
+                    "sunAltitude": 0.3,
+                    "useOneModelPen": false,
+                    "modelPenIndex": 39,
+                    "modelUncutSurfaceFillType": "MaterialColorShaded",
+                    "modelUncutSurfaceFillBackgroundPenIndex": 40,
+                    "useUncutSurfaceFill": false,
+                    "transparent": false,
+                    "markedDistantArea": false,
+                    "useOneDistantAreaPen": false,
+                    "distantAreaPenIndex": 41,
+                    "distantAreaUncutSurfaceFillBackgroundPenIndex": 44,
+                    "useUncutSurfaceFillInDistantArea": false,
+                    "storyHandleAppearance": "DisplayOnly",
+                    "storyHandleLineTypeId": { "guid": "${lt2}" },
+                    "storyHandleLinePenIndex": 45,
+                    "storyHandleMarkerPenIndex": 46,
+                    "storyHandleUseSymbolPens": true,
+                    "storyHandleLeftMarkerVisible": false,
+                    "storyHandleRightMarkerVisible": true,
+                    "storyHandleLineVisible": false,
+                    "storyHandleLeftMarkerOffset": 0.2,
+                    "storyHandleRightMarkerOffset": 0.3,
+                    "storyHandleMarkerFontIndex": "${f2}",
+                    "storyHandleMarkerBold": false,
+                    "storyHandleMarkerItalic": true,
+                    "storyHandleMarkerUnderline": false,
+                    "storyHandleMarkerTextSize": 2.0,
+                    "storyHandleMarkerSize": 5.0,
+                    "boundaryDisplayMode": "UncutContours",
+                    "boundaryPenIndex": 47,
+                    "boundaryLineTypeId": { "guid": "${lt2}" }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "second values kept (a setting not kept is named here)"}]
+    },
+    {
+      "id": "second values read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${ie}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].settings.linePenIndex", "eq": 31, "name": "linePenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.textPenIndex", "eq": 32, "name": "textPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.lineTypeId.guid", "eq": "${lt2}", "name": "lineTypeId second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sectionLinePenIndex", "eq": 33, "name": "sectionLinePenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sectionFillPenIndex", "eq": 34, "name": "sectionFillPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sectionFillBackgroundPenIndex", "eq": 35, "name": "sectionFillBackgroundPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRange", "eq": "Infinite", "name": "verticalRange second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.relativeToStory", "eq": false, "name": "relativeToStory second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRangeMin", "approx": 0.25, "tol": 0.0001, "name": "verticalRangeMin second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.verticalRangeMax", "approx": 2.75, "tol": 0.0001, "name": "verticalRangeMax second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.markerSize", "approx": 9.0, "tol": 0.0001, "name": "markerSize second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showMarkerAtBeginning", "eq": true, "name": "showMarkerAtBeginning second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showMarkerAtEnd", "eq": false, "name": "showMarkerAtEnd second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useElementPens", "eq": true, "name": "useElementPens second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showLineAtBeginning", "eq": true, "name": "showLineAtBeginning second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showLineAtMiddle", "eq": false, "name": "showLineAtMiddle second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showLineAtEnd", "eq": false, "name": "showLineAtEnd second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.lineLength", "approx": 1.25, "tol": 0.0001, "name": "lineLength second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.textSize", "approx": 2.0, "tol": 0.0001, "name": "textSize second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.fontIndex", "eq": "${f2}", "name": "fontIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.effectVectorHatch", "eq": false, "name": "effectVectorHatch second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.effectVectorShadow", "eq": false, "name": "effectVectorShadow second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.effectSunFrom3D", "eq": true, "name": "effectSunFrom3D second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.shadowFillId.guid", "eq": "${fi2}", "name": "shadowFillId second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.shadowFillPenIndex", "eq": 36, "name": "shadowFillPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.shadowFillBackgroundPenIndex", "eq": 37, "name": "shadowFillBackgroundPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.limitLineTypeId.guid", "eq": "${lt2}", "name": "limitLineTypeId second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.limitLinePenIndex", "eq": 38, "name": "limitLinePenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sunAzimuth", "approx": 1.0, "tol": 0.0001, "name": "sunAzimuth second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.sunAltitude", "approx": 0.3, "tol": 0.0001, "name": "sunAltitude second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useOneModelPen", "eq": false, "name": "useOneModelPen second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.modelPenIndex", "eq": 39, "name": "modelPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.modelUncutSurfaceFillType", "eq": "MaterialColorShaded", "name": "modelUncutSurfaceFillType second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.modelUncutSurfaceFillBackgroundPenIndex", "eq": 40, "name": "modelUncutSurfaceFillBackgroundPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useUncutSurfaceFill", "eq": false, "name": "useUncutSurfaceFill second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.transparent", "eq": false, "name": "transparent second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.markedDistantArea", "eq": false, "name": "markedDistantArea second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useOneDistantAreaPen", "eq": false, "name": "useOneDistantAreaPen second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.distantAreaPenIndex", "eq": 41, "name": "distantAreaPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.distantAreaUncutSurfaceFillBackgroundPenIndex", "eq": 44, "name": "distantAreaUncutSurfaceFillBackgroundPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.useUncutSurfaceFillInDistantArea", "eq": false, "name": "useUncutSurfaceFillInDistantArea second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleAppearance", "eq": "DisplayOnly", "name": "storyHandleAppearance second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLineTypeId.guid", "eq": "${lt2}", "name": "storyHandleLineTypeId second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLinePenIndex", "eq": 45, "name": "storyHandleLinePenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerPenIndex", "eq": 46, "name": "storyHandleMarkerPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleUseSymbolPens", "eq": true, "name": "storyHandleUseSymbolPens second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLeftMarkerVisible", "eq": false, "name": "storyHandleLeftMarkerVisible second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleRightMarkerVisible", "eq": true, "name": "storyHandleRightMarkerVisible second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLineVisible", "eq": false, "name": "storyHandleLineVisible second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleLeftMarkerOffset", "approx": 0.2, "tol": 0.0001, "name": "storyHandleLeftMarkerOffset second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleRightMarkerOffset", "approx": 0.3, "tol": 0.0001, "name": "storyHandleRightMarkerOffset second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerFontIndex", "eq": "${f2}", "name": "storyHandleMarkerFontIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerBold", "eq": false, "name": "storyHandleMarkerBold second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerItalic", "eq": true, "name": "storyHandleMarkerItalic second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerUnderline", "eq": false, "name": "storyHandleMarkerUnderline second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerTextSize", "approx": 2.0, "tol": 0.0001, "name": "storyHandleMarkerTextSize second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerSize", "approx": 5.0, "tol": 0.0001, "name": "storyHandleMarkerSize second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.boundaryDisplayMode", "eq": "UncutContours", "name": "boundaryDisplayMode second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.boundaryPenIndex", "eq": 47, "name": "boundaryPenIndex second kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.boundaryLineTypeId.guid", "eq": "${lt2}", "name": "boundaryLineTypeId second kept" }
+      ]
+    },
+    {
+      "id": "a continuous line again",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": { "interiorElevationsWithDetails": [{"elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"continuous": true}}]}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "continuous true kept"}]
+    },
+    {
+      "id": "the refused settings before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${ie}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.segments[0].settings.continuous", "eq": true, "name": "continuous second kept"}],
+      "save": {
+        "old_distantAreaShadowFillId": "detailsOfElements[0].details.segments[0].settings.distantAreaShadowFillId.guid",
+        "old_distantAreaShadowFillPenIndex": "detailsOfElements[0].details.segments[0].settings.distantAreaShadowFillPenIndex",
+        "old_distantAreaShadowFillBackgroundPenIndex": "detailsOfElements[0].details.segments[0].settings.distantAreaShadowFillBackgroundPenIndex",
+        "old_distantAreaUncutSurfaceFillType": "detailsOfElements[0].details.segments[0].settings.distantAreaUncutSurfaceFillType",
+        "old_solidOperationsOnZones": "detailsOfElements[0].details.segments[0].settings.solidOperationsOnZones",
+        "old_excludeViewBlockingWalls": "detailsOfElements[0].details.segments[0].settings.excludeViewBlockingWalls",
+        "old_showCutElements": "detailsOfElements[0].details.segments[0].settings.showCutElements",
+        "old_detectByLimitLinesOnly": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly",
+        "old_isActive": "detailsOfElements[0].details.segments[0].settings.isActive",
+        "old_isInDrawingMode": "detailsOfElements[0].details.segments[0].settings.isInDrawingMode"
+      }
+    },
+    {
+      "id": "the settings Archicad does not keep, each alone: the distant area's shadow fill, its pens and its uncut surface fill type (Archicad keeps the ones of the shadow and PenColor), the four switches and whether the segment is active or in drawing mode only an Interior Elevation segment has",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"distantAreaShadowFillId": {"guid": "${fi1}"}}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"distantAreaShadowFillPenIndex": 22}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"distantAreaShadowFillBackgroundPenIndex": 23}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"distantAreaUncutSurfaceFillType": "MaterialColorNonShaded"}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"solidOperationsOnZones": true}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"excludeViewBlockingWalls": true}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"showCutElements": true}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"detectByLimitLinesOnly": true}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"isActive": false}}]} },
+          { "elementId": {"guid": "${ie}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"isInDrawingMode": true}}]} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "distantAreaShadowFillId: refused, Archicad does not keep it" },
+        { "path": "executionResults[0].error.message", "contains": "distantAreaShadowFillId", "name": "distantAreaShadowFillId: the error names it" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "distantAreaShadowFillId: put back" },
+        { "path": "executionResults[1].success", "eq": false, "name": "distantAreaShadowFillPenIndex: refused, Archicad does not keep it" },
+        { "path": "executionResults[1].error.message", "contains": "distantAreaShadowFillPenIndex", "name": "distantAreaShadowFillPenIndex: the error names it" },
+        { "path": "executionResults[1].error.message", "contains": "put back as it was", "name": "distantAreaShadowFillPenIndex: put back" },
+        { "path": "executionResults[2].success", "eq": false, "name": "distantAreaShadowFillBackgroundPenIndex: refused, Archicad does not keep it" },
+        { "path": "executionResults[2].error.message", "contains": "distantAreaShadowFillBackgroundPenIndex", "name": "distantAreaShadowFillBackgroundPenIndex: the error names it" },
+        { "path": "executionResults[2].error.message", "contains": "put back as it was", "name": "distantAreaShadowFillBackgroundPenIndex: put back" },
+        { "path": "executionResults[3].success", "eq": false, "name": "distantAreaUncutSurfaceFillType: refused, Archicad does not keep it" },
+        { "path": "executionResults[3].error.message", "contains": "distantAreaUncutSurfaceFillType", "name": "distantAreaUncutSurfaceFillType: the error names it" },
+        { "path": "executionResults[3].error.message", "contains": "put back as it was", "name": "distantAreaUncutSurfaceFillType: put back" },
+        { "path": "executionResults[4].success", "eq": false, "name": "solidOperationsOnZones: refused, Archicad does not keep it" },
+        { "path": "executionResults[4].error.message", "contains": "solidOperationsOnZones", "name": "solidOperationsOnZones: the error names it" },
+        { "path": "executionResults[4].error.message", "contains": "put back as it was", "name": "solidOperationsOnZones: put back" },
+        { "path": "executionResults[5].success", "eq": false, "name": "excludeViewBlockingWalls: refused, Archicad does not keep it" },
+        { "path": "executionResults[5].error.message", "contains": "excludeViewBlockingWalls", "name": "excludeViewBlockingWalls: the error names it" },
+        { "path": "executionResults[5].error.message", "contains": "put back as it was", "name": "excludeViewBlockingWalls: put back" },
+        { "path": "executionResults[6].success", "eq": false, "name": "showCutElements: refused, Archicad does not keep it" },
+        { "path": "executionResults[6].error.message", "contains": "showCutElements", "name": "showCutElements: the error names it" },
+        { "path": "executionResults[6].error.message", "contains": "put back as it was", "name": "showCutElements: put back" },
+        { "path": "executionResults[7].success", "eq": false, "name": "detectByLimitLinesOnly: refused, Archicad does not keep it" },
+        { "path": "executionResults[7].error.message", "contains": "detectByLimitLinesOnly", "name": "detectByLimitLinesOnly: the error names it" },
+        { "path": "executionResults[7].error.message", "contains": "put back as it was", "name": "detectByLimitLinesOnly: put back" },
+        { "path": "executionResults[8].success", "eq": false, "name": "isActive: refused, Archicad does not keep it" },
+        { "path": "executionResults[8].error.message", "contains": "isActive", "name": "isActive: the error names it" },
+        { "path": "executionResults[8].error.message", "contains": "put back as it was", "name": "isActive: put back" },
+        { "path": "executionResults[9].success", "eq": false, "name": "isInDrawingMode: refused, Archicad does not keep it" },
+        { "path": "executionResults[9].error.message", "contains": "isInDrawingMode", "name": "isInDrawingMode: the error names it" },
+        { "path": "executionResults[9].error.message", "contains": "put back as it was", "name": "isInDrawingMode: put back" }
+      ]
+    },
+    {
+      "id": "the refused settings read back as they were",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${ie}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].settings.distantAreaShadowFillId.guid", "eq": "${old_distantAreaShadowFillId}", "name": "distantAreaShadowFillId: as it was" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.distantAreaShadowFillPenIndex", "eq": "${old_distantAreaShadowFillPenIndex}", "name": "distantAreaShadowFillPenIndex: as it was" },
+        {
+          "path": "detailsOfElements[0].details.segments[0].settings.distantAreaShadowFillBackgroundPenIndex",
+          "eq": "${old_distantAreaShadowFillBackgroundPenIndex}",
+          "name": "distantAreaShadowFillBackgroundPenIndex: as it was"
+        },
+        { "path": "detailsOfElements[0].details.segments[0].settings.distantAreaUncutSurfaceFillType", "eq": "${old_distantAreaUncutSurfaceFillType}", "name": "distantAreaUncutSurfaceFillType: as it was" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.solidOperationsOnZones", "eq": "${old_solidOperationsOnZones}", "name": "solidOperationsOnZones: as it was" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.excludeViewBlockingWalls", "eq": "${old_excludeViewBlockingWalls}", "name": "excludeViewBlockingWalls: as it was" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showCutElements", "eq": "${old_showCutElements}", "name": "showCutElements: as it was" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly", "eq": "${old_detectByLimitLinesOnly}", "name": "detectByLimitLinesOnly: as it was" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.isActive", "eq": "${old_isActive}", "name": "isActive: as it was" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.isInDrawingMode", "eq": "${old_isInDrawingMode}", "name": "isInDrawingMode: as it was" }
+      ]
+    },
+    {
+      "id": "an interior elevation made without a name or ID (Archicad names its segment itself)",
+      "command": "CreateInteriorElevations",
+      "params": { "interiorElevationsData": [{"nodeCoordinates": [{"x": 1770.0, "y": 1684.0}, {"x": 1776.0, "y": 1684.0}], "depth": 2.0, "floorIndex": 0}] },
+      "save": { "ieU": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "unnamed interior elevation created"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "unnamed: one segment",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${ieU}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.segments", "len": 1, "name": "unnamed: one segment"}]
+    },
+    {
+      "id": "unnamed: continuous false (a segmented line with only the end piece shown, then a continuous one)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": { "interiorElevationsWithDetails": [{"elementId": {"guid": "${ieU}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"continuous": false}}]}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "unnamed: continuous false kept"}]
+    },
+    {
+      "id": "unnamed: showLineAtBeginning false (a segmented line with only the end piece shown, then a continuous one)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": { "interiorElevationsWithDetails": [{"elementId": {"guid": "${ieU}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"showLineAtBeginning": false}}]}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "unnamed: showLineAtBeginning false kept"}]
+    },
+    {
+      "id": "unnamed: showLineAtMiddle false (a segmented line with only the end piece shown, then a continuous one)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": { "interiorElevationsWithDetails": [{"elementId": {"guid": "${ieU}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"showLineAtMiddle": false}}]}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "unnamed: showLineAtMiddle false kept"}]
+    },
+    {
+      "id": "unnamed: continuous true (a segmented line with only the end piece shown, then a continuous one)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": { "interiorElevationsWithDetails": [{"elementId": {"guid": "${ieU}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"continuous": true}}]}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "unnamed: continuous true kept"}]
+    },
+    {
+      "id": "unnamed: its segment's name and ID before the refused change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${ieU}"}}] },
+      "save": { "uName": "detailsOfElements[0].details.segments[0].name", "uId": "detailsOfElements[0].details.segments[0].idStr" },
+      "expect": [{"path": "detailsOfElements[0].details.segments", "len": 1, "name": "unnamed: one segment"}]
+    },
+    {
+      "id": "unnamed: a refused change (the end piece cannot be hidden when no other piece is shown)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": { "interiorElevationsWithDetails": [{"elementId": {"guid": "${ieU}"}, "details": {"segments": [{"segmentIndex": 0, "settings": {"showLineAtEnd": false}}]}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": false, "name": "unnamed: refused"}, {"path": "executionResults[0].error.message", "contains": "put back as it was", "name": "unnamed: put back as it was"}]
+    },
+    {
+      "id": "unnamed: the segment's name and ID as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${ieU}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].name", "eq": "${uName}", "name": "unnamed: segment 0's name as before" },
+        { "path": "detailsOfElements[0].details.segments[0].idStr", "eq": "${uId}", "name": "unnamed: segment 0's ID as before" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showLineAtEnd", "eq": true, "name": "unnamed: end piece shown as before" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${lt1}"}} },
+          { "attributeType": "Line", "attributeId": {"attributeId": {"guid": "${lt2}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fi1}"}} },
+          { "attributeType": "Fill", "attributeId": {"attributeId": {"guid": "${fi2}"}} }
+        ]
+      }
+    }
+  ]
+}

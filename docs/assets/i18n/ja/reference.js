@@ -67,5 +67,14 @@
     'Element settings':
         '要素の設定',
     'A call such as <code>ACAPI_Element_Change</code> counts as one used item above, though a command may write only some of an element\'s settings with it. The <a href="../field-coverage/">field coverage</a> lists every setting of every element type, and whether a command has a key of its own for it.':
-        '<code>ACAPI_Element_Change</code> のような呼び出しは上では使用済みの 1 項目として数えられますが、コマンドはそれで要素の設定の一部しか書き込まないことがあります。<a href="../field-coverage/">フィールドカバレッジ</a>には、各要素タイプのすべての設定と、コマンドに専用のキーがあるかどうかが載っています。'
+        '<code>ACAPI_Element_Change</code> のような呼び出しは上では使用済みの 1 項目として数えられますが、コマンドはそれで要素の設定の一部しか書き込まないことがあります。<a href="../field-coverage/">フィールドカバレッジ</a>には、各要素タイプのすべての設定と、コマンドに専用のキーがあるかどうかが載っています。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to add a command yourself? <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and what a new command needs.':
+        '自分でコマンドを追加しますか？<a href="../dev/#add">Tapir の仕組み</a>では、アドオンのコードの場所と、新しいコマンドに必要なものを紹介しています。',
+    'An item no command uses yet is work you can take on: <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and how a command is added.':
+        'まだどのコマンドも使っていない項目は、あなたが引き受けられる作業です。<a href="../dev/#add">Tapir の仕組み</a>では、アドオンのコードの場所とコマンドの追加方法を紹介しています。',
+    'A field without a key of its own is work you can take on: <a href="../dev/#find-addon">How Tapir works</a> shows where the add-on\'s code lives and how to build it.':
+        '専用のキーがないフィールドは、あなたが引き受けられる作業です。<a href="../dev/#find-addon">Tapir の仕組み</a>では、アドオンのコードの場所とビルド方法を紹介しています。',
+    'A command without a component is work you can take on: <a href="../dev/#find-grasshopper">How Tapir works</a> shows where the plugin\'s code lives.':
+        'コンポーネントのないコマンドは、あなたが引き受けられる作業です。<a href="../dev/#find-grasshopper">Tapir の仕組み</a>では、プラグインのコードの場所を紹介しています。',
 });

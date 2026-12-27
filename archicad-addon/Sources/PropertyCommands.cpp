@@ -1,4 +1,5 @@
 #include "PropertyCommands.hpp"
+#include "CommandCancel.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
 #include "HashTable.hpp"
@@ -84,18 +85,16 @@ static GS::UniString GetPropertyTypeString (API_VariantType type)
 
 static GS::UniString GetPropertyTypeString (API_PropertyMeasureType type)
 {
-    static GS::HashTable<API_PropertyMeasureType, GS::UniString> TypeToString ({
-        { API_PropertyUndefinedMeasureType, "Undefined" },
-        { API_PropertyDefaultMeasureType, "Default" },
-        { API_PropertyLengthMeasureType, "Length" },
-        { API_PropertyAreaMeasureType, "Area" },
-        { API_PropertyVolumeMeasureType, "Volume" },
-        { API_PropertyAngleMeasureType, "Angle" }
-    });
-    if (!TypeToString.ContainsKey (type)) {
-        return GS::EmptyUniString;
+    switch (type) {
+        case API_PropertyUndefinedMeasureType:  return "Undefined";
+        case API_PropertyLengthMeasureType:     return "Length";
+        case API_PropertyAreaMeasureType:       return "Area";
+        case API_PropertyVolumeMeasureType:     return "Volume";
+        case API_PropertyAngleMeasureType:      return "Angle";
+        // Archicad 30 has further types for the attribute indices and text settings of some
+        // built-in properties. They are no measures, and earlier versions give Default for them.
+        default:                                return "Default";
     }
-    return TypeToString[type];
 }
 
 static API_Guid GetRandomGuid ()
@@ -664,6 +663,9 @@ GS::Optional<GS::UniString> GetPropertyValuesOfElementsCommand::GetRawResponseSc
             "propertyValuesForElements": {
                 "$ref": "#/PropertyValuesOrErrorArray",
                 "description": "The order of the outer list is that of the given elements. The order of the inner lists are that of the given properties."
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -771,7 +773,12 @@ GS::ObjectState GetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
 
     const GS::Array<API_Guid> propertyGuids = GetPropertyGuids (properties);
 
+    CommandProgress progress ("Property values", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             propertyValuesForElements (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -790,6 +797,7 @@ GS::ObjectState GetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
         propertyValuesForElements (CreatePropertyValuesObjectState (properties, fetchedProperties, includeAvailability ? &elemGuid : nullptr, useSIUnits));
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -1530,6 +1538,37 @@ static GSErrCode SetNumericListPropertyValueFromString (const GS::UniString& tex
     return NoError;
 }
 
+namespace {
+
+// One item of SetPropertyValuesOfElements or SetPropertyValuesOfAttributes.
+struct PropertyValueItem {
+    UIndex        resultIndex;
+    API_Guid      propertyGuid;
+    GS::UniString value;
+    GS::UniString valueStatus;
+};
+
+GS::Array<API_Guid> GetPropertyGuids (const GS::Array<PropertyValueItem>& items)
+{
+    GS::Array<API_Guid> propertyGuids (items.GetSize ());
+    for (const PropertyValueItem& item : items) {
+        propertyGuids.Push (item.propertyGuid);
+    }
+    return propertyGuids;
+}
+
+const API_Property* FindPropertyValue (const GS::Array<API_Property>& propertyValues, const API_Guid& propertyGuid)
+{
+    for (const API_Property& propertyValue : propertyValues) {
+        if (propertyValue.definition.guid == propertyGuid) {
+            return &propertyValue;
+        }
+    }
+    return nullptr;
+}
+
+}
+
 SetPropertyValuesOfElementsCommand::SetPropertyValuesOfElementsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -1547,7 +1586,7 @@ GS::Optional<GS::UniString> SetPropertyValuesOfElementsCommand::GetInputParamete
         "properties": {
             "elementPropertyValues": {
                 "$ref": "#/ElementPropertyValues",
-                "description": "A single real value accepts '.' or ',' as the decimal separator, so the value strings GetPropertyValuesOfElements returns can be written back: when both appear the last one is the decimal separator, a separator that appears more than once groups thousands, and a single separator is the decimal one. Unitless real and integer lists accept semicolon-separated numbers; an empty string sets an empty list. Invalid items reject the entire property write."
+                "description": "A single real value accepts '.' or ',' as the decimal separator, so the value strings GetPropertyValuesOfElements returns can be written back: when both appear the last one is the decimal separator, a separator that appears more than once groups thousands, and a single separator is the decimal one. Unitless real and integer lists accept semicolon-separated numbers; an empty string sets an empty list. Invalid items reject the entire property write. When a property is given more than once for the same element, the values are written in the order they are given, so the last one that can be written is kept."
             },
             "dryRun": {
                 "$ref": "#/DryRun"
@@ -1591,10 +1630,9 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
     GS::Array<GS::ObjectState> results (elementPropertyValues.GetSize ());
-    GS::HashTable<GS::Pair<API_Guid, API_Guid>, GSIndex> resultIndices;
-    GS::HashTable<API_Guid, GS::Array<API_Guid>> propertiesForElements;
-    GS::HashTable<GS::Pair<API_Guid, API_Guid>, GS::UniString> propertyValuesForElements;
-    GS::HashTable<GS::Pair<API_Guid, API_Guid>, GS::UniString> valueStatusesForElements;
+    // The values are written together per element, in the order they are given, so of a
+    // property given twice for the same element the last value that can be written is kept.
+    GS::HashTable<API_Guid, GS::Array<PropertyValueItem>> valuesOfElements;
 
     PropertyConversionUtils conversionUtils;
 
@@ -1633,24 +1671,16 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
             }
         }
 
-        const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
-        const API_Guid propertyGuid = GetGuidFromObjectState (*propertyId);
-
-        GS::Array<API_Guid>* properties;
-        propertiesForElements.Add (elemGuid, {}, &properties);
-        properties->Push (propertyGuid);
-
-        const auto guidPair = GS::NewPair (elemGuid, propertyGuid);
-        propertyValuesForElements.Add (guidPair, propertyValueDisplayString);
-        valueStatusesForElements.Add (guidPair, valueStatus);
-        resultIndices.Add (guidPair, results.GetSize ());
+        GS::Array<PropertyValueItem>* valuesOfElement;
+        valuesOfElements.Add (GetGuidFromObjectState (*elementId), {}, &valuesOfElement);
+        valuesOfElement->Push ({ results.GetSize (), GetGuidFromObjectState (*propertyId), propertyValueDisplayString, valueStatus });
         results.PushNew ();
     }
 
     // A property value change may leave the element's modification stamp as it was, so the
     // elements with a value set are marked changed for the notification clients.
     ElementChangeReporter changeReporter;
-    for (const auto& kv : propertiesForElements) {
+    for (const auto& kv : valuesOfElements) {
 #ifdef ServerMainVers_2800
         changeReporter.Add (kv.key);
 #else
@@ -1658,24 +1688,28 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
 #endif
     }
 
+    CommandProgress progress ("Setting property values", static_cast<UInt32> (valuesOfElements.GetSize ()));
+    UInt32 done = 0;
     // On a dry run the same checks and conversions are made, outside an undo scope, and each value
     // that would be written is reported with the element's value now instead of being written.
     CallUndoableCommandOrDryRun (dryRun, "SetPropertyValuesOfElementsCommand", [&]() -> GSErrCode {
-        for (const auto& kv : propertiesForElements) {
+        for (const auto& kv : valuesOfElements) {
+            if (!progress.Step (done++)) {
+                return APIERR_CANCEL;
+            }
 #ifdef ServerMainVers_2800
             const API_Guid& elemGuid = kv.key;
-            const GS::Array<API_Guid>& properties = kv.value;
+            const GS::Array<PropertyValueItem>& items = kv.value;
 #else
             const API_Guid& elemGuid = *kv.key;
-            const GS::Array<API_Guid>& properties = *kv.value;
+            const GS::Array<PropertyValueItem>& items = *kv.value;
 #endif
 
             GS::Array<API_Property> propertyValues;
-            const GSErrCode getErr = ACAPI_Element_GetPropertyValuesByGuid (elemGuid, properties, propertyValues);
+            const GSErrCode getErr = ACAPI_Element_GetPropertyValuesByGuid (elemGuid, GetPropertyGuids (items), propertyValues);
             if (getErr != NoError) {
-                for (const API_Guid& propertyGuid : properties) {
-                    results[resultIndices[GS::NewPair (elemGuid, propertyGuid)]] =
-                        CreateFailedExecutionResult (getErr, "Failed to get property values for element");
+                for (const PropertyValueItem& item : items) {
+                    results[item.resultIndex] = CreateFailedExecutionResult (getErr, "Failed to get property values for element");
                 }
                 continue;
             }
@@ -1683,12 +1717,17 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
             // The values that passed the checks and the conversion, written together below,
             // and the index of each one's execution result.
             GS::Array<API_Property> propertiesToSet;
-            GS::Array<GSIndex> propertiesToSetResultIndices;
+            GS::Array<UIndex> propertiesToSetResultIndices;
 
-            for (API_Property& propertyValue : propertyValues) {
-                const auto guidPair = GS::NewPair (elemGuid, propertyValue.definition.guid);
-                const GSIndex resultIndex = resultIndices[guidPair];
-                auto& result = results[resultIndex];
+            for (const PropertyValueItem& item : items) {
+                auto& result = results[item.resultIndex];
+
+                const API_Property* currentValue = FindPropertyValue (propertyValues, item.propertyGuid);
+                if (currentValue == nullptr) {
+                    result = CreateFailedExecutionResult (APIERR_BADPROPERTY, "The property is not available for the element");
+                    continue;
+                }
+                API_Property propertyValue = *currentValue;
 
                 const API_PropertyDefinition& definition = propertyValue.definition;
                 if (!ACAPI_Element_IsPropertyDefinitionValueEditable (elemGuid, definition.guid)) {
@@ -1708,18 +1747,17 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
                 const bool isNumericList = definition.collectionType == API_PropertyListCollectionType &&
                     definition.measureType == API_PropertyDefaultMeasureType &&
                     (definition.valueType == API_PropertyRealValueType || definition.valueType == API_PropertyIntegerValueType);
-                const GS::UniString& valueStatus = valueStatusesForElements[guidPair];
                 GSErrCode err = NoError;
-                if (valueStatus == "Default") {
+                if (item.valueStatus == "Default") {
                     // The element's own value is removed, so the property shows its default value (or expression) again.
                     propertyValue.isDefault = true;
-                } else if (valueStatus == "UserUndefined") {
+                } else if (item.valueStatus == "UserUndefined") {
                     propertyValue.isDefault = false;
                     propertyValue.value.variantStatus = API_VariantStatusUserUndefined;
                 } else if (isNumericList) {
-                    err = SetNumericListPropertyValueFromString (propertyValuesForElements[guidPair], propertyValue);
+                    err = SetNumericListPropertyValueFromString (item.value, propertyValue);
                 } else {
-                    err = SetPropertyValueFromText (propertyValuesForElements[guidPair], conversionUtils, &propertyValue);
+                    err = SetPropertyValueFromText (item.value, conversionUtils, &propertyValue);
                 }
 
                 if (err != NoError) {
@@ -1731,7 +1769,7 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
                     // A value set back to Default shows the default value or expression, which is
                     // only evaluated once written, so its newValue is left out.
                     GS::UniString newValueString;
-                    if (valueStatus != "Default" && GetPropertyValueString (propertyValue, newValueString) == NoError) {
+                    if (item.valueStatus != "Default" && GetPropertyValueString (propertyValue, newValueString) == NoError) {
                         wouldChange.Add ("newValue", newValueString);
                     }
                     result = CreateWouldChangeExecutionResult (wouldChange);
@@ -1739,7 +1777,7 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
                 }
 
                 propertiesToSet.Push (propertyValue);
-                propertiesToSetResultIndices.Push (resultIndex);
+                propertiesToSetResultIndices.Push (item.resultIndex);
             }
 
             if (propertiesToSet.IsEmpty ()) {
@@ -1749,7 +1787,7 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
             // One call writes all values of the element; if it fails, the values are written
             // one by one, so each value gets its own error.
             if (propertiesToSet.GetSize () > 1 && ACAPI_Element_SetProperties (elemGuid, propertiesToSet) == NoError) {
-                for (const GSIndex resultIndex : propertiesToSetResultIndices) {
+                for (const UIndex resultIndex : propertiesToSetResultIndices) {
                     results[resultIndex] = CreateSuccessfulExecutionResult ();
                 }
                 changeReporter.MarkChanged (elemGuid);
@@ -1769,6 +1807,9 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
 
         return NoError;
     });
+    if (progress.IsCancelled ()) {
+        return CreateCancelledErrorResponse (progress);
+    }
 
     if (!dryRun) {
         changeReporter.Report ();
@@ -2179,7 +2220,8 @@ GS::Optional<GS::UniString> SetPropertyValuesOfAttributesCommand::GetInputParame
         "type": "object",
         "properties": {
             "attributePropertyValues": {
-                "$ref": "#/AttributePropertyValues"
+                "$ref": "#/AttributePropertyValues",
+                "description": "When a property is given more than once for the same attribute, the values are written in the order they are given, so the last one that can be written is kept."
             }
         },
         "additionalProperties": false,
@@ -2214,9 +2256,9 @@ GS::ObjectState SetPropertyValuesOfAttributesCommand::Execute (const GS::ObjectS
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
     GS::Array<GS::ObjectState> results (attributePropertyValues.GetSize ());
-    GS::HashTable<GS::Pair<API_Guid, API_Guid>, GSIndex> resultIndices;
-    GS::HashTable<API_Guid, GS::Array<API_Guid>> propertiesForAttributes;
-    GS::HashTable<GS::Pair<API_Guid, API_Guid>, GS::UniString> propertyValuesForAttributes;
+    // Written in the order they are given, so of a property given twice for the same
+    // attribute the last value that can be written is kept.
+    GS::HashTable<API_Guid, GS::Array<PropertyValueItem>> valuesOfAttributes;
 
     PropertyConversionUtils conversionUtils;
 
@@ -2245,59 +2287,48 @@ GS::ObjectState SetPropertyValuesOfAttributesCommand::Execute (const GS::ObjectS
             continue;
         }
 
-        const API_Guid attGuid = GetGuidFromObjectState (*attributeId);
-        const API_Guid propertyGuid = GetGuidFromObjectState (*propertyId);
-
-        const auto guidPair = GS::NewPair (attGuid, propertyGuid);
-        if (resultIndices.ContainsKey (guidPair)) {
-            results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The same property of the same attribute is given more than once"));
-            continue;
-        }
-
-        GS::Array<API_Guid>* properties;
-        propertiesForAttributes.Add (attGuid, {}, &properties);
-        properties->Push (propertyGuid);
-
-        propertyValuesForAttributes.Add (guidPair, propertyValueDisplayString);
-        resultIndices.Add (guidPair, results.GetSize ());
+        GS::Array<PropertyValueItem>* valuesOfAttribute;
+        valuesOfAttributes.Add (GetGuidFromObjectState (*attributeId), {}, &valuesOfAttribute);
+        valuesOfAttribute->Push ({ results.GetSize (), GetGuidFromObjectState (*propertyId), propertyValueDisplayString, "Value" });
         results.Push (CreateFailedExecutionResult (APIERR_BADPROPERTY, "The property is not available for the attribute"));
     }
 
     CallUndoableCommand ("SetPropertyValuesOfAttributesCommand", [&]() -> GSErrCode {
-        for (const auto& kv : propertiesForAttributes) {
+        for (const auto& kv : valuesOfAttributes) {
 #ifdef ServerMainVers_2800
             const API_Guid& attGuid = kv.key;
-            const GS::Array<API_Guid>& properties = kv.value;
+            const GS::Array<PropertyValueItem>& items = kv.value;
 #else
             const API_Guid& attGuid = *kv.key;
-            const GS::Array<API_Guid>& properties = *kv.value;
+            const GS::Array<PropertyValueItem>& items = *kv.value;
 #endif
 
             const API_Attr_Head attrHead = GetAttributeHeadFromGuid (attGuid);
             if (attrHead.typeID == API_ZombieAttrID) {
-                for (const API_Guid& propertyGuid : properties) {
-                    results[resultIndices[GS::NewPair (attGuid, propertyGuid)]] = CreateFailedExecutionResult (APIERR_BADID, "Attribute not found");
+                for (const PropertyValueItem& item : items) {
+                    results[item.resultIndex] = CreateFailedExecutionResult (APIERR_BADID, "Attribute not found");
                 }
                 continue;
             }
 
             GS::Array<API_Property> propertyValues;
-            const GSErrCode getErr = ACAPI_Attribute_GetPropertyValuesByGuid (attrHead, properties, propertyValues);
+            const GSErrCode getErr = ACAPI_Attribute_GetPropertyValuesByGuid (attrHead, GetPropertyGuids (items), propertyValues);
             if (getErr != NoError) {
-                for (const API_Guid& propertyGuid : properties) {
-                    results[resultIndices[GS::NewPair (attGuid, propertyGuid)]] = CreateFailedExecutionResult (getErr, "Failed to get property values for attribute");
+                for (const PropertyValueItem& item : items) {
+                    results[item.resultIndex] = CreateFailedExecutionResult (getErr, "Failed to get property values for attribute");
                 }
                 continue;
             }
 
-            for (API_Property& propertyValue : propertyValues) {
-                const auto guidPair = GS::NewPair (attGuid, propertyValue.definition.guid);
-                if (!resultIndices.ContainsKey (guidPair) || propertyValue.status == API_Property_NotAvailable) {
+            for (const PropertyValueItem& item : items) {
+                const API_Property* currentValue = FindPropertyValue (propertyValues, item.propertyGuid);
+                if (currentValue == nullptr || currentValue->status == API_Property_NotAvailable) {
                     continue;
                 }
 
-                GS::ObjectState& result = results[resultIndices[guidPair]];
-                GSErrCode err = SetPropertyValueFromText (propertyValuesForAttributes[guidPair], conversionUtils, &propertyValue);
+                API_Property propertyValue = *currentValue;
+                GS::ObjectState& result = results[item.resultIndex];
+                GSErrCode err = SetPropertyValueFromText (item.value, conversionUtils, &propertyValue);
                 if (err != NoError) {
                     result = CreateFailedExecutionResult (err, "Failed to set property value for attribute");
                     continue;
@@ -3104,6 +3135,22 @@ GS::ObjectState RemovePropertyFromAttributesCommand::Execute (const GS::ObjectSt
 #endif
 }
 
+// The names of the property groups are unique in the project (APIERR_NAMEALREADYUSED): the error names the group
+// that has the name, so the caller can use it.
+static GS::UniString DescribeUsedPropertyGroupName (const API_PropertyGroup& refused)
+{
+    GS::UniString message = "a property group named '" + refused.name + "' already exists";
+    GS::Array<API_PropertyGroup> groups;
+    ACAPI_Property_GetPropertyGroups (groups);
+    for (const API_PropertyGroup& group : groups) {
+        if (group.name == refused.name) {
+            message += " (propertyGroupId \"" + APIGuidToString (group.guid) + "\")";
+            break;
+        }
+    }
+    return message;
+}
+
 CreatePropertyGroupsCommand::CreatePropertyGroupsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -3179,7 +3226,9 @@ GS::ObjectState CreatePropertyGroupsCommand::Execute (const GS::ObjectState& par
             propertyGroup->Get ("description", apiPropertyGroup.description);
             GSErrCode err = ACAPI_Property_CreatePropertyGroup (apiPropertyGroup);
             if (err != NoError) {
-                propertyGroupIds (CreateErrorResponse (err, "failed to create the property group"));
+                propertyGroupIds (CreateErrorResponse (err, err == APIERR_NAMEALREADYUSED
+                    ? DescribeUsedPropertyGroupName (apiPropertyGroup)
+                    : GS::UniString ("failed to create the property group")));
                 continue;
             }
 
@@ -3460,6 +3509,22 @@ static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
     return readBack.canValueBeEditable;
 }
 
+// Archicad refuses a second property of the same name in a group (APIERR_NAMEALREADYUSED). The error names
+// the one that is there, so the caller can use or rename it instead of searching for it.
+static GS::UniString DescribeUsedPropertyName (const API_PropertyDefinition& refused)
+{
+    GS::UniString message = "a property named '" + refused.name + "' already exists in the property group";
+    GS::Array<API_PropertyDefinition> definitions;
+    ACAPI_Property_GetPropertyDefinitions (refused.groupGuid, definitions);
+    for (const API_PropertyDefinition& definition : definitions) {
+        if (definition.name == refused.name) {
+            message += " (propertyId \"" + APIGuidToString (definition.guid) + "\")";
+            break;
+        }
+    }
+    return message;
+}
+
 // Archicad 25-30 refused (APIERR_BADPARS) a custom enum property whose options carry a
 // nonLocalizedValue, and accepted the same property without it (#3877, #3954). Whether that is
 // why it refused this one is told by trying it again without them: when Archicad then accepts
@@ -3649,7 +3714,9 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
 
             GSErrCode err = ACAPI_Property_CreatePropertyDefinition (apiPropertyDefinition);
             if (err != NoError) {
-                propertyIds (CreateErrorResponse (err, ExplainRefusedPropertyDefinition (apiPropertyDefinition)));
+                propertyIds (CreateErrorResponse (err, err == APIERR_NAMEALREADYUSED
+                    ? DescribeUsedPropertyName (apiPropertyDefinition)
+                    : ExplainRefusedPropertyDefinition (apiPropertyDefinition)));
                 continue;
             }
 

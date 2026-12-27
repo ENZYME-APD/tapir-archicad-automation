@@ -1,7 +1,13 @@
 {
-  "title": "CreateLabels and ModifyLabels write the mirroring, angle, level, size, fixed hotspot, fixed angle and story visibility of a Symbol label's symbol, GetDetailsOfElements reads them back, and an offset, home story link, All Relevant Stories turned off or a light turned on, which Archicad does not keep, fail the item and put the label back (#3672, #3676, #3690)",
+  "title": "CreateLabels and ModifyLabels write the mirroring, angle, level, size, fixed hotspot, fixed angle and story visibility of a Symbol label's symbol, GetDetailsOfElements reads them back, and an offset, home story link, a light turned on or (from Archicad 29) All Relevant Stories turned off, which Archicad does not keep, fail the item and put the label back (#3672, #3676, #3690, #4243)",
   "minTapir": "2.2.1",
   "steps": [
+    {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
     {
       "id": "the check's own label library part, under the Label subtype (by main GUID)",
       "command": "CreateLibraryParts",
@@ -179,8 +185,16 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "the read-back refuses it" },
         { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
-        { "path": "executionResults[0].error.message", "contains": "Archicad did not keep these symbolStyle fields of the Label: isAutoOnStoryVisibility linkToSettings lightIsOn.", "name": "the three fields that did not stick are named, the level is not" },
         { "path": "executionResults[0].error.message", "contains": "The label was put back as it was.", "name": "and the label put back" }
+      ],
+      "expectAny": [
+        {
+          "name": "the fields that did not stick are named, the level is not: from Archicad 29 also All Relevant Stories turned off, which Archicad 30 INT and GER read back true; Archicad 26 GER and 28 GER kept it off and named only linkToSettings lightIsOn (#4243)",
+          "cases": [
+            [ { "expr": "${acVersion}", "gt": 28.5 }, { "path": "executionResults[0].error.message", "contains": "Archicad did not keep these symbolStyle fields of the Label: isAutoOnStoryVisibility linkToSettings lightIsOn." } ],
+            [ { "expr": "${acVersion}", "lt": 29 }, { "path": "executionResults[0].error.message", "contains": "Archicad did not keep these symbolStyle fields of the Label: linkToSettings lightIsOn." } ]
+          ]
+        }
       ]
     },
     {
