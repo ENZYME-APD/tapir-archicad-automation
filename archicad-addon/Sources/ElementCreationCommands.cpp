@@ -5988,7 +5988,9 @@ static bool IsSameLabelPoint (const API_Coord& c1, const API_Coord& c2)
     return std::fabs (c1.x - c2.x) <= 1e-5 && std::fabs (c1.y - c2.y) <= 1e-5;
 }
 
-// Sets the begin and mid points of a label with a leader line, nothing else.
+// Sets the begin and mid points of a label with a leader line, nothing else. The three points are
+// written together, the end point as read: a change of midC masked alone closed Archicad 26 (#4539),
+// while the same label took all three points masked together.
 static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coord& begC, const API_Coord& midC)
 {
     API_Element element = {};
@@ -5997,30 +5999,27 @@ static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coo
     if (err != NoError) {
         return err;
     }
-    API_Element mask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (mask);
-    bool changed = false;
-    if (!IsSameLabelPoint (element.label.begC, begC)) {
-        element.label.begC = begC;
-        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
-        changed = true;
-    }
-    if (!IsSameLabelPoint (element.label.midC, midC)) {
-        element.label.midC = midC;
-        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
-        changed = true;
-    }
-    if (!changed) {
+    if (IsSameLabelPoint (element.label.begC, begC) && IsSameLabelPoint (element.label.midC, midC)) {
         return NoError;
     }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.label.begC = begC;
+    element.label.midC = midC;
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
 // Whether the given points of a label with a leader line move it as a whole: all three moved by the
-// offset of endCoordinate (where the text or symbol sits), or only midCoordinate given. Such a move is
-// a drag, as MoveElements does (see MoveLabelToCoordinates); any other combination re-points the
-// leader line (begCoordinate alone, endCoordinate alone moving the text, points moved by different
-// offsets), the points not given staying where they are, and is written as given (RepointLeaderLabel).
+// offset of endCoordinate (where the text or symbol sits). Such a move is a drag, as MoveElements does
+// (see MoveLabelToCoordinates); any other combination re-points the leader line (begCoordinate alone,
+// midCoordinate alone moving the break point, endCoordinate alone moving the text, points moved by
+// different offsets), the points not given staying where they are, and is written as given
+// (RepointLeaderLabel). midCoordinate alone was a drag of nothing with midC then masked alone, which
+// closed Archicad 26 in a section window (#4539); RepointLeaderLabel writes all three points together,
+// as an item with all three given did on the same label.
 static bool IsWholeLeaderLabelMove (const API_LabelType& label, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS)
 {
     double dx = 0.0;
@@ -6039,7 +6038,7 @@ static bool IsWholeLeaderLabelMove (const API_LabelType& label, const GS::Object
     draggedMidC.y += dy;
     const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
     const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
-    return IsSameLabelPoint (wantedBegC, draggedBegC) && (!dragged || IsSameLabelPoint (wantedMidC, draggedMidC));
+    return dragged && IsSameLabelPoint (wantedBegC, draggedBegC) && IsSameLabelPoint (wantedMidC, draggedMidC);
 }
 
 // Re-points a label with a leader line as it was done before #3593: the given begC, midC and endC are
