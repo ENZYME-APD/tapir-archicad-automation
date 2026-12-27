@@ -28572,11 +28572,11 @@
             },
             "showContour": {
                 "$ref": "#/StoryVisibility",
-                "description": "Which stories display this Morph's contour. Reported accurately on Get, but confirmed live that Create/Modify do not reliably apply it (showAllBelow/showRelAbove/showRelBelow silently come back reset even when explicitly set and isAutoOnStoryVisibility is false) - the same class of confirmed Archicad SDK write bug as bodyType/edgeType (see MorphBody's notes). Set on the element regardless since doing so is harmless and forward-compatible."
+                "description": "Which stories display this Morph's contour, used while isAutoOnStoryVisibility is false. Reported accurately on Get. CreateMorphs and ModifyMorphs read back what they wrote and fail an item whose values Archicad did not keep, naming them (CreateMorphs deletes the new morph again, ModifyMorphs puts the morph back): Archicad keeps showOnHome true however it is written (#4535)."
             },
             "showFill": {
                 "$ref": "#/StoryVisibility",
-                "description": "Which stories display this Morph's floor plan fill. Same write-reliability caveat as showContour."
+                "description": "Which stories display this Morph's floor plan fill. Read back on CreateMorphs and ModifyMorphs as showContour is."
             },
             "linkToSettings": {
                 "$ref": "#/LinkToSettings"

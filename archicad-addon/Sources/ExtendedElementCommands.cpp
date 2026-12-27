@@ -19591,6 +19591,8 @@ GS::Optional<GS::UniString> CreateMorphsCommand::GetRawResponseSchema () const
     })";
 }
 
+static GS::UniString MorphFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got);
+
 GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> morphsData;
@@ -19875,9 +19877,33 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
                 ACAPI_ELEMENT_MASK_SET (visibilityMask, API_MorphType, isAutoOnStoryVisibility);
                 MaskWholeMember (visibilityMask.morph.showContour);
                 MaskWholeMember (visibilityMask.morph.showFill);
+                const API_Element wantedVisibility = element;
                 err = ACAPI_Element_Change (&element, &visibilityMask, nullptr, 0, true);
                 if (err != NoError) {
                     elements.Push (CreateErrorResponse (err, "Morph created, but failed to set its showContour and showFill."));
+                    continue;
+                }
+                // Read back, as ModifyMorphs does: Archicad keeps showOnHome true however it is
+                // written (#4535), and a morph that does not show what was asked is not left behind.
+                GS::ObjectState visibilityItem;
+                bool isAutoOnStoryVisibility = false;
+                if (data.Get ("isAutoOnStoryVisibility", isAutoOnStoryVisibility)) {
+                    visibilityItem.Add ("isAutoOnStoryVisibility", isAutoOnStoryVisibility);
+                }
+                for (const char* key : { "showContour", "showFill" }) {
+                    const GS::ObjectState* given = data.Get (key);
+                    if (given != nullptr) {
+                        visibilityItem.Add (key, *given);
+                    }
+                }
+                API_Element keptMorph = {};
+                keptMorph.header.guid = element.header.guid;
+                err = ACAPI_Element_Get (&keptMorph);
+                const GS::UniString notKept = err == NoError ? MorphFieldsWrittenFirstNotKept (visibilityItem, wantedVisibility, keptMorph) : GS::UniString ();
+                if (err != NoError || !notKept.IsEmpty ()) {
+                    elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_REFUSEDPAR,
+                        (err != NoError ? GS::UniString ("Failed to read back the showContour and showFill of the new morph") : "Archicad did not keep " + notKept + " of the new morph") +
+                        ", " + DeleteUnfinishedElement (element.header.guid) + "."));
                     continue;
                 }
             }
