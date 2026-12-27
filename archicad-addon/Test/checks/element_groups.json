@@ -1,6 +1,6 @@
 {
   "title": "Groups: create nested groups, read them back, store user data on them and ungroup them; Suspend Groups and Auto Group modes",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "minArchicad": "26",
   "steps": [
     {

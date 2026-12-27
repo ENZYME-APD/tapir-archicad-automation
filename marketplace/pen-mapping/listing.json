@@ -1,0 +1,18 @@
+{
+    "slug": "pen-mapping",
+    "name": "Pen Mapping",
+    "summary": "Replaces one pen number with another in objects, doors, windows, model and 2D elements, and optionally in building materials and composites.",
+    "category": "element-data-properties",
+    "tags": ["pens", "graphics", "replace", "cleanup", "templates", "drafting"],
+    "author": { "name": "sta.arch", "discord": "sta.arch" },
+    "license": "MIT",
+    "entry": "PenMapping.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "2.0.1",
+            "changelog": "First version."
+        }
+    ]
+}

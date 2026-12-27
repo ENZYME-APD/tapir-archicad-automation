@@ -104,6 +104,7 @@
       "id": "[red 1.2]",
       "command": "CreateSurfaces",
       "creates": false,
+      "allowEnvelopeError": true,
       "params": {
         "surfaceDataArray": [
           {
@@ -122,6 +123,7 @@
       "id": "[red -0.2]",
       "command": "CreateSurfaces",
       "creates": false,
+      "allowEnvelopeError": true,
       "params": {
         "surfaceDataArray": [
           {

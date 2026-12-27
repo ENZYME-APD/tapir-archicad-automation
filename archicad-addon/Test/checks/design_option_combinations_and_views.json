@@ -58,15 +58,28 @@
       "creates": false,
       "params": {},
       "save": {
-        "setA": "designOptionSets[0].designOptionSetId.guid",
-        "setB": "designOptionSets[1].designOptionSetId.guid"
+        "set1": "designOptionSets[0].designOptionSetId.guid",
+        "set2": "designOptionSets[1].designOptionSetId.guid"
       },
       "expect": [
         { "path": "designOptionSets", "len": 2 },
-        { "path": "designOptionSets[0].name", "eq": "TapirCheck set A" },
-        { "path": "designOptionSets[0].designOptions", "len": 2 },
-        { "path": "designOptionSets[1].name", "eq": "TapirCheck set B" },
-        { "path": "designOptionSets[1].designOptions", "len": 1 }
+        { "path": "designOptionSets[*].name", "contains": "TapirCheck set A", "name": "set A listed (Archicad does not keep the order of creation)" },
+        { "path": "designOptionSets[*].name", "contains": "TapirCheck set B", "name": "set B listed" },
+        { "path": "designOptionSets[*].designOptions[*].designOptionId.guid", "len": 3, "name": "the three options are in the sets" },
+        { "path": "designOptionSets[*].designOptions[*].designOptionId.guid", "contains": "${a1}", "name": "A1 in a set" },
+        { "path": "designOptionSets[*].designOptions[*].designOptionId.guid", "contains": "${a2}", "name": "A2 in a set" },
+        { "path": "designOptionSets[*].designOptions[*].designOptionId.guid", "contains": "${b1}", "name": "B1 in a set" }
+      ]
+    },
+    {
+      "id": "read the options",
+      "command": "GetDesignOptions",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "designOptions", "len": 3 },
+        { "path": "designOptions[*].ownerSetName", "contains": "TapirCheck set A", "name": "an option in set A" },
+        { "path": "designOptions[*].ownerSetName", "contains": "TapirCheck set B", "name": "an option in set B" }
       ]
     },
     {
@@ -330,10 +343,10 @@
       "params": { "navigatorMapId": "ProjectMap" },
       "stopOnFail": true,
       "save": {
-        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
       "expect": [
-        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem" }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem" }
       ]
     },
     {
@@ -489,7 +502,7 @@
     { "command": "DeleteDesignOptions", "params": { "designOptions": [ { "designOptionId": { "guid": "${a1}" } } ] } },
     { "command": "DeleteDesignOptions", "params": { "designOptions": [ { "designOptionId": { "guid": "${a2}" } } ] } },
     { "command": "DeleteDesignOptions", "params": { "designOptions": [ { "designOptionId": { "guid": "${b1}" } } ] } },
-    { "command": "DeleteDesignOptionSets", "params": { "designOptionSets": [ { "designOptionSetId": { "guid": "${setA}" } } ] } },
-    { "command": "DeleteDesignOptionSets", "params": { "designOptionSets": [ { "designOptionSetId": { "guid": "${setB}" } } ] } }
+    { "command": "DeleteDesignOptionSets", "params": { "designOptionSets": [ { "designOptionSetId": { "guid": "${set1}" } } ] } },
+    { "command": "DeleteDesignOptionSets", "params": { "designOptionSets": [ { "designOptionSetId": { "guid": "${set2}" } } ] } }
   ]
 }

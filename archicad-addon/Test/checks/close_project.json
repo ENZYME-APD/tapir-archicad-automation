@@ -1,5 +1,5 @@
 {
-  "title": "CloseProject on Archicad's only open project fails and says the project is still open (#2798)",
+  "title": "CloseProject closes Archicad's only open project and answers success, and no project is open after it (#2798, #3806)",
   "minTapir": "2.0.1",
   "requiresEmpty": [],
   "steps": [
@@ -18,17 +18,17 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "success", "eq": false, "name": "no success while the project stays open" },
-        { "path": "error.message", "contains": "still open", "name": "the message says the project is still open" }
+        { "path": "success", "eq": true, "name": "success: Archicad closes its only project (Windows; AC29.2.1 and AC30 INT on macOS too, #3806)" }
       ]
     },
     {
-      "id": "still open",
+      "id": "what is open now",
       "command": "GetProjectInfo",
       "creates": false,
       "params": {},
+      "allowEnvelopeError": true,
       "expect": [
-        { "path": "isUntitled", "eq": true, "name": "the same untitled project is still open" }
+        { "path": "__envelopeError__.code", "eq": 4001, "name": "no project open any more" }
       ]
     }
   ]

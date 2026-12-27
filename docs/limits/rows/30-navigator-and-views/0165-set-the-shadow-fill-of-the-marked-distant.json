@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation",
+    "de": "Die Schattenschraffur, ihre Stifte oder die Art der Schraffur ungeschnittener Flächen im markierten Fernbereich eines Schnitts, einer Ansicht oder einer Innenansicht einstellen",
+    "es": "Definir el relleno de sombra, sus plumas o el tipo de relleno de superficies no cortadas del área distante marcada de una sección, un alzado o un alzado interior",
+    "fr": "Définir le motif d'ombre, ses plumes ou le type de remplissage des surfaces non coupées de la zone éloignée marquée d'une coupe, d'une façade ou d'une élévation intérieure",
+    "hi": "किसी सेक्शन, एलिवेशन या इंटीरियर एलिवेशन के चिह्नित दूरस्थ क्षेत्र का शैडो फ़िल, उसके पेन या बिना कटी सतहों के फ़िल का प्रकार सेट करना",
+    "it": "Impostare il retino d'ombra, le sue penne o il tipo di retino delle superfici non tagliate dell'area distante marcata di una sezione, di un alzato o di un alzato interno",
+    "ja": "断面図、立面図、展開図のマークした遠景領域の影の塗りつぶし、そのペン、切断されていない面の塗りつぶしの種類を設定する",
+    "zh": "设置剖面图、立面图或室内立面图标记远景区域的阴影填充、其画笔或未剖切表面的填充类型"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set them in the Section, Elevation or Interior Elevation Settings in Archicad. <a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> and <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> write them, read them back and refuse them, putting the element back as it was.",
+    "de": "Stellen Sie sie in den Einstellungen des Schnitts, der Ansicht oder der Innenansicht in Archicad ein. <a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> und <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> schreiben sie, lesen sie zurück und lehnen sie ab, wobei das Element wiederhergestellt wird.",
+    "es": "Defínalos en la configuración de la sección, el alzado o el alzado interior en Archicad. <a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> y <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> los escriben, los vuelven a leer y los rechazan, dejando el elemento como estaba.",
+    "fr": "Définissez-les dans les paramètres de la coupe, de la façade ou de l'élévation intérieure dans Archicad. <a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> et <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> les écrivent, les relisent et les refusent, en remettant l'élément tel qu'il était.",
+    "hi": "इन्हें Archicad में सेक्शन, एलिवेशन या इंटीरियर एलिवेशन सेटिंग्स में सेट करें। <a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> और <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> इन्हें लिखते हैं, वापस पढ़ते हैं और अस्वीकार करते हैं, और एलिमेंट को पहले जैसा कर देते हैं।",
+    "it": "Impostarli nelle impostazioni della sezione, dell'alzato o dell'alzato interno in Archicad. <a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> e <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> li scrivono, li rileggono e li rifiutano, rimettendo l'elemento com'era.",
+    "ja": "Archicadの断面図、立面図、展開図の設定で設定してください。<a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a>と<a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a>はこれらを書き込み、読み戻して拒否し、要素を元に戻します。",
+    "zh": "请在 Archicad 的剖面图、立面图或室内立面图设置中设置。<a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> 和 <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> 会写入、读回并拒绝它们，并将元素恢复原样。"
+  },
+  "evidence": "<code>API_SectionSegment</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30): <code>distAreaShadFill</code>, <code>distAreaShadFillPen</code>, <code>distAreaShadFillBGPen</code>, <code>distAreaUncutSurfFillType</code>. Tested on Archicad 30 INT: <code>ACAPI_Element_Change</code> and then <code>ACAPI_Element_ChangeParameters</code> (Section, Elevation) and <code>ACAPI_Element_ChangeParameters</code> (Interior Elevation segment), each member alone with its mask bit and a marked distant area, return <code>NoError</code> and read back the segment&rsquo;s <code>shadFill</code> and <code>shadFillPen</code>, background pen 0 and <code>APICutPl_PenColor</code>. On Archicad 27 <code>ACAPI_Element_CreateExt</code> and <code>ACAPI_Element_Change</code> did the same.",
+  "issues": [
+    3672
+  ]
+}

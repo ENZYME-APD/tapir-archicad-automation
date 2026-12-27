@@ -15,7 +15,8 @@ name: Discord Issue Bot
 # The #share-a-script channel is handled differently: a script posted there
 # (a .py attachment or a long code block) is not classified, it becomes an
 # issue labelled script-share holding the whole file, which the issue bot
-# turns into a marketplace pull request.
+# turns into a marketplace pull request. Its other messages are classified as
+# in every channel, so a request for a new script is filed as a feature request.
 #
 # "File as issue" in a message's Apps menu in Discord starts it for that one
 # message (the picked_* inputs, sent by the /triage Worker): it is filed

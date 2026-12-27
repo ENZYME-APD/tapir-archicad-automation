@@ -29,7 +29,8 @@
 # GetElementFields / SetElementFields. It is published next to them as
 # field-coverage.* (read by docs/field-coverage/index.html, and readable on
 # GitHub as field-coverage.md), with field-coverage-badge.json, whose share
-# the home page's figures show.
+# the home page's figures and the README's badge show, and field-coverage.svg /
+# field-coverage-dark.svg, the summary image the README shows.
 #
 # It publishes without touching main:
 #   - api-coverage.json, api-coverage.md and api-coverage-summary.md as one
@@ -144,7 +145,8 @@ jobs:
           set -eu
           files="api-coverage.json api-coverage.md api-coverage-summary.md api-coverage-badge.json api-coverage.svg api-coverage-dark.svg
                  gh-coverage.json gh-coverage.md gh-coverage-summary.md gh-coverage-badge.json gh-coverage.svg gh-coverage-dark.svg
-                 field-coverage.json field-coverage.md field-coverage-summary.md field-coverage-badge.json"
+                 field-coverage.json field-coverage.md field-coverage-summary.md field-coverage-badge.json
+                 field-coverage.svg field-coverage-dark.svg"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if git fetch -q origin api-coverage; then

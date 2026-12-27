@@ -57,8 +57,9 @@ It writes:
 
 ## Limits
 
-- Tried in Archicad 28. It needs the Tapir Add-On 1.6.0 or later, and the 3D
-  window has to be the active window.
+- Runs in Archicad 25 to 30; tried by its author in Archicad 28. The Tapir
+  commands it uses work the same in every version. It needs the Tapir Add-On
+  1.6.0 or later, and the 3D window has to be the active window.
 - Geometry comes through IFC: what your IFC translator leaves out does not
   appear in the STL. Openings, zones, annotations, grids and the site are
   never printed.

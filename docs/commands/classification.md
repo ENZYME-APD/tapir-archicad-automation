@@ -20,6 +20,7 @@ Parameters:
 Returns:
 
 - `elementClassifications` (ElementClassificationsOrErrors, required): Order of the ids are the same as in the input. Non-existing elements or non-existing classification systems are represented by error objects.
+- `cancelled` (CancelledFlag)
 
 Grasshopper: `GetClassificationsOfElementsComponent`
 
@@ -440,6 +441,10 @@ boolean: If true, the command makes all the checks of a real run and resolves th
 ### DryRunFlag
 
 boolean (true): Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.
+
+### CancelledFlag
+
+boolean (true): Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.
 
 ### WouldDeleteExecutionResult
 

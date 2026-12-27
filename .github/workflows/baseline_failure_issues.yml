@@ -20,8 +20,19 @@ name: Baseline Failure Issues
 # BASELINE_ISSUES_MAX, repository variable, default 3, per run, the most
 # widespread first) with the failing rows and where it passes, and starts the
 # issue bot on it. The label puts its fix first in the runners' queue, and the
-# review finds it when a pull request's test fails the same way. After such an
-# issue is closed, only results posted after the close count for that check.
+# review finds it when a pull request's test fails the same way. A check that
+# fails only in another language's Archicad than INT gets a language-only issue
+# instead, for a person, without the issue bot (#4003): it relies on the
+# international template or library, or a command is wrong for that language's
+# users, and left to the bots such checks were weakened or gated (7-9 Dec 2026).
+# After such an issue is closed, only results posted after the close count for that check.
+#
+# It also closes its own issues whose check passes on main again (--resolved):
+# in every Archicad version and language the issue's table names, each
+# trusted tester's latest result since the issue was opened that can tell
+# passes it, and two results pass it in all. A fix merged for another issue
+# or a change of the check often does that before the issue's own pull
+# request is merged, and nothing else closed such an issue.
 #
 # Runs when a result is posted on the baseline issue (issue_comment: the
 # runners post with the testers' own tokens, which start workflows), daily as
@@ -89,14 +100,18 @@ jobs:
             jq -s '.[0] + .[1]' comments.json page.json > all.json && mv all.json comments.json
           done
 
-          # Every test-blocker issue, open or closed, by anyone: an open one that names a check covers it.
+          # Every test-blocker and language-only issue, open or closed, by anyone: an open one that
+          # names a check covers it.
           echo '[]' > issues.json
-          for page in 1 2 3; do
-            gh api "repos/$REPO/issues?labels=test-blocker&state=all&per_page=100&page=$page" \
-              --jq '[.[] | select(.pull_request | not) | {number, state, closed_at, title, body}]' > page.json
-            jq -s '.[0] + .[1]' issues.json page.json > all.json && mv all.json issues.json
-            [ "$(jq length page.json)" -lt 100 ] && break
+          for label in test-blocker language-only; do
+            for page in 1 2 3; do
+              gh api "repos/$REPO/issues?labels=$label&state=all&per_page=100&page=$page" \
+                --jq '[.[] | select(.pull_request | not) | {number, state, created_at, closed_at, title, body}]' > page.json
+              jq -s '.[0] + .[1]' issues.json page.json > all.json && mv all.json issues.json
+              [ "$(jq length page.json)" -lt 100 ] && break
+            done
           done
+          jq 'unique_by(.number)' issues.json > all.json && mv all.json issues.json
 
           python3 -I tools/baseline_failures.py comments.json issues.json "${TRUSTED_TESTERS:-}" "$MAX" \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > plans.json
@@ -108,15 +123,41 @@ jobs:
 
           gh api "repos/$REPO/labels" -f name=test-blocker -f color=B60205 \
             -f description="A failure in Archicad that is not the change's own" >/dev/null 2>&1 || true
+          gh api "repos/$REPO/labels" -f name=language-only -f color=FBCA04 \
+            -f description="Fails on main only in another language's Archicad: for a person (#4003)" >/dev/null 2>&1 || true
           opened=""
           for i in $(seq 0 $(( $(jq length plans.json) - 1 ))); do
             jq -r ".[$i].body" plans.json > body.md
+            # A check that fails only in another language's Archicad goes to a person: the bots
+            # weakened or gated such checks by language on 7-9 Dec 2026 (#4003).
+            kind=$(jq -r ".[$i].kind // \"test-blocker\"" plans.json)
+            case "$kind" in test-blocker|language-only) ;; *) echo "::error::Unexpected kind '$kind'."; exit 1 ;; esac
             number=$(gh api "repos/$REPO/issues" -f title="$(jq -r ".[$i].title" plans.json)" \
-              -F body=@body.md -f "labels[]=test-blocker" --jq .number)
-            echo "Opened #$number for $(jq -r ".[$i].file" plans.json)."
-            opened="$opened $number"
+              -F body=@body.md -f "labels[]=$kind" --jq .number)
+            echo "Opened #$number ($kind) for $(jq -r ".[$i].file" plans.json)."
+            if [ "$kind" = test-blocker ]; then opened="$opened $number"; fi
           done
           echo "issues=${opened# }" >> "$GITHUB_OUTPUT"
+
+      - name: Close the issues whose check passes on main again
+        if: ${{ always () && steps.open.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TRUSTED_TESTERS: ${{ vars.TRUSTED_TESTERS }}
+        run: |
+          set -euo pipefail
+          if [ ! -s comments.json ] || [ ! -s issues.json ]; then echo "No results were read."; exit 0; fi
+          python3 -I tools/baseline_failures.py --resolved comments.json issues.json "${TRUSTED_TESTERS:-}" > closes.json
+          if [ "$(jq length closes.json)" -eq 0 ]; then echo "No open issue of this workflow passes on main yet."; exit 0; fi
+          for i in $(seq 0 $(( $(jq length closes.json) - 1 ))); do
+            number=$(jq -r ".[$i].number" closes.json)
+            case "$number" in ''|*[!0-9]*) echo "::error::Unexpected issue number '$number'."; exit 1 ;; esac
+            jq -r ".[$i].comment" closes.json > comment.md
+            gh api "repos/$REPO/issues/$number/comments" -F body=@comment.md --silent
+            gh api -X PATCH "repos/$REPO/issues/$number" -f state=closed -f state_reason=completed --silent
+            echo "Closed #$number: $(jq -r ".[$i].file" closes.json) passes on main again."
+          done
 
   triage:
     # An issue opened with GITHUB_TOKEN starts no workflow run, so start the

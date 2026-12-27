@@ -82,7 +82,7 @@
       ]
     },
     {
-      "id": "C: surfaceId in an edge override (not a ProfileEdgeOverride key) is refused",
+      "id": "C: a building material's guid as the surfaceId of an edge override is refused",
       "command": "CreateProfiles",
       "creates": false,
       "params": {
@@ -94,7 +94,7 @@
               {
                 "contours": [{"polygonCoordinates": [{"x": 0.0, "y": 0.0}, {"x": 0.2, "y": 0.0}, {"x": 0.2, "y": 0.25}, {"x": 0.0, "y": 0.25}]}],
                 "buildingMaterialId": {"attributeId": {"guid": "${bm}"}},
-                "edgeOverrides": [{"edgeIndex": 1, "surfaceId": {"attributeId": {"guid": "${surface}"}}}]
+                "edgeOverrides": [{"edgeIndex": 1, "surfaceId": {"attributeId": {"guid": "${bm}"}}}]
               }
             ]
           }
@@ -103,8 +103,7 @@
       "expect": [
         {"path": "attributeIds", "len": 1},
         {"path": "attributeIds[0].error", "exists": true, "name": "failed"},
-        {"path": "attributeIds[0].error.message", "contains": "surfaceId", "name": "the error names the key"},
-        {"path": "attributeIds[0].error.message", "contains": "#/profileDataArray/0/newSkins/0/edgeOverrides/0", "name": "the error names the path"},
+        {"path": "attributeIds[0].error.message", "contains": "#/profileDataArray/0/newSkins/0/edgeOverrides/0/surfaceId", "name": "the error names the path of the key"},
         {"path": "attributeIds[0].attributeId", "exists": false, "name": "nothing created"}
       ]
     },

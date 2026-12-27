@@ -1,0 +1,265 @@
+{
+  "title": "ChangeFavorite, from another Favorite or from the Opening tool default, and CreateFavorite with conflictPolicy OverwriteExisting give an existing Opening Favorite the new settings, which ApplyFavoriteToToolDefault then applies, and keep it in its folder under its name (#3925)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "remember the Opening defaults",
+      "command": "GetOpeningDefault",
+      "creates": false,
+      "params": {},
+      "save": {
+        "anchor0": "extrusionParameters.anchor",
+        "mode0": "floorPlanParameters.floorPlanDisplayMode",
+        "axis0": "floorPlanParameters.showReferenceAxis",
+        "axisPen0": "floorPlanParameters.referenceAxisPen"
+      },
+      "expect": [{ "path": "extrusionParameters.anchor", "exists": true }]
+    },
+    {
+      "id": "Opening defaults for Favorite A",
+      "command": "SetOpeningDefault",
+      "creates": false,
+      "params": {
+        "extrusionParameters": { "anchor": "BottomRight" },
+        "floorPlanParameters": { "floorPlanDisplayMode": "Projected", "showReferenceAxis": true, "referenceAxisPen": 7 }
+      },
+      "expect": [{ "path": "error", "exists": false, "name": "no error" }]
+    },
+    {
+      "id": "create Favorite A from the Opening default",
+      "command": "CreateFavorite",
+      "creates": false,
+      "params": { "name": "Tapir check change favorite A", "source": { "toolDefault": "Opening" } },
+      "expect": [
+        { "path": "outcome", "eq": "Created" },
+        { "path": "name", "eq": "Tapir check change favorite A" }
+      ]
+    },
+    {
+      "id": "Opening defaults for Favorite B",
+      "command": "SetOpeningDefault",
+      "creates": false,
+      "params": {
+        "extrusionParameters": { "anchor": "TopLeft" },
+        "floorPlanParameters": { "floorPlanDisplayMode": "Symbolic", "showReferenceAxis": true, "referenceAxisPen": 3 }
+      },
+      "expect": [{ "path": "error", "exists": false, "name": "no error" }]
+    },
+    {
+      "id": "create Favorite B from the Opening default",
+      "command": "CreateFavorite",
+      "creates": false,
+      "params": { "name": "Tapir check change favorite B", "source": { "toolDefault": "Opening" } },
+      "expect": [{ "path": "outcome", "eq": "Created" }]
+    },
+    {
+      "id": "control: apply Favorite A",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check change favorite A" },
+      "expect": [{ "path": "elementType", "eq": "Opening" }]
+    },
+    {
+      "id": "control: Favorite A holds its settings",
+      "command": "GetOpeningDefault",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "extrusionParameters.anchor", "eq": "BottomRight" },
+        { "path": "floorPlanParameters.floorPlanDisplayMode", "eq": "Projected" },
+        { "path": "floorPlanParameters.referenceAxisPen", "eq": 7 }
+      ]
+    },
+    {
+      "id": "control: apply Favorite B",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check change favorite B" },
+      "expect": [{ "path": "elementType", "eq": "Opening" }]
+    },
+    {
+      "id": "control: Favorite B holds its settings",
+      "command": "GetOpeningDefault",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "extrusionParameters.anchor", "eq": "TopLeft" },
+        { "path": "floorPlanParameters.floorPlanDisplayMode", "eq": "Symbolic" },
+        { "path": "floorPlanParameters.referenceAxisPen", "eq": 3 }
+      ]
+    },
+    {
+      "id": "ChangeFavorite from a Favorite: B gets the settings of A",
+      "command": "ChangeFavorite",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check change favorite B", "source": { "favoriteName": "Tapir check change favorite A" } },
+      "expect": [{ "path": "success", "eq": true }]
+    },
+    {
+      "id": "ChangeFavorite from a Favorite: other Opening defaults",
+      "command": "SetOpeningDefault",
+      "creates": false,
+      "params": {
+        "extrusionParameters": { "anchor": "Center" },
+        "floorPlanParameters": { "floorPlanDisplayMode": "SymbolicCut", "referenceAxisPen": 5 }
+      },
+      "expect": [{ "path": "error", "exists": false, "name": "no error" }]
+    },
+    {
+      "id": "ChangeFavorite from a Favorite: apply B",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check change favorite B" },
+      "expect": [{ "path": "elementType", "eq": "Opening" }]
+    },
+    {
+      "id": "ChangeFavorite from a Favorite: B applies the settings of A",
+      "command": "GetOpeningDefault",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "extrusionParameters.anchor", "eq": "BottomRight", "name": "anchor of A, not TopLeft" },
+        { "path": "floorPlanParameters.floorPlanDisplayMode", "eq": "Projected", "name": "display mode of A, not Symbolic" },
+        { "path": "floorPlanParameters.referenceAxisPen", "eq": 7, "name": "reference axis pen of A, not 3" }
+      ]
+    },
+    {
+      "id": "ChangeFavorite from a Favorite: B keeps its name in the root folder",
+      "command": "GetFavoriteFolders",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "rootFolder.favorites", "contains": "Tapir check change favorite B", "name": "B is listed in the root" }
+      ]
+    },
+    {
+      "id": "ChangeFavorite from a Favorite: no temporary Favorite is left",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check change favorite B (Tapir change 1)" },
+      "expect": [{ "path": "error.code", "exists": true, "name": "the temporary Favorite does not exist" }]
+    },
+    {
+      "id": "ChangeFavorite from the tool default: Opening defaults for the new A",
+      "command": "SetOpeningDefault",
+      "creates": false,
+      "params": {
+        "extrusionParameters": { "anchor": "TopRight" },
+        "floorPlanParameters": { "floorPlanDisplayMode": "SymbolicOverhead", "referenceAxisPen": 9 }
+      },
+      "expect": [{ "path": "error", "exists": false, "name": "no error" }]
+    },
+    {
+      "id": "ChangeFavorite from the tool default: A gets the Opening default",
+      "command": "ChangeFavorite",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check change favorite A", "source": { "toolDefault": "Opening" } },
+      "expect": [{ "path": "success", "eq": true }]
+    },
+    {
+      "id": "ChangeFavorite from the tool default: other Opening defaults",
+      "command": "SetOpeningDefault",
+      "creates": false,
+      "params": {
+        "extrusionParameters": { "anchor": "Center" },
+        "floorPlanParameters": { "floorPlanDisplayMode": "SymbolicCut", "referenceAxisPen": 5 }
+      },
+      "expect": [{ "path": "error", "exists": false, "name": "no error" }]
+    },
+    {
+      "id": "ChangeFavorite from the tool default: apply A",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check change favorite A" },
+      "expect": [{ "path": "elementType", "eq": "Opening" }]
+    },
+    {
+      "id": "ChangeFavorite from the tool default: A applies the new settings",
+      "command": "GetOpeningDefault",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "extrusionParameters.anchor", "eq": "TopRight", "name": "new anchor, not BottomRight" },
+        { "path": "floorPlanParameters.floorPlanDisplayMode", "eq": "SymbolicOverhead", "name": "new display mode, not Projected" },
+        { "path": "floorPlanParameters.referenceAxisPen", "eq": 9, "name": "new reference axis pen, not 7" }
+      ]
+    },
+    {
+      "id": "CreateFavorite OverwriteExisting: B is overwritten with the settings of A",
+      "command": "CreateFavorite",
+      "creates": false,
+      "params": {
+        "name": "Tapir check change favorite B",
+        "source": { "favoriteName": "Tapir check change favorite A" },
+        "conflictPolicy": "OverwriteExisting"
+      },
+      "expect": [
+        { "path": "outcome", "eq": "Overwritten" },
+        { "path": "name", "eq": "Tapir check change favorite B" },
+        { "path": "folder", "len": 0, "name": "in the root folder" }
+      ]
+    },
+    {
+      "id": "CreateFavorite OverwriteExisting: other Opening defaults",
+      "command": "SetOpeningDefault",
+      "creates": false,
+      "params": {
+        "extrusionParameters": { "anchor": "Center" },
+        "floorPlanParameters": { "floorPlanDisplayMode": "SymbolicCut", "referenceAxisPen": 5 }
+      },
+      "expect": [{ "path": "error", "exists": false, "name": "no error" }]
+    },
+    {
+      "id": "CreateFavorite OverwriteExisting: apply B",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check change favorite B" },
+      "expect": [{ "path": "elementType", "eq": "Opening" }]
+    },
+    {
+      "id": "CreateFavorite OverwriteExisting: B applies the settings of A",
+      "command": "GetOpeningDefault",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "extrusionParameters.anchor", "eq": "TopRight", "name": "anchor of A, not BottomRight" },
+        { "path": "floorPlanParameters.floorPlanDisplayMode", "eq": "SymbolicOverhead", "name": "display mode of A, not Projected" },
+        { "path": "floorPlanParameters.referenceAxisPen", "eq": 9, "name": "reference axis pen of A, not 7" }
+      ]
+    },
+    {
+      "id": "ChangeFavorite of a missing Favorite fails",
+      "command": "ChangeFavorite",
+      "creates": false,
+      "params": { "favoriteName": "Tapir check no such favorite", "source": { "favoriteName": "Tapir check change favorite A" } },
+      "expect": [
+        { "path": "success", "eq": false },
+        { "path": "error.message", "contains": "was not found" }
+      ]
+    },
+    {
+      "id": "restore the Opening defaults",
+      "command": "SetOpeningDefault",
+      "creates": false,
+      "params": {
+        "extrusionParameters": { "anchor": "${anchor0}" },
+        "floorPlanParameters": { "floorPlanDisplayMode": "${mode0}", "showReferenceAxis": "${axis0}", "referenceAxisPen": "${axisPen0}" }
+      },
+      "expect": [{ "path": "error", "exists": false, "name": "no error" }]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [
+          "Tapir check change favorite A",
+          "Tapir check change favorite B",
+          "Tapir check change favorite A (Tapir change 1)",
+          "Tapir check change favorite B (Tapir change 1)"
+        ]
+      }
+    }
+  ]
+}

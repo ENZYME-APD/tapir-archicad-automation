@@ -4,21 +4,14 @@
   "minArchicad": "27",
   "steps": [
     {
-      "id": "an Object of the loaded library",
-      "command": "GetAvailableLibraryParts",
-      "creates": false,
-      "params": { "filterByTypeId": "Object" },
-      "save": { "objectParent": "libraryParts[0].guid" }
-    },
-    {
-      "id": "own object library parts",
+      "id": "own object library parts, under the Model Element (by main GUID)",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
         "libraryParts": [
           {
             "name": "Tapir Check Object 3545 A",
-            "parentId": "${objectParent}",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
             "path": "TapirCheckLibPartType3545/Tapir Check Object 3545 A.gsm",
             "a": 1.0,
@@ -28,7 +21,7 @@
           },
           {
             "name": "Tapir Check Object 3545 B",
-            "parentId": "${objectParent}",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
             "path": "TapirCheckLibPartType3545/Tapir Check Object 3545 B.gsm",
             "a": 1.0,

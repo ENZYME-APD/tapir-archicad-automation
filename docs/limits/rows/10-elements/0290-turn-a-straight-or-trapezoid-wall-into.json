@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Turn a straight or trapezoid wall into a polygonal one, or back",
+    "de": "Eine gerade oder trapezförmige Wand in eine polygonale umwandeln, oder zurück",
+    "es": "Convertir un muro recto o trapezoidal en uno poligonal, o al revés",
+    "fr": "Transformer un mur droit ou trapézoïdal en mur polygonal, ou l'inverse",
+    "hi": "सीधी या ट्रेपेज़ॉइड दीवार को बहुभुज दीवार में बदलना, या वापस",
+    "it": "Trasformare un muro dritto o trapezoidale in uno poligonale, o viceversa",
+    "ja": "直線または台形の壁を多角形の壁に変える、またはその逆",
+    "zh": "将直墙或梯形墙变为多边形墙，或反过来"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Create the new wall with <a href=\"../archicad-addon/#CreateWalls\">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>. <a href=\"../archicad-addon/#ModifyWalls\">ModifyWalls</a> changes the outline of a wall that is already polygonal.",
+    "de": "Erstellen Sie die neue Wand mit <a href=\"../archicad-addon/#CreateWalls\">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> und <code>polygonOutline</code>) und löschen Sie die alte mit <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>. <a href=\"../archicad-addon/#ModifyWalls\">ModifyWalls</a> ändert den Umriss einer Wand, die bereits polygonal ist.",
+    "es": "Cree el muro nuevo con <a href=\"../archicad-addon/#CreateWalls\">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> y <code>polygonOutline</code>) y borre el antiguo con <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>. <a href=\"../archicad-addon/#ModifyWalls\">ModifyWalls</a> cambia el contorno de un muro que ya es poligonal.",
+    "fr": "Créez le nouveau mur avec <a href=\"../archicad-addon/#CreateWalls\">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> et <code>polygonOutline</code>) et supprimez l'ancien avec <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>. <a href=\"../archicad-addon/#ModifyWalls\">ModifyWalls</a> modifie le contour d'un mur déjà polygonal.",
+    "hi": "नई दीवार <a href=\"../archicad-addon/#CreateWalls\">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> और <code>polygonOutline</code>) से बनाएँ और पुरानी को <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a> से हटाएँ। जो दीवार पहले से बहुभुज है, उसकी रूपरेखा <a href=\"../archicad-addon/#ModifyWalls\">ModifyWalls</a> बदलता है।",
+    "it": "Create il nuovo muro con <a href=\"../archicad-addon/#CreateWalls\">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> e <code>polygonOutline</code>) ed eliminate quello vecchio con <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a>. <a href=\"../archicad-addon/#ModifyWalls\">ModifyWalls</a> cambia il contorno di un muro che è già poligonale.",
+    "ja": "<a href=\"../archicad-addon/#CreateWalls\">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href=\"../archicad-addon/#ModifyWalls\">ModifyWalls</a> で変更できます。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateWalls\">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href=\"../archicad-addon/#DeleteElements\">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href=\"../archicad-addon/#ModifyWalls\">ModifyWalls</a> 可以修改其轮廓。"
+  },
+  "evidence": "The <code>API_WallID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>, AC27&ndash;AC30): &ldquo;cannot switch between polygon-based and non-polygon-based wall types; type, begC, endC and angle fields can be modified for non-polygonal walls only&rdquo;. Archicad 29 answered <code>APIERR_BADPOLY</code> to such a change.",
+  "issues": [
+    3742
+  ]
+}

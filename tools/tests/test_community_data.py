@@ -262,6 +262,43 @@ class TopContributorsTest (unittest.TestCase):
         self.assertEqual (top, [{'name': 'reporter', 'login': 'reporter', 'commits': 0, 'reports': 2, 'tests': 0}])
 
 
+
+class RolesTest (unittest.TestCase):
+
+    def test_the_newest_association_counts (self):
+        items = {'1': {'created': '2025-01-01T00:00:00Z', 'login': 'Jane', 'association': 'CONTRIBUTOR'},
+                 '2': {'created': '2026-01-01T00:00:00Z', 'login': 'jane', 'association': 'COLLABORATOR'},
+                 '3': {'created': '2026-02-01T00:00:00Z', 'login': 'bob'}}
+        self.assertEqual (community.associations (items), {'jane': 'COLLABORATOR'})
+
+    def test_maintainer_contributor_member (self):
+        credits = [('2025-04-02T10:00:00+02:00', 'Jane Doe'), ('2025-05-02T10:00:00+02:00', 'Al')]
+        addresses = {'Jane Doe': {'email:jane@example.com'}, 'Al': {'github:al'}}
+        roles = {'janedoe': 'MEMBER', 'al': 'CONTRIBUTOR', 'tess': 'NONE'}
+        merges = [('2025-02', 'github:someone'), ('2025-06', 'email:jane@example.com'), ('2025-08', 'github:janedoe')]
+        top = community.top_contributors (credits, addresses, {'email:jane@example.com': 'janedoe'}, {}, {'tess': 4},
+                                          roles=roles, merges=merges)
+        found = {t['name']: (t.get ('role'), t.get ('maintainerSince')) for t in top}
+        # Jane's first merge is under her address, before the one under her login's no-reply address.
+        self.assertEqual (found, {'Jane Doe': ('maintainer', '2025-06'), 'Al': ('contributor', None),
+                                  'tess': ('member', None)})
+
+    def test_write_access_outranks_the_association (self):
+        credits = [('2025-04-02T10:00:00+02:00', 'Jane'), ('2025-05-02T10:00:00+02:00', 'Al')]
+        addresses = {'Jane': {'github:jane'}, 'Al': {'github:al'}}
+        # The workflow's token sees Jane, a private member, as a CONTRIBUTOR; her write access says otherwise.
+        roles = {'jane': 'CONTRIBUTOR', 'al': 'COLLABORATOR'}
+        top = community.top_contributors (credits, addresses, {}, {}, {}, roles=roles, merges=[],
+                                          writers={'jane': True, 'al': False})
+        self.assertEqual ({t['name']: t['role'] for t in top}, {'Jane': 'maintainer', 'Al': 'contributor'})
+        # A login whose access was not read keeps the association's answer.
+        top = community.top_contributors (credits, addresses, {}, {}, {}, roles=roles, merges=[], writers={'jane': True})
+        self.assertEqual ({t['name']: t['role'] for t in top}, {'Jane': 'maintainer', 'Al': 'maintainer'})
+
+    def test_without_github_no_role (self):
+        top = community.top_contributors ([('2025-04-02T10:00:00+02:00', 'Al')], {}, {}, {}, {})
+        self.assertNotIn ('role', top[0])
+
 class RepositoryTest (unittest.TestCase):
     """A small repository made here, for what the generator reads from git."""
 
@@ -373,6 +410,8 @@ class PullRequestsTest (RepositoryTest):
         # Lines added to what users get: the add-on's 1 and the page's 3, not the generated file's or the tool's.
         self.assertEqual ((pulls[12]['title'], pulls[12]['lines']), ('Add GetWalls', 4))
         self.assertEqual ((pulls[13]['title'], pulls[13]['lines']), ('Fix a label', 1))
+        # Ann merged #12: the merge commit is hers.
+        self.assertEqual ([key for _, key in community.pull_merges ()], ['email:ann@example.com'])
         commits, credits, addresses, samples, credited = community.read_commits ()
         brought = community.achievements (credited, pulls, {12: 'Jane-Doe', 13: 'github-actions[bot]'})
         jane = brought['@jane-doe']

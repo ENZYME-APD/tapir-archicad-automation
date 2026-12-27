@@ -175,37 +175,8 @@ GS::Optional<GS::UniString> Get3DProjectionSettingsCommand::GetRawResponseSchema
             "description": "The perspective parameters. Present only when isPersp is true."
         },
         "axonometric": {
-            "type": "object",
-            "description": "The parameters of an axonometric projection. Present only when isPersp is false.",
-            "properties": {
-                "projectionType": {
-                    "$ref": "#/AxonometryProjectionType"
-                },
-                "azimuth": {
-                    "type": "number",
-                    "description": "The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on."
-                },
-                "transformationMatrix": {
-                    "type": "array",
-                    "description": "The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers).",
-                    "items": {
-                        "type": "number"
-                    },
-                    "minItems": 12,
-                    "maxItems": 12
-                },
-                "sun": {
-                    "$ref": "#/ProjectionSunSettings",
-                    "description": "The sun position of the axonometry."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "projectionType",
-                "azimuth",
-                "transformationMatrix",
-                "sun"
-            ]
+            "$ref": "#/AxonometricProjectionParameters",
+            "description": "Present only when isPersp is false."
         }
     },
     "additionalProperties": false,
@@ -258,6 +229,23 @@ GS::String GetCamerasCommand::GetName () const
     return "GetCameras";
 }
 
+GS::Optional<GS::UniString> GetCamerasCommand::GetInputParametersSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "cameraSets": {
+            "type": "array",
+            "description": "The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.",
+            "items": { "$ref": "#/CameraSetIdArrayItem" },
+            "minItems": 1
+        }
+    },
+    "additionalProperties": false,
+    "required": []
+})";
+}
+
 GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -265,7 +253,7 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
     "properties": {
         "cameraSets": {
             "type": "array",
-            "description": "The Camera Sets (camera paths) of the project, each with its cameras.",
+            "description": "The Camera Sets (camera paths) of the project, each with its cameras; only those asked for, in their order, when cameraSets is given.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -378,17 +366,30 @@ static GS::ObjectState CreateCameraObjectState (const API_CameraType& camera)
     return os;
 }
 
-GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<API_Guid> cameraGuids;
     GSErrCode err = ACAPI_Element_GetElemList (API_CameraID, &cameraGuids);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to list the cameras.");
     }
+    // The sets asked for, in their order (#4233), else every set of the project.
     GS::Array<API_Guid> cameraSetGuids;
-    err = ACAPI_Element_GetElemList (API_CamSetID, &cameraSetGuids);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to list the camera sets.");
+    GS::Array<GS::ObjectState> requestedSets;
+    const bool hasRequestedSets = parameters.Get ("cameraSets", requestedSets);
+    if (hasRequestedSets) {
+        for (const GS::ObjectState& requestedSet : requestedSets) {
+            const GS::ObjectState* setId = requestedSet.Get ("cameraSetElementId");
+            if (setId == nullptr) {
+                return CreateErrorResponse (APIERR_BADPARS, "'cameraSetElementId' is missing.");
+            }
+            cameraSetGuids.Push (GetGuidFromObjectState (*setId));
+        }
+    } else {
+        err = ACAPI_Element_GetElemList (API_CamSetID, &cameraSetGuids);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to list the camera sets.");
+        }
     }
 
     // Every camera, read once; the sets then take theirs from here in path order.
@@ -411,6 +412,9 @@ GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& /*parameters*
         API_Element element {};
         element.header.guid = setGuid;
         if (ACAPI_Element_Get (&element) != NoError || GetElemTypeId (element.header) != API_CamSetID) {
+            if (hasRequestedSets) {
+                return CreateErrorResponse (APIERR_BADID, "The element " + APIGuidToString (setGuid) + " is not a Camera Set of the project.");
+            }
             continue;
         }
         const API_CamSetType& camSet = element.camset;
@@ -501,28 +505,83 @@ static GSErrCode ActivateCameraSetIn3DProjection (const API_Guid& setGuid, const
     return ACAPI_View_Change3DProjectionSets (&projectionInfo, nullptr);
 }
 
+// Puts back what ActivateCameraSet changed before it failed: the active flags it wrote (each set
+// with the value it had) and the 3D projection as it was before, each read back. Empty when
+// everything reads back as before, otherwise why not.
+static GS::UniString PutCameraSetActivationBack (const GS::Array<GS::Pair<API_Guid, bool>>& flagsWritten,
+                                                 bool projectionWritten, bool hasProjectionBefore, const API_3DProjectionInfo& projectionBefore)
+{
+    GS::UniString differs;
+    const auto add = [&differs] (const GS::UniString& what) {
+        differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString ("; ")) + what;
+    };
+    for (const GS::Pair<API_Guid, bool>& flag : flagsWritten) {
+        API_Element set {};
+        if (GetCameraSet (flag.first, set) != NoError) {
+            add ("the Camera Set " + APIGuidToString (flag.first) + " could not be read");
+            continue;
+        }
+        if (set.camset.active != flag.second) {
+            SetCameraSetActiveFlag (set, flag.second);
+            if (GetCameraSet (flag.first, set) != NoError || set.camset.active != flag.second) {
+                add ("the active flag of the Camera Set " + APIGuidToString (flag.first) + " is not as before");
+            }
+        }
+    }
+    if (projectionWritten) {
+        if (!hasProjectionBefore) {
+            add ("the 3D projection could not be read before the change");
+        } else {
+            API_3DProjectionInfo restored = projectionBefore;
+            const GSErrCode err = ACAPI_View_Change3DProjectionSets (&restored, nullptr);
+            API_3DProjectionInfo readBack {};
+            if (err != NoError) {
+                add (GS::UniString::Printf ("Archicad refused to put the 3D projection back (error %d)", static_cast<int> (err)));
+            } else if (ACAPI_View_Get3DProjectionSets (&readBack) != NoError) {
+                add ("the 3D projection could not be read back");
+            } else if (readBack.isPersp != projectionBefore.isPersp || readBack.actCamSet != projectionBefore.actCamSet || readBack.camGuid != projectionBefore.camGuid) {
+                add ("the 3D projection reads back different from before (projection type, active Camera Set or camera)");
+            }
+        }
+    }
+    return differs;
+}
+
 // Makes setGuid the active Camera Set, and every other set inactive: there is one active set,
 // and the API does not say whether Archicad switches the others off by itself. Called inside
 // an undoable command. Returns APIERR_GENERAL when the read-back shows that Archicad did not
-// make the change.
-static GSErrCode ActivateCameraSet (const API_Guid& setGuid)
+// make the change; then what it wrote (active flags, the 3D projection) is put back, and putBack
+// is empty when that reads back as before, otherwise says why not.
+static GSErrCode ActivateCameraSet (const API_Guid& setGuid, GS::UniString& putBack)
 {
+    putBack.Clear ();
     API_Element element {};
     GSErrCode err = GetCameraSet (setGuid, element);
     if (err != NoError) {
         return err;
     }
+    API_3DProjectionInfo projectionBefore {};
+    const bool hasProjectionBefore = ACAPI_View_Get3DProjectionSets (&projectionBefore) == NoError;
+    GS::Array<GS::Pair<API_Guid, bool>> flagsWritten;
+    bool projectionWritten = false;
+    const auto fail = [&] (GSErrCode code) {
+        putBack = PutCameraSetActivationBack (flagsWritten, projectionWritten, hasProjectionBefore, projectionBefore);
+        return code;
+    };
+
     if (!element.camset.active) {
         // Its result is checked by the read-back.
+        flagsWritten.Push ({ setGuid, false });
         SetCameraSetActiveFlag (element, true);
         err = GetCameraSet (setGuid, element);
         if (err != NoError) {
-            return err;
+            return fail (err);
         }
         if (!element.camset.active) {
+            projectionWritten = true;
             err = ActivateCameraSetIn3DProjection (setGuid, element.camset);
             if (err != NoError) {
-                return err;
+                return fail (err);
             }
         }
     }
@@ -530,7 +589,7 @@ static GSErrCode ActivateCameraSet (const API_Guid& setGuid)
     GS::Array<API_Guid> cameraSetGuids;
     err = ACAPI_Element_GetElemList (API_CamSetID, &cameraSetGuids);
     if (err != NoError) {
-        return err;
+        return fail (err);
     }
     for (const API_Guid& otherGuid : cameraSetGuids) {
         if (otherGuid == setGuid) {
@@ -539,6 +598,7 @@ static GSErrCode ActivateCameraSet (const API_Guid& setGuid)
         API_Element other {};
         if (GetCameraSet (otherGuid, other) == NoError && other.camset.active) {
             // Checked by the read-back below, which also covers a set Archicad switched off itself.
+            flagsWritten.Push ({ otherGuid, true });
             SetCameraSetActiveFlag (other, false);
         }
     }
@@ -546,18 +606,25 @@ static GSErrCode ActivateCameraSet (const API_Guid& setGuid)
     // Read back: a change Archicad accepts but does not make must not be reported as done.
     err = GetCameraSet (setGuid, element);
     if (err != NoError) {
-        return err;
+        return fail (err);
     }
     if (!element.camset.active) {
-        return APIERR_GENERAL;
+        return fail (APIERR_GENERAL);
     }
     for (const API_Guid& otherGuid : cameraSetGuids) {
         API_Element other {};
         if (otherGuid != setGuid && GetCameraSet (otherGuid, other) == NoError && other.camset.active) {
-            return APIERR_GENERAL;
+            return fail (APIERR_GENERAL);
         }
     }
     return NoError;
+}
+
+// The sentence for a refused activation: what was put back.
+static GS::UniString DescribeActivationPutBack (const GS::UniString& putBack)
+{
+    return putBack.IsEmpty () ? GS::UniString (" The active flags and the 3D projection were put back as they were.")
+                              : " The active flags and the 3D projection were not put back as they were: " + putBack + ".";
 }
 
 CreateCameraSetsCommand::CreateCameraSetsCommand () :
@@ -577,24 +644,7 @@ GS::Optional<GS::UniString> CreateCameraSetsCommand::GetInputParametersSchema ()
         "cameraSets": {
             "type": "array",
             "description": "The Camera Sets (camera paths) to create, each empty: cameras are added to them later.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the new Camera Set, as the navigator shows it.",
-                        "minLength": 1
-                    },
-                    "isActive": {
-                        "type": "boolean",
-                        "description": "If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name"
-                ]
-            },
+            "items": { "$ref": "#/CameraSetCreationData" },
             "minItems": 1
         }
     },
@@ -666,9 +716,10 @@ GS::ObjectState CreateCameraSetsCommand::Execute (const GS::ObjectState& paramet
             }
             const API_Guid setGuid = element.header.guid;
             if (isActive) {
-                err = ActivateCameraSet (setGuid);
+                GS::UniString putBack;
+                err = ActivateCameraSet (setGuid, putBack);
                 if (err != NoError) {
-                    elements (CreateErrorResponse (err, "The Camera Set was created, but it could not be made the active one."));
+                    elements (CreateErrorResponse (err, "The Camera Set was created, but it could not be made the active one." + DescribeActivationPutBack (putBack)));
                     continue;
                 }
             }
@@ -697,28 +748,7 @@ GS::Optional<GS::UniString> ModifyCameraSetsCommand::GetInputParametersSchema ()
         "cameraSets": {
             "type": "array",
             "description": "The Camera Sets to change, each with the values to change; the values not given are kept.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraSetElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "The new name of the Camera Set, as the navigator shows it.",
-                        "minLength": 1
-                    },
-                    "isActive": {
-                        "type": "boolean",
-                        "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). false is refused: one set is always the active one, so make another set active instead."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraSetElementId"
-                ]
-            },
+            "items": { "$ref": "#/CameraSetModificationData" },
             "minItems": 1
         }
     },
@@ -804,9 +834,10 @@ GS::ObjectState ModifyCameraSetsCommand::Execute (const GS::ObjectState& paramet
                 }
             }
             if (hasIsActive) {
-                err = ActivateCameraSet (setGuid);
+                GS::UniString putBack;
+                err = ActivateCameraSet (setGuid, putBack);
                 if (err != NoError) {
-                    executionResults (CreateFailedExecutionResult (err, hasName ? "The Camera Set was renamed, but it could not be made the active one." : "The Camera Set could not be made the active one."));
+                    executionResults (CreateFailedExecutionResult (err, GS::UniString (hasName ? "The Camera Set was renamed, but it could not be made the active one." : "The Camera Set could not be made the active one.") + DescribeActivationPutBack (putBack)));
                     continue;
                 }
             }
@@ -868,6 +899,22 @@ static bool ApplyCameraFromObjectState (const GS::ObjectState& data, API_CameraT
         const API_Coord3D coord = Get3DCoordinateFromObjectState (position);
         persp.target = API_Coord { coord.x, coord.y };
         persp.targetZ = coord.z;
+    }
+    // Archicad keeps the azimuth (the direction from the target to the camera) and the plan
+    // distance of the two next to the positions, so they are worked out from the new positions
+    // and the stored data stays consistent.
+    if (data.Contains ("cameraPosition") || data.Contains ("targetPosition")) {
+        const double dx = persp.pos.x - persp.target.x;
+        const double dy = persp.pos.y - persp.target.y;
+        const double distance = std::sqrt (dx * dx + dy * dy);
+        if (distance > 1e-9) {
+            double azimuth = std::atan2 (dy, dx);
+            if (azimuth < 0.0) {
+                azimuth += 2.0 * 3.14159265358979323846;
+            }
+            persp.azimuth = azimuth;
+            persp.distance = distance;
+        }
     }
 
     if (data.Contains ("viewCone") && !data.Get ("viewCone", persp.viewCone)) {
@@ -931,57 +978,7 @@ GS::Optional<GS::UniString> CreateCamerasCommand::GetInputParametersSchema () co
         "cameras": {
             "type": "array",
             "description": "The perspective cameras to create. Each is added at the end of the path of its Camera Set, in the order of this list. The values not given come from the Camera tool defaults.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraSetElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it."
-                    },
-                    "cameraPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The position of the camera; z is its height."
-                    },
-                    "targetPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions."
-                    },
-                    "viewCone": {
-                        "type": "number",
-                        "description": "The view cone angle of the camera, in the units GetCameras returns it."
-                    },
-                    "rollAngle": {
-                        "type": "number",
-                        "description": "The roll angle of the camera, in the units GetCameras returns it."
-                    },
-                    "isTwoPointPersp": {
-                        "type": "boolean",
-                        "description": "True for a two-point perspective (vertical edges stay vertical)."
-                    },
-                    "sun": {
-                        "$ref": "#/ProjectionSunSettings",
-                        "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others come from the Camera tool defaults."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "description": "The pen index of the camera's symbol on the floor plan.",
-                        "minimum": 1,
-                        "maximum": 255
-                    },
-                    "waitFrames": {
-                        "type": "integer",
-                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
-                        "minimum": 0,
-                        "maximum": 32767
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraSetElementId",
-                    "cameraPosition",
-                    "targetPosition"
-                ]
-            },
+            "items": { "$ref": "#/CameraCreationData" },
             "minItems": 1
         }
     },
@@ -1068,6 +1065,25 @@ GS::ObjectState CreateCamerasCommand::Execute (const GS::ObjectState& parameters
                 elements (CreateErrorResponse (APIERR_GENERAL, "Archicad created the camera, but not in the given Camera Set. Delete it with DeleteElements: " + APIGuidToString (cameraGuid)));
                 continue;
             }
+            // Archicad (26 GER, 29 INT, 30 GER and INT) creates the camera without the two-point perspective it
+            // was given, and keeps none written once more with ACAPI_Element_ChangeParameters either;
+            // only then is the item refused.
+            if (data.Contains ("isTwoPointPersp") && created.camera.perspCam.persp.isTwoPointPersp != element.camera.perspCam.persp.isTwoPointPersp) {
+                API_Element twoPointMask {};
+                ACAPI_ELEMENT_MASK_CLEAR (twoPointMask);
+                ACAPI_ELEMENT_MASK_SET (twoPointMask, API_CameraType, perspCam.persp.isTwoPointPersp);
+                created.camera.perspCam.persp.isTwoPointPersp = element.camera.perspCam.persp.isTwoPointPersp;
+                API_Element reread {};
+                reread.header.guid = cameraGuid;
+                if (ACAPI_Element_ChangeParameters ({ cameraGuid }, &created, nullptr, &twoPointMask) != NoError || ACAPI_Element_Get (&reread) != NoError) {
+                    reread.camera.perspCam.persp.isTwoPointPersp = !element.camera.perspCam.persp.isTwoPointPersp;
+                }
+                created.camera.perspCam.persp.isTwoPointPersp = reread.camera.perspCam.persp.isTwoPointPersp;
+            }
+            if (data.Contains ("isTwoPointPersp") && created.camera.perspCam.persp.isTwoPointPersp != element.camera.perspCam.persp.isTwoPointPersp) {
+                elements (CreateErrorResponse (APIERR_REFUSEDPAR, "Archicad did not take isTwoPointPersp for the new camera, " + DeleteUnfinishedElement (cameraGuid) + "."));
+                continue;
+            }
             elements (CreateElementIdObjectState (cameraGuid));
         }
         return NoError;
@@ -1093,55 +1109,7 @@ GS::Optional<GS::UniString> ModifyCamerasCommand::GetInputParametersSchema () co
         "cameras": {
             "type": "array",
             "description": "The perspective cameras to change, each with the values to change; the values not given are kept. A camera keeps its element id, its Camera Set and its place in the path.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The camera, as GetCameras or CreateCameras returns it."
-                    },
-                    "cameraPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The new position of the camera; z is its height."
-                    },
-                    "targetPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions."
-                    },
-                    "viewCone": {
-                        "type": "number",
-                        "description": "The view cone angle of the camera, in the units GetCameras returns it."
-                    },
-                    "rollAngle": {
-                        "type": "number",
-                        "description": "The roll angle of the camera, in the units GetCameras returns it."
-                    },
-                    "isTwoPointPersp": {
-                        "type": "boolean",
-                        "description": "True for a two-point perspective (vertical edges stay vertical)."
-                    },
-                    "sun": {
-                        "$ref": "#/ProjectionSunSettings",
-                        "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others are kept."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "description": "The pen index of the camera's symbol on the floor plan.",
-                        "minimum": 1,
-                        "maximum": 255
-                    },
-                    "waitFrames": {
-                        "type": "integer",
-                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
-                        "minimum": 0,
-                        "maximum": 32767
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraElementId"
-                ]
-            },
+            "items": { "$ref": "#/CameraModificationData" },
             "minItems": 1
         }
     },
@@ -1172,6 +1140,78 @@ GS::Optional<GS::UniString> ModifyCamerasCommand::GetRawResponseSchema () const
 static bool IsSameCameraLength (double a, double b)
 {
     return std::abs (a - b) < 1e-6;
+}
+
+// The ElementCompare of a camera over the fields mask marks: the names of those that differ
+// between before and after, with both values.
+static GS::UniString CompareCameraFields (const API_Element& before, const API_Element& after, const API_Element& mask)
+{
+    const API_PerspCamPars& b = before.camera.perspCam;
+    const API_PerspCamPars& a = after.camera.perspCam;
+    GS::UniString differs;
+    const auto add = [&differs] (const char* name, double was, double is) {
+        differs += GS::UniString (differs.IsEmpty () ? "" : ", ") + GS::UniString::Printf ("%s %g (was %g)", name, is, was);
+    };
+    struct LengthField {
+        bool        masked;
+        const char* name;
+        double      was;
+        double      is;
+    };
+    const LengthField lengths[] = {
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.pos.x), "camera x", b.persp.pos.x, a.persp.pos.x },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.pos.y), "camera y", b.persp.pos.y, a.persp.pos.y },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.cameraZ), "camera height", b.persp.cameraZ, a.persp.cameraZ },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.target.x), "target x", b.persp.target.x, a.persp.target.x },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.target.y), "target y", b.persp.target.y, a.persp.target.y },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.targetZ), "target height", b.persp.targetZ, a.persp.targetZ },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.azimuth), "azimuth", b.persp.azimuth, a.persp.azimuth },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.distance), "distance", b.persp.distance, a.persp.distance },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.viewCone), "viewCone", b.persp.viewCone, a.persp.viewCone },
+        { ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.rollAngle), "rollAngle", b.persp.rollAngle, a.persp.rollAngle }
+    };
+    for (const LengthField& length : lengths) {
+        if (length.masked && !IsSameCameraLength (length.was, length.is)) {
+            add (length.name, length.was, length.is);
+        }
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.isTwoPointPersp) && b.persp.isTwoPointPersp != a.persp.isTwoPointPersp) {
+        add ("isTwoPointPersp", b.persp.isTwoPointPersp ? 1 : 0, a.persp.isTwoPointPersp ? 1 : 0);
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.persp.sunAngSets.sunAzimuth) &&
+        std::memcmp (&b.persp.sunAngSets, &a.persp.sunAngSets, sizeof (API_SunAngleSettings)) != 0) {
+        differs += GS::UniString (differs.IsEmpty () ? "" : ", ") + "sun";
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.pen) && b.pen != a.pen) {
+        add ("pen", b.pen, a.pen);
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_CameraType, perspCam.waitFrames) && b.waitFrames != a.waitFrames) {
+        add ("waitFrames", b.waitFrames, a.waitFrames);
+    }
+    return differs;
+}
+
+// PutElementBack for a camera: ACAPI_Element_Change answers APIERR_BADID for every camera, so the
+// camera as it was is written with ACAPI_Element_ChangeParameters and the mask of the change, then
+// read back and compared with CompareCameraFields. Empty only when it reads back as before.
+static GS::UniString PutCameraBack (const API_Element& original, const API_Element& mask)
+{
+    API_Element restored = original;
+    GSErrCode err = ACAPI_Element_ChangeParameters ({ original.header.guid }, &restored, nullptr, &mask);
+    if (err != NoError) {
+        return GS::UniString::Printf ("Archicad refused to put it back (error %d)", static_cast<int> (err));
+    }
+    API_Element readBack {};
+    readBack.header.guid = original.header.guid;
+    err = ACAPI_Element_Get (&readBack);
+    if (err != NoError) {
+        return GS::UniString::Printf ("it could not be read back after it was put back (error %d)", static_cast<int> (err));
+    }
+    const GS::UniString differs = CompareCameraFields (original, readBack, mask);
+    if (!differs.IsEmpty ()) {
+        return "it read back different from before after it was put back (" + differs + ")";
+    }
+    return {};
 }
 
 GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -1212,6 +1252,7 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 continue;
             }
 
+            const API_Element original = element;
             GS::UniString error;
             if (!ApplyCameraFromObjectState (data, element.camera, error)) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, error));
@@ -1221,9 +1262,9 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
             // ACAPI_Element_Change does not support cameras: it returns APIERR_BADID for every
             // change (#3431, Archicad 29; API_CameraID is not in its list of supported types).
             // ACAPI_Element_ChangeParameters is the call the DevKit's Element_Test changes a
-            // camera with. Only the given values are marked in the mask, so the Camera Set,
-            // the path links (prevCam, nextCam), and the azimuth and distance that Archicad
-            // works out from the two positions are not overwritten.
+            // camera with. Only the given values are marked in the mask, so the Camera Set and
+            // the path links (prevCam, nextCam) are not overwritten. A new position also marks
+            // the azimuth and distance, which ApplyCameraFromObjectState works out from it.
             API_Element mask {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             const bool hasCameraPosition = data.Contains ("cameraPosition");
@@ -1238,6 +1279,10 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.target.y);
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.targetZ);
             }
+            if (hasCameraPosition || hasTargetPosition) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.azimuth);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.distance);
+            }
             if (data.Contains ("viewCone")) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.viewCone);
             }
@@ -1248,7 +1293,16 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.isTwoPointPersp);
             }
             if (data.Contains ("sun")) {
-                memset (&mask.camera.perspCam.persp.sunAngSets, 0xFF, sizeof (API_SunAngleSettings));
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunAzimuth);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunAltitude);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.sunPosOpt);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.year);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.month);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.day);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.hour);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.minute);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.second);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.sunAngSets.summerTime);
             }
             if (data.Contains ("pen")) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.pen);
@@ -1269,7 +1323,9 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
             API_Element changed {};
             changed.header.guid = cameraGuid;
             if (ACAPI_Element_Get (&changed) != NoError) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The camera could not be read back after the change."));
+                const GS::UniString putBack = PutCameraBack (original, mask);
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The camera could not be read back after the change, " +
+                    (putBack.IsEmpty () ? GS::UniString ("so it was put back as it was.") : "and it was not put back as it was: " + putBack + ".")));
                 continue;
             }
             const API_PerspPars& stored = changed.camera.perspCam.persp;
@@ -1305,7 +1361,11 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                     }
                     names += name;
                 }
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not change these values of the camera: " + names + "."));
+                // Archicad keeps the other values of the item (camera height, pen, sun, ...), so the
+                // camera is put back as it was and read back: a refused item changes nothing.
+                const GS::UniString putBack = PutCameraBack (original, mask);
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not change these values of the camera: " + names + ". " +
+                    (putBack.IsEmpty () ? GS::UniString ("The camera was put back as it was.") : "The camera was not put back as it was: " + putBack + ".")));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());
@@ -1593,7 +1653,7 @@ static GS::ObjectState SetAxonometry (const GS::ObjectState& axonometry)
     API_Tranmat tranmat {};
     API_Tranmat invtranmat {};
     GS::Array<double> transformationMatrix;
-    const bool hasTransformationMatrix = axonometry.Get ("transformationMatrix", transformationMatrix);
+    const bool hasTransformationMatrix = GetDoubleList (axonometry, "transformationMatrix", transformationMatrix);
     if (hasTransformationMatrix) {
         if (transformationMatrix.GetSize () != 12) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "Invalid parameter: transformationMatrix must have 12 numbers.");
@@ -1733,6 +1793,21 @@ static GS::ObjectState Create3DWindowSettingsObjectState (const API_3DWindowInfo
         "zoomDispY", windowInfo.zoomDispY);
 }
 
+// Archicad 25 to 30 reset the zoom of a resized 3D window after Set3DWindowSettings has
+// answered (#3831): the zoom the command applies again after the resize reads back kept in the
+// same call, and the next call reads it reset (the scale fitted to the window). ACAPI_View_Rebuild
+// (5b096ff86) or ACAPI_View_Redraw after the resize did not change that (AC30). Tapir does not write the zoom again in a
+// later call (Get3DWindowSettings never changes the window); the schema tells to set the zoom in a
+// call of its own after a resize, and docs/limits has the row.
+static bool SameWindow3DValue (double a, double b)
+{
+    double scale = std::fabs (a) > std::fabs (b) ? std::fabs (a) : std::fabs (b);
+    if (scale < 1.0) {
+        scale = 1.0;
+    }
+    return std::fabs (a - b) <= 1e-6 * scale;
+}
+
 Get3DWindowSettingsCommand::Get3DWindowSettingsCommand () :
     CommandBase (CommonSchema::NotUsed)
 {}
@@ -1868,6 +1943,27 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
         return CreateErrorResponse (APIERR_BADPARS, "Invalid parameters: give at least one of hSize, vSize, zoomScaleX, zoomScaleY, zoomDispX and zoomDispY.");
     }
 
+    // Archicad resets the zoom of a resized window after the command has answered (see
+    // SameWindow3DValue), where no read-back in the call can see it: a call that changes the size and
+    // is given a zoom is refused before anything changes, naming the zoom values.
+    {
+        API_3DWindowInfo current {};
+        if (windowInfo.setWindowSize && ACAPI_View_Get3DWindowSets (&current) == NoError &&
+            (current.hSize != windowInfo.hSize || current.vSize != windowInfo.vSize)) {
+            GS::UniString zoomGiven;
+            for (const char* name : { "zoomScaleX", "zoomScaleY", "zoomDispX", "zoomDispY" }) {
+                double value = 0.0;
+                if (parameters.Get (name, value)) {
+                    zoomGiven += GS::UniString::Printf ("%s%s %g", zoomGiven.IsEmpty () ? "" : ", ", name, value);
+                }
+            }
+            if (!zoomGiven.IsEmpty ()) {
+                return CreateErrorResponse (APIERR_BADPARS, "Archicad resets the zoom of the 3D window after a resize, once the command has answered, so " + zoomGiven +
+                    " would not be kept: set the size, then the zoom in a call of its own. Nothing was changed.");
+            }
+        }
+    }
+
     // Archicad resets the zoom when it resizes the 3D window: after a size change alone
     // zoomDispX read back as half the new width instead of the value set before (#2470,
     // Archicad 26 and 28). So the size is changed first, and the zoom (the given values,
@@ -1892,6 +1988,35 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
     err = ACAPI_View_Get3DWindowSets (&newWindowInfo);
     if (err != NoError) {
         return CreateErrorResponse (err, "The 3D window settings were changed, but reading them back failed.");
+    }
+
+    // Read back every value that was given: one Archicad did not keep is an error, not success.
+    GS::Array<GS::UniString> notKept;
+    const auto checkSize = [&] (const char* name, short read) {
+        Int32 value = 0;
+        if (parameters.Get (name, value) && value != read) {
+            notKept.Push (GS::UniString::Printf ("%s (set %d, read back %d)", name, static_cast<int> (value), static_cast<int> (read)));
+        }
+    };
+    const auto checkZoom = [&] (const char* name, double read) {
+        double value = 0.0;
+        if (parameters.Get (name, value) && !SameWindow3DValue (value, read)) {
+            notKept.Push (GS::UniString::Printf ("%s (set %g, read back %g)", name, value, read));
+        }
+    };
+    checkSize ("hSize", newWindowInfo.hSize);
+    checkSize ("vSize", newWindowInfo.vSize);
+    checkZoom ("zoomScaleX", newWindowInfo.zoomScaleX);
+    checkZoom ("zoomScaleY", newWindowInfo.zoomScaleY);
+    checkZoom ("zoomDispX", newWindowInfo.zoomDispX);
+    checkZoom ("zoomDispY", newWindowInfo.zoomDispY);
+    if (!notKept.IsEmpty ()) {
+        GS::UniString message ("Archicad did not keep these 3D window settings:");
+        for (UIndex i = 0; i < notKept.GetSize (); ++i) {
+            message += (i == 0 ? " " : ", ") + notKept[i];
+        }
+        message += ".";
+        return CreateErrorResponse (APIERR_GENERAL, message);
     }
 
     return Create3DWindowSettingsObjectState (newWindowInfo);

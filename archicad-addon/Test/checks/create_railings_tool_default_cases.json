@@ -1,0 +1,119 @@
+{
+  "title": "CreateRailings from the Railing tool defaults: which of straight or two-segment, with or without height and bottom offset, Archicad creates (#3691)",
+  "minTapir": "2.0.1",
+  "steps": [
+    {
+      "id": "case 1: a straight railing, only coordinates",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 640.0, "y": 540.0 }, { "x": 644.0, "y": 540.0 } ] }
+        ]
+      },
+      "save": { "r1": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "case 1: straight railing from the tool defaults created" } ]
+    },
+    {
+      "id": "case 1 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Railing", "name": "case 1: it is a railing" },
+        { "path": "detailsOfElements[0].details.referenceLine", "len": 2, "name": "case 1: two nodes" },
+        { "path": "detailsOfElements[0].details.segmentHeights", "len": 1, "name": "case 1: one segment" },
+        { "path": "detailsOfElements[0].details.height", "gt": 0.0, "name": "case 1: the tool default height" }
+      ]
+    },
+    {
+      "id": "case 2: a straight railing, floorIndex 0, bottomOffset 0, height 1",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 640.0, "y": 545.0 }, { "x": 644.0, "y": 545.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r2": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "case 2: straight railing with height and bottom offset created" } ]
+    },
+    {
+      "id": "case 2 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "case 2: on story 0" },
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.0, "name": "case 2: bottom offset 0" },
+        { "path": "detailsOfElements[0].details.height", "approx": 1.0, "name": "case 2: height 1" },
+        { "path": "detailsOfElements[0].details.referenceLine", "len": 2, "name": "case 2: two nodes" }
+      ]
+    },
+    {
+      "id": "case 3: a two-segment railing, only coordinates",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 640.0, "y": 550.0 }, { "x": 644.0, "y": 550.0 }, { "x": 644.0, "y": 553.0 } ] }
+        ]
+      },
+      "save": { "r3": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "case 3: two-segment railing from the tool defaults created" } ]
+    },
+    {
+      "id": "case 3 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r3}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.referenceLine", "len": 3, "name": "case 3: three nodes" },
+        { "path": "detailsOfElements[0].details.segmentHeights", "len": 2, "name": "case 3: two segments" }
+      ]
+    },
+    {
+      "id": "case 4: a two-segment railing, floorIndex 0, bottomOffset 0.3, height 1.1",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 640.0, "y": 560.0 }, { "x": 644.0, "y": 560.0 }, { "x": 644.0, "y": 563.0 } ], "floorIndex": 0, "bottomOffset": 0.3, "height": 1.1 }
+        ]
+      },
+      "save": { "r4": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "case 4: two-segment railing with bottom offset 0.3 created" } ]
+    },
+    {
+      "id": "case 4 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r4}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.3, "name": "case 4: bottom offset 0.3" },
+        { "path": "detailsOfElements[0].details.height", "approx": 1.1, "name": "case 4: height 1.1" },
+        { "path": "detailsOfElements[0].details.segmentHeights", "len": 2, "name": "case 4: two segments" }
+      ]
+    },
+    {
+      "id": "case 5 (the reported one): a two-segment railing, floorIndex 0, bottomOffset 0, height 1",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 620.0, "y": 520.0 }, { "x": 624.0, "y": 520.0 }, { "x": 624.0, "y": 523.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r5": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "case 5: the reported two-segment railing created" } ]
+    },
+    {
+      "id": "case 5 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r5}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "case 5: on story 0" },
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.0, "name": "case 5: bottom offset 0" },
+        { "path": "detailsOfElements[0].details.height", "approx": 1.0, "name": "case 5: height 1" },
+        { "path": "detailsOfElements[0].details.referenceLine", "len": 3, "name": "case 5: three nodes" },
+        { "path": "detailsOfElements[0].details.segmentHeights", "len": 2, "name": "case 5: two segments" }
+      ]
+    }
+  ]
+}

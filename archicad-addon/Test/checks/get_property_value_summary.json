@@ -6,9 +6,9 @@
       "id": "three walls",
       "command": "CreateWalls",
       "params": {"wallsData": [
-        {"begCoordinate": {"x": 0, "y": 0}, "endCoordinate": {"x": 4, "y": 0}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
-        {"begCoordinate": {"x": 0, "y": 3}, "endCoordinate": {"x": 4, "y": 3}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
-        {"begCoordinate": {"x": 0, "y": 6}, "endCoordinate": {"x": 4, "y": 6}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]},
+        {"begCoordinate": {"x": 800, "y": 780}, "endCoordinate": {"x": 804, "y": 780}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 800, "y": 783}, "endCoordinate": {"x": 804, "y": 783}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 800, "y": 786}, "endCoordinate": {"x": 804, "y": 786}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]},
       "save": {"w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid", "w3": "elements[2].elementId.guid"}
     },
     {
@@ -75,12 +75,13 @@
       ]
     },
     {
-      "id": "without elements it lists the walls of the project, and a property that does not exist is an error item",
+      "id": "without elements it lists the walls of the project (not the elements of other types an earlier check left), and a property that does not exist is an error item",
       "command": "GetPropertyValueSummary",
       "creates": false,
       "params": {
         "properties": [{"propertyId": {"guid": "${prop}"}}, {"propertyId": {"guid": "00000000-0000-0000-0000-000000000001"}}],
-        "filters": ["IsEditable"]
+        "filters": ["IsEditable"],
+        "filter": {"types": ["Wall"]}
       },
       "expect": [
         {"path": "propertyValueSummaries", "len": 2},

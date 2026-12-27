@@ -78,7 +78,7 @@ function (LinkGSLibrariesToProject target acVersion devKitDir)
         endif ()
     else ()
         find_library (CocoaFramework Cocoa)
-        # CGEventSourceKeyState and the mouse event counter of SystemInput.cpp (#2193)
+        # CGEventSourceKeyState, the mouse event counter and GetFrontProcess of SystemInput.cpp (#2193)
         find_library (ApplicationServicesFramework ApplicationServices)
         if (${acVersion} LESS 27)
             target_link_libraries (${target}

@@ -17,6 +17,7 @@
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "floorInd": 0,
             "coordinates": [
               { "x": 1514.0, "y": 220.0 },
@@ -27,6 +28,7 @@
             ]
           },
           {
+            "layerIndex": 1,
             "floorInd": 0,
             "coordinates": [
               { "x": 1520.0, "y": 220.0 },
@@ -70,8 +72,8 @@
       "command": "CreateHatches",
       "params": {
         "hatchesData": [
-          { "floorInd": 0, "coordinates": "${c1}" },
-          { "floorInd": 0, "coordinates": "${c2}", "arcs": "${a2}" }
+          { "layerIndex": 1, "floorInd": 0, "coordinates": "${c1}" },
+          { "layerIndex": 1, "floorInd": 0, "coordinates": "${c2}", "arcs": "${a2}" }
         ]
       },
       "save": { "k1": "elements[0].elementId.guid", "k2": "elements[1].elementId.guid" },
@@ -108,6 +110,7 @@
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "floorInd": 0,
             "coordinates": [ { "x": 1530.0, "y": 220.0 }, { "x": 1531.0, "y": 220.0 }, { "x": 1530.0, "y": 220.0 } ]
           }

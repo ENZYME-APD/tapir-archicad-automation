@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Move a skylight onto another roof or shell",
+    "de": "Ein Dachfenster auf ein anderes Dach oder eine andere Schale verschieben",
+    "es": "Mover un lucernario a otra cubierta o lámina",
+    "fr": "Déplacer une fenêtre de toit sur un autre toit ou une autre coque",
+    "hi": "किसी skylight को दूसरी roof या shell पर ले जाना",
+    "it": "Spostare un lucernario su un’altra copertura o un altro guscio",
+    "ja": "天窓を別の屋根またはシェルに移動する",
+    "zh": "把天窗移到另一个屋顶或壳体上"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Delete it and create it on the other roof or shell with <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>.",
+    "de": "Löschen Sie es und erstellen Sie es mit <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a> auf dem anderen Dach oder der anderen Schale neu.",
+    "es": "Bórrelo y créelo en la otra cubierta o lámina con <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>.",
+    "fr": "Supprimez-la et créez-la sur l’autre toit ou l’autre coque avec <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>.",
+    "hi": "उसे हटाएँ और <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a> से दूसरी roof या shell पर फिर से बनाएँ।",
+    "it": "Eliminatelo e createlo sull’altra copertura o sull’altro guscio con <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>.",
+    "ja": "削除してから、<a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a> で別の屋根またはシェルに作成し直してください。",
+    "zh": "删除它，然后用 <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a> 在另一个屋顶或壳体上重新创建。"
+  },
+  "evidence": "<code>API_SkylightType::owner</code> is the &ldquo;Reference to the container roof or shell&rdquo; (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), but <code>API_SkylightID</code> has no row in the supported types of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>), and Archicad 29 keeps <code>owner</code> after the change.",
+  "issues": []
+}

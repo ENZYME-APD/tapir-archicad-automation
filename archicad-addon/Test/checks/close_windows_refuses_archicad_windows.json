@@ -1,0 +1,126 @@
+{
+  "title": "CloseWindows says the Archicad API cannot close a worksheet, floor plan or 3D window, and the window stays open",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "a worksheet to open",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "worksheetsData": [
+          { "name": "TapirCheck CloseWindows", "referenceId": "TCCW-1" }
+        ]
+      },
+      "save": { "wDb": "databases[0].databaseId.guid", "wNav": "databases[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "worksheet created" },
+        { "path": "databases[0].navigatorItemId.guid", "exists": true, "name": "its Project Map item found" }
+      ]
+    },
+    {
+      "id": "open the worksheet",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "databaseId": { "guid": "${wDb}" } },
+      "expect": [ { "path": "success", "eq": true, "name": "worksheet window" } ]
+    },
+    {
+      "id": "the worksheet window is open and current",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "currentWindowType", "eq": "Worksheet" } ]
+    },
+    {
+      "id": "close the worksheet window",
+      "command": "CloseWindows",
+      "creates": false,
+      "params": { "windows": [ { "databaseId": { "guid": "${wDb}" }, "windowType": "Worksheet" } ] },
+      "expect": [
+        { "path": "executionResults", "len": 1 },
+        { "path": "executionResults[0].success", "eq": false, "name": "not reported as closed" },
+        { "path": "executionResults[0].error.message", "contains": "cannot close this window (Worksheet)", "name": "says the API cannot close it" }
+      ]
+    },
+    {
+      "id": "the worksheet window is still current",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "currentWindowType", "eq": "Worksheet" } ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "the floor plan's database id",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "save": { "fpDb": "databaseId.guid" },
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan" },
+        { "path": "databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "close the floor plan window",
+      "command": "CloseWindows",
+      "creates": false,
+      "params": { "windows": [ { "databaseId": { "guid": "${fpDb}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not reported as closed" },
+        { "path": "executionResults[0].error.message", "contains": "cannot close this window (FloorPlan)", "name": "says the API cannot close it" }
+      ]
+    },
+    {
+      "id": "the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "3DModel" },
+      "expect": [ { "path": "success", "eq": true, "name": "3D window" } ]
+    },
+    {
+      "id": "the 3D window's database id",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "save": { "tdDb": "databaseId.guid" },
+      "expect": [
+        { "path": "currentWindowType", "eq": "3DModel" },
+        { "path": "databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "close the 3D window with the windowType GetCurrentWindowType gave",
+      "command": "CloseWindows",
+      "creates": false,
+      "params": { "windows": [ { "databaseId": { "guid": "${tdDb}" }, "windowType": "3DModel" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not reported as closed" },
+        { "path": "executionResults[0].error.message", "contains": "cannot close this window", "name": "says the API cannot close it, not that the type does not match" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${wNav}" } } ] } }
+  ]
+}

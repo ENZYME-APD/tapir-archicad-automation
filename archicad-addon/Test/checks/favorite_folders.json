@@ -190,10 +190,7 @@
         "elementType": "Spline"
       },
       "expect": [
-        { "path": "favorites", "len": 1, "name": "only the new spline favorite (the templates have none)" },
-        { "path": "favorites[0].name", "eq": "Tapir check folder spline favorite" },
-        { "path": "favorites[0].elementType", "eq": "Spline" }
-      ]
+        { "path": "favorites[*].name", "contains": "Tapir check folder spline favorite", "name": "the new spline favorite is listed (next to the template's own, e.g. Drafting Spline in INT)" }      ]
     },
     {
       "id": "every favorite",

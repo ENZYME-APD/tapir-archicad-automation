@@ -28,12 +28,12 @@
       "creates": false,
       "stopOnFail": true,
       "save": {
-        "storiesFolder": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
-        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+        "storiesFolder": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid",
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
       "expect": [
         {
-          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type",
+          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type",
           "eq": "StoryItem",
           "name": "a story of the Stories folder (ChangeWindow refuses the folder itself)"
         }

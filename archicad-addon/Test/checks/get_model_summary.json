@@ -1,24 +1,25 @@
 {
   "title": "GetModelSummary counts the elements per type, story, layer, renovation status and property value",
   "minTapir": "2.1.1",
+  "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Column"],
   "steps": [
     {
       "id": "two walls",
       "command": "CreateWalls",
       "params": {"wallsData": [
-        {"begCoordinate": {"x": 0, "y": 0}, "endCoordinate": {"x": 4, "y": 0}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
-        {"begCoordinate": {"x": 0, "y": 3}, "endCoordinate": {"x": 4, "y": 3}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]}
+        {"begCoordinate": {"x": 780, "y": 780}, "endCoordinate": {"x": 784, "y": 780}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 780, "y": 783}, "endCoordinate": {"x": 784, "y": 783}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]}
     },
     {
       "id": "one column",
       "command": "CreateColumns",
-      "params": {"columnsData": [{"coordinates": {"x": 2, "y": 1.5, "z": 0}}]}
+      "params": {"columnsData": [{"coordinates": {"x": 782, "y": 781.5, "z": 0}}]}
     },
     {
-      "id": "the summary of the empty project with two walls and a column",
+      "id": "the summary of the two walls and the column (the elements of other types an earlier check left are not counted)",
       "command": "GetModelSummary",
       "creates": false,
-      "params": {"includeClassifications": true},
+      "params": {"includeClassifications": true, "filter": {"types": ["Wall", "Column"]}},
       "expect": [
         {"path": "elementCount", "eq": 3, "name": "three elements counted"},
         {"path": "byType", "len": 2},
@@ -39,7 +40,7 @@
       "id": "with a filter every element passes: the same count, and no classifications unless asked",
       "command": "GetModelSummary",
       "creates": false,
-      "params": {"filters": ["IsEditable"]},
+      "params": {"filters": ["IsEditable"], "filter": {"types": ["Wall", "Column"]}},
       "expect": [
         {"path": "elementCount", "eq": 3},
         {"path": "byClassification", "exists": false, "name": "no classifications unless asked"},
@@ -57,7 +58,7 @@
       "id": "grouped by Element ID and by a property that does not exist",
       "command": "GetModelSummary",
       "creates": false,
-      "params": {"groupByProperties": [{"propertyId": {"guid": "${prop}"}}, {"propertyId": {"guid": "00000000-0000-0000-0000-000000000001"}}]},
+      "params": {"filter": {"types": ["Wall", "Column"]}, "groupByProperties": [{"propertyId": {"guid": "${prop}"}}, {"propertyId": {"guid": "00000000-0000-0000-0000-000000000001"}}]},
       "expect": [
         {"path": "elementCount", "eq": 3},
         {"path": "byProperty", "len": 2, "name": "one entry per given property"},
@@ -84,7 +85,7 @@
       "id": "property criteria: every element has an Element ID",
       "command": "GetModelSummary",
       "creates": false,
-      "params": {"propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "isNotAvailable"}]},
+      "params": {"filter": {"types": ["Wall", "Column"]}, "propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "isNotAvailable"}]},
       "expect": [
         {"path": "elementCount", "eq": 0, "name": "no element lacks the Element ID property"}
       ]

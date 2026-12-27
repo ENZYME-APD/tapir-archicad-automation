@@ -1,6 +1,7 @@
 """Sets the project's local libraries with SetLibraries: the current ones plus an empty temporary folder.
 
-The original list of local libraries is set back at the end. Built-in, embedded, server and web libraries are not touched.
+The list GetLibraries returned is set back at the end as it is: SetLibraries skips the libraries in it that
+are not local, as built-in, embedded, server and web libraries are not touched.
 """
 import tempfile
 
@@ -11,4 +12,4 @@ originalLocalLibraries = [{'path': library['path']} for library in libraries if 
 
 with tempfile.TemporaryDirectory () as libraryFolder:
     aclib.PrintJson (aclib.RunTapirCommand ('SetLibraries', {'libraries': originalLocalLibraries + [{'path': libraryFolder}]}))
-    aclib.PrintJson (aclib.RunTapirCommand ('SetLibraries', {'libraries': originalLocalLibraries}))
+    aclib.PrintJson (aclib.RunTapirCommand ('SetLibraries', {'libraries': libraries}))

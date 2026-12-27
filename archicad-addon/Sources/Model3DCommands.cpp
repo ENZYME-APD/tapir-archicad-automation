@@ -3,39 +3,6 @@
 
 #include "Polygon2D.hpp"
 
-// The 3D model is only generated and read from the floor plan and the 3D window: with a section,
-// elevation, worksheet or layout active, ACAPI_ModelAccess_GenerateModelWithSeparateComponents
-// and ACAPI_ModelAccess_Get3DInfo fail with APIERR_BADDATABASE (#3573). So the current database
-// (not the visible window) is the floor plan while the guard lives, unless the floor plan or the
-// 3D window is current already, and the previous one is put back on every exit path.
-class FloorPlanDatabaseFor3DModel
-{
-public:
-    FloorPlanDatabaseFor3DModel ()
-    {
-        API_DatabaseInfo currentDatabase = {};
-        if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
-            currentDatabase.typeID != APIWind_3DModelID)
-        {
-            SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
-        }
-    }
-
-    ~FloorPlanDatabaseFor3DModel ()
-    {
-        if (switched) {
-            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
-        }
-    }
-
-    FloorPlanDatabaseFor3DModel (const FloorPlanDatabaseFor3DModel&) = delete;
-    FloorPlanDatabaseFor3DModel& operator= (const FloorPlanDatabaseFor3DModel&) = delete;
-
-private:
-    API_DatabaseInfo    previousDatabase = {};
-    bool                switched = false;
-};
-
 #ifdef ServerMainVers_2800
 #include "Model.hpp"
 #include "ModelElement.hpp"
@@ -312,7 +279,7 @@ GS::ObjectState GetElementConnectionsCommand::Execute (const GS::ObjectState& pa
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -468,7 +435,7 @@ GS::ObjectState GetBodyMaterialsOfElementsCommand::Execute (const GS::ObjectStat
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -594,6 +561,28 @@ GS::Optional<GS::UniString> GetCutPolygonsOfElementsCommand::GetRawResponseSchem
 // (fbody..lbody of ACAPI_ModelAccess_Get3DInfo, so a composite structure is one body), each cut
 // with ACAPI_CuttingPlane_GetCutPolygonInfo (ACAPI_3D_GetCutPolygonInfo in AC25/26) by its index
 // in the 3D database. The building material of a body is not known there, so it is left out.
+
+// True when every corner of the box lies on the same side of the plane, clear of it.
+static bool PlaneMissesBox (const API_Plane3D& plane, const API_Box3D& box)
+{
+    const double eps = 1e-6;
+    bool anyAbove = false;
+    bool anyBelow = false;
+    for (int corner = 0; corner < 8; ++corner) {
+        const double px = ((corner & 1) ? box.xMax : box.xMin) - plane.basePoint.x;
+        const double py = ((corner & 2) ? box.yMax : box.yMin) - plane.basePoint.y;
+        const double pz = ((corner & 4) ? box.zMax : box.zMin) - plane.basePoint.z;
+        const double distance = px * plane.axisZ.x + py * plane.axisZ.y + pz * plane.axisZ.z;
+        if (distance > -eps) {
+            anyAbove = true;
+        }
+        if (distance < eps) {
+            anyBelow = true;
+        }
+    }
+    return !(anyAbove && anyBelow);
+}
+
 static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectState& parameters)
 {
     GS::Array<GS::ObjectState> elements;
@@ -622,7 +611,7 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
     cutPlane.axisZ = { z.x, z.y, z.z };
 
     // ACAPI_ModelAccess_Get3DInfo works from the floor plan and the 3D window only.
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
 
     GS::ObjectState response;
     const auto& cutPolygons = response.AddList<GS::ObjectState> ("cutPolygons");
@@ -652,12 +641,28 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
         GS::ObjectState result;
         const auto& bodies = result.AddList<GS::ObjectState> ("bodies");
 
+        // ACAPI_CuttingPlane_GetCutPolygonInfo fails on a body the plane does not reach, so a
+        // plane that misses the 3D bounds of the element cuts each of its bodies in nothing.
+        const bool planeMissesElement = PlaneMissesBox (cutPlane, info3D.bounds);
+
         GSErrCode bodyErr = NoError;
+        GS::UniString bodyErrMessage;
         for (Int32 iBody = info3D.fbody; iBody <= info3D.lbody && info3D.fbody > 0; ++iBody) {
             GS::Array<Geometry::MultiPolygon2D> resPolygons;
             double area = 0.0;
-            bodyErr = ACAPI_CuttingPlane_GetCutPolygonInfo (iBody, cutPlane, &resPolygons, &area);
+            if (planeMissesElement) {
+                GS::ObjectState bodyOS ("bodyIndex", iBody - info3D.fbody, "area", area);
+                bodyOS.AddList<GS::ObjectState> ("polygons");
+                bodies (bodyOS);
+                continue;
+            }
+            bool thrown = false;
+            bodyErr = CallCatchingArchicadException ([&] () {
+                return ACAPI_CuttingPlane_GetCutPolygonInfo (iBody, cutPlane, &resPolygons, &area);
+            }, thrown);
             if (bodyErr != NoError) {
+                bodyErrMessage = thrown ? "Archicad stopped with an exception while cutting a body of the element with the plane"
+                                        : "Failed to cut a body of the element with the plane";
                 break;
             }
 
@@ -672,7 +677,7 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
         }
 
         if (bodyErr != NoError) {
-            cutPolygons (CreateErrorResponse (bodyErr, "Failed to cut a body of the element with the plane"));
+            cutPolygons (CreateErrorResponse (bodyErr, bodyErrMessage));
         } else {
             cutPolygons (result);
         }
@@ -751,7 +756,7 @@ GS::ObjectState GetCutPolygonsOfElementsCommand::Execute (const GS::ObjectState&
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -802,9 +807,13 @@ GS::ObjectState GetCutPolygonsOfElementsCommand::Execute (const GS::ObjectState&
 
             GS::Array<Geometry::MultiPolygon2D> resPolygons;
             double area = 0.0;
-            bodyErr = ACAPI_CuttingPlane_GetCutPolygonInfo_New (elemIdx, bodyIdx, cutPlane, &resPolygons, &area);
+            bool thrown = false;
+            bodyErr = CallCatchingArchicadException ([&] () {
+                return ACAPI_CuttingPlane_GetCutPolygonInfo_New (elemIdx, bodyIdx, cutPlane, &resPolygons, &area);
+            }, thrown);
             if (bodyErr != NoError) {
-                bodyErrMessage = "Failed to cut a body of the element with the plane";
+                bodyErrMessage = thrown ? "Archicad stopped with an exception while cutting a body of the element with the plane"
+                                        : "Failed to cut a body of the element with the plane";
                 break;
             }
 
@@ -931,7 +940,7 @@ GS::ObjectState GetSurfaceTypesOfElementsCommand::Execute (const GS::ObjectState
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");

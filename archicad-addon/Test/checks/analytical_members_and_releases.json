@@ -1,5 +1,5 @@
 {
-  "title": "Analytical members: GetAnalyticalMembers lists load-bearing beams and a column, GetAnalyticalMemberDetails, GetAnalyticalMemberPartGeometries and GetLCSOfAnalyticalMembers read their axes, SetAnalyticalReleases replaces a release and refuses a non-member",
+  "title": "Analytical members: GetAnalyticalMembers lists load-bearing beams and a column, GetAnalyticalMemberDetails, GetAnalyticalMemberPartGeometries and GetLCSOfAnalyticalMembers read their axes, SetAnalyticalReleases replaces the release of both beam ends and refuses one without them or a non-member",
   "minTapir": "1.8.1",
   "minArchicad": "27",
   "requiresEmpty": [ "Wall", "Slab", "Roof", "Shell", "Beam", "Column" ],
@@ -186,11 +186,11 @@
         "releaseGuid": "releases[0].release.guid"
       },
       "expect": [
-        { "path": "releases[0].release.releaseDescriptions", "exists": true }
+        { "path": "releases[0].release.releaseDescriptions", "len": 2, "name": "one description for each end of the beam" }
       ]
     },
     {
-      "id": "hinge at the end of the beam",
+      "id": "hinge at the end of the beam, both ends given",
       "command": "SetAnalyticalReleases",
       "creates": false,
       "params": {
@@ -200,6 +200,10 @@
             "release": {
               "guid": "${releaseGuid}",
               "releaseDescriptions": [
+                {
+                  "ux": "Rigid", "uy": "Rigid", "uz": "Rigid", "fix": "Rigid", "fiy": "Rigid", "fiz": "Rigid",
+                  "amPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "BegVertex" }
+                },
                 {
                   "ux": "Rigid", "uy": "Rigid", "uz": "Rigid", "fix": "Rigid", "fiy": "Free",
                   "fiz": "Custom", "stiffnessFiz": 500.0,
@@ -239,16 +243,18 @@
         "elements": [ { "elementId": { "guid": "${b1}" } } ]
       },
       "expect": [
-        { "path": "releases[0].release.releaseDescriptions", "len": 1 },
-        { "path": "releases[0].release.releaseDescriptions[0].fiy", "eq": "Free" },
-        { "path": "releases[0].release.releaseDescriptions[0].fiz", "eq": "Custom" },
-        { "path": "releases[0].release.releaseDescriptions[0].stiffnessFiz", "approx": 500.0, "tol": 0.01 },
-        { "path": "releases[0].release.releaseDescriptions[0].fix", "eq": "Rigid" },
-        { "path": "releases[0].release.releaseDescriptions[0].amPartRef.partRefType", "eq": "EndVertex" }
+        { "path": "releases[0].release.releaseDescriptions", "len": 2 },
+        { "path": "releases[0].release.releaseDescriptions[0].amPartRef.partRefType", "eq": "BegVertex" },
+        { "path": "releases[0].release.releaseDescriptions[0].fiy", "eq": "Rigid", "name": "start stays rigid" },
+        { "path": "releases[0].release.releaseDescriptions[1].amPartRef.partRefType", "eq": "EndVertex" },
+        { "path": "releases[0].release.releaseDescriptions[1].fiy", "eq": "Free" },
+        { "path": "releases[0].release.releaseDescriptions[1].fiz", "eq": "Custom" },
+        { "path": "releases[0].release.releaseDescriptions[1].stiffnessFiz", "approx": 500.0, "tol": 0.01 },
+        { "path": "releases[0].release.releaseDescriptions[1].fix", "eq": "Rigid" }
       ]
     },
     {
-      "id": "replace with no release",
+      "id": "replace with rigid ends",
       "command": "SetAnalyticalReleases",
       "creates": false,
       "params": {
@@ -257,7 +263,16 @@
             "elementId": { "guid": "${b1}" },
             "release": {
               "guid": "${releaseGuid}",
-              "releaseDescriptions": []
+              "releaseDescriptions": [
+                {
+                  "ux": "Rigid", "uy": "Rigid", "uz": "Rigid", "fix": "Rigid", "fiy": "Rigid", "fiz": "Rigid",
+                  "amPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "BegVertex" }
+                },
+                {
+                  "ux": "Rigid", "uy": "Rigid", "uz": "Rigid", "fix": "Rigid", "fiy": "Rigid", "fiz": "Rigid",
+                  "amPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "EndVertex" }
+                }
+              ]
             }
           }
         ]
@@ -267,7 +282,7 @@
       ]
     },
     {
-      "id": "update after removing it",
+      "id": "update after removing the hinge",
       "command": "UpdateAnalyticalModel",
       "creates": false,
       "params": {},
@@ -286,8 +301,69 @@
         ]
       },
       "expect": [
-        { "path": "releases[0].release.releaseDescriptions", "len": 0, "name": "replaced as a whole" },
+        { "path": "releases[0].release.releaseDescriptions", "len": 2 },
+        { "path": "releases[0].release.releaseDescriptions[1].fiy", "eq": "Rigid", "name": "replaced as a whole" },
+        { "path": "releases[0].release.releaseDescriptions[1].fiz", "eq": "Rigid", "name": "custom rotation gone" },
+        { "path": "releases[0].release.releaseDescriptions[1].stiffnessFiz", "approx": 0.0, "tol": 0.01, "name": "its stiffness gone" },
         { "path": "releases[1].error.code", "exists": true, "name": "nonexistent element refused" }
+      ]
+    },
+    {
+      "id": "only the end given is refused",
+      "command": "SetAnalyticalReleases",
+      "creates": false,
+      "params": {
+        "releases": [
+          {
+            "elementId": { "guid": "${b1}" },
+            "release": {
+              "guid": "${releaseGuid}",
+              "releaseDescriptions": [
+                {
+                  "ux": "Rigid", "uy": "Rigid", "uz": "Rigid", "fix": "Rigid", "fiy": "Free",
+                  "fiz": "Custom", "stiffnessFiz": 500.0,
+                  "amPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "EndVertex" }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false },
+        { "path": "executionResults[0].error.message", "contains": "both of its ends", "name": "says both ends are needed" }
+      ]
+    },
+    {
+      "id": "no description is refused",
+      "command": "SetAnalyticalReleases",
+      "creates": false,
+      "params": {
+        "releases": [
+          {
+            "elementId": { "guid": "${b1}" },
+            "release": {
+              "guid": "${releaseGuid}",
+              "releaseDescriptions": []
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false },
+        { "path": "executionResults[0].error.message", "contains": "both of its ends", "name": "says both ends are needed" }
+      ]
+    },
+    {
+      "id": "the refusals changed nothing",
+      "command": "GetAnalyticalReleases",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${b1}" } } ]
+      },
+      "expect": [
+        { "path": "releases[0].release.releaseDescriptions", "len": 2 },
+        { "path": "releases[0].release.releaseDescriptions[1].fiy", "eq": "Rigid", "name": "end still rigid" }
       ]
     }
   ],

@@ -1,0 +1,95 @@
+{
+  "title": "A small check for tools/check_guardrails.py",
+  "minTapir": "1.0.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "params": {},
+      "save": {
+        "acVersion": "version"
+      }
+    },
+    {
+      "id": "create a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 0,
+              "y": 0
+            },
+            "endCoordinate": {
+              "x": 5,
+              "y": 0
+            }
+          }
+        ]
+      },
+      "save": {
+        "w": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 1
+        },
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "read the wall back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.begCoordinate.x",
+          "approx": 0
+        },
+        {
+          "path": "detailsOfElements[0].details.endCoordinate.x",
+          "approx": 5,
+          "tol": 1e-06
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "eq": 3
+        }
+      ],
+      "expectAny": [
+        {
+          "name": "the layer, or the Archicad Layer",
+          "cases": [
+            [
+              {
+                "path": "detailsOfElements[0].layer",
+                "eq": "Structural - Bearing"
+              }
+            ],
+            [
+              {
+                "path": "detailsOfElements[0].layer",
+                "eq": "Archicad Layer"
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

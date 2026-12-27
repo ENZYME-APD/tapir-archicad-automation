@@ -98,6 +98,15 @@
       ]
     },
     {
+      "id": "the floor plan is still the current window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan", "name": "GetModelExtent put the floor plan back" }
+      ]
+    },
+    {
       "id": "move the wall 10 m in y, the slab 1 m up",
       "command": "MoveElements",
       "creates": false,
