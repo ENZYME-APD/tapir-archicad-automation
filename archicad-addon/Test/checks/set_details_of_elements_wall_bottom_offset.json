@@ -1,0 +1,278 @@
+{
+  "title": "SetDetailsOfElements sets the bottomOffset of a wall, and refuses begThickness and endThickness on a wall that is not a trapezoid unless they are its own",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "a straight and a trapezoid wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 705, "y": 700},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {"x": 700, "y": 705},
+            "endCoordinate": {"x": 705, "y": 705},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3,
+            "geometryType": "Trapezoid",
+            "endThickness": 0.5,
+            "structureType": "Basic"
+          }
+        ]
+      },
+      "save": {"w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid"}
+    },
+    {
+      "id": "as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}], "fields": ["details"]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.bottomOffset", "approx": 0, "tol": 1e-06, "name": "wall 1 starts at 0"},
+        {
+          "path": "detailsOfElements[0].details.begThickness",
+          "approx": 0.3,
+          "tol": 1e-06,
+          "name": "wall 1 is 0.3 thick"
+        },
+        {"path": "detailsOfElements[1].details.geometryType", "eq": "Trapezoid", "name": "wall 2 is a trapezoid"},
+        {
+          "path": "detailsOfElements[1].details.endThickness",
+          "approx": 0.5,
+          "tol": 1e-06,
+          "name": "wall 2 ends 0.5 thick"
+        }
+      ]
+    },
+    {
+      "id": "bottomOffset of the wall",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [{"elementId": {"guid": "${w1}"}, "details": {"typeSpecificDetails": {"bottomOffset": 0.45}}}]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "bottomOffset read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}], "fields": ["details"]},
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.bottomOffset",
+          "approx": 0.45,
+          "tol": 1e-06,
+          "name": "bottomOffset is the one sent"
+        },
+        {"path": "detailsOfElements[0].details.height", "approx": 3.0, "tol": 1e-06, "name": "the height is kept"}
+      ]
+    },
+    {
+      "id": "the straight wall's own thicknesses, written back with a new height",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {"guid": "${w1}"},
+            "details": {"typeSpecificDetails": {"begThickness": 0.3, "endThickness": 0.3, "height": 2.8}}
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "its own thicknesses are accepted"}]
+    },
+    {
+      "id": "another begThickness on the straight wall, new thicknesses on the trapezoid",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {"elementId": {"guid": "${w1}"}, "details": {"typeSpecificDetails": {"begThickness": 0.2, "height": 2.0}}},
+          {
+            "elementId": {"guid": "${w2}"},
+            "details": {"typeSpecificDetails": {"begThickness": 0.25, "endThickness": 0.6}}
+          }
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused on a straight wall"},
+        {"path": "executionResults[0].error.message", "contains": "begThickness", "name": "the error names the field"},
+        {"path": "executionResults[1].success", "eq": true, "name": "accepted on a trapezoid"}
+      ]
+    },
+    {
+      "id": "read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}], "fields": ["details"]},
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.begThickness",
+          "approx": 0.3,
+          "tol": 1e-06,
+          "name": "the straight wall keeps its thickness"
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 2.8,
+          "tol": 1e-06,
+          "name": "and nothing else of the refused item is written"
+        },
+        {
+          "path": "detailsOfElements[0].details.bottomOffset",
+          "approx": 0.45,
+          "tol": 1e-06,
+          "name": "bottomOffset is still there"
+        },
+        {
+          "path": "detailsOfElements[1].details.begThickness",
+          "approx": 0.25,
+          "tol": 1e-06,
+          "name": "the trapezoid begins as sent"
+        },
+        {
+          "path": "detailsOfElements[1].details.endThickness",
+          "approx": 0.6,
+          "tol": 1e-06,
+          "name": "the trapezoid ends as sent"
+        }
+      ]
+    },
+    {
+      "id": "a building material",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "params": {"buildingMaterialDataArray": [{"name": "TapirCheck wall thickness material"}]},
+      "save": {"bm": "attributeIds[0].attributeId.guid"},
+      "expect": [{"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "building material created"}]
+    },
+    {
+      "id": "a line type",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": {"attributeType": "Line"},
+      "save": {"lt": "attributes[0].attributeId.guid"}
+    },
+    {
+      "id": "a composite, 0.3 thick",
+      "command": "CreateComposites",
+      "creates": false,
+      "params": {
+        "compositeDataArray": [
+          {
+            "name": "TapirCheck wall thickness composite",
+            "useWith": ["Wall"],
+            "skins": [
+              {
+                "type": "Core",
+                "buildingMaterialId": {"attributeId": {"guid": "${bm}"}},
+                "framePen": 1,
+                "thickness": 0.3
+              }
+            ],
+            "separators": [
+              {"lineTypeId": {"attributeId": {"guid": "${lt}"}}, "linePen": 1},
+              {"lineTypeId": {"attributeId": {"guid": "${lt}"}}, "linePen": 1}
+            ]
+          }
+        ]
+      },
+      "save": {"comp": "attributeIds[0].attributeId.guid"},
+      "expect": [{"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "composite created"}]
+    },
+    {
+      "id": "a trapezoid wall of the composite",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 710},
+            "endCoordinate": {"x": 705, "y": 710},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3,
+            "geometryType": "Trapezoid",
+            "endThickness": 0.5,
+            "structureType": "Composite",
+            "compositeId": {"guid": "${comp}"}
+          }
+        ]
+      },
+      "save": {"w3": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "one end thinner than the composite, the other end thicker",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {"guid": "${w3}"},
+            "details": {"typeSpecificDetails": {"begThickness": 0.2, "endThickness": 0.6}}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "an error, as Archicad keeps the composite's thickness"
+        },
+        {"path": "executionResults[0].error.message", "contains": "begThickness", "name": "it names the end"}
+      ]
+    },
+    {
+      "id": "the composite wall read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${w3}"}}], "fields": ["details"]},
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.begThickness",
+          "approx": 0.3,
+          "tol": 1e-06,
+          "name": "as thick as the composite"
+        },
+        {
+          "path": "detailsOfElements[0].details.endThickness",
+          "approx": 0.6,
+          "tol": 1e-06,
+          "name": "the thicker end is applied"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "delete the composite wall",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${w3}"}}]}
+    },
+    {
+      "id": "delete the composite and its material",
+      "command": "DeleteAttributes",
+      "creates": false,
+      "params": {
+        "attributesToDelete": [
+          {"attributeType": "Composite", "attributeId": {"attributeId": {"guid": "${comp}"}}},
+          {"attributeType": "BuildingMaterial", "attributeId": {"attributeId": {"guid": "${bm}"}}}
+        ]
+      }
+    }
+  ]
+}

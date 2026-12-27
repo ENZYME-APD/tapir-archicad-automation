@@ -166,6 +166,10 @@
         'Per una quota statica, date coordinate come suoi punti di quota in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; per una associativa, date elementi. Cambiate le opzioni degli elementi multistrato in Archicad, nelle Impostazioni quota delle quote selezionate.',
     'Give the texts of a level or radial dimension a leader line':
         'Dare una linea di richiamo ai testi di una quota di livello o radiale',
+    'Read the text height, text pen and font of a Dimension favorite':
+        'Leggere l’altezza, la penna e il font del testo di un preferito di quota',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Posizionate una quota con il preferito in Archicad e leggetene le impostazioni del testo con <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> restituisce la penna della linea, il marcatore e la posizione del testo del preferito.',
     'Set the position or the offset of a stair\'s walking line':
         'Impostare la posizione o lo scostamento della linea di passo di una scala',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':

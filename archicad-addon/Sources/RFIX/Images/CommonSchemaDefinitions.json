@@ -2342,7 +2342,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index. Only a positive index takes effect. Default: the tool default."
+                "description": "Layer attribute index of an existing, unlocked layer. Only a positive index takes effect. Default: the tool default."
             },
             "parameters": {
                 "type": "array",
@@ -11241,10 +11241,12 @@
                 "type": "integer"
             },
             "nodeType": {
-                "type": "integer"
+                "type": "integer",
+                "description": "Kind of the point on a section element, the sectionElementId of GetSectionElements (API_Base node_typ). On the section element of a Mesh it is 700 for every point, with nodeStatus and nodeId. The way to find the value of another point is to place the dimension by hand and read it with GetDimensionData."
             },
             "nodeStatus": {
-                "type": "integer"
+                "type": "integer",
+                "description": "Which point of its kind it is on a section element (API_Base node_status). With nodeType 700 (a Mesh): 64 for a point of the outline or of a hole, whose nodeId is its vertexId in GetPolygonVertexIdsOfElements of the mesh; 128 for a point of a level line (sublines in GetDetailsOfElements), whose nodeId counts the points of all level lines from 1, in the order of sublines."
             },
             "nodeId": {
                 "type": "number",
@@ -11381,6 +11383,10 @@
             "leaderLine": {
                 "$ref": "#/DimensionTextLeaderLine",
                 "description": "The points of the text's leader line; only for a text with a leader line (useLeaderLine)."
+            },
+            "anchorAtTextEnd": {
+                "type": "boolean",
+                "description": "Whether this witness point's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), so the text runs from the leader's end to the left and stays upright. ModifyAssociativeDimensions' witnessPointTexts[].anchorAtTextEnd sets it."
             }
         }
     },
@@ -19089,7 +19095,7 @@
     },
     "ViewSettings": {
         "type": "object",
-        "description": "The settings of a navigator view",
+        "description": "The settings of a navigator view. SetViewSettings reads the view back and fails an item when Archicad did not keep a setting given, naming it with what the view still has; the other settings given are written. Archicad answers no error of its own when it ignores an empty name (a custom setting), an unknown graphicOverrideCombination or renovationFilterGuid, or a 3D setting on a view that has none.",
         "properties": {
             "modelViewOptions": {
                 "type": "string",
@@ -19136,7 +19142,7 @@
             },
             "saveFlags": {
                 "type": "object",
-                "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom.",
+                "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom. Archicad's API changes only zoom: a view that stores one of the other settings keeps storing it, so giving that flag as false fails the item.",
                 "properties": {
                     "zoom": {
                         "type": "boolean",
@@ -21421,7 +21427,7 @@
             },
             "level": {
                 "type": "number",
-                "description": "The Z coordinate value of the reference line of the slab."
+                "description": "The absolute height of the reference level of the slab, measured from the Project Zero, not from its story: 3.0 on a story at 3.0 puts it on the floor level. It is the zCoordinate of GetDetailsOfElements; the level returned there is the distance from the floor level."
             },
             "thickness": {
                 "type": "number",
@@ -21555,14 +21561,15 @@
             },
             "level": {
                 "type": "number",
-                "description": "Distance of the reference level of the slab from the floor level."
+                "description": "Distance of the reference level of the slab from the floor level of its story. CreateSlabs takes the absolute height instead: pass it zCoordinate, not this value."
             },
             "offsetFromTop": {
                 "type": "number",
                 "description": "Vertical distance between the reference level and the top of the slab."
             },
             "zCoordinate": {
-                "type": "number"
+                "type": "number",
+                "description": "The absolute height of the reference level of the slab, measured from the Project Zero: the level CreateSlabs takes."
             },
             "polygonOutline": {
                 "type": "array",
@@ -23483,7 +23490,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "linePenIndex": {
                 "type": "integer",
@@ -23715,7 +23722,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "origin": {
                 "$ref": "#/Coordinate2D"
@@ -23876,7 +23883,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "position": {
                 "$ref": "#/Coordinate2D"
@@ -23935,7 +23942,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "coordinates": {
                 "type": "array",
@@ -24054,7 +24061,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "coordinates": {
                 "type": "array",
@@ -24407,7 +24414,7 @@
             },
             "floorIndex": {
                 "type": "integer",
-                "description": "Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story."
+                "description": "Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards, and the new railing is read back on it (at bottomOffset, when given): one Archicad put elsewhere is moved there, or its item fails and nothing is created. When omitted, the current story."
             },
             "bottomOffset": {
                 "type": "number",
@@ -28411,13 +28418,16 @@
                 "$ref": "#/AttributeId"
             },
             "xAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local X axis in the project (a unit vector), turning the Morph about its basePoint. For a box turned by +30 degrees about Z: (0.866, 0.5, 0). Give all three of xAxis/yAxis/zAxis together or none at all; omitted, the Morph is not turned."
             },
             "yAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local Y axis in the project (a unit vector). For a box turned by +30 degrees about Z: (-0.5, 0.866, 0). Give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "zAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local Z axis in the project (a unit vector); (0, 0, 1) for an upright Morph. Give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "surfaceId": {
                 "$ref": "#/AttributeId"
@@ -28536,15 +28546,15 @@
             },
             "xAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "X axis of the Morph's placement transform (tranmat's first column). Omit on Create to get an identity rotation; give all three of xAxis/yAxis/zAxis together or none at all."
+                "description": "Direction of the Morph's local X axis in the project (tranmat's first column), the same value CreateMorphs and ModifyMorphs accept. Omit on Create to get an identity rotation; give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "yAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "Y axis of the Morph's placement transform (tranmat's second column). Give all three of xAxis/yAxis/zAxis together or none at all."
+                "description": "Direction of the Morph's local Y axis in the project (tranmat's second column). Give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "zAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "Z axis of the Morph's placement transform (tranmat's third column). Give all three of xAxis/yAxis/zAxis together or none at all."
+                "description": "Direction of the Morph's local Z axis in the project (tranmat's third column). Give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "buildingMaterialId": {
                 "$ref": "#/AttributeId",
@@ -28571,11 +28581,11 @@
             },
             "showContour": {
                 "$ref": "#/StoryVisibility",
-                "description": "Which stories display this Morph's contour. Reported accurately on Get, but confirmed live that Create/Modify do not reliably apply it (showAllBelow/showRelAbove/showRelBelow silently come back reset even when explicitly set and isAutoOnStoryVisibility is false) - the same class of confirmed Archicad SDK write bug as bodyType/edgeType (see MorphBody's notes). Set on the element regardless since doing so is harmless and forward-compatible."
+                "description": "Which stories display this Morph's contour, used while isAutoOnStoryVisibility is false. Reported accurately on Get. CreateMorphs and ModifyMorphs read back what they wrote and fail an item whose values Archicad did not keep, naming them (CreateMorphs deletes the new morph again, ModifyMorphs puts the morph back): Archicad keeps showOnHome true however it is written (#4535)."
             },
             "showFill": {
                 "$ref": "#/StoryVisibility",
-                "description": "Which stories display this Morph's floor plan fill. Same write-reliability caveat as showContour."
+                "description": "Which stories display this Morph's floor plan fill. Read back on CreateMorphs and ModifyMorphs as showContour is."
             },
             "linkToSettings": {
                 "$ref": "#/LinkToSettings"
@@ -29209,7 +29219,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
+                "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "pen": {
                 "type": "integer",
@@ -29830,7 +29840,7 @@
     },
     "DimensionWitnessPointText": {
         "type": "object",
-        "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine for a text with a leader line and textPosition for a text moved by hand without one).",
+        "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine and anchorAtTextEnd for a text with a leader line and textPosition for a text moved by hand without one).",
         "properties": {
             "index": {
                 "type": "integer",
@@ -29863,6 +29873,10 @@
             "leaderLine": {
                 "$ref": "#/DimensionTextLeaderLine",
                 "description": "Optional: the points of this text's leader line (API note begC, midC, endC); the text is placed at its end. Only for a text with a leader line: give useLeaderLine true with it unless the text has one. GetDetailsOfElements reads it for a text with a leader line."
+            },
+            "anchorAtTextEnd": {
+                "type": "boolean",
+                "description": "Optional: whether this text's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), as the anchor of a text dragged by hand; with true the text runs from the leader's end to the left and stays upright when the leader's end is left of its middle. Archicad keeps it only on a text with a leader line (#3852): on one without, the command answers that it was not applied and puts the dimension back. A dimension's textBox.anchorAtTextEnd is the default of every text instead. GetDetailsOfElements reads it for a text with a leader line."
             }
         },
         "additionalProperties": false,
@@ -31030,7 +31044,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
+                "description": "Optional layer attribute index. If omitted, the Text tool default layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             }
         },
         "additionalProperties": false,
@@ -35423,7 +35437,7 @@
             },
             "availability": {
         "type": "array",
-        "description": "The identifiers of classification items the new property is available for.",
+        "description": "The identifiers of classification items the new property is available for: an element has the property only when it is classified as one of them. With an empty list the property is created, but no element has it, so its value cannot be set on any element.",
         "items": {
             "$ref": "#/ClassificationItemIdArrayItem"
         }
@@ -47188,6 +47202,18 @@
                 "items": {
                     "$ref": "#/FavoriteSubelement"
                 }
+            },
+            "dimensionSettings": {
+                "$ref": "#/DimensionFavoriteSettings",
+                "description": "The line pen, marker and text placement of a Dimension Favorite (the linear Dimension tool); its text height, pen and font cannot be read. Absent for the other types."
+            },
+            "labelSettings": {
+                "$ref": "#/LabelFavoriteSettings",
+                "description": "The text, symbol and leader line settings of a Label Favorite. Absent for the other types."
+            },
+            "textSettings": {
+                "$ref": "#/TextFavoriteSettings",
+                "description": "The text style of a Text Favorite. Absent for the other types."
             }
         },
         "additionalProperties": false,
@@ -47196,6 +47222,79 @@
             "elementType",
             "parameters",
             "subElements"
+        ]
+    },
+    "DimensionFavoriteSettings": {
+        "type": "object",
+        "description": "The line pen, marker and text placement stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on. The text height, pen, frame and font are not returned: the Archicad API gives a Dimension Favorite's text settings with default values, not the Favorite's (tested in Archicad 28).",
+        "properties": {
+            "linePen": {
+                "type": "integer",
+                "description": "The pen of the dimension and witness lines."
+            },
+            "marker": {
+                "$ref": "#/DimensionMarker",
+                "description": "The marker at the witness points, always with its type, pen and size."
+            },
+            "textPlacement": {
+                "$ref": "#/DimensionTextPlacement",
+                "description": "The text placement method of the dimension texts, always with all of its fields."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "linePen",
+            "marker",
+            "textPlacement"
+        ]
+    },
+    "LabelFavoriteSettings": {
+        "type": "object",
+        "description": "The settings stored with a Label Favorite, with the keys GetDetailsOfElements returns for a placed label and CreateLabels and ModifyLabels take.",
+        "properties": {
+            "labelClass": {
+                "$ref": "#/LabelClass"
+            },
+            "hasLeaderLine": {
+                "type": "boolean"
+            },
+            "leaderLine": {
+                "$ref": "#/LabelLeaderLineDetails",
+                "description": "The leader line, frame and arrow settings. Its coordinates are the ones stored with the Favorite, not of a placed label."
+            },
+            "textWay": {
+                "$ref": "#/LabelTextDirection",
+                "description": "The label's text direction, for a Text or a Symbol label (a Symbol label also reports it in symbolStyle.textWay)."
+            },
+            "style": {
+                "$ref": "#/TextStyleDetails",
+                "description": "The text style: font, size, pen, justification, frame and effects. Present only when labelClass is 'Text'."
+            },
+            "symbolStyle": {
+                "$ref": "#/LabelSymbolStyleSettableDetails",
+                "description": "The settings of a Symbol label. Present only when labelClass is 'Symbol'."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "labelClass",
+            "hasLeaderLine",
+            "leaderLine",
+            "textWay"
+        ]
+    },
+    "TextFavoriteSettings": {
+        "type": "object",
+        "description": "The settings stored with a Text Favorite, with the keys GetDetailsOfElements returns for a placed text and CreateTexts and ModifyTexts take.",
+        "properties": {
+            "style": {
+                "$ref": "#/TextStyleDetails",
+                "description": "The text style: font, size, pen, justification, frame and effects, and nonBreaking. The read-only sizes of a placed text's box (lineCount, boxWidth, boxHeight) are left out."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "style"
         ]
     },
     "FontDetails": {
@@ -52371,7 +52470,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "origin": {
                 "$ref": "#/Coordinate2D"
@@ -52612,7 +52711,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "begCoordinate": {
                 "$ref": "#/Coordinate2D"
@@ -53842,13 +53941,15 @@
             },
             "xAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "Replaces the rotation part of the placement transform outright. Give all three of xAxis/yAxis/zAxis together. If rotationDegreesZ is also given in the same call, it is applied first and this then overwrites its result."
+                "description": "Direction of the Morph's local X axis in the project (a unit vector), as GetDetailsOfElements reports it. Replaces the rotation part of the placement transform outright. Give all three of xAxis/yAxis/zAxis together. If rotationDegreesZ is also given in the same call, it is applied first and this then overwrites its result."
             },
             "yAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local Y axis in the project (a unit vector). Give all three of xAxis/yAxis/zAxis together."
             },
             "zAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local Z axis in the project (a unit vector). Give all three of xAxis/yAxis/zAxis together."
             },
             "surfaceId": {
                 "$ref": "#/AttributeId"

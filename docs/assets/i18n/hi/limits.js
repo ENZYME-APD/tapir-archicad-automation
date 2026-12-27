@@ -164,6 +164,10 @@
         'Static dimension के लिए <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> में witness points के रूप में coordinates दें; associative dimension के लिए elements दें। Layered element options को Archicad में, चुने गए dimensions की Dimension Settings में बदलें।',
     'Give the texts of a level or radial dimension a leader line':
         'किसी level या radial dimension के texts को leader line देना',
+    'Read the text height, text pen and font of a Dimension favorite':
+        'किसी Dimension favorite की text height, text pen और font पढ़ना',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Archicad में favorite से एक dimension रखें और उसकी text settings <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> से पढ़ें। <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> favorite का line pen, marker और text placement देता है।',
     'Set the position or the offset of a stair\'s walking line':
         'किसी stair की walking line की position या offset सेट करना',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':

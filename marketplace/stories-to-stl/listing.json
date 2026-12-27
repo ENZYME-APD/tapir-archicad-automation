@@ -9,6 +9,12 @@
     "entry": "stories_to_stl.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.6.0",
+            "changelog": "Offered for every Archicad version Tapir supports (25 to 30), not only Archicad 28: the Tapir commands it uses work the same in all of them."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [28],
             "minTapirVersion": "1.6.0",
