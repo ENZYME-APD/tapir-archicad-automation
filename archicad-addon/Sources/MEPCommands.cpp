@@ -1935,6 +1935,16 @@ static GS::ObjectState CreateMEPRoutingElementDetails (const API_Guid& elemGuid,
 
 #endif
 
+GS::UniString GetMEPElementTypeNameOfClassId (const API_Guid& classId)
+{
+#ifdef ServerMainVers_2800
+    return GetMEPElementTypeName (classId);
+#else
+    UNUSED_PARAMETER (classId);
+    return GS::UniString ();
+#endif
+}
+
 GetMEPElementsCommand::GetMEPElementsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -2587,6 +2597,30 @@ GS::ObjectState GetMEPDistributionSystemsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& distributionSystems = response.AddList<GS::ObjectState> ("distributionSystems");
 
+#ifdef ServerMainVers_2900
+    // Each physical system with a root element, as (physical system, root element).
+    std::vector<std::pair<ACAPI::MEP::UniqueID, ACAPI::MEP::UniqueID>> rootsOfPhysicalSystems;
+    ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> groupIds = GetSystemGroupIDs ();
+    if (groupIds.IsOk ()) {
+        for (const ACAPI::MEP::UniqueID& groupId : groupIds.Unwrap ()) {
+            ACAPI::Result<SystemGroup> group = SystemGroup::Get (groupId);
+            if (group.IsErr ()) {
+                continue;
+            }
+            for (const ACAPI::MEP::UniqueID& physicalSystemId : group->GetSystemIDs ()) {
+                ACAPI::Result<PhysicalSystem> physicalSystem = PhysicalSystem::Get (physicalSystemId);
+                if (physicalSystem.IsErr ()) {
+                    continue;
+                }
+                const std::optional<ACAPI::MEP::UniqueID> root = physicalSystem->GetRootElementId ();
+                if (root.has_value ()) {
+                    rootsOfPhysicalSystems.emplace_back (physicalSystemId, root.value ());
+                }
+            }
+        }
+    }
+#endif
+
     for (const DistributionSystem& system : graph->GetSystems ()) {
         GS::ObjectState systemOs;
 
@@ -2609,8 +2643,22 @@ GS::ObjectState GetMEPDistributionSystemsCommand::Execute (const GS::ObjectState
 #ifdef ServerMainVers_2900
         ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> physicalSystemIds = system.GetPhysicalSystemIDs ();
         if (physicalSystemIds.IsOk ()) {
+            std::vector<ACAPI::MEP::UniqueID> systemIds = physicalSystemIds.Unwrap ();
+            // Archicad 29 and 30 (#3814) list no physical system for a distribution system whose element is the root of
+            // one, which GetMEPPhysicalSystemsOfElements finds (mep_system_groups_and_physical_systems.json),
+            // so the physical systems rooted on one of its elements are added.
+            const auto contains = [] (const std::vector<ACAPI::MEP::UniqueID>& ids, const ACAPI::MEP::UniqueID& id) {
+                return std::any_of (ids.begin (), ids.end (), [&] (const ACAPI::MEP::UniqueID& other) { return other.GetGuid () == id.GetGuid (); });
+            };
+            if (systemElements.IsOk ()) {
+                for (const std::pair<ACAPI::MEP::UniqueID, ACAPI::MEP::UniqueID>& rooted : rootsOfPhysicalSystems) {
+                    if (contains (systemElements.Unwrap (), rooted.second) && !contains (systemIds, rooted.first)) {
+                        systemIds.push_back (rooted.first);
+                    }
+                }
+            }
             const auto& physicalSystems = systemOs.AddList<GS::ObjectState> ("physicalSystemIds");
-            for (const ACAPI::MEP::UniqueID& physicalSystemId : physicalSystemIds.Unwrap ()) {
+            for (const ACAPI::MEP::UniqueID& physicalSystemId : systemIds) {
                 physicalSystems (CreateGuidObjectState (MEPUniqueIDToAPIGuid (physicalSystemId)));
             }
         }
@@ -4092,6 +4140,14 @@ GS::ObjectState CheckMEPPortConnectabilityCommand::Execute (const GS::ObjectStat
             continue;
         }
 
+        // Ports of two domains never connect, not even logically (the DevKit's
+        // IsPhysicallyConnectable); Archicad 30 answers such a pair with an error
+        // instead of false (#3875), so the domains are compared first.
+        if (port->GetDomain () != otherPort->GetDomain ()) {
+            results (GS::ObjectState ("isConnectable", false));
+            continue;
+        }
+
 #ifdef ServerMainVers_2800
         ACAPI::Result<bool> isConnectable = port->IsPhysicallyConnectable (otherPortId);
 #else
@@ -4645,6 +4701,13 @@ GS::Optional<GS::UniString> ModifyMEPPreferenceTablesCommand::GetInputParameters
                     "type": "string"
                 }
             },
+            "referenceIdsToAdd": {
+                "type": "array",
+                "description": "Reference ids (nominal sizes, e.g. DN 25, 50, 100) to add to the reference set of the Piping or Ventilation domain, first, before the tables are added and changed. A circular segment table has a row for each reference id, so a project with an empty reference set needs them before a pipe or circular duct can be sized by a table. An id already in the set is kept. The set is read back: an id missing from it after the call is a failed result.",
+                "items": {
+                    "$ref": "#/MEPReferenceId"
+                }
+            },
             "referenceIdsToDelete": {
                 "type": "array",
                 "description": "Reference ids to delete from the reference set of the Piping or Ventilation domain.",
@@ -4702,6 +4765,10 @@ GS::Optional<GS::UniString> ModifyMEPPreferenceTablesCommand::GetRawResponseSche
             "referenceSet": {
                 "$ref": "#/ExecutionResult",
                 "description": "Only when referenceIdsToDelete is given."
+            },
+            "addedReferenceIds": {
+                "$ref": "#/ExecutionResult",
+                "description": "Only when referenceIdsToAdd is given."
             },
             "addedAngles": {
                 "$ref": "#/ExecutionResult",
@@ -5255,19 +5322,62 @@ static GS::ObjectState DeletePreferenceTable (Domain domain, const GS::UniString
     return CreateFailedExecutionResult (APIERR_BADID, "'" + guidStr + "' is not a preference table of the domain.");
 }
 
+static GS::Array<Int32> GetReferenceIdsOfSet (const ReferenceSetBase& referenceSet)
+{
+    GS::Array<Int32> referenceIds;
+    for (uint32_t i = 0; i < referenceSet.GetSize (); ++i) {
+        auto referenceId = referenceSet.GetReferenceId (i);
+        if (referenceId.IsOk ()) {
+            referenceIds.Push (static_cast<Int32> (*referenceId));
+        }
+    }
+    return referenceIds;
+}
+
+template <typename ReferenceSetResultT>
+static GS::ObjectState AddReferenceIds (ReferenceSetResultT referenceSet, const GS::Array<Int32>& referenceIdsToAdd)
+{
+    if (referenceSet.IsErr ()) {
+        return CreateFailedExecutionResult (referenceSet.UnwrapErr ().kind, "Failed to get the reference set.");
+    }
+    // The ids already in the set are kept: Archicad refuses to add a duplicate.
+    const GS::Array<Int32> referenceIds = GetReferenceIdsOfSet (*referenceSet);
+    GS::Array<Int32> newReferenceIds;
+    for (Int32 referenceId : referenceIdsToAdd) {
+        if (!referenceIds.Contains (referenceId) && !newReferenceIds.Contains (referenceId)) {
+            newReferenceIds.Push (referenceId);
+        }
+    }
+    if (!newReferenceIds.IsEmpty ()) {
+        std::optional<GSErrCode> addError;
+        // The modifier type is named, as in DeleteReferenceIds.
+        ACAPI::Result<void> modifyResult = referenceSet->Modify ([&] (ReferenceSetBase::Modifier& modifier) {
+            for (Int32 referenceId : newReferenceIds) {
+                if (!addError.has_value ()) {
+                    addError = GetErrorOfCall ([&] () { return modifier.Add (static_cast<uint32_t> (referenceId)); });
+                }
+            }
+        }, "Modify MEP Reference Set");
+        if (addError.has_value () || modifyResult.IsErr ()) {
+            return CreateFailedExecutionResult (addError.has_value () ? *addError : modifyResult.UnwrapErr ().kind, "Failed to add the reference ids.");
+        }
+    }
+    const GS::Array<Int32> referenceIdsAfter = GetReferenceIdsOfSet (*referenceSet);
+    for (Int32 referenceId : referenceIdsToAdd) {
+        if (!referenceIdsAfter.Contains (referenceId)) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, "The reference id " + GS::ValueToUniString (referenceId) + " is not in the reference set after adding it.");
+        }
+    }
+    return CreateSuccessfulExecutionResult ();
+}
+
 template <typename ReferenceSetResultT>
 static GS::ObjectState DeleteReferenceIds (ReferenceSetResultT referenceSet, const GS::Array<Int32>& referenceIdsToDelete)
 {
     if (referenceSet.IsErr ()) {
         return CreateFailedExecutionResult (referenceSet.UnwrapErr ().kind, "Failed to get the reference set.");
     }
-    GS::Array<Int32> referenceIds;
-    for (uint32_t i = 0; i < referenceSet->GetSize (); ++i) {
-        auto referenceId = referenceSet->GetReferenceId (i);
-        if (referenceId.IsOk ()) {
-            referenceIds.Push (static_cast<Int32> (*referenceId));
-        }
-    }
+    const GS::Array<Int32> referenceIds = GetReferenceIdsOfSet (*referenceSet);
     for (Int32 referenceId : referenceIdsToDelete) {
         if (!referenceIds.Contains (referenceId)) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The reference id " + GS::ValueToUniString (referenceId) + " is not in the reference set.");
@@ -5375,11 +5485,13 @@ GS::ObjectState ModifyMEPPreferenceTablesCommand::Execute (const GS::ObjectState
     parameters.Get ("tablesToDelete", tablesToDelete);
     GS::Array<Int32> referenceIdsToDelete;
     const bool hasReferenceIdsToDelete = parameters.Get ("referenceIdsToDelete", referenceIdsToDelete);
+    GS::Array<Int32> referenceIdsToAdd;
+    const bool hasReferenceIdsToAdd = parameters.Get ("referenceIdsToAdd", referenceIdsToAdd);
     GS::Array<double> anglesToAdd;
     const bool hasAnglesToAdd = GetDoubleList (parameters, "anglesToAdd", anglesToAdd);
     GS::Array<double> anglesToDelete;
     const bool hasAnglesToDelete = GetDoubleList (parameters, "anglesToDelete", anglesToDelete);
-    if (*domain == Domain::CableCarrier && (hasReferenceIdsToDelete || hasAnglesToAdd || hasAnglesToDelete)) {
+    if (*domain == Domain::CableCarrier && (hasReferenceIdsToAdd || hasReferenceIdsToDelete || hasAnglesToAdd || hasAnglesToDelete)) {
         return CreateErrorResponse (APIERR_BADPARS, "The CableCarrier domain has no reference set or angle set.");
     }
 #ifndef ServerMainVers_2900
@@ -5389,6 +5501,11 @@ GS::ObjectState ModifyMEPPreferenceTablesCommand::Execute (const GS::ObjectState
 #endif
 
     GS::ObjectState response;
+    if (hasReferenceIdsToAdd) {
+        response.Add ("addedReferenceIds", *domain == Domain::Piping
+            ? AddReferenceIds (GetPipeReferenceSet (), referenceIdsToAdd)
+            : AddReferenceIds (GetDuctReferenceSet (), referenceIdsToAdd));
+    }
 #ifdef ServerMainVers_2900
     if (hasAnglesToAdd) {
         response.Add ("addedAngles", *domain == Domain::Piping
@@ -7174,6 +7291,24 @@ static void AddIsEditable (GS::ObjectState& os, const std::optional<bool>& isEdi
     }
 }
 
+// The routing element (route) an element belongs to: itself when it is one, the route of its routing
+// segment when it is a rigid segment.
+static std::optional<ACAPI::MEP::UniqueID> GetRouteOfMEPElement (const ACAPI::MEP::UniqueID& elementId)
+{
+    if (RoutingElement::Get (elementId).IsOk ()) {
+        return elementId;
+    }
+    ACAPI::Result<RigidSegment> rigidSegment = RigidSegment::Get (elementId);
+    if (rigidSegment.IsErr ()) {
+        return std::nullopt;
+    }
+    ACAPI::Result<RoutingSegment> routingSegment = RoutingSegment::Get (rigidSegment->GetRoutingSegmentId ());
+    if (routingSegment.IsErr ()) {
+        return std::nullopt;
+    }
+    return routingSegment->GetRoutingElementId ();
+}
+
 static GS::ObjectState CreatePhysicalSystemDetails (const ACAPI::MEP::UniqueID& systemId)
 {
     ACAPI::Result<PhysicalSystem> system = PhysicalSystem::Get (systemId);
@@ -7187,6 +7322,12 @@ static GS::ObjectState CreatePhysicalSystemDetails (const ACAPI::MEP::UniqueID& 
     const std::optional<ACAPI::MEP::UniqueID> rootElementId = system->GetRootElementId ();
     if (rootElementId.has_value ()) {
         systemOs.Add ("rootElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (rootElementId.value ())));
+        // Archicad keeps a rigid segment of the route that was given as the root, which
+        // GetMEPRoutingElements does not read, so the route it belongs to is given too.
+        const std::optional<ACAPI::MEP::UniqueID> rootRoutingElementId = GetRouteOfMEPElement (rootElementId.value ());
+        if (rootRoutingElementId.has_value ()) {
+            systemOs.Add ("rootRoutingElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (rootRoutingElementId.value ())));
+        }
     }
     const API_Guid systemCategoryGuid = GetAttributeGuidFromIndex (API_MEPSystemID, system->GetSystemCategory ());
     if (systemCategoryGuid != APINULLGuid) {
@@ -7356,7 +7497,11 @@ GS::ObjectState CreateMEPSystemGroupsCommand::Execute (const GS::ObjectState& pa
     const auto& systemGroups = response.AddList<GS::ObjectState> ("systemGroups");
     for (const GS::ObjectState& groupData : systemGroupsData) {
         GS::UniString name;
-        groupData.Get ("name", name);
+        if (!groupData.Get ("name", name) || name.IsEmpty ()) {
+            // Archicad makes a group without a name, which ModifyMEPSystemGroups then cannot give it.
+            systemGroups (CreateErrorResponse (APIERR_BADPARS, "The 'name' parameter is missing or empty."));
+            continue;
+        }
         // A system group does not tell its own id, so the new id is the one that was not there before.
         ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> idsBefore = GetSystemGroupIDs ();
         ACAPI::Result<SystemGroup> group = CreateSystemGroup (name, "Create MEP System Group");
@@ -7434,6 +7579,50 @@ GS::Optional<GS::UniString> CreateMEPPhysicalSystemsCommand::GetRawResponseSchem
         ]
     })";
 }
+
+#ifdef ServerMainVers_2900
+// The root element of a physical system that Archicad left out of it, read back after a change:
+// Archicad keeps only the elements of the physical system's MEP system category in it, so a root of
+// another category drops out (mep_system_groups_and_physical_systems.json: Archicad 29 INT, #3814, and Archicad 30 GER and INT).
+// What a read-back of the root's membership found.
+struct RootMembership {
+    bool readBack = false;                          // false when Archicad's answer could not be read
+    std::optional<ACAPI::MEP::UniqueID> leftOutRoot; // the root, when it is not in the system
+};
+
+static RootMembership ReadRootMembershipOfPhysicalSystem (const ACAPI::MEP::UniqueID& systemId)
+{
+    RootMembership membership;
+    ACAPI::Result<PhysicalSystem> system = PhysicalSystem::Get (systemId);
+    if (system.IsErr ()) {
+        return membership;
+    }
+    const std::optional<ACAPI::MEP::UniqueID> root = system->GetRootElementId ();
+    if (!root.has_value ()) {
+        membership.readBack = true;
+        return membership;
+    }
+    ACAPI::Result<DistributionSystemsGraph> graph = CreateDistributionSystemsGraph ();
+    if (graph.IsErr ()) {
+        return membership;
+    }
+    const DistributionSystemsGraph& distributionGraph = *graph;
+    ACAPI::Result<std::vector<std::vector<ACAPI::MEP::UniqueID>>> systemIds = PhysicalSystem::FindSystemIdsFromElementIds ({ root.value () }, &distributionGraph);
+    if (systemIds.IsErr () || systemIds.Unwrap ().size () != 1) {
+        return membership;
+    }
+    membership.readBack = true;
+    for (const ACAPI::MEP::UniqueID& id : systemIds.Unwrap ()[0]) {
+        if (id.GetGuid () == systemId.GetGuid ()) {
+            return membership;
+        }
+    }
+    membership.leftOutRoot = root;
+    return membership;
+}
+
+static const char* KeepsOnlyItsCategory = " Archicad keeps only the elements of the physical system's MEP system category (mepSystemId) in it.";
+#endif
 
 GS::ObjectState CreateMEPPhysicalSystemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
@@ -7514,6 +7703,24 @@ GS::ObjectState CreateMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
                     }, "Remove MEP Physical System"));
                     physicalSystems (CreateErrorResponse (setError.has_value () ? setError->kind : modifyResult.UnwrapErr ().kind,
                         "The root element or the MEP system could not be set, so the physical system was not created."));
+                    continue;
+                }
+                const RootMembership membership = ReadRootMembershipOfPhysicalSystem (newSystemId.value ());
+                if (!membership.readBack || membership.leftOutRoot.has_value ()) {
+                    const GS::UniString why = membership.readBack
+                        ? "Archicad left the root element " + APIGuidToString (MEPUniqueIDToAPIGuid (membership.leftOutRoot.value ())) + " out of the new physical system." + KeepsOnlyItsCategory
+                        : GS::UniString ("Whether the root element is in the new physical system could not be read back.");
+                    std::optional<ACAPI::Error> removeError;
+                    ACAPI::Result<void> removeResult = group->Modify ([&](SystemGroup::Modifier& modifier) {
+                        ACAPI::Result<void> result = modifier.Remove (newSystemId.value ());
+                        if (result.IsErr ()) {
+                            removeError = result.UnwrapErr ();
+                        }
+                    }, "Remove MEP Physical System");
+                    const bool removed = !removeError.has_value () && removeResult.IsOk () && PhysicalSystem::Get (newSystemId.value ()).IsErr ();
+                    physicalSystems (CreateErrorResponse (APIERR_GENERAL, why + (removed
+                        ? GS::UniString (" So it was not created.")
+                        : " It could not be removed again: its id is " + APIGuidToString (MEPUniqueIDToAPIGuid (newSystemId.value ())) + ".")));
                     continue;
                 }
             }
@@ -7704,6 +7911,9 @@ GS::ObjectState ModifyMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
         }
 
         const GS::ObjectState* rootElementId = systemData.Get ("rootElementId");
+        const GS::UniString oldName = system->GetName ();
+        const std::optional<ACAPI::MEP::UniqueID> oldRoot = system->GetRootElementId ();
+        const API_AttributeIndex oldCategory = system->GetSystemCategory ();
         std::optional<GSErrCode> setError;
         ACAPI::Result<void> modifyResult = system->Modify ([&](PhysicalSystem::Modifier& modifier) {
             if (hasName) {
@@ -7726,6 +7936,41 @@ GS::ObjectState ModifyMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
             executionResults (CreateFailedExecutionResult (setError.has_value () ? setError.value () : modifyResult.UnwrapErr ().kind,
                 "Failed to modify the physical system."));
             continue;
+        }
+        if (rootElementId != nullptr || mepSystemId != nullptr) {
+            const ACAPI::MEP::UniqueID physicalSystemId = Adapter::UniqueID (GetGuidFromObjectState (*systemId));
+            const RootMembership membership = ReadRootMembershipOfPhysicalSystem (physicalSystemId);
+            if (!membership.readBack || membership.leftOutRoot.has_value ()) {
+                GS::UniString why;
+                if (membership.readBack) {
+                    const std::optional<ACAPI::MEP::UniqueID> route = GetRouteOfMEPElement (membership.leftOutRoot.value ());
+                    why = "Archicad left the root element " + APIGuidToString (MEPUniqueIDToAPIGuid (membership.leftOutRoot.value ())) +
+                        (route.has_value () ? " (of the route " + APIGuidToString (MEPUniqueIDToAPIGuid (route.value ())) + ")" : GS::UniString ()) +
+                        " out of the physical system." + KeepsOnlyItsCategory;
+                } else {
+                    why = "Whether the root element is still in the physical system could not be read back.";
+                }
+                // Put the old name, root and category back, and read them back before saying so.
+                ACAPI::Result<PhysicalSystem> changed = PhysicalSystem::Get (physicalSystemId);
+                if (changed.IsOk ()) {
+                    static_cast<void> (changed->Modify ([&](PhysicalSystem::Modifier& modifier) {
+                        static_cast<void> (modifier.SetName (oldName));
+                        if (oldRoot.has_value ()) {
+                            static_cast<void> (modifier.SetRootElement (oldRoot.value ()));
+                        }
+                        static_cast<void> (modifier.SetSystemCategory (oldCategory));
+                    }, "Put Back MEP Physical System"));
+                }
+                ACAPI::Result<PhysicalSystem> restored = PhysicalSystem::Get (physicalSystemId);
+                const std::optional<ACAPI::MEP::UniqueID> restoredRoot = restored.IsOk () ? restored->GetRootElementId () : std::nullopt;
+                const bool rootBack = restoredRoot.has_value () == oldRoot.has_value () &&
+                    (!oldRoot.has_value () || restoredRoot->GetGuid () == oldRoot->GetGuid ());
+                const bool putBack = restored.IsOk () && restored->GetName () == oldName && restored->GetSystemCategory () == oldCategory && rootBack;
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, why + (putBack
+                    ? GS::UniString (" The old name, root element and MEP system were put back.")
+                    : GS::UniString (" The old name, root element and MEP system could not all be put back: read the physical system with GetMEPSystemGroups."))));
+                continue;
+            }
         }
         executionResults (CreateSuccessfulExecutionResult ());
     }

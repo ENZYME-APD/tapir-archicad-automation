@@ -1,7 +1,14 @@
 {
- "title": "UpdateZones recalculates only the given Zone, then every Zone when none is given: the outline of an out-of-date Zone follows the moved wall",
+ "title": "UpdateZones without zones recalculates only the selected Zone, then with zones only the listed one: the outline of an out-of-date Zone follows the moved wall",
  "minTapir": "2.0.2",
  "steps": [
+  {
+   "id": "the selection before the check, put back at the end",
+   "command": "GetSelectedElements",
+   "creates": false,
+   "params": {},
+   "save": { "sel0": "elements" }
+  },
   {
    "id": "floor plan",
    "command": "ChangeWindow",
@@ -273,18 +280,37 @@
    ]
   },
   {
-   "id": "update only the left zone",
-   "command": "UpdateZones",
+   "id": "select exactly the left zone: clear the selection",
+   "command": "DeselectAll",
+   "creates": false,
+   "params": {},
+   "expect": [ { "path": "success", "eq": true, "name": "selection cleared" } ]
+  },
+  {
+   "id": "select exactly the left zone: add it",
+   "command": "ChangeSelectionOfElements",
    "creates": false,
    "params": {
-    "zones": [
-     {
-      "elementId": {
-       "guid": "${zLeft}"
-      }
-     }
-    ]
+    "addElementsToSelection": [ { "elementId": { "guid": "${zLeft}" } } ]
    },
+   "expect": [ { "path": "executionResultsOfAddToSelection[0].success", "eq": true, "name": "left zone selected" } ]
+  },
+  {
+   "id": "the selection is exactly the left zone",
+   "command": "GetSelectedElements",
+   "creates": false,
+   "params": {},
+   "stopOnFail": true,
+   "expect": [
+    { "path": "elements", "len": 1, "name": "one element selected" },
+    { "path": "elements[0].elementId.guid", "eq": "${zLeft}", "name": "the left zone" }
+   ]
+  },
+  {
+   "id": "update the selected zone (no list): only the left zone",
+   "command": "UpdateZones",
+   "creates": false,
+   "params": {},
    "expect": [
     {
      "path": "success",
@@ -294,13 +320,13 @@
    ]
   },
   {
-   "id": "filler 1 after the update of the left zone",
+   "id": "filler 1 after the update of the selected zone",
    "command": "GetProjectInfo",
    "creates": false,
    "params": {}
   },
   {
-   "id": "filler 2 after the update of the left zone",
+   "id": "filler 2 after the update of the selected zone",
    "command": "GetProjectInfo",
    "creates": false,
    "params": {}
@@ -342,15 +368,18 @@
      "path": "boundingBoxes2D[1].boundingBox2D.xMin",
      "approx": "${rightXMin0}",
      "tol": 0.001,
-     "name": "right zone: still the old outline, it was not given"
+     "name": "right zone: still the old outline, it was not selected"
     }
    ]
   },
   {
-   "id": "update every zone (nothing is selected)",
+   "id": "update the right zone, listed",
    "command": "UpdateZones",
    "creates": false,
    "params": {
+    "zones": [
+     { "elementId": { "guid": "${zRight}" } }
+    ],
     "keepStampPosition": true,
     "undoTopTrim": false,
     "undoBottomTrim": false
@@ -364,13 +393,13 @@
    ]
   },
   {
-   "id": "filler 1 after the update of every zone",
+   "id": "filler 1 after the update of the right zone",
    "command": "GetProjectInfo",
    "creates": false,
    "params": {}
   },
   {
-   "id": "filler 2 after the update of every zone",
+   "id": "filler 2 after the update of the right zone",
    "command": "GetProjectInfo",
    "creates": false,
    "params": {}
@@ -411,5 +440,9 @@
     }
    ]
   }
+ ],
+ "teardown": [
+  { "command": "DeselectAll", "params": {} },
+  { "command": "ChangeSelectionOfElements", "params": { "addElementsToSelection": "${sel0}" } }
  ]
 }

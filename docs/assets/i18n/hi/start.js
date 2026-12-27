@@ -26,6 +26,8 @@
         '<strong>ख़ुद इंस्टॉल करना चाहते हैं?</strong> <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">नवीनतम release</a> से अपने Archicad संस्करण के लिए <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> या <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> फ़ाइल डाउनलोड करें, फिर Archicad में: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, फ़ाइल चुनें और <em>OK</em> पर क्लिक करें।',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir ख़ुद को अपडेट रखता है: नया संस्करण आने पर यह आपको बताता है और उसे आपके लिए इंस्टॉल कर देता है।',
+    'No <em>Tapir</em> menu after a restart, or the installer blocked? <a href="../help/">Troubleshooting</a> walks through the checks.':
+        'Restart के बाद भी <em>Tapir</em> menu नहीं दिखता, या installer ब्लॉक हो गया? <a href="../help/">समस्या निवारण</a> में सारी जाँचें क्रम से दी गई हैं।',
     'Uninstall or remove Tapir': 'Tapir अनइंस्टॉल करें या हटाएँ',
     'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
         'Archicad बंद करें, installer फिर से चलाएँ, Archicad संस्करण चुनें और <em>Uninstall</em> पर क्लिक करें। अगर Tapir कंप्यूटर के सभी users के लिए इंस्टॉल किया गया था, तो पहले वही विकल्प चुनें (इसके लिए administrator rights चाहिए)।',
@@ -113,12 +115,12 @@
         '<em>Tapir &gt; Manage Script Shortcuts...</em> से छह तक scripts Tapir menu में <em>Run Script Shortcut 1</em> से <em>6</em> के रूप में आ जाती हैं।',
     'Show the text to paste':
         'चिपकाने वाला text दिखाएँ',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। इन्हें Archicad से install करें: <em>Tapir &gt; Script Manager...</em> चुनें, <em>Get scripts</em> टैब खोलें, एक script चुनें और <em>Install</em> पर क्लिक करें। फिर वह palette की सूची में <em>Marketplace</em> के नीचे दिखती है।',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Marketplace</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। इन्हें Archicad से install करें: <em>Tapir &gt; Script Manager...</em> चुनें, <em>Marketplace</em> टैब खोलें, एक script चुनें और <em>Install</em> पर क्लिक करें। फिर वह palette की सूची में <em>Marketplace</em> के नीचे दिखती है।',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         'आपके Tapir में अभी <em>Script Manager...</em> नहीं है? यह Tapir 2.0.1 के साथ आया: <em>Tapir</em> मेनू में <em>Check for Updates...</em> चुनें।',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>Install करें।</strong> <em>Tapir &gt; Script Manager...</em> में <em>Get scripts</em> टैब Scripts पेज की scripts दिखाता है। एक चुनें और <em>Install</em> पर क्लिक करें।',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Marketplace</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>Install करें।</strong> <em>Tapir &gt; Script Manager...</em> में <em>Marketplace</em> टैब Scripts पेज की scripts दिखाता है। एक चुनें और <em>Install</em> पर क्लिक करें।',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>Palette से चलाएँ।</strong> Script, palette की सूची में <em>Marketplace</em> के नीचे है।',
     'A script from somewhere else, or a folder of your own':

@@ -259,21 +259,10 @@ def ComponentGuidsAt (ref):
             for match in COMPONENT_GUID.finditer (out)}
 
 
-def ReadJsVariableText (text):
-    text = text.strip ()
-    return json.loads (text[text.index ('=') + 1:].rstrip (';'))
-
-
 def ExpandedSchemas (commandsText, definitionsText):
-    """{command: {'input': schema, 'output': schema}} with the shared definitions expanded."""
-    import expand_schemas
-    definitions = ReadJsVariableText (definitionsText)
-    schemas = {}
-    for group in ReadJsVariableText (commandsText):
-        for command in group['commands']:
-            schemas[command['name']] = {part: expand_schemas.Expand (command.get (key), definitions, [], True)
-                                        for part, key in (('input', 'inputScheme'), ('output', 'outputScheme'))}
-    return schemas
+    """Expand both releases before collecting field paths, required inputs and enum values."""
+    import schemas
+    return schemas.expand_commands (schemas.parse_snapshot (commandsText, definitionsText), ignore_descriptions=True)
 
 
 def SchemaFacts (node, path='', facts=None):
@@ -493,10 +482,10 @@ def Summary (previous, current, version, generatedPath):
 
 
 def NextMonday (now=None):
-    """The day (YYYY-MM-DD, UTC) of the next weekly release: Mondays at 06:00 UTC (weekly_release.yml)."""
+    """The day (YYYY-MM-DD, UTC) of the next weekly release: Mondays at 04:47 UTC (weekly_release.yml)."""
     now = now or datetime.datetime.now (datetime.timezone.utc)
     days = (7 - now.weekday ()) % 7
-    if days == 0 and now.hour >= 6:
+    if days == 0 and (now.hour, now.minute) >= (4, 47):
         days = 7
     return (now + datetime.timedelta (days=days)).strftime ('%Y-%m-%d')
 

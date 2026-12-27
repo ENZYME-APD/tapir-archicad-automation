@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting",
+    "de": "Ohne viel Aufwand erfahren, dass das Modell bearbeitet wurde, ohne auf Zoomen, Orbit oder Auswählen zu reagieren",
+    "es": "Saber sin mucho coste que el modelo se ha editado, sin reaccionar al zoom, la órbita ni la selección",
+    "fr": "Être averti à peu de frais que le modèle a été modifié, sans réagir au zoom, à l’orbite ni à la sélection",
+    "hi": "Zoom, orbit या select पर प्रतिक्रिया दिए बिना, कम खर्च में जानना कि model edit हुआ है",
+    "it": "Sapere con poca spesa che il modello è stato modificato, senza reagire allo zoom, all’orbita o alla selezione",
+    "ja": "ズーム、オービット、選択には反応せずに、モデルが編集されたことを低コストで知る",
+    "zh": "以很小的开销得知模型已被编辑，而不对缩放、环绕或选择做出反应"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Poll <a href=\"../archicad-addon/#GetElementChangesSince\">GetElementChangesSince</a> with a stamp from <a href=\"../archicad-addon/#CaptureElementState\">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href=\"../archicad-addon/#SetElementNotificationClient\">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.",
+    "de": "Fragen Sie <a href=\"../archicad-addon/#GetElementChangesSince\">GetElementChangesSince</a> regelmäßig mit einem Stempel aus <a href=\"../archicad-addon/#CaptureElementState\">CaptureElementState</a> ab, oder lassen Sie sich mit <a href=\"../archicad-addon/#SetElementNotificationClient\">SetElementNotificationClient</a> (<code>elementsToObserve</code>) die Änderungen nur der Elemente schicken, die Sie brauchen; sein <code>notifyOnNewElement</code> meldet neue Elemente in einem Modell jeder Größe.",
+    "es": "Consulte periódicamente <a href=\"../archicad-addon/#GetElementChangesSince\">GetElementChangesSince</a> con una marca de <a href=\"../archicad-addon/#CaptureElementState\">CaptureElementState</a>, o haga que <a href=\"../archicad-addon/#SetElementNotificationClient\">SetElementNotificationClient</a> (<code>elementsToObserve</code>) le envíe los cambios solo de los elementos que necesita; su <code>notifyOnNewElement</code> avisa de los elementos nuevos en un modelo de cualquier tamaño.",
+    "fr": "Interrogez régulièrement <a href=\"../archicad-addon/#GetElementChangesSince\">GetElementChangesSince</a> avec un tampon de <a href=\"../archicad-addon/#CaptureElementState\">CaptureElementState</a>, ou faites-vous envoyer les modifications des seuls éléments dont vous avez besoin avec <a href=\"../archicad-addon/#SetElementNotificationClient\">SetElementNotificationClient</a> (<code>elementsToObserve</code>) ; son <code>notifyOnNewElement</code> signale les nouveaux éléments sur un modèle de toute taille.",
+    "hi": "<a href=\"../archicad-addon/#CaptureElementState\">CaptureElementState</a> के stamp के साथ <a href=\"../archicad-addon/#GetElementChangesSince\">GetElementChangesSince</a> को बार-बार चलाएँ, या <a href=\"../archicad-addon/#SetElementNotificationClient\">SetElementNotificationClient</a> (<code>elementsToObserve</code>) से केवल उन elements के बदलाव मँगाएँ जिनकी आपको ज़रूरत है; इसका <code>notifyOnNewElement</code> किसी भी आकार के model पर नए elements बताता है।",
+    "it": "Interroga periodicamente <a href=\"../archicad-addon/#GetElementChangesSince\">GetElementChangesSince</a> con un timbro di <a href=\"../archicad-addon/#CaptureElementState\">CaptureElementState</a>, oppure fatti inviare con <a href=\"../archicad-addon/#SetElementNotificationClient\">SetElementNotificationClient</a> (<code>elementsToObserve</code>) le modifiche dei soli elementi che ti servono; il suo <code>notifyOnNewElement</code> segnala i nuovi elementi in un modello di qualsiasi dimensione.",
+    "ja": "<a href=\"../archicad-addon/#CaptureElementState\">CaptureElementState</a> のスタンプを使って <a href=\"../archicad-addon/#GetElementChangesSince\">GetElementChangesSince</a> を定期的に呼び出すか、<a href=\"../archicad-addon/#SetElementNotificationClient\">SetElementNotificationClient</a>（<code>elementsToObserve</code>）で必要な要素だけの変更を受け取ります。その <code>notifyOnNewElement</code> は、どんな規模のモデルでも新しい要素を知らせます。",
+    "zh": "用 <a href=\"../archicad-addon/#CaptureElementState\">CaptureElementState</a> 的时间戳定期调用 <a href=\"../archicad-addon/#GetElementChangesSince\">GetElementChangesSince</a>，或用 <a href=\"../archicad-addon/#SetElementNotificationClient\">SetElementNotificationClient</a>（<code>elementsToObserve</code>）只接收你需要的元素的更改；它的 <code>notifyOnNewElement</code> 能在任何规模的模型上报告新元素。"
+  },
+  "evidence": "No project event (<code>APINotify_*</code>, <code>APIdefs_Callback.h</code>, AC25&ndash;AC30) fires when an element is created, changed or deleted, and the event handlers of <code>ACAPI_Notification_RegisterEventHandler</code> (AC27&ndash;AC30) cover attributes, classifications, properties, the marquee and windows, not elements. Element changes reach only the elements an observer is attached to, one at a time, with <code>ACAPI_Element_AttachObserver</code>; <code>ACAPI_Element_CatchNewElement</code> (<code>ACAPI_Notify_CatchNewElement</code> in AC25&ndash;AC26) reports only new elements.",
+  "issues": [
+    3082
+  ]
+}

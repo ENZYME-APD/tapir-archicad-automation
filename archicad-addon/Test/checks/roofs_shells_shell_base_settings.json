@@ -1,0 +1,563 @@
+{
+  "title": "ModifyRoofs and ModifyShells write junctionOrder, linkToSettings, edgeTrim, level and distortionDirection and fail naming a field Archicad drops, with the rest of the item written; CreateShells keeps slant, tilts and edge trims",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "single-plane roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 0.0,
+            "floorIndex": 0,
+            "structureType": "Basic",
+            "thickness": 0.2,
+            "polygonCoordinates": [{"x": 1400.0, "y": 1200.0}, {"x": 1406.0, "y": 1200.0}, {"x": 1406.0, "y": 1204.0}, {"x": 1400.0, "y": 1204.0}],
+            "pivotLine": { "begCoordinate": {"x": 1400.0, "y": 1200.0}, "endCoordinate": {"x": 1406.0, "y": 1200.0} },
+            "angle": 0.5
+          }
+        ]
+      },
+      "save": { "r1": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "roof created"}]
+    },
+    {
+      "id": "two extruded shells with their own tilts and edge trims",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": { "origin": {"x": 1420.0, "y": 1200.0, "z": 0.0} },
+            "profile": { "coordinates": [{"x": -3.0, "y": 0.0}, {"x": 3.0, "y": 0.0}], "arcs": [{"begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966}] },
+            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 },
+            "shapePlaneTilt": 1.3,
+            "begPlaneTilt": 1.2,
+            "endPlaneTilt": 1.1,
+            "begShapeEdgeTrim": { "trimType": "CustomAngle", "angle": 1.2 },
+            "endShapeEdgeTrim": { "trimType": "Horizontal" },
+            "begSideEdgeTrim": { "trimType": "Vertical" },
+            "endSideEdgeTrim": { "trimType": "CustomAngle", "angle": 0.9 },
+            "slantAngle": 0.3
+          },
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": { "origin": {"x": 1440.0, "y": 1200.0, "z": 0.0} },
+            "profile": { "coordinates": [{"x": -3.0, "y": 0.0}, {"x": 3.0, "y": 0.0}], "arcs": [{"begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966}] },
+            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 },
+            "shapePlaneTilt": 1.4,
+            "begPlaneTilt": 1.0,
+            "endPlaneTilt": 1.25,
+            "begShapeEdgeTrim": { "trimType": "Vertical" },
+            "endShapeEdgeTrim": { "trimType": "CustomAngle", "angle": 1.0 },
+            "begSideEdgeTrim": { "trimType": "Horizontal" },
+            "endSideEdgeTrim": { "trimType": "Vertical" },
+            "slantAngle": 0.2
+          }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid", "s2": "elements[1].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "first shell created"}, {"path": "elements[1].elementId.guid", "exists": true, "name": "second shell created"}]
+    },
+    {
+      "id": "a revolved and a ruled shell with edge trims",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Revolved",
+            "floorIndex": 0,
+            "thickness": 0.1,
+            "structureType": "Basic",
+            "basePlane": { "origin": {"x": 1460.0, "y": 1200.0, "z": 0.0} },
+            "profile": { "coordinates": [{"x": 2.0, "y": 0.0}, {"x": 2.0, "y": 3.0}] },
+            "revolutionAngle": 3.141592653589793,
+            "begShapeEdgeTrim": { "trimType": "CustomAngle", "angle": 1.2 },
+            "endShapeEdgeTrim": { "trimType": "Horizontal" },
+            "begSideEdgeTrim": { "trimType": "Vertical" },
+            "endSideEdgeTrim": { "trimType": "CustomAngle", "angle": 0.9 }
+          },
+          {
+            "shellClass": "Ruled",
+            "floorIndex": 0,
+            "thickness": 0.1,
+            "structureType": "Basic",
+            "basePlane": { "origin": {"x": 1480.0, "y": 1200.0, "z": 0.0} },
+            "profile": { "coordinates": [{"x": 0.0, "y": 0.0}, {"x": 3.0, "y": 0.0}] },
+            "profilePlane": { "origin": {"x": 0.0, "y": 0.0, "z": 0.0} },
+            "secondProfile": { "coordinates": [{"x": 0.0, "y": 0.0}, {"x": 1.5, "y": 0.25}, {"x": 3.0, "y": 0.5}] },
+            "secondProfilePlane": { "origin": {"x": 0.0, "y": 0.0, "z": 3.0} },
+            "morphingRule": "Smooth",
+            "begShapeEdgeTrim": { "trimType": "Vertical" },
+            "endShapeEdgeTrim": { "trimType": "CustomAngle", "angle": 1.0 },
+            "begSideEdgeTrim": { "trimType": "Horizontal" },
+            "endSideEdgeTrim": { "trimType": "Vertical" }
+          }
+        ]
+      },
+      "save": { "rev": "elements[0].elementId.guid", "rul": "elements[1].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "revolved shell created"}, {"path": "elements[1].elementId.guid", "exists": true, "name": "ruled shell created"}]
+    },
+    {
+      "id": "the first extruded shell keeps its tilts and edge trims",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.shapePlaneTilt", "approx": 1.3, "name": "profile plane tilt 1.3" },
+        { "path": "detailsOfElements[0].details.begPlaneTilt", "approx": 1.2, "name": "start plane tilt 1.2" },
+        { "path": "detailsOfElements[0].details.endPlaneTilt", "approx": 1.1, "name": "end plane tilt 1.1" },
+        { "path": "detailsOfElements[0].details.begShapeEdgeTrim.trimType", "eq": "CustomAngle", "name": "extruded 1 begShapeEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.begShapeEdgeTrim.angle", "approx": 1.2, "name": "extruded 1 begShapeEdgeTrim angle" },
+        { "path": "detailsOfElements[0].details.endShapeEdgeTrim.trimType", "eq": "Horizontal", "name": "extruded 1 endShapeEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.begSideEdgeTrim.trimType", "eq": "Vertical", "name": "extruded 1 begSideEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType", "eq": "CustomAngle", "name": "extruded 1 endSideEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endSideEdgeTrim.angle", "approx": 0.9, "name": "extruded 1 endSideEdgeTrim angle" },
+        { "path": "detailsOfElements[0].details.slantAngle", "approx": 0.3, "name": "slantAngle 0.3 kept at the create" }
+      ]
+    },
+    {
+      "id": "the second extruded shell keeps its other tilts and edge trims",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s2}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.shapePlaneTilt", "approx": 1.4, "name": "profile plane tilt 1.4" },
+        { "path": "detailsOfElements[0].details.begPlaneTilt", "approx": 1.0, "name": "start plane tilt 1.0" },
+        { "path": "detailsOfElements[0].details.endPlaneTilt", "approx": 1.25, "name": "end plane tilt 1.25" },
+        { "path": "detailsOfElements[0].details.begShapeEdgeTrim.trimType", "eq": "Vertical", "name": "extruded 2 begShapeEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endShapeEdgeTrim.trimType", "eq": "CustomAngle", "name": "extruded 2 endShapeEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endShapeEdgeTrim.angle", "approx": 1.0, "name": "extruded 2 endShapeEdgeTrim angle" },
+        { "path": "detailsOfElements[0].details.begSideEdgeTrim.trimType", "eq": "Horizontal", "name": "extruded 2 begSideEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType", "eq": "Vertical", "name": "extruded 2 endSideEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.slantAngle", "approx": 0.2, "name": "slantAngle 0.2 kept at the create" }
+      ]
+    },
+    {
+      "id": "the revolved shell keeps its edge trims",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${rev}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begShapeEdgeTrim.trimType", "eq": "CustomAngle", "name": "revolved begShapeEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.begShapeEdgeTrim.angle", "approx": 1.2, "name": "revolved begShapeEdgeTrim angle" },
+        { "path": "detailsOfElements[0].details.endShapeEdgeTrim.trimType", "eq": "Horizontal", "name": "revolved endShapeEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.begSideEdgeTrim.trimType", "eq": "Vertical", "name": "revolved begSideEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType", "eq": "CustomAngle", "name": "revolved endSideEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endSideEdgeTrim.angle", "approx": 0.9, "name": "revolved endSideEdgeTrim angle" }
+      ]
+    },
+    {
+      "id": "the ruled shell keeps its edge trims",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${rul}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begShapeEdgeTrim.trimType", "eq": "Vertical", "name": "ruled begShapeEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endShapeEdgeTrim.trimType", "eq": "CustomAngle", "name": "ruled endShapeEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endShapeEdgeTrim.angle", "approx": 1.0, "name": "ruled endShapeEdgeTrim angle" },
+        { "path": "detailsOfElements[0].details.begSideEdgeTrim.trimType", "eq": "Horizontal", "name": "ruled begSideEdgeTrim type" },
+        { "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType", "eq": "Vertical", "name": "ruled endSideEdgeTrim type" }
+      ]
+    },
+    {
+      "id": "the roof before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionOrder", "exists": true, "name": "roof junctionOrder read"}],
+      "save": {
+        "r1Junction": "detailsOfElements[0].details.junctionOrder",
+        "r1Home": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+        "r1Trim": "detailsOfElements[0].details.edgeTrim.trimType",
+        "r1Angle": "detailsOfElements[0].details.edgeTrim.angle"
+      }
+    },
+    {
+      "id": "ModifyRoofs sets junctionOrder 5207, homeStoryDifference 1 and edgeTrim CustomAngle",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [{"elementId": {"guid": "${r1}"}, "junctionOrder": 5207, "linkToSettings": {"homeStoryDifference": 1}, "edgeTrim": {"trimType": "CustomAngle", "angle": 0.7}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "roof modified (1)"}]
+    },
+    {
+      "id": "the roof after ModifyRoofs (1)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5207, "name": "roof junctionOrder 5207 kept" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "roof homeStoryDifference 1 kept" },
+        { "path": "detailsOfElements[0].details.edgeTrim.trimType", "eq": "CustomAngle", "name": "roof edgeTrim CustomAngle kept" },
+        { "path": "detailsOfElements[0].details.edgeTrim.angle", "approx": 0.7, "name": "roof edgeTrim angle 0.7 kept" }
+      ]
+    },
+    {
+      "id": "ModifyRoofs sets junctionOrder 5300, homeStoryDifference 0 and edgeTrim Vertical",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [{"elementId": {"guid": "${r1}"}, "junctionOrder": 5300, "linkToSettings": {"homeStoryDifference": 0}, "edgeTrim": {"trimType": "Vertical"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "roof modified (2)"}]
+    },
+    {
+      "id": "the roof after ModifyRoofs (2)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5300, "name": "roof junctionOrder 5300 kept" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "roof homeStoryDifference 0 kept" },
+        { "path": "detailsOfElements[0].details.edgeTrim.trimType", "eq": "Vertical", "name": "roof edgeTrim Vertical kept" }
+      ]
+    },
+    {
+      "id": "ModifyRoofs writes, reads back and refuses linkToSettings.newCreationMode",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [{"elementId": {"guid": "${r1}"}, "junctionOrder": 5400, "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "roof: newCreationMode refused" },
+        { "path": "executionResults[0].error.message", "contains": "newCreationMode", "name": "roof: the refusal names newCreationMode" },
+        { "path": "executionResults[0].error.message", "contains": "it is false", "name": "roof: the error gives the value Archicad kept" }
+      ]
+    },
+    {
+      "id": "the rest of the refused item was written, the home story link is as before (roof)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5400, "name": "roof: junctionOrder of the refused item written" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "roof: home story link as before" }
+      ]
+    },
+    {
+      "id": "the roof's cover fill before the refused orientations",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.floorFill.orientation.type", "exists": true, "name": "roof orientation read"}],
+      "save": {
+        "r1OType": "detailsOfElements[0].details.floorFill.orientation.type",
+        "r1M00": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+        "r1M01": "detailsOfElements[0].details.floorFill.orientation.matrix01",
+        "r1M10": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+        "r1M11": "detailsOfElements[0].details.floorFill.orientation.matrix11",
+        "r1IR": "detailsOfElements[0].details.floorFill.orientation.innerRadius",
+        "r1Pen": "detailsOfElements[0].details.floorFill.foregroundPen",
+        "r1J": "detailsOfElements[0].details.junctionOrder"
+      }
+    },
+    {
+      "id": "ModifyRoofs refuses the cover fill matrix00 and writes the rest of the item (1)",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [{"elementId": {"guid": "${r1}"}, "junctionOrder": 5555, "floorFill": {"foregroundPen": 7, "orientation": {"type": "Distorted", "matrix00": 2.0, "matrix01": 0.3, "matrix10": 0.2, "matrix11": 0.5}}}]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "roof: matrix00 not reported as applied" },
+        { "path": "executionResults[0].error.message", "contains": "matrix00", "name": "roof: the refusal names matrix00" },
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "roof: the error gives the value that stayed (1)" }
+      ]
+    },
+    {
+      "id": "the refused orientation is as before, the rest of the item is written (roof, 1)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "${r1OType}", "name": "roof: orientation type as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "approx": "${r1M00}", "name": "roof: matrix00 as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix01", "approx": "${r1M01}", "name": "roof: matrix01 as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${r1M10}", "name": "roof: matrix10 as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix11", "approx": "${r1M11}", "name": "roof: matrix11 as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "approx": "${r1IR}", "name": "roof: innerRadius as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 7, "name": "roof: cover fill pen of the refused item written (1)" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "roof: junctionOrder of the refused item written (1)" }
+      ]
+    },
+    {
+      "id": "ModifyRoofs refuses the cover fill innerRadius and writes the rest of the item (2)",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [{"elementId": {"guid": "${r1}"}, "junctionOrder": 5555, "floorFill": {"foregroundPen": 7, "orientation": {"type": "Centered", "innerRadius": 0.4}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "roof: innerRadius not reported as applied" },
+        { "path": "executionResults[0].error.message", "contains": "innerRadius", "name": "roof: the refusal names innerRadius" },
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "roof: the error gives the value that stayed (2)" }
+      ]
+    },
+    {
+      "id": "the refused orientation is as before, the rest of the item is written (roof, 2)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "${r1OType}", "name": "roof: orientation type as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "approx": "${r1M00}", "name": "roof: matrix00 as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix01", "approx": "${r1M01}", "name": "roof: matrix01 as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${r1M10}", "name": "roof: matrix10 as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix11", "approx": "${r1M11}", "name": "roof: matrix11 as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "approx": "${r1IR}", "name": "roof: innerRadius as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 7, "name": "roof: cover fill pen of the refused item written (2)" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "roof: junctionOrder of the refused item written (2)" }
+      ]
+    },
+    {
+      "id": "the shell's cover fill before the refused orientations",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.floorFill.orientation.type", "exists": true, "name": "shell orientation read"}],
+      "save": {
+        "s1OType": "detailsOfElements[0].details.floorFill.orientation.type",
+        "s1M00": "detailsOfElements[0].details.floorFill.orientation.matrix00",
+        "s1M01": "detailsOfElements[0].details.floorFill.orientation.matrix01",
+        "s1M10": "detailsOfElements[0].details.floorFill.orientation.matrix10",
+        "s1M11": "detailsOfElements[0].details.floorFill.orientation.matrix11",
+        "s1IR": "detailsOfElements[0].details.floorFill.orientation.innerRadius",
+        "s1Pen": "detailsOfElements[0].details.floorFill.foregroundPen",
+        "s1J": "detailsOfElements[0].details.junctionOrder"
+      }
+    },
+    {
+      "id": "ModifyShells refuses the cover fill matrix00 and writes the rest of the item (1)",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": 5555, "floorFill": {"foregroundPen": 7, "orientation": {"type": "Distorted", "matrix00": 2.0, "matrix01": 0.3, "matrix10": 0.2, "matrix11": 0.5}}}]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "shell: matrix00 not reported as applied" },
+        { "path": "executionResults[0].error.message", "contains": "matrix00", "name": "shell: the refusal names matrix00" },
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "shell: the error gives the value that stayed (1)" }
+      ]
+    },
+    {
+      "id": "the refused orientation is as before, the rest of the item is written (shell, 1)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Distorted", "name": "shell: orientation type Distorted, which Archicad keeps on a shell (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "approx": "${s1M00}", "name": "shell: matrix00 as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix01", "approx": "${s1M01}", "name": "shell: matrix01 as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${s1M10}", "name": "shell: matrix10 as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix11", "approx": "${s1M11}", "name": "shell: matrix11 as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "approx": "${s1IR}", "name": "shell: innerRadius as before (1)" },
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 7, "name": "shell: cover fill pen of the refused item written (1)" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "shell: junctionOrder of the refused item written (1)" }
+      ]
+    },
+    {
+      "id": "ModifyShells refuses the cover fill innerRadius and writes the rest of the item (2)",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": 5555, "floorFill": {"foregroundPen": 7, "orientation": {"type": "Centered", "innerRadius": 0.4}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "shell: innerRadius not reported as applied" },
+        { "path": "executionResults[0].error.message", "contains": "innerRadius", "name": "shell: the refusal names innerRadius" },
+        { "path": "executionResults[0].error.message", "contains": "it stayed", "name": "shell: the error gives the value that stayed (2)" }
+      ]
+    },
+    {
+      "id": "the refused orientation is as before, the rest of the item is written (shell, 2)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorFill.orientation.type", "eq": "Distorted", "name": "shell: orientation type Distorted, which Archicad keeps on a shell (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix00", "approx": "${s1M00}", "name": "shell: matrix00 as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix01", "approx": "${s1M01}", "name": "shell: matrix01 as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix10", "approx": "${s1M10}", "name": "shell: matrix10 as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.matrix11", "approx": "${s1M11}", "name": "shell: matrix11 as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.orientation.innerRadius", "approx": "${s1IR}", "name": "shell: innerRadius as before (2)" },
+        { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 7, "name": "shell: cover fill pen of the refused item written (2)" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "shell: junctionOrder of the refused item written (2)" }
+      ]
+    },
+    {
+      "id": "a surface for the edges",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Surface" },
+      "save": { "surf": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "a surface exists"}]
+    },
+    {
+      "id": "ModifyShells refuses an edge surface and writes the rest of the item",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": 5555, "edgeMaterials": {"begShapeEdge": {"overridden": true, "attributeId": {"guid": "${surf}"}}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "edge surface not reported as applied" },
+        { "path": "executionResults[0].error.message", "contains": "edgeMaterials", "name": "the refusal names edgeMaterials" },
+        { "path": "executionResults[0].error.message", "eq": "Modified the shell, but Archicad did not keep its edge surfaces (edgeMaterials).", "name": "the rest of the item was written, the edge was not" }
+      ]
+    },
+    {
+      "id": "the edge is as before the refused edge surface, the rest of the item is written",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "edge surface as before: not overridden" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5555, "name": "junctionOrder of the refused edge item written" }
+      ]
+    },
+    {
+      "id": "ModifyShells sets level 0.3",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${s2}"}, "level": 0.3}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "level 0.3 written"}]
+    },
+    {
+      "id": "the shell's level 0.3",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s2}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.level", "approx": 0.3, "name": "level 0.3 kept"}]
+    },
+    {
+      "id": "ModifyShells sets level 0.1",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${s2}"}, "level": 0.1}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "level 0.1 written"}]
+    },
+    {
+      "id": "the shell's level 0.1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s2}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.level", "approx": 0.1, "name": "level 0.1 kept"}]
+    },
+    {
+      "id": "ModifyShells sets distortionDirection 0.6, 0.8",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${rev}"}, "distortionDirection": {"x": 0.6, "y": 0.8}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "distortionDirection 0.6, 0.8 written"}]
+    },
+    {
+      "id": "the revolved shell's distortionDirection 0.6, 0.8",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${rev}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.distortionDirection.x", "approx": 0.6, "name": "distortion x 0.6 kept" },
+        { "path": "detailsOfElements[0].details.distortionDirection.y", "approx": 0.8, "name": "distortion y 0.8 kept" }
+      ]
+    },
+    {
+      "id": "ModifyShells sets distortionDirection 0.0, 0.5",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${rev}"}, "distortionDirection": {"x": 0.0, "y": 0.5}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "distortionDirection 0.0, 0.5 written"}]
+    },
+    {
+      "id": "the revolved shell's distortionDirection 0.0, 0.5",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${rev}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.distortionDirection.x", "approx": 0.0, "name": "distortion x 0.0 kept" },
+        { "path": "detailsOfElements[0].details.distortionDirection.y", "approx": 0.5, "name": "distortion y 0.5 kept" }
+      ]
+    },
+    {
+      "id": "ModifyRoofs puts the roof's settings back",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [{"elementId": {"guid": "${r1}"}, "junctionOrder": "${r1Junction}", "linkToSettings": {"homeStoryDifference": "${r1Home}"}, "edgeTrim": {"trimType": "${r1Trim}", "angle": "${r1Angle}"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "roof settings put back"}]
+    },
+    {
+      "id": "the shell before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionOrder", "exists": true, "name": "shell junctionOrder read"}],
+      "save": {
+        "s1Junction": "detailsOfElements[0].details.junctionOrder",
+        "s1Home": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+        "s1Trim": "detailsOfElements[0].details.edgeTrim.trimType",
+        "s1Angle": "detailsOfElements[0].details.edgeTrim.angle"
+      }
+    },
+    {
+      "id": "ModifyShells sets junctionOrder 5207, homeStoryDifference 1 and edgeTrim CustomAngle",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": 5207, "linkToSettings": {"homeStoryDifference": 1}, "edgeTrim": {"trimType": "CustomAngle", "angle": 0.7}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "shell modified (1)"}]
+    },
+    {
+      "id": "the shell after ModifyShells (1)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5207, "name": "shell junctionOrder 5207 kept" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "shell homeStoryDifference 1 kept" },
+        { "path": "detailsOfElements[0].details.edgeTrim.trimType", "eq": "CustomAngle", "name": "shell edgeTrim CustomAngle kept" },
+        { "path": "detailsOfElements[0].details.edgeTrim.angle", "approx": 0.7, "name": "shell edgeTrim angle 0.7 kept" }
+      ]
+    },
+    {
+      "id": "ModifyShells sets junctionOrder 5300, homeStoryDifference 0 and edgeTrim Horizontal",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": 5300, "linkToSettings": {"homeStoryDifference": 0}, "edgeTrim": {"trimType": "Horizontal"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "shell modified (2)"}]
+    },
+    {
+      "id": "the shell after ModifyShells (2)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5300, "name": "shell junctionOrder 5300 kept" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "shell homeStoryDifference 0 kept" },
+        { "path": "detailsOfElements[0].details.edgeTrim.trimType", "eq": "Horizontal", "name": "shell edgeTrim Horizontal kept" }
+      ]
+    },
+    {
+      "id": "ModifyShells writes, reads back and refuses linkToSettings.newCreationMode",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": 5400, "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "shell: newCreationMode refused" },
+        { "path": "executionResults[0].error.message", "contains": "newCreationMode", "name": "shell: the refusal names newCreationMode" },
+        { "path": "executionResults[0].error.message", "contains": "it is false", "name": "shell: the error gives the value Archicad kept" }
+      ]
+    },
+    {
+      "id": "the rest of the refused item was written, the home story link is as before (shell)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5400, "name": "shell: junctionOrder of the refused item written" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "shell: home story link as before" }
+      ]
+    },
+    {
+      "id": "ModifyShells puts the shell's settings back",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [{"elementId": {"guid": "${s1}"}, "junctionOrder": "${s1Junction}", "linkToSettings": {"homeStoryDifference": "${s1Home}"}, "edgeTrim": {"trimType": "${s1Trim}", "angle": "${s1Angle}"}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "shell settings put back"}]
+    }
+  ]
+}

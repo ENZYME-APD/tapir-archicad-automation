@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Give a Detail or Worksheet marker an Element ID"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "A marker&rsquo;s reference ID (<code>detailIdStr</code>) is written by <a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a>. <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> and <a href=\"../archicad-addon/#SetElementInfoStrings\">SetElementInfoStrings</a> answer Archicad&rsquo;s APIERR_BADELEMENTTYPE for the Element ID."
+  },
+  "evidence": "<code>ACAPI_Element_ChangeElementInfoString</code> (<code>ACAPinc.h</code>; <code>APIDb_ChangeElementInfoStringID</code> before AC27) answers APIERR_BADELEMENTTYPE for an <code>API_DetailID</code> or <code>API_WorksheetID</code> element, and the <code>elemInfoString</code> memo part written with <code>ACAPI_Element_ChangeMemo</code> keeps nothing (the ID reads back empty): in Archicad 26 and 30 German (#3759), 29.2.1 and 30 INT on macOS (#3814) and 30 INT on Windows.",
+  "issues": [
+    3941
+  ],
+  "untranslated": true
+}

@@ -1,0 +1,20 @@
+{
+  "want": {
+    "en": "Turn off the automatic story visibility of a railing, so the stories it is shown on can be set",
+    "de": "Die automatische Geschosssichtbarkeit eines Geländers ausschalten, damit sich die Geschosse festlegen lassen, auf denen es gezeigt wird",
+    "es": "Desactivar la visibilidad automática por plantas de una barandilla, para poder fijar las plantas en las que se muestra",
+    "fr": "Désactiver la visibilité automatique par niveau d'un garde-corps, pour pouvoir choisir les niveaux où il est affiché",
+    "hi": "रेलिंग की स्वचालित स्टोरी दृश्यता बंद करना, ताकि वे स्टोरी तय की जा सकें जिन पर वह दिखती है",
+    "it": "Disattivare la visibilità automatica sui piani di un parapetto, per poter scegliere i piani su cui è mostrato",
+    "ja": "手すりのフロア表示の自動設定をオフにして、表示するフロアを指定できるようにする",
+    "zh": "关闭栏杆的自动楼层可见性，以便设置它显示在哪些楼层"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing yet"
+  },
+  "evidence": "<code>API_RailingType</code> has <code>isAutoOnStoryVisibility</code> and <code>visibility</code> (<code>APIdefs_Elements.h</code>, AC27 and AC29), but Archicad 29 keeps <code>isAutoOnStoryVisibility</code> true after <code>ACAPI_Element_Change</code> (with and without the railing&rsquo;s memo) and <code>ACAPI_Element_ChangeParameters</code>, and then ignores <code>visibility</code>. Archicad 30 is untested.",
+  "issues": [
+    2448
+  ]
+}

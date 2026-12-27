@@ -1,6 +1,6 @@
 {
   "title": "CreateMeshes, ModifyMeshes and GetDetailsOfElements write and read the floor plan and section settings of a mesh: story visibility, cut fill pens, section contour pen and cover fill (#2630)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Mesh" ],
   "steps": [
     {
@@ -62,6 +62,12 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${m1}" } } ] },
+      "save": {
+        "oldUseLocalOrigin": "detailsOfElements[0].details.floorFill.useLocalOrigin",
+        "oldOriginX": "detailsOfElements[0].details.floorFill.localOrigin.x",
+        "oldOriginY": "detailsOfElements[0].details.floorFill.localOrigin.y",
+        "oldAngle": "detailsOfElements[0].details.floorFill.angle"
+      },
       "expect": [
         { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true },
         { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": 1, "name": "contour shown one story above" },
@@ -79,7 +85,7 @@
       ]
     },
     {
-      "id": "change the floor plan settings of the mesh; a refused item with an unknown fill",
+      "id": "change the floor plan settings of the mesh; a refused item with an unknown fill; the cover fill origin and angle, which Archicad keeps",
       "command": "ModifyMeshes",
       "creates": false,
       "params": {
@@ -94,10 +100,7 @@
               "sectionContourPen": 17,
               "floorFill": {
                 "foregroundPen": 21,
-                "fillId": { "guid": "${fillB}" },
-                "useLocalOrigin": true,
-                "localOrigin": { "x": 1061.0, "y": 761.0 },
-                "angle": 0.5
+                "fillId": { "guid": "${fillB}" }
               }
             }
           },
@@ -107,13 +110,25 @@
               "sectionContourPen": 3,
               "floorFill": { "fillId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
             }
+          },
+          {
+            "elementId": { "guid": "${m1}" },
+            "meshData": {
+              "sectionContourPen": 9,
+              "floorFill": { "useLocalOrigin": true, "localOrigin": { "x": 1061.0, "y": 761.0 }, "angle": 0.5 }
+            }
           }
         ]
       },
       "expect": [
-        { "path": "executionResults", "len": 2, "name": "one result per item" },
+        { "path": "executionResults", "len": 3, "name": "one result per item" },
         { "path": "executionResults[0].success", "eq": true, "name": "floor plan settings written" },
-        { "path": "executionResults[1].success", "eq": false, "name": "an unknown cover fill is refused" }
+        { "path": "executionResults[1].success", "eq": false, "name": "an unknown cover fill is refused" },
+        { "path": "executionResults[2].success", "eq": false, "name": "Archicad keeps the cover fill origin and angle of an existing mesh, and the item says so" },
+        { "path": "executionResults[2].error.code", "eq": -2130313215 },
+        { "path": "executionResults[2].error.message", "contains": "floorFill.localOrigin", "name": "the error names floorFill.localOrigin" },
+        { "path": "executionResults[2].error.message", "contains": "floorFill.angle", "name": "the error names floorFill.angle" },
+        { "path": "executionResults[2].error.message", "contains": "The mesh was put back as it was.", "name": "the error says the mesh was put back" }
       ]
     },
     {
@@ -128,15 +143,15 @@
         { "path": "detailsOfElements[0].details.cutFillPen.overridden", "eq": false, "name": "cut fill pen override cleared" },
         { "path": "detailsOfElements[0].details.cutFillBackgroundPen.overridden", "eq": true },
         { "path": "detailsOfElements[0].details.cutFillBackgroundPen.penIndex", "eq": 16 },
-        { "path": "detailsOfElements[0].details.sectionContourPen", "eq": 17, "name": "section contour pen written (the refused item changed nothing)" },
+        { "path": "detailsOfElements[0].details.sectionContourPen", "eq": 17, "name": "section contour pen written (the refused items changed nothing: the last one was put back)" },
         { "path": "detailsOfElements[0].details.floorFill.use", "eq": true, "name": "omitted cover fill fields kept" },
         { "path": "detailsOfElements[0].details.floorFill.foregroundPen", "eq": 21 },
         { "path": "detailsOfElements[0].details.floorFill.backgroundPen", "eq": 12, "name": "omitted background pen kept" },
         { "path": "detailsOfElements[0].details.floorFill.fillId.guid", "eq": "${fillB}" },
-        { "path": "detailsOfElements[0].details.floorFill.useLocalOrigin", "eq": true },
-        { "path": "detailsOfElements[0].details.floorFill.localOrigin.x", "approx": 1061.0 },
-        { "path": "detailsOfElements[0].details.floorFill.localOrigin.y", "approx": 761.0 },
-        { "path": "detailsOfElements[0].details.floorFill.angle", "approx": 0.5 },
+        { "path": "detailsOfElements[0].details.floorFill.useLocalOrigin", "eq": "${oldUseLocalOrigin}", "name": "the cover fill orientation the mesh had" },
+        { "path": "detailsOfElements[0].details.floorFill.localOrigin.x", "approx": "${oldOriginX}", "name": "the cover fill origin the mesh had (x)" },
+        { "path": "detailsOfElements[0].details.floorFill.localOrigin.y", "approx": "${oldOriginY}", "name": "the cover fill origin the mesh had (y)" },
+        { "path": "detailsOfElements[0].details.floorFill.angle", "approx": "${oldAngle}", "name": "the cover fill angle the mesh had" },
         { "path": "detailsOfElements[0].details.polygonCoordinates[2].z", "approx": 0.4, "name": "outline kept" }
       ]
     }

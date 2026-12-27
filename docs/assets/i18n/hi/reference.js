@@ -67,5 +67,14 @@
     'Element settings':
         'Element की settings',
     'A call such as <code>ACAPI_Element_Change</code> counts as one used item above, though a command may write only some of an element\'s settings with it. The <a href="../field-coverage/">field coverage</a> lists every setting of every element type, and whether a command has a key of its own for it.':
-        '<code>ACAPI_Element_Change</code> जैसी call ऊपर एक used item गिनी जाती है, हालाँकि कोई कमांड इससे element की कुछ ही settings लिख सकता है। <a href="../field-coverage/">Field कवरेज</a> में हर element type की हर setting है, और यह कि किसी कमांड में उसकी अपनी key है या नहीं।'
+        '<code>ACAPI_Element_Change</code> जैसी call ऊपर एक used item गिनी जाती है, हालाँकि कोई कमांड इससे element की कुछ ही settings लिख सकता है। <a href="../field-coverage/">Field कवरेज</a> में हर element type की हर setting है, और यह कि किसी कमांड में उसकी अपनी key है या नहीं।',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to add a command yourself? <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and what a new command needs.':
+        'खुद एक command जोड़ना चाहते हैं? <a href="../dev/#add">Tapir कैसे काम करता है</a> बताता है कि add-on का code कहाँ है और नए command को क्या चाहिए।',
+    'An item no command uses yet is work you can take on: <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and how a command is added.':
+        'जिस item को अभी कोई command इस्तेमाल नहीं करता, वह काम आप उठा सकते हैं: <a href="../dev/#add">Tapir कैसे काम करता है</a> बताता है कि add-on का code कहाँ है और command कैसे जोड़ा जाता है।',
+    'A field without a key of its own is work you can take on: <a href="../dev/#find-addon">How Tapir works</a> shows where the add-on\'s code lives and how to build it.':
+        'जिस field की अपनी key नहीं है, वह काम आप उठा सकते हैं: <a href="../dev/#find-addon">Tapir कैसे काम करता है</a> बताता है कि add-on का code कहाँ है और उसे build कैसे करें।',
+    'A command without a component is work you can take on: <a href="../dev/#find-grasshopper">How Tapir works</a> shows where the plugin\'s code lives.':
+        'जिस command का कोई component नहीं है, वह काम आप उठा सकते हैं: <a href="../dev/#find-grasshopper">Tapir कैसे काम करता है</a> बताता है कि plugin का code कहाँ है।',
 });

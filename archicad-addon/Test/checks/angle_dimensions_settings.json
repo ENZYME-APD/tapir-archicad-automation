@@ -1,6 +1,6 @@
 {
   "title": "CreateAngleDimensions and ModifyAngleDimensions write the text position and direction, witness lines, marker and text box of an angle dimension, read them back and refuse bad values (#3133)",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
   "steps": [
     {
@@ -74,6 +74,8 @@
               "justification": "Right",
               "anchorRow": "Last",
               "anchorPoint": "Top",
+              "useLeaderLine": true,
+              "anchorAtTextEnd": true,
               "leaderPen": 3,
               "leaderShape": "Splinear",
               "arrowType": "ClosedArrow30",
@@ -106,7 +108,8 @@
         { "path": "detailsOfElements[0].details.textBox.justification", "eq": "Right", "name": "text right aligned" },
         { "path": "detailsOfElements[0].details.textBox.anchorRow", "eq": "Last", "name": "anchored at the last row" },
         { "path": "detailsOfElements[0].details.textBox.anchorPoint", "eq": "Top", "name": "anchor point" },
-        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": false, "name": "anchor at the text end kept off" },
+        { "path": "detailsOfElements[0].details.textBox.useLeaderLine", "eq": true, "name": "the text has a leader line" },
+        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": true, "name": "anchored at the text end" },
         { "path": "detailsOfElements[0].details.textBox.leaderPen", "eq": 3, "name": "leader pen" },
         { "path": "detailsOfElements[0].details.textBox.leaderShape", "eq": "Splinear", "name": "spline leader" },
         { "path": "detailsOfElements[0].details.textBox.arrowType", "eq": "ClosedArrow30", "name": "arrow type" },
@@ -117,24 +120,26 @@
       ]
     },
     {
-      "id": "the text end anchor is not kept on a text without a leader line",
+      "id": "the leader line off, the text end anchor given again",
       "command": "ModifyAngleDimensions",
       "creates": false,
       "params": {
-        "angleDimensionsWithDetails": [ { "elementId": { "guid": "${d}" }, "textBox": { "anchorAtTextEnd": true } } ]
+        "angleDimensionsWithDetails": [ { "elementId": { "guid": "${d}" }, "textBox": { "useLeaderLine": false, "anchorAtTextEnd": true } } ]
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "the item fails" },
-        { "path": "executionResults[0].error.message", "contains": "textBox.anchorAtTextEnd", "name": "the error names textBox.anchorAtTextEnd" }
+        { "path": "executionResults[0].error.message", "contains": "textBox.anchorAtTextEnd", "name": "the error names textBox.anchorAtTextEnd" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "the error says the dimension was put back" }
       ]
     },
     {
-      "id": "read after the refused anchor",
+      "id": "read after the refused item: the dimension as it was before it",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": false, "name": "still not anchored at the text end" },
+        { "path": "detailsOfElements[0].details.textBox.useLeaderLine", "eq": true, "name": "the leader line is back" },
+        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": true, "name": "still anchored at the text end, as before the refused item" },
         { "path": "detailsOfElements[0].details.textBox.anchorRow", "eq": "Last", "name": "anchor row kept" }
       ]
     },

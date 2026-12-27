@@ -1,0 +1,365 @@
+{
+  "title": "Element notifications: a client observed walls and was removed, then deleting a layout and its master (events sent in quick succession on the sender thread) does not end Archicad",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [
+    "Wall"
+  ],
+  "steps": [
+    {
+      "id": "wall to observe",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 760,
+              "y": 760
+            },
+            "endCoordinate": {
+              "x": 764,
+              "y": 760
+            },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "w1": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "second wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 760,
+              "y": 765
+            },
+            "endCoordinate": {
+              "x": 764,
+              "y": 765
+            },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "w2": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "nonexistent element refused",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19897,
+        "notifyOnNewElement": false,
+        "notifyOnReservationChanges": false,
+        "elementsToObserve": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "00000000-0000-0000-0000-00000000BEEF"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "error.message",
+          "contains": "00000000-0000-0000-0000-00000000BEEF",
+          "name": "names the missing element"
+        }
+      ]
+    },
+    {
+      "id": "refused call registered nothing",
+      "command": "RemoveElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19897
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "no client to remove"
+        }
+      ]
+    },
+    {
+      "id": "empty list refused",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19897,
+        "notifyOnNewElement": false,
+        "notifyOnReservationChanges": false,
+        "elementsToObserve": []
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "refused"
+        }
+      ]
+    },
+    {
+      "id": "observe one wall",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19897,
+        "notifyOnNewElement": false,
+        "notifyOnReservationChanges": false,
+        "elementsToObserve": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "registered"
+        }
+      ]
+    },
+    {
+      "id": "register again with types and another list",
+      "command": "SetElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19897,
+        "notifyOnNewElement": false,
+        "notifyOnReservationChanges": false,
+        "elementTypesToObserve": [
+          "Column"
+        ],
+        "elementsToObserve": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "changed"
+        }
+      ]
+    },
+    {
+      "id": "an observed wall still changes",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "moveVector": {
+              "x": 1,
+              "y": 0,
+              "z": 0
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "moved"
+        }
+      ]
+    },
+    {
+      "id": "an observed wall can be deleted",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "deleted"
+        }
+      ]
+    },
+    {
+      "id": "remove the client after its listed wall was deleted",
+      "command": "RemoveElementNotificationClient",
+      "creates": false,
+      "params": {
+        "port": 19897
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "removed"
+        }
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": {
+        "subsetsData": [
+          {
+            "name": "Tapir check notification subset"
+          }
+        ]
+      },
+      "save": {
+        "subset": "navigatorItems[0].navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItems[0].navigatorItemId.guid",
+          "exists": true,
+          "name": "id of the new subset"
+        }
+      ]
+    },
+    {
+      "id": "layout on a new master",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check notification layout",
+            "parentNavigatorItemId": {
+              "guid": "${subset}"
+            },
+            "masterLayoutName": "Tapir check notification master",
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": {
+        "layoutDb": "databases[0].databaseId.guid"
+      },
+      "expect": [
+        {
+          "path": "databases[0].error",
+          "exists": false,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "read the layout and its master",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${layoutDb}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "master": "layoutSettings[0].masterNavigatorItemId.guid",
+        "masterDb": "layoutSettings[0].masterLayoutDatabaseId.guid"
+      },
+      "expect": [
+        {
+          "path": "layoutSettings[0].masterLayoutName",
+          "eq": "Tapir check notification master"
+        },
+        {
+          "path": "layoutSettings[0].masterLayoutDatabaseId.guid",
+          "exists": true
+        },
+        {
+          "path": "layoutSettings[0].masterNavigatorItemId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${subset}"
+            }
+          }
+        ]
+      },
+      "id": "delete the layout subset (with its layout); Archicad refuses it here (a subset, a master in use), but the command still runs its events, which crashed the sender thread",
+      "creates": false
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${master}"
+            }
+          }
+        ]
+      },
+      "id": "delete the master layout; Archicad refuses it here (a subset, a master in use), but the command still runs its events, which crashed the sender thread",
+      "creates": false
+    },
+    {
+      "id": "Archicad still answers after the deletes, which notified the sender thread",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "isUntitled",
+          "eq": true,
+          "name": "Archicad still runs"
+        }
+      ]
+    }
+  ]
+}

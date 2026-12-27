@@ -20,10 +20,10 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${l}" } } ] },
-      "save": { "font": "detailsOfElements[0].details.fontIndex" },
+      "save": { "font": "detailsOfElements[0].details.fontIndex", "fontName": "detailsOfElements[0].details.fontName" },
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "LevelDimension", "name": "a level dimension" },
-        { "path": "detailsOfElements[0].details.fontName", "eq": "Arial", "name": "font as created" },
+        { "path": "detailsOfElements[0].details.fontName", "contains": "Arial", "name": "font as created (with its script in some languages, e.g. \"Arial Westlich\")" },
         { "path": "detailsOfElements[0].details.bold", "eq": true, "name": "bold as created" },
         { "path": "detailsOfElements[0].details.italic", "eq": false, "name": "not italic as created" },
         { "path": "detailsOfElements[0].details.underline", "eq": true, "name": "underlined as created" },
@@ -52,7 +52,7 @@
         { "path": "detailsOfElements[0].details.bold", "eq": false, "name": "bold off" },
         { "path": "detailsOfElements[0].details.italic", "eq": true, "name": "italic on" },
         { "path": "detailsOfElements[0].details.underline", "eq": true, "name": "underline kept" },
-        { "path": "detailsOfElements[0].details.fontName", "eq": "Arial", "name": "font kept" },
+        { "path": "detailsOfElements[0].details.fontName", "eq": "${fontName}", "name": "font kept" },
         { "path": "detailsOfElements[0].details.position.x", "approx": 820.0, "name": "position kept" }
       ]
     },
@@ -75,7 +75,7 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${l}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.fontName", "eq": "Arial", "name": "same font by index" },
+        { "path": "detailsOfElements[0].details.fontName", "eq": "${fontName}", "name": "same font by index" },
         { "path": "detailsOfElements[0].details.underline", "eq": false, "name": "underline off" },
         { "path": "detailsOfElements[0].details.italic", "eq": true, "name": "italic kept" }
       ]
@@ -99,7 +99,7 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${l}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.fontName", "eq": "Arial", "name": "font unchanged" },
+        { "path": "detailsOfElements[0].details.fontName", "eq": "${fontName}", "name": "font unchanged" },
         { "path": "detailsOfElements[0].details.bold", "eq": false, "name": "bold unchanged" }
       ]
     }

@@ -1,6 +1,6 @@
 {
   "title": "Classifications of tool defaults: SetClassificationsOfElementDefaults, GetClassificationsOfElementDefaults and GetClassificationsOfToolDefaults",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "create a system",
@@ -59,6 +59,13 @@
       ]
     },
     {
+      "id": "the Line tool default's classifications before",
+      "command": "GetClassificationsOfToolDefaults",
+      "creates": false,
+      "params": { "elementTypes": [ "Line" ] },
+      "save": { "lineTool0": "classificationsOfToolDefaults[0].classificationIds" }
+    },
+    {
       "id": "SetClassificationsOfElementDefaults [Wall to T1, Line to T2, Wall to a bogus item, Unknown to T1]",
       "command": "SetClassificationsOfElementDefaults",
       "creates": false,
@@ -70,21 +77,14 @@
           { "elementType": "Unknown", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${t1}" } } }
         ]
       },
-      "save": { "lineOk": "executionResults[1].success" },
       "expect": [
         { "path": "executionResults", "len": 4, "name": "one result per input" },
         { "path": "executionResults[0].success", "eq": true, "name": "Wall to T1: success" },
+        { "path": "executionResults[1].success", "eq": false, "name": "Line to T2: refused, as Archicad classifies no Line (AC25-AC30, INT and GER, #3883)" },
+        { "path": "executionResults[1].error.code", "eq": -2130312907, "name": "Line to T2: Archicad's APIERR_BADCLASSIFICATION" },
+        { "path": "executionResults[1].error.message", "contains": "the Line tool defaults: the item is not available", "name": "Line to T2: the error says the item is not available" },
         { "path": "executionResults[2].success", "eq": false, "name": "bogus item: failed" },
         { "path": "executionResults[3].success", "eq": false, "name": "Unknown element type: failed" }
-      ],
-      "expectAny": [
-        {
-          "name": "Line to T2: success with no error, or (AC30 GER, #3883) no success with APIERR_BADCLASSIFICATION and a message that the item is not available",
-          "cases": [
-            [ { "path": "executionResults[1].success", "eq": true }, { "path": "executionResults[1].error", "exists": false } ],
-            [ { "path": "executionResults[1].success", "eq": false }, { "path": "executionResults[1].error.code", "eq": -2130312907 }, { "path": "executionResults[1].error.message", "contains": "the Line tool defaults: the item is not available" } ]
-          ]
-        }
       ]
     },
     {
@@ -98,14 +98,9 @@
       "save": {
         "wallDefault": "elementDefaultClassifications[0].classificationIds[0].classificationItemId.guid"
       },
-      "expectAny": [
-        {
-          "name": "Line default: T2 when it was set, no item when Archicad refused it",
-          "cases": [
-            [ { "expr": "${lineOk}", "eq": 1 }, { "path": "elementDefaultClassifications[1].classificationIds[0].classificationItemId.guid", "eq": "${t2}" } ],
-            [ { "expr": "${lineOk}", "eq": 0 }, { "path": "elementDefaultClassifications[1].classificationIds[0].classificationSystemId.guid", "eq": "${sys}" }, { "path": "elementDefaultClassifications[1].classificationIds[0].classificationItemId", "exists": false } ]
-          ]
-        }
+      "expect": [
+        { "path": "elementDefaultClassifications[1].classificationIds[0].classificationSystemId.guid", "eq": "${sys}", "name": "Line default: the system" },
+        { "path": "elementDefaultClassifications[1].classificationIds[0].classificationItemId", "exists": false, "name": "Line default: still no item after the refusal" }
       ]
     },
     {
@@ -128,16 +123,8 @@
       "params": { "elementTypes": [ "Line", "Unknown" ] },
       "expect": [
         { "path": "classificationsOfToolDefaults", "len": 2, "name": "one entry per element type" },
+        { "path": "classificationsOfToolDefaults[0].classificationIds", "eq": "${lineTool0}", "name": "Line: the classifications it had before the refused T2" },
         { "path": "classificationsOfToolDefaults[1].error", "exists": true, "name": "Unknown element type: error" }
-      ],
-      "expectAny": [
-        {
-          "name": "Line tool default: T2 when it was set, not T2 when Archicad refused it",
-          "cases": [
-            [ { "expr": "${lineOk}", "eq": 1 }, { "path": "classificationsOfToolDefaults[0].classificationIds", "len": 1 }, { "path": "classificationsOfToolDefaults[0].classificationIds[0].classificationItemId.guid", "eq": "${t2}" } ],
-            [ { "expr": "${lineOk}", "eq": 0 }, { "path": "classificationsOfToolDefaults[0].error", "exists": false }, { "path": "classificationsOfToolDefaults[0].classificationIds[0].classificationItemId.guid", "ne": "${t2}" } ]
-          ]
-        }
       ]
     },
     {

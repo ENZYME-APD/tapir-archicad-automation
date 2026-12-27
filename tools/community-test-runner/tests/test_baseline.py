@@ -58,6 +58,8 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual(self.gh.comment.call_args.args[0], 50)
         self.assertTrue(self.gh.comment.call_args.args[1].startswith("tapir-test: AC30 GER PASS 1/1 build fffffff "))
         run.assert_called_once()
+        # main's failing rows here are kept, so a pull request's result here can tell new failures (#4003)
+        self.assertEqual(r.known_failures("30 GER"), set())
 
     def test_once_per_build_of_main_and_not_again_within_the_hours(self):
         self.gh.reports.return_value = [result(MAIN, 30)]

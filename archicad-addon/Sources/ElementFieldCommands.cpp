@@ -805,7 +805,7 @@ const char* LibraryPartReadOnlyReason = "it is the library part of the element, 
 
 const char* WallOpeningFlagReadOnlyReason = "Archicad sets it from the windows and doors placed in the wall (output only in API_WallType): place or delete an opening to change it";
 
-const char* NoteLeaderLineReadOnlyReason = "Archicad gives a leader line only to the notes of angle dimensions, floor plan dimensions and hatches (API_NoteType), and refuses the leader line fields of the notes of a level dimension";
+const char* NoteLeaderLineCondition = "Archicad gives a leader line only to the notes of angle dimensions, floor plan dimensions and hatches (API_NoteType), not to the notes of a level dimension";
 
 const char* CurtainWallCornerFrameDepthReadOnlyReason = "Archicad does not keep a written value and sets the stored one to 0, which cannot be written back (seen in Archicad 29, #3054)";
 
@@ -863,8 +863,6 @@ const char* GetReadOnlyReason (API_ElemTypeID typeId, const FieldInfo& field, bo
             return path == "openingBase.libInd" ? LibraryPartReadOnlyReason : nullptr;
         case API_LabelID:
             return path == "u.symbol.libInd" ? LibraryPartReadOnlyReason : nullptr;
-        case API_LevelDimensionID:
-            return IsNoteLeaderLineField (path, "note1.") || IsNoteLeaderLineField (path, "note2.") ? NoteLeaderLineReadOnlyReason : nullptr;
         case API_CurtainWallID:
             return path == "cornerFrameData.d" ? CurtainWallCornerFrameDepthReadOnlyReason : nullptr;
         default:
@@ -928,6 +926,16 @@ GS::UniString DescribeConditions (API_ElemTypeID typeId, const FieldTable& table
 {
     const API_Element& element = written;
     GS::UniString conditions;
+    // Written and read back, not refused beforehand: #3054 found Archicad refusing them.
+    if (typeId == API_LevelDimensionID) {
+        for (const FieldInfo* field : fields) {
+            const std::string path (field->path);
+            if (IsNoteLeaderLineField (path, "note1.") || IsNoteLeaderLineField (path, "note2.")) {
+                conditions += GS::UniString (" ") + field->path + ": " + NoteLeaderLineCondition + ".";
+                break;
+            }
+        }
+    }
     if (IsGeneratedRailingComponentType (typeId)) {
         // Confirmed on Archicad 29 for posts, inner posts, panels, baluster sets and balusters (a
         // refused change), and in #3054 on Archicad 30 for panels and patterns (values not kept).
@@ -1312,11 +1320,23 @@ GS::ObjectState SetElementFieldsCommand::Execute (const GS::ObjectState& paramet
             if (!p.ok) {
                 continue;
             }
-            const GSErrCode changeErr = ACAPI_Element_Change (&p.wanted, &p.mask, nullptr, 0, true);
+            GSErrCode changeErr = ACAPI_Element_Change (&p.wanted, &p.mask, nullptr, 0, true);
+            // ACAPI_Element_Change answers APIERR_BADID for every camera and picture (Archicad 30 INT),
+            // which ModifyCameras writes with ACAPI_Element_ChangeParameters instead; so do these, and
+            // the read-back below names what Archicad did not keep.
+            const API_ElemTypeID changeType = GetElemTypeId (p.wanted.header);
+            if (changeErr == APIERR_BADID && (changeType == API_CameraID || changeType == API_PictureID)) {
+                changeErr = ACAPI_Element_ChangeParameters ({ p.wanted.header.guid }, &p.wanted, nullptr, &p.mask);
+            }
             if (changeErr != NoError) {
                 p.ok = false;
                 const GS::UniString refusal = DescribeElementEditRefusal (changeErr, p.wanted.header);
-                GS::UniString message = GS::UniString ("Archicad refused the change") + (refusal.IsEmpty () ? GS::UniString (".") : GS::UniString (": ") + refusal + ".");
+                // The given fields, so that a refused item names what was not changed.
+                GS::UniString given;
+                for (const FieldInfo* field : p.fields) {
+                    given += (given.IsEmpty () ? GS::UniString (" of ") : GS::UniString (", ")) + field->path;
+                }
+                GS::UniString message = GS::UniString ("Archicad refused the change") + given + (refusal.IsEmpty () ? GS::UniString (".") : GS::UniString (": ") + refusal + ".");
                 // The conditions known to make Archicad refuse the given values (#3054), checked on the
                 // element as it was to be written; not for a refusal whose reason is already known (a
                 // locked layer, a Teamwork reservation).

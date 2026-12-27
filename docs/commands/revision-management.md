@@ -145,7 +145,7 @@ Parameters:
   - `changeDescription` (string): The description (short name) of the new Change. Only with createChange: the description of an existing Change cannot be changed.
   - `angle` (number): The rotation angle of the marker head in radians (API_ChangeMarkerType::angle), as GetDetailsOfElements returns it. A new marker gets the angle of the Change Marker tool defaults when it is left out.
   - `horizontalMarker` (boolean): Whether the marker head is always horizontal (API_ChangeMarkerType::horizontalMarker), as GetDetailsOfElements returns it. A new marker gets the setting of the Change Marker tool defaults when it is left out.
-  - `position` (Coordinate2D): The point the Change Marker points to. Default: the centre of the polygon's bounding box.
+  - `position` (Coordinate2D): The point the Change Marker points to. Default: the centre of the polygon's bounding box. Archicad does not keep it when it creates a marker with a cloud polygon, so it is written once more after the creation and read back; a given position Archicad still does not keep fails the item, the marker is deleted again, and the error says whether a Change made with createChange stays in the project.
   - `markerPosition` (Coordinate2D): The position of the marker head. Default: position.
   - `layerIndex` (integer): Optional layer attribute index to place the marker on. It must be an existing, unlocked layer. When omitted the marker gets the layer of the Change Marker tool defaults.
 
@@ -173,7 +173,7 @@ Parameters:
   - `changeDescription` (string): The description (short name) of the new Change. Only with createChange: the description of an existing Change cannot be changed.
   - `angle` (number): The rotation angle of the marker head in radians (API_ChangeMarkerType::angle), as GetDetailsOfElements returns it. A new marker gets the angle of the Change Marker tool defaults when it is left out.
   - `horizontalMarker` (boolean): Whether the marker head is always horizontal (API_ChangeMarkerType::horizontalMarker), as GetDetailsOfElements returns it. A new marker gets the setting of the Change Marker tool defaults when it is left out.
-  - `linkType` (string ("Linked", "Unlinked")): Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same.
+  - `linkType` (ChangeMarkerLinkTypeInput)
   - `position` (Coordinate2D): The new point the Change Marker points to. Only for a marker without a cloud polygon, the only case in which Archicad takes it (ACAPI_Element_Change); every marker CreateChangeMarkers makes has a polygon, so it is refused for those.
   - `markerPosition` (Coordinate2D): The new position of the marker head, as CreateChangeMarkers takes it. Refused for a marker without a head (markerComponent CloudOnly).
 
@@ -263,6 +263,10 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 ### ExecutionResults
 
 array of ExecutionResult: A list of execution results.
+
+### ChangeMarkerLinkTypeInput
+
+string ("Linked", "Unlinked"): Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same.
 
 ### Databases
 

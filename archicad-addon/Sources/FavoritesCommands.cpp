@@ -3,6 +3,7 @@
 #include "PropertyCommands.hpp"
 #include "ElementGDLParameterCommands.hpp"
 #include "ElementCategoryCommands.hpp"
+#include "ExtendedElementCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "NativeImage.hpp"
 #include "MemoryOChannel32.hpp"
@@ -955,6 +956,55 @@ static GS::Optional<GS::ObjectState> CreateFavoriteFromMEPElement (const API_Gui
     return ExecutionResultOfMEPElementFavorite (err, errorMessage);
 }
 
+// Gives `favorite` the settings `settings`. FavoriteManager::ChangeFavorite answers Ok and keeps
+// the old settings (#3925), while CreateFavorite takes the same settings, so this makes a new
+// Favorite from them in the same folder under a free temporary name, deletes the old one and gives
+// the new one its name. A failure before the delete leaves the old Favorite as it was. `changed`
+// is the new Favorite. Needs a command scope, like the Favorite manager calls it makes.
+static GSErrCode ReplaceSettingsOfFavorite (const ACAPI::Favorite::FavoriteManager& manager, const ACAPI::Favorite::Favorite& favorite, const ACAPI::ElementDefault& settings, std::optional<ACAPI::Favorite::Favorite>& changed, GS::UniString& errorMessage)
+{
+    const auto name = favorite.GetName ();
+    if (name.IsErr ()) {
+        errorMessage = GS::UniString::Printf ("Failed to read the name of the Favorite: %s", name.UnwrapErr ().text.c_str ());
+        return name.UnwrapErr ().kind;
+    }
+    const auto folder = favorite.GetParentFolder ();
+    if (folder.IsErr ()) {
+        errorMessage = GS::UniString::Printf ("Failed to read the folder of the Favorite '%T': %s", name.Unwrap ().ToPrintf (), folder.UnwrapErr ().text.c_str ());
+        return folder.UnwrapErr ().kind;
+    }
+
+    GS::UniString temporaryName;
+    bool foundFreeName = false;
+    for (UInt32 suffix = 1; suffix < 10000 && !foundFreeName; ++suffix) {
+        temporaryName = GS::UniString::Printf ("%T (Tapir change %u)", name.Unwrap ().ToPrintf (), suffix);
+        foundFreeName = manager.GetFavoriteByName (temporaryName).IsErr ();
+    }
+    if (!foundFreeName) {
+        errorMessage = GS::UniString::Printf ("Found no free temporary name to change the Favorite '%T'.", name.Unwrap ().ToPrintf ());
+        return APIERR_NAMEALREADYUSED;
+    }
+
+    const auto created = manager.CreateFavorite (temporaryName, folder.Unwrap (), settings);
+    if (created.IsErr ()) {
+        errorMessage = GS::UniString::Printf ("Failed to change the Favorite '%T': %s", name.Unwrap ().ToPrintf (), created.UnwrapErr ().text.c_str ());
+        return created.UnwrapErr ().kind;
+    }
+    const auto deleted = manager.DeleteFavorite (favorite);
+    if (deleted.IsErr ()) {
+        manager.DeleteFavorite (created.Unwrap ());
+        errorMessage = GS::UniString::Printf ("Failed to change the Favorite '%T', it keeps its old settings: %s", name.Unwrap ().ToPrintf (), deleted.UnwrapErr ().text.c_str ());
+        return deleted.UnwrapErr ().kind;
+    }
+    const auto renamed = manager.RenameFavorite (created.Unwrap (), name.Unwrap ());
+    if (renamed.IsErr ()) {
+        errorMessage = GS::UniString::Printf ("The new settings of the Favorite '%T' are in the Favorite '%T', which could not be renamed: %s", name.Unwrap ().ToPrintf (), temporaryName.ToPrintf (), renamed.UnwrapErr ().text.c_str ());
+        return renamed.UnwrapErr ().kind;
+    }
+    changed.emplace (created.Unwrap ());
+    return NoError;
+}
+
 // Changes the Favorite named `name` to the settings of an MEP element, as CreateFavoriteFromMEPElement
 // makes one. Returns nothing when the element is not such an MEP element.
 static GS::Optional<GS::ObjectState> UpdateFavoriteFromMEPElement (const API_Guid& elemGuid, const GS::UniString& name)
@@ -967,12 +1017,8 @@ static GS::Optional<GS::ObjectState> UpdateFavoriteFromMEPElement (const API_Gui
             errorMessage = GS::UniString::Printf ("The Favorite '%T' was not found.", name.ToPrintf ());
             return existing.UnwrapErr ().kind;
         }
-        const auto changed = manager.ChangeFavorite (existing.Unwrap (), settings);
-        if (changed.IsErr ()) {
-            errorMessage = GS::UniString::Printf ("Failed to update the favorite: %s", changed.UnwrapErr ().text.c_str ());
-            return changed.UnwrapErr ().kind;
-        }
-        return NoError;
+        std::optional<ACAPI::Favorite::Favorite> changed;
+        return ReplaceSettingsOfFavorite (manager, existing.Unwrap (), settings, changed, errorMessage);
     });
     return ExecutionResultOfMEPElementFavorite (err, errorMessage);
 }
@@ -1471,9 +1517,23 @@ GS::ObjectState ImportFavoritesCommand::Execute (const GS::ObjectState& paramete
     GS::UniString firstConflictName;
     // In an undoable command like every other Favorites change: outside one, a Teamwork project
     // drops the import without an error (#1756).
-    const GSErrCode err = ACAPI_CallUndoableCommand ("ImportFavorites", [&] () -> GSErrCode {
+    GSErrCode err = ACAPI_CallUndoableCommand ("ImportFavorites", [&] () -> GSErrCode {
         return ACAPI_Favorite_Import (location, targetFolder, importFolders, policy, &firstConflictName);
     });
+    // Archicad 30 answers NoError there and imports nothing, not even a conflict (measured in AC30
+    // INT and GER): when the project has no Favorite it did not have before and no conflict was
+    // reported, the file is imported once more by a call of its own, which imports it.
+    const auto NothingAdded = [&] () {
+        for (const GS::UniString& name : GetAllFavoriteNames ()) {
+            if (!namesBefore.Contains (name)) {
+                return false;
+            }
+        }
+        return true;
+    };
+    if (err == NoError && firstConflictName.IsEmpty () && NothingAdded ()) {
+        err = ACAPI_Favorite_Import (location, targetFolder, importFolders, policy, &firstConflictName);
+    }
 
     // On conflictPolicy=Error + name collision, ACAPI returns
     // APIERR_NAMEALREADYUSED AND fills firstConflictName. We must NOT
@@ -3934,6 +3994,40 @@ GS::ObjectState GetFavoriteSettingsCommand::Execute (const GS::ObjectState& para
             }
         }
 
+        // The text settings of a Dimension, Label or Text Favorite (#4461), with the keys
+        // GetDetailsOfElements reads them with from a placed element. A Dimension Favorite's
+        // defNote holds default values, not its text height, pen and font (tested in Archicad 28),
+        // so only its line pen, marker and text placement are returned.
+        if (elemTypeId == API_DimensionID) {
+            GS::ObjectState dimensionSettings;
+            AddDimensionLineSettings (dimensionSettings, favorite.element);
+            favoriteSettings.Add ("dimensionSettings", dimensionSettings);
+        } else if (elemTypeId == API_LabelID) {
+            const API_LabelType& label = favorite.element.label;
+            GS::ObjectState labelSettings;
+            labelSettings.Add ("labelClass", label.labelClass == APILblClass_Symbol ? "Symbol" : "Text");
+            labelSettings.Add ("hasLeaderLine", label.hasLeaderLine);
+            GS::ObjectState leaderLine;
+            TextLabelDetails::AddLabelLeaderLineDetails (leaderLine, label);
+            labelSettings.Add ("leaderLine", leaderLine);
+            TextLabelDetails::AddLabelTextWay (labelSettings, label);
+            if (label.labelClass == APILblClass_Text) {
+                GS::ObjectState style;
+                TextLabelDetails::AddTextLabelStyleDetails (style, label, false);
+                labelSettings.Add ("style", style);
+            } else {
+                GS::ObjectState symbolStyle;
+                TextLabelDetails::AddLabelSymbolStyleDetails (symbolStyle, label);
+                labelSettings.Add ("symbolStyle", symbolStyle);
+            }
+            favoriteSettings.Add ("labelSettings", labelSettings);
+        } else if (elemTypeId == API_TextID) {
+            GS::ObjectState style;
+            TextLabelDetails::AddTextStyleDetails (style, favorite.element.text, false);
+            style.Add ("nonBreaking", favorite.element.text.nonBreaking);
+            favoriteSettings.Add ("textSettings", GS::ObjectState ("style", style));
+        }
+
         const auto& subElementsAdder = favoriteSettings.AddList<GS::ObjectState> ("subElements");
         if (favorite.subElements.HasValue ()) {
             for (const API_SubElement& subElement : *favorite.subElements) {
@@ -4068,14 +4162,8 @@ GS::ObjectState CreateFavoriteCommand::Execute (const GS::ObjectState& parameter
             }
             if (policyStr == "OverwriteExisting") {
                 outcome = "Overwritten";
-                resultFavorite.emplace (existing.Unwrap ());
                 return WithFavoriteSource (manager, *source, errorMessage, [&] (const ACAPI::ElementDefault& elementDefault) -> GSErrCode {
-                    const auto changeResult = manager.ChangeFavorite (existing.Unwrap (), elementDefault);
-                    if (changeResult.IsErr ()) {
-                        errorMessage = GS::UniString::Printf ("Failed to change the Favorite: %s", changeResult.UnwrapErr ().text.c_str ());
-                        return changeResult.UnwrapErr ().kind;
-                    }
-                    return NoError;
+                    return ReplaceSettingsOfFavorite (manager, existing.Unwrap (), elementDefault, resultFavorite, errorMessage);
                 });
             }
 
@@ -4193,12 +4281,8 @@ GS::ObjectState ChangeFavoriteCommand::Execute (const GS::ObjectState& parameter
         }
 
         return WithFavoriteSource (manager, *source, errorMessage, [&] (const ACAPI::ElementDefault& elementDefault) -> GSErrCode {
-            const auto changeResult = manager.ChangeFavorite (favorite.Unwrap (), elementDefault);
-            if (changeResult.IsErr ()) {
-                errorMessage = GS::UniString::Printf ("Failed to change the Favorite: %s", changeResult.UnwrapErr ().text.c_str ());
-                return changeResult.UnwrapErr ().kind;
-            }
-            return NoError;
+            std::optional<ACAPI::Favorite::Favorite> changed;
+            return ReplaceSettingsOfFavorite (manager, favorite.Unwrap (), elementDefault, changed, errorMessage);
         });
     });
 

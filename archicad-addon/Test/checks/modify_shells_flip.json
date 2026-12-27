@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements reads and ModifyShells sets the Flip of an existing shell, which moves its body to the other side (#2432)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Shell" ],
   "steps": [
     {
@@ -73,6 +73,64 @@
       ]
     },
     {
+      "id": "a classification system and item of the check's own",
+      "command": "CreateClassificationSystems",
+      "params": { "classificationSystemsWithItems": [ { "classificationSystem": { "name": "TapirCheck shell flip system", "description": "", "source": "", "version": "1", "date": "2026-12-10" }, "classificationItems": [] } ] },
+      "save": { "system": "classificationSystemIds[0].classificationSystemId.guid" },
+      "expect": [ { "path": "classificationSystemIds[0].classificationSystemId.guid", "exists": true, "name": "classification system created" } ]
+    },
+    {
+      "id": "the classification item",
+      "command": "CreateClassificationItems",
+      "params": { "newClassificationItems": [ { "classificationSystemId": { "guid": "${system}" }, "classificationItemDetails": { "id": "TSF1", "name": "TapirCheck shell flip item", "description": "" } } ] },
+      "save": { "item": "classificationItemIds[0].classificationItemId.guid" },
+      "expect": [ { "path": "classificationItemIds[0].classificationItemId.guid", "exists": true, "name": "classification item created" } ]
+    },
+    {
+      "id": "a property group of the check's own",
+      "command": "CreatePropertyGroups",
+      "params": { "propertyGroups": [ { "propertyGroup": { "name": "TapirCheck shell flip group", "description": "" } } ] },
+      "save": { "group": "propertyGroupIds[0].propertyGroupId.guid" },
+      "expect": [ { "path": "propertyGroupIds[0].propertyGroupId.guid", "exists": true, "name": "property group created" } ]
+    },
+    {
+      "id": "a text property available for the item",
+      "command": "CreatePropertyDefinitions",
+      "params": { "propertyDefinitions": [ { "propertyDefinition": { "name": "TapirCheck shell flip text", "description": "", "type": "string", "isEditable": true,
+        "defaultValue": { "basicDefaultValue": { "type": "string", "status": "normal", "value": "default" } },
+        "availability": [ { "classificationItemId": { "guid": "${item}" } } ], "group": { "propertyGroupId": { "guid": "${group}" } } } } ] },
+      "save": { "pText": "propertyIds[0].propertyId.guid" },
+      "expect": [ { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "property created" } ]
+    },
+    {
+      "id": "the Element ID property",
+      "command": "API.GetPropertyIds",
+      "creates": false,
+      "params": { "properties": [ { "type": "BuiltIn", "nonLocalizedName": "General_ElementID" } ] },
+      "save": { "pId": "properties[0].propertyId.guid" },
+      "expect": [ { "path": "properties[0].propertyId.guid", "exists": true, "name": "Element ID property found" } ]
+    },
+    {
+      "id": "classify the first shell",
+      "command": "API.SetClassificationsOfElements",
+      "creates": false,
+      "params": { "elementClassifications": [ { "elementId": { "guid": "${a}" }, "classificationId": { "classificationSystemId": { "guid": "${system}" }, "classificationItemId": { "guid": "${item}" } } } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "first shell classified" } ]
+    },
+    {
+      "id": "give the first shell an Element ID and a property value",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": { "elementPropertyValues": [
+        { "elementId": { "guid": "${a}" }, "propertyId": { "guid": "${pId}" }, "propertyValue": { "value": "TAPIR-FLIP-A" } },
+        { "elementId": { "guid": "${a}" }, "propertyId": { "guid": "${pText}" }, "propertyValue": { "value": "kept through the flip" } }
+      ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Element ID set" },
+        { "path": "executionResults[1].success", "eq": true, "name": "property value set" }
+      ]
+    },
+    {
       "id": "flip the first shell; a nonexistent shell",
       "command": "ModifyShells",
       "creates": false,
@@ -98,6 +156,23 @@
         { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" },
         { "path": "detailsOfElements[0].details.shellClass", "eq": "Extruded", "name": "shell class kept" },
         { "path": "detailsOfElements[0].details.structureType", "eq": "Basic", "name": "structure kept" }
+      ]
+    },
+    {
+      "id": "the flipped shell keeps its classification",
+      "command": "GetClassificationsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } } ], "classificationSystemIds": [ { "classificationSystemId": { "guid": "${system}" } } ] },
+      "expect": [ { "path": "elementClassifications[0].classificationIds[0].classificationItemId.guid", "eq": "${item}", "name": "classification kept" } ]
+    },
+    {
+      "id": "the flipped shell keeps its Element ID and property value",
+      "command": "GetPropertyValuesOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } } ], "properties": [ { "propertyId": { "guid": "${pId}" } }, { "propertyId": { "guid": "${pText}" } } ] },
+      "expect": [
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "eq": "TAPIR-FLIP-A", "name": "Element ID kept" },
+        { "path": "propertyValuesForElements[0].propertyValues[1].propertyValue.value", "eq": "kept through the flip", "name": "property value kept" }
       ]
     },
     {
@@ -151,6 +226,71 @@
       "expect": [
         { "path": "detailsOfElements[0].details.isFlipped", "eq": false, "name": "second shell no longer flipped" }
       ]
+    },
+    {
+      "id": "a third shell with a label",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "isFlipped": false,
+            "basePlane": { "origin": { "x": 910.0, "y": 850.0, "z": 0.0 } },
+            "profile": {
+              "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ],
+              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966 } ]
+            },
+            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "labelled shell created" }
+      ]
+    },
+    {
+      "id": "the label of the third shell",
+      "command": "CreateLabels",
+      "creates": false,
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir flip label", "parentElementId": { "guid": "${c}" }, "leaderLine": { "hasLeaderLine": false } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "a shell with a label is not created again to flip it, which would lose the label",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [ { "elementId": { "guid": "${c}" }, "isFlipped": true, "thickness": 0.3 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "flip of the labelled shell refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "refusal code" },
+        { "path": "executionResults[0].error.message", "contains": "isFlipped", "name": "the refusal names isFlipped" },
+        { "path": "executionResults[0].error.message", "contains": "Label", "name": "the refusal names the label" }
+      ]
+    },
+    {
+      "id": "the labelled shell is as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isFlipped", "eq": false, "name": "labelled shell not flipped" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "labelled shell keeps its thickness (nothing of the item written)" }
+      ]
     }
+  ],
+  "teardown": [
+    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ { "propertyId": { "guid": "${pText}" } } ] } },
+    { "command": "DeletePropertyGroups", "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] } },
+    { "command": "DeleteClassificationSystems", "params": { "classificationSystemIds": [ { "classificationSystemId": { "guid": "${system}" } } ] } }
   ]
 }

@@ -114,5 +114,10 @@
     'What a script sends': 'Was ein Skript sendet',
     'What Archicad answers': 'Was Archicad antwortet',
     'Coming from Dynamo?': 'Sie kommen von Dynamo?',
-    'Looking for macros?': 'Sie suchen Makros?'
+    'Looking for macros?': 'Sie suchen Makros?',
+    // links between the pages (website link map)
+    'When Tapir does not load': 'Wenn Tapir nicht lädt',
+    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': 'Sie suchen eine Seite dieser Website? <a href="../pager/">Pager</a> zeigt jede Seite und die Seiten, die zu ihr führen.',
+    'Want to see how the pieces fit together, or work on Tapir itself? <a href="../dev/">How Tapir works</a> draws them on one page, with a map of the code.':
+        'Sie wollen sehen, wie die Teile zusammenpassen, oder selbst an Tapir arbeiten? <a href="../dev/">So funktioniert Tapir</a> zeigt sie auf einer Seite, mit einer Karte des Codes.'
 });

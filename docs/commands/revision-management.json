@@ -351,7 +351,7 @@
         },
         "position": {
          "$ref": "#/Coordinate2D",
-         "description": "The point the Change Marker points to. Default: the centre of the polygon's bounding box."
+         "description": "The point the Change Marker points to. Default: the centre of the polygon's bounding box. Archicad does not keep it when it creates a marker with a cloud polygon, so it is written once more after the creation and read back; a given position Archicad still does not keep fails the item, the marker is deleted again, and the error says whether a Change made with createChange stays in the project."
         },
         "markerPosition": {
          "$ref": "#/Coordinate2D",
@@ -441,12 +441,7 @@
          "description": "Whether the marker head is always horizontal (API_ChangeMarkerType::horizontalMarker), as GetDetailsOfElements returns it. A new marker gets the setting of the Change Marker tool defaults when it is left out."
         },
         "linkType": {
-         "type": "string",
-         "enum": [
-          "Linked",
-          "Unlinked"
-         ],
-         "description": "Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same."
+         "$ref": "#/ChangeMarkerLinkTypeInput"
         },
         "position": {
          "$ref": "#/Coordinate2D",
@@ -689,6 +684,14 @@
    "items": {
     "$ref": "#/ExecutionResult"
    }
+  },
+  "ChangeMarkerLinkTypeInput": {
+   "type": "string",
+   "enum": [
+    "Linked",
+    "Unlinked"
+   ],
+   "description": "Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same."
   },
   "Databases": {
    "type": "array",

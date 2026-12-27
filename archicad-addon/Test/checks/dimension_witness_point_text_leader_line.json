@@ -1,0 +1,186 @@
+{
+  "title": "Linear dimensions: a leader line for one witness point's text, turned on and placed by ModifyAssociativeDimensions' witnessPointTexts useLeaderLine and leaderLine, read back by GetDimensionData and GetDetailsOfElements (#4170)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "linear dimension with a narrow end segment",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 880.0, "y": 879.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 880.0, "y": 880.0 } },
+              { "coordinate": { "x": 884.0, "y": 880.0 } },
+              { "coordinate": { "x": 884.15, "y": 880.0 } }
+            ],
+            "textHeight": 2.5
+          }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "a new dimension's texts have no leader line",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 3, "name": "three witness points" },
+        { "path": "dimensionsData[0].witnessPoints[1].useLeaderLine", "eq": false, "name": "second text without a leader line" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine", "exists": false, "name": "no leader points without a leader line" }
+      ]
+    },
+    {
+      "id": "move the narrow segment's text away with a leader line",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${d}" },
+            "witnessPointTexts": [
+              { "index": 1, "textPosition": { "x": 886.0, "y": 877.0 }, "useLeaderLine": true }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "leader line turned on and read back by the command" }
+      ]
+    },
+    {
+      "id": "the text's leader line read back by GetDimensionData",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 3, "name": "witness points kept" },
+        { "path": "dimensionsData[0].witnessPoints[1].useLeaderLine", "eq": true, "name": "second text has a leader line" },
+        { "path": "dimensionsData[0].witnessPoints[1].textPositionFixed", "eq": true, "name": "second text fixed" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.end.x", "approx": 886.0, "tol": 0.001, "name": "leader ends at the text, x" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.end.y", "approx": 877.0, "tol": 0.001, "name": "leader ends at the text, y" },
+        { "path": "dimensionsData[0].witnessPoints[0].useLeaderLine", "eq": false, "name": "first text untouched" },
+        { "path": "dimensionsData[0].witnessPoints[2].useLeaderLine", "eq": false, "name": "third text untouched" },
+        { "path": "dimensionsData[0].witnessPoints[1].coordinate.x", "approx": 884.0, "tol": 0.001, "name": "witness point itself not moved" }
+      ]
+    },
+    {
+      "id": "the text's leader line read back by GetDetailsOfElements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.witnessPointTexts", "len": 3, "name": "one text per witness point" },
+        { "path": "detailsOfElements[0].details.witnessPointTexts[1].useLeaderLine", "eq": true, "name": "second text has a leader line" },
+        { "path": "detailsOfElements[0].details.witnessPointTexts[1].leaderLine.end.x", "approx": 886.0, "tol": 0.001, "name": "leader end read with the key ModifyAssociativeDimensions writes, x" },
+        { "path": "detailsOfElements[0].details.witnessPointTexts[1].leaderLine.end.y", "approx": 877.0, "tol": 0.001, "name": "leader end read with the key ModifyAssociativeDimensions writes, y" },
+        { "path": "detailsOfElements[0].details.witnessPointTexts[1].textPosition", "exists": false, "name": "a text with a leader line is read as its leader, not as a textPosition" },
+        { "path": "detailsOfElements[0].details.witnessPointTexts[2].useLeaderLine", "eq": false, "name": "third text without a leader line" }
+      ]
+    },
+    {
+      "id": "give the leader line its own points",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${d}" },
+            "witnessPointTexts": [
+              {
+                "index": 1,
+                "leaderLine": {
+                  "begin": { "x": 884.1, "y": 879.5 },
+                  "middle": { "x": 885.0, "y": 877.5 },
+                  "end": { "x": 886.5, "y": 877.5 }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "leader points written and read back by the command" }
+      ]
+    },
+    {
+      "id": "the leader points read back",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints[1].useLeaderLine", "eq": true, "name": "leader line kept" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.begin.x", "approx": 884.1, "tol": 0.001, "name": "begin x" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.begin.y", "approx": 879.5, "tol": 0.001, "name": "begin y" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.middle.x", "approx": 885.0, "tol": 0.001, "name": "middle x" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.middle.y", "approx": 877.5, "tol": 0.001, "name": "middle y" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.end.x", "approx": 886.5, "tol": 0.001, "name": "end x" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.end.y", "approx": 877.5, "tol": 0.001, "name": "end y" }
+      ]
+    },
+    {
+      "id": "leader points and a text position together are refused",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${d}" },
+            "witnessPointTexts": [
+              {
+                "index": 1,
+                "textPosition": { "x": 890.0, "y": 870.0 },
+                "leaderLine": { "begin": { "x": 884.0, "y": 879.0 }, "end": { "x": 890.0, "y": 870.0 } }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "contradicting item refused" }
+      ]
+    },
+    {
+      "id": "the refused change moved nothing",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints[1].useLeaderLine", "eq": true, "name": "leader line still on" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.end.x", "approx": 886.5, "tol": 0.001, "name": "leader end still at x 886.5" }
+      ]
+    },
+    {
+      "id": "turn the leader line off",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${d}" },
+            "witnessPointTexts": [ { "index": 1, "useLeaderLine": false } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "leader line turned off" }
+      ]
+    },
+    {
+      "id": "the text without its leader line",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints[1].useLeaderLine", "eq": false, "name": "no leader line" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine", "exists": false, "name": "no leader points" }
+      ]
+    }
+  ]
+}

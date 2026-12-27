@@ -1,0 +1,253 @@
+{
+  "title": "Drawings and pictures: SetElementFields fails naming the values Archicad computes for a Drawing (bounds, offset, page offset, original scale, sort index, stored in project, multi-page) and the original box, colour depth and MIME type of a picture, and they read back as before",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "Layout Book before: the Layout Map root holds the Layout Book item, which holds the subsets",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "LayoutBook" },
+      "save": { "bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid", "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid" },
+      "expect": [{"path": "navigatorItemTree.children[0].navigatorItem.type", "eq": "BookItem", "name": "the Layout Book item"}]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": { "subsetsData": [{"name": "Tapir check drawing computed"}] },
+      "save": { "subset": "navigatorItems[0].navigatorItemId.guid" }
+    },
+    {
+      "id": "subset second in the Layout Book",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemIdToMove": {"guid": "${subset}"}, "parentNavigatorItemId": {"guid": "${bookRoot}"}, "previousNavigatorItemId": {"guid": "${bookFirst}"} },
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "source worksheets",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": { "worksheetsData": [{"name": "Tapir check drawing computed one", "referenceId": "TCDC1"}, {"name": "Tapir check drawing computed two", "referenceId": "TCDC2"}] },
+      "save": { "ws1Db": "databases[0].databaseId.guid", "ws1": "databases[0].navigatorItemId.guid", "ws2Db": "databases[1].databaseId.guid", "ws2": "databases[1].navigatorItemId.guid" }
+    },
+    {
+      "id": "content in worksheet one",
+      "command": "CreatePolylines",
+      "params": { "databaseId": {"guid": "${ws1Db}"}, "polylinesData": [{"layerIndex": 1, "lineTypeIndex": 1, "linePenIndex": 1, "coordinates": [{"x": 0, "y": 0}, {"x": 2, "y": 0}, {"x": 2, "y": 1}]}] },
+      "expect": [{"path": "elements[0].error", "exists": false, "name": "no error item (its message, if any)"}, {"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "content in worksheet two",
+      "command": "CreatePolylines",
+      "params": { "databaseId": {"guid": "${ws2Db}"}, "polylinesData": [{"layerIndex": 1, "lineTypeIndex": 1, "linePenIndex": 1, "coordinates": [{"x": 0, "y": 0}, {"x": 3, "y": 0}, {"x": 3, "y": 2}]}] },
+      "expect": [{"path": "elements[0].error", "exists": false, "name": "no error item (its message, if any)"}, {"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "layout in the subset",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [{"layoutName": "Tapir check drawing computed layout", "masterLayoutName": "Tapir check drawing computed master", "parentNavigatorItemId": {"guid": "${subset}"}, "paperWidth": 420, "paperHeight": 297}]
+      },
+      "save": { "layoutDb": "databases[0].databaseId.guid" }
+    },
+    {
+      "id": "the layout in the Layout Book",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": { "navigatorMapId": "LayoutBook" },
+      "save": { "layout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid", "eq": "${subset}", "name": "the moved subset" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name", "contains": "Tapir check drawing computed layout" }
+      ]
+    },
+    {
+      "id": "master of the layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": { "layoutDatabaseIds": [{"databaseId": {"guid": "${layoutDb}"}}] },
+      "save": { "master": "layoutSettings[0].masterNavigatorItemId.guid" }
+    },
+    {
+      "id": "Drawing of worksheet one on the layout",
+      "command": "CreateDrawings",
+      "params": { "drawingsData": [{"navigatorItemId": {"guid": "${ws1}"}, "layoutDatabaseId": {"guid": "${layoutDb}"}, "position": {"x": 0.1, "y": 0.08}, "scale": 1, "angle": 0}] },
+      "save": { "dr": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "drawing: before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${dr}"}}],
+        "fields": ["bounds.xMin", "bounds.yMin", "bounds.xMax", "bounds.yMax", "offset.x", "offset.y", "pageOffset.x", "pageOffset.y", "parentOriginalScale", "sortIndex", "storedInProject", "isMultiPageDrawing"]
+      },
+      "save": {
+        "g_v_bounds_xMin": "elementFields[0].fields.bounds.xMin",
+        "g_v_bounds_yMin": "elementFields[0].fields.bounds.yMin",
+        "g_v_bounds_xMax": "elementFields[0].fields.bounds.xMax",
+        "g_v_bounds_yMax": "elementFields[0].fields.bounds.yMax",
+        "g_v_offset_x": "elementFields[0].fields.offset.x",
+        "g_v_offset_y": "elementFields[0].fields.offset.y",
+        "g_v_pageOffset_x": "elementFields[0].fields.pageOffset.x",
+        "g_v_pageOffset_y": "elementFields[0].fields.pageOffset.y",
+        "g_v_parentOriginalScale": "elementFields[0].fields.parentOriginalScale",
+        "g_v_sortIndex": "elementFields[0].fields.sortIndex",
+        "g_v_storedInProject": "elementFields[0].fields.storedInProject",
+        "g_v_isMultiPageDrawing": "elementFields[0].fields.isMultiPageDrawing"
+      },
+      "expect": [{"path": "elementFields[0].fields.bounds.xMin", "exists": true, "name": "drawing: before read"}]
+    },
+    {
+      "id": "drawing: SetElementFields writes each",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${dr}"}, "fields": {"bounds.xMin": 0.01} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"bounds.yMin": 0.02} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"bounds.xMax": 0.5} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"bounds.yMax": 0.4} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"offset.x": 0.03} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"offset.y": 0.04} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"pageOffset.x": 0.05} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"pageOffset.y": 0.06} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"parentOriginalScale": 0.02} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"sortIndex": 77} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"storedInProject": true} },
+          { "elementId": {"guid": "${dr}"}, "fields": {"isMultiPageDrawing": true} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "drawing: bounds.xMin is refused" },
+        { "path": "executionResults[0].error.message", "contains": "bounds.xMin", "name": "drawing: bounds.xMin: the error names bounds.xMin" },
+        { "path": "executionResults[1].success", "eq": false, "name": "drawing: bounds.yMin is refused" },
+        { "path": "executionResults[1].error.message", "contains": "bounds.yMin", "name": "drawing: bounds.yMin: the error names bounds.yMin" },
+        { "path": "executionResults[2].success", "eq": false, "name": "drawing: bounds.xMax is refused" },
+        { "path": "executionResults[2].error.message", "contains": "bounds.xMax", "name": "drawing: bounds.xMax: the error names bounds.xMax" },
+        { "path": "executionResults[3].success", "eq": false, "name": "drawing: bounds.yMax is refused" },
+        { "path": "executionResults[3].error.message", "contains": "bounds.yMax", "name": "drawing: bounds.yMax: the error names bounds.yMax" },
+        { "path": "executionResults[4].success", "eq": false, "name": "drawing: offset.x is refused" },
+        { "path": "executionResults[4].error.message", "contains": "offset.x", "name": "drawing: offset.x: the error names offset.x" },
+        { "path": "executionResults[5].success", "eq": false, "name": "drawing: offset.y is refused" },
+        { "path": "executionResults[5].error.message", "contains": "offset.y", "name": "drawing: offset.y: the error names offset.y" },
+        { "path": "executionResults[6].success", "eq": false, "name": "drawing: pageOffset.x is refused" },
+        { "path": "executionResults[6].error.message", "contains": "pageOffset.x", "name": "drawing: pageOffset.x: the error names pageOffset.x" },
+        { "path": "executionResults[7].success", "eq": false, "name": "drawing: pageOffset.y is refused" },
+        { "path": "executionResults[7].error.message", "contains": "pageOffset.y", "name": "drawing: pageOffset.y: the error names pageOffset.y" },
+        { "path": "executionResults[8].success", "eq": false, "name": "drawing: parentOriginalScale is refused" },
+        { "path": "executionResults[8].error.message", "contains": "parentOriginalScale", "name": "drawing: parentOriginalScale: the error names parentOriginalScale" },
+        { "path": "executionResults[9].success", "eq": false, "name": "drawing: sortIndex is refused" },
+        { "path": "executionResults[9].error.message", "contains": "sortIndex", "name": "drawing: sortIndex: the error names sortIndex" },
+        { "path": "executionResults[10].success", "eq": false, "name": "drawing: storedInProject is refused" },
+        { "path": "executionResults[10].error.message", "contains": "storedInProject", "name": "drawing: storedInProject: the error names storedInProject" },
+        { "path": "executionResults[11].success", "eq": false, "name": "drawing: isMultiPageDrawing is refused" },
+        { "path": "executionResults[11].error.message", "contains": "isMultiPageDrawing", "name": "drawing: isMultiPageDrawing: the error names isMultiPageDrawing" }
+      ]
+    },
+    {
+      "id": "drawing: after, as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${dr}"}}],
+        "fields": ["bounds.xMin", "bounds.yMin", "bounds.xMax", "bounds.yMax", "offset.x", "offset.y", "pageOffset.x", "pageOffset.y", "parentOriginalScale", "sortIndex", "storedInProject", "isMultiPageDrawing"]
+      },
+      "expect": [
+        { "path": "elementFields[0].fields.bounds.xMin", "approx": "${g_v_bounds_xMin}", "name": "drawing: bounds.xMin as before" },
+        { "path": "elementFields[0].fields.bounds.yMin", "approx": "${g_v_bounds_yMin}", "name": "drawing: bounds.yMin as before" },
+        { "path": "elementFields[0].fields.bounds.xMax", "approx": "${g_v_bounds_xMax}", "name": "drawing: bounds.xMax as before" },
+        { "path": "elementFields[0].fields.bounds.yMax", "approx": "${g_v_bounds_yMax}", "name": "drawing: bounds.yMax as before" },
+        { "path": "elementFields[0].fields.offset.x", "approx": "${g_v_offset_x}", "name": "drawing: offset.x as before" },
+        { "path": "elementFields[0].fields.offset.y", "approx": "${g_v_offset_y}", "name": "drawing: offset.y as before" },
+        { "path": "elementFields[0].fields.pageOffset.x", "approx": "${g_v_pageOffset_x}", "name": "drawing: pageOffset.x as before" },
+        { "path": "elementFields[0].fields.pageOffset.y", "approx": "${g_v_pageOffset_y}", "name": "drawing: pageOffset.y as before" },
+        { "path": "elementFields[0].fields.parentOriginalScale", "approx": "${g_v_parentOriginalScale}", "name": "drawing: parentOriginalScale as before" },
+        { "path": "elementFields[0].fields.sortIndex", "approx": "${g_v_sortIndex}", "name": "drawing: sortIndex as before" },
+        { "path": "elementFields[0].fields.storedInProject", "name": "drawing: storedInProject as before", "eq": "${g_v_storedInProject}" },
+        { "path": "elementFields[0].fields.isMultiPageDrawing", "name": "drawing: isMultiPageDrawing as before", "eq": "${g_v_isMultiPageDrawing}" }
+      ]
+    },
+    {
+      "id": "picture",
+      "command": "CreatePictures",
+      "params": {
+        "picturesData": [
+          {
+            "imageData": "Qk1OAAAAAAAAADYAAAAoAAAABAAAAAIAAAABABgAAAAAABgAAAATCwAAEwsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "name": "CHK-PICTURE-COMPUTED",
+            "position": { "x": 1740.0, "y": 700.0 },
+            "anchorPoint": "BottomLeft",
+            "width": 4.0,
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": { "p": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "picture created"}]
+    },
+    {
+      "id": "picture: before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p}"}}], "fields": ["colorDepth", "mime", "origBox.xMin", "origBox.yMin", "origBox.xMax", "origBox.yMax", "pictName"] },
+      "save": {
+        "p_v_colorDepth": "elementFields[0].fields.colorDepth",
+        "p_v_mime": "elementFields[0].fields.mime",
+        "p_v_origBox_xMin": "elementFields[0].fields.origBox.xMin",
+        "p_v_origBox_yMin": "elementFields[0].fields.origBox.yMin",
+        "p_v_origBox_xMax": "elementFields[0].fields.origBox.xMax",
+        "p_v_origBox_yMax": "elementFields[0].fields.origBox.yMax",
+        "p_v_pictName": "elementFields[0].fields.pictName"
+      },
+      "expect": [{"path": "elementFields[0].fields.colorDepth", "exists": true, "name": "picture: before read"}]
+    },
+    {
+      "id": "picture: SetElementFields writes each",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${p}"}, "fields": {"colorDepth": 3} },
+          { "elementId": {"guid": "${p}"}, "fields": {"mime": "image/png"} },
+          { "elementId": {"guid": "${p}"}, "fields": {"origBox.xMin": 1.0, "origBox.yMin": 2.0, "origBox.xMax": 3.0, "origBox.yMax": 5.0} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "picture: the colour depth is refused" },
+        { "path": "executionResults[0].error.message", "contains": "colorDepth", "name": "picture: the colour depth: the error names colorDepth" },
+        { "path": "executionResults[1].success", "eq": false, "name": "picture: the MIME type is refused" },
+        { "path": "executionResults[1].error.message", "contains": "mime", "name": "picture: the MIME type: the error names mime" },
+        { "path": "executionResults[2].success", "eq": false, "name": "picture: the original box is refused" },
+        { "path": "executionResults[2].error.message", "contains": "origBox.xMin", "name": "picture: the original box: the error names origBox.xMin" }
+      ]
+    },
+    {
+      "id": "picture: after, as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p}"}}], "fields": ["colorDepth", "mime", "origBox.xMin", "origBox.yMin", "origBox.xMax", "origBox.yMax", "pictName"] },
+      "expect": [
+        { "path": "elementFields[0].fields.colorDepth", "name": "picture: colorDepth as before", "eq": "${p_v_colorDepth}" },
+        { "path": "elementFields[0].fields.mime", "name": "picture: mime as before", "eq": "${p_v_mime}" },
+        { "path": "elementFields[0].fields.origBox.xMin", "approx": "${p_v_origBox_xMin}", "name": "picture: origBox.xMin as before" },
+        { "path": "elementFields[0].fields.origBox.yMin", "approx": "${p_v_origBox_yMin}", "name": "picture: origBox.yMin as before" },
+        { "path": "elementFields[0].fields.origBox.xMax", "approx": "${p_v_origBox_xMax}", "name": "picture: origBox.xMax as before" },
+        { "path": "elementFields[0].fields.origBox.yMax", "approx": "${p_v_origBox_yMax}", "name": "picture: origBox.yMax as before" },
+        { "path": "elementFields[0].fields.pictName", "name": "picture: pictName as before", "eq": "${p_v_pictName}" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": {"windowType": "FloorPlan"} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${layout}"}}]} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${master}"}}]} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${ws1}"}}]} },
+    { "command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${ws2}"}}]} }
+  ]
+}

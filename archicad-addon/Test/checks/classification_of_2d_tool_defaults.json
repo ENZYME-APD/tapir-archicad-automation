@@ -1,5 +1,5 @@
 {
-  "title": "Classification of 2D tool defaults: SetClassificationsOfElementDefaults on Wall, Slab, Arc, PolyLine, Hatch, Text and Line, each read back; a 2D default Archicad refuses (AC30 GER) is an APIERR_BADCLASSIFICATION error item saying so and stays unclassified (#3883)",
+  "title": "Classification of tool defaults: Wall and Slab take a classification item; Archicad refuses it on the Arc, PolyLine, Hatch, Text and Line defaults with APIERR_BADCLASSIFICATION, and they stay without an item (#3883)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -58,15 +58,10 @@
       "command": "SetClassificationsOfElementDefaults",
       "creates": false,
       "params": { "elementDefaultClassifications": [ { "elementType": "Arc", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
-      "save": { "arcOk": "executionResults[0].success" },
-      "expectAny": [
-        {
-          "name": "Arc: success with no error, or no success with APIERR_BADCLASSIFICATION and a message that the item is not available",
-          "cases": [
-            [ { "path": "executionResults[0].success", "eq": true }, { "path": "executionResults[0].error", "exists": false } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130312907 }, { "path": "executionResults[0].error.message", "contains": "the Arc tool defaults: the item is not available" } ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Arc: refused (Archicad classifies no 2D drafting element)" },
+        { "path": "executionResults[0].error.code", "eq": -2130312907, "name": "Arc: Archicad's APIERR_BADCLASSIFICATION" },
+        { "path": "executionResults[0].error.message", "contains": "the Arc tool defaults: the item is not available", "name": "Arc: the error says the item is not available" }
       ]
     },
     {
@@ -74,15 +69,10 @@
       "command": "SetClassificationsOfElementDefaults",
       "creates": false,
       "params": { "elementDefaultClassifications": [ { "elementType": "PolyLine", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
-      "save": { "polyLineOk": "executionResults[0].success" },
-      "expectAny": [
-        {
-          "name": "PolyLine: success with no error, or no success with APIERR_BADCLASSIFICATION and a message that the item is not available",
-          "cases": [
-            [ { "path": "executionResults[0].success", "eq": true }, { "path": "executionResults[0].error", "exists": false } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130312907 }, { "path": "executionResults[0].error.message", "contains": "the PolyLine tool defaults: the item is not available" } ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "PolyLine: refused (Archicad classifies no 2D drafting element)" },
+        { "path": "executionResults[0].error.code", "eq": -2130312907, "name": "PolyLine: Archicad's APIERR_BADCLASSIFICATION" },
+        { "path": "executionResults[0].error.message", "contains": "the PolyLine tool defaults: the item is not available", "name": "PolyLine: the error says the item is not available" }
       ]
     },
     {
@@ -90,15 +80,10 @@
       "command": "SetClassificationsOfElementDefaults",
       "creates": false,
       "params": { "elementDefaultClassifications": [ { "elementType": "Hatch", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
-      "save": { "hatchOk": "executionResults[0].success" },
-      "expectAny": [
-        {
-          "name": "Hatch: success with no error, or no success with APIERR_BADCLASSIFICATION and a message that the item is not available",
-          "cases": [
-            [ { "path": "executionResults[0].success", "eq": true }, { "path": "executionResults[0].error", "exists": false } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130312907 }, { "path": "executionResults[0].error.message", "contains": "the Hatch tool defaults: the item is not available" } ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Hatch: refused (Archicad classifies no 2D drafting element)" },
+        { "path": "executionResults[0].error.code", "eq": -2130312907, "name": "Hatch: Archicad's APIERR_BADCLASSIFICATION" },
+        { "path": "executionResults[0].error.message", "contains": "the Hatch tool defaults: the item is not available", "name": "Hatch: the error says the item is not available" }
       ]
     },
     {
@@ -106,15 +91,10 @@
       "command": "SetClassificationsOfElementDefaults",
       "creates": false,
       "params": { "elementDefaultClassifications": [ { "elementType": "Text", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
-      "save": { "textOk": "executionResults[0].success" },
-      "expectAny": [
-        {
-          "name": "Text: success with no error, or no success with APIERR_BADCLASSIFICATION and a message that the item is not available",
-          "cases": [
-            [ { "path": "executionResults[0].success", "eq": true }, { "path": "executionResults[0].error", "exists": false } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130312907 }, { "path": "executionResults[0].error.message", "contains": "the Text tool defaults: the item is not available" } ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Text: refused (Archicad classifies no 2D drafting element)" },
+        { "path": "executionResults[0].error.code", "eq": -2130312907, "name": "Text: Archicad's APIERR_BADCLASSIFICATION" },
+        { "path": "executionResults[0].error.message", "contains": "the Text tool defaults: the item is not available", "name": "Text: the error says the item is not available" }
       ]
     },
     {
@@ -127,37 +107,15 @@
       },
       "expect": [
         { "path": "elementDefaultClassifications[0].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Wall default: A" },
-        { "path": "elementDefaultClassifications[1].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Slab default: A" }
-      ],
-      "expectAny": [
-        {
-          "name": "Arc default: A when it was set, no item when Archicad refused it",
-          "cases": [
-            [ { "expr": "${arcOk}", "eq": 1 }, { "path": "elementDefaultClassifications[2].classificationIds[0].classificationItemId.guid", "eq": "${a}" } ],
-            [ { "expr": "${arcOk}", "eq": 0 }, { "path": "elementDefaultClassifications[2].classificationIds[0].classificationSystemId.guid", "eq": "${sys}" }, { "path": "elementDefaultClassifications[2].classificationIds[0].classificationItemId", "exists": false } ]
-          ]
-        },
-        {
-          "name": "PolyLine default: A when it was set, no item when Archicad refused it",
-          "cases": [
-            [ { "expr": "${polyLineOk}", "eq": 1 }, { "path": "elementDefaultClassifications[3].classificationIds[0].classificationItemId.guid", "eq": "${a}" } ],
-            [ { "expr": "${polyLineOk}", "eq": 0 }, { "path": "elementDefaultClassifications[3].classificationIds[0].classificationSystemId.guid", "eq": "${sys}" }, { "path": "elementDefaultClassifications[3].classificationIds[0].classificationItemId", "exists": false } ]
-          ]
-        },
-        {
-          "name": "Hatch default: A when it was set, no item when Archicad refused it",
-          "cases": [
-            [ { "expr": "${hatchOk}", "eq": 1 }, { "path": "elementDefaultClassifications[4].classificationIds[0].classificationItemId.guid", "eq": "${a}" } ],
-            [ { "expr": "${hatchOk}", "eq": 0 }, { "path": "elementDefaultClassifications[4].classificationIds[0].classificationSystemId.guid", "eq": "${sys}" }, { "path": "elementDefaultClassifications[4].classificationIds[0].classificationItemId", "exists": false } ]
-          ]
-        },
-        {
-          "name": "Text default: A when it was set, no item when Archicad refused it",
-          "cases": [
-            [ { "expr": "${textOk}", "eq": 1 }, { "path": "elementDefaultClassifications[5].classificationIds[0].classificationItemId.guid", "eq": "${a}" } ],
-            [ { "expr": "${textOk}", "eq": 0 }, { "path": "elementDefaultClassifications[5].classificationIds[0].classificationSystemId.guid", "eq": "${sys}" }, { "path": "elementDefaultClassifications[5].classificationIds[0].classificationItemId", "exists": false } ]
-          ]
-        }
+        { "path": "elementDefaultClassifications[1].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Slab default: A" },
+        { "path": "elementDefaultClassifications[2].classificationIds[0].classificationSystemId.guid", "eq": "${sys}", "name": "Arc default: the system" },
+        { "path": "elementDefaultClassifications[2].classificationIds[0].classificationItemId", "exists": false, "name": "Arc default: still no item" },
+        { "path": "elementDefaultClassifications[3].classificationIds[0].classificationSystemId.guid", "eq": "${sys}", "name": "PolyLine default: the system" },
+        { "path": "elementDefaultClassifications[3].classificationIds[0].classificationItemId", "exists": false, "name": "PolyLine default: still no item" },
+        { "path": "elementDefaultClassifications[4].classificationIds[0].classificationSystemId.guid", "eq": "${sys}", "name": "Hatch default: the system" },
+        { "path": "elementDefaultClassifications[4].classificationIds[0].classificationItemId", "exists": false, "name": "Hatch default: still no item" },
+        { "path": "elementDefaultClassifications[5].classificationIds[0].classificationSystemId.guid", "eq": "${sys}", "name": "Text default: the system" },
+        { "path": "elementDefaultClassifications[5].classificationIds[0].classificationItemId", "exists": false, "name": "Text default: still no item" }
       ]
     },
     {
@@ -165,15 +123,10 @@
       "command": "SetClassificationsOfElementDefaults",
       "creates": false,
       "params": { "elementDefaultClassifications": [ { "elementType": "Line", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
-      "save": { "lineOk": "executionResults[0].success" },
-      "expectAny": [
-        {
-          "name": "Line: success with no error, or no success with APIERR_BADCLASSIFICATION and a message that the item is not available",
-          "cases": [
-            [ { "path": "executionResults[0].success", "eq": true }, { "path": "executionResults[0].error", "exists": false } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130312907 }, { "path": "executionResults[0].error.message", "contains": "the Line tool defaults: the item is not available" } ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Line: refused (Archicad classifies no 2D drafting element)" },
+        { "path": "executionResults[0].error.code", "eq": -2130312907, "name": "Line: Archicad's APIERR_BADCLASSIFICATION" },
+        { "path": "executionResults[0].error.message", "contains": "the Line tool defaults: the item is not available", "name": "Line: the error says the item is not available" }
       ]
     },
     {
@@ -184,14 +137,9 @@
         "elementTypes": [ "Line" ],
         "classificationSystemIds": [ { "classificationSystemId": { "guid": "${sys}" } } ]
       },
-      "expectAny": [
-        {
-          "name": "Line default: A when it was set, no item when Archicad refused it",
-          "cases": [
-            [ { "expr": "${lineOk}", "eq": 1 }, { "path": "elementDefaultClassifications[0].classificationIds[0].classificationItemId.guid", "eq": "${a}" } ],
-            [ { "expr": "${lineOk}", "eq": 0 }, { "path": "elementDefaultClassifications[0].classificationIds[0].classificationSystemId.guid", "eq": "${sys}" }, { "path": "elementDefaultClassifications[0].classificationIds[0].classificationItemId", "exists": false } ]
-          ]
-        }
+      "expect": [
+        { "path": "elementDefaultClassifications[0].classificationIds[0].classificationSystemId.guid", "eq": "${sys}", "name": "Line default: the system" },
+        { "path": "elementDefaultClassifications[0].classificationIds[0].classificationItemId", "exists": false, "name": "Line default: still no item" }
       ]
     }
   ],

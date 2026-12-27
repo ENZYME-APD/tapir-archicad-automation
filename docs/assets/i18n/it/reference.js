@@ -67,5 +67,14 @@
     'Element settings':
         'Impostazioni degli elementi',
     'A call such as <code>ACAPI_Element_Change</code> counts as one used item above, though a command may write only some of an element\'s settings with it. The <a href="../field-coverage/">field coverage</a> lists every setting of every element type, and whether a command has a key of its own for it.':
-        'Una chiamata come <code>ACAPI_Element_Change</code> conta sopra come un elemento usato, anche se un comando può scrivere con essa solo alcune impostazioni di un elemento. La <a href="../field-coverage/">copertura dei campi</a> elenca ogni impostazione di ogni tipo di elemento, e se un comando ha una chiave propria per essa.'
+        'Una chiamata come <code>ACAPI_Element_Change</code> conta sopra come un elemento usato, anche se un comando può scrivere con essa solo alcune impostazioni di un elemento. La <a href="../field-coverage/">copertura dei campi</a> elenca ogni impostazione di ogni tipo di elemento, e se un comando ha una chiave propria per essa.',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to add a command yourself? <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and what a new command needs.':
+        'Vuoi aggiungere un comando tu stesso? <a href="../dev/#add">Come funziona Tapir</a> mostra dove si trova il codice dell\'add-on e cosa serve a un nuovo comando.',
+    'An item no command uses yet is work you can take on: <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and how a command is added.':
+        'Un elemento che nessun comando usa ancora è lavoro che puoi prendere in carico: <a href="../dev/#add">Come funziona Tapir</a> mostra dove si trova il codice dell\'add-on e come si aggiunge un comando.',
+    'A field without a key of its own is work you can take on: <a href="../dev/#find-addon">How Tapir works</a> shows where the add-on\'s code lives and how to build it.':
+        'Un campo senza una chiave propria è lavoro che puoi prendere in carico: <a href="../dev/#find-addon">Come funziona Tapir</a> mostra dove si trova il codice dell\'add-on e come compilarlo.',
+    'A command without a component is work you can take on: <a href="../dev/#find-grasshopper">How Tapir works</a> shows where the plugin\'s code lives.':
+        'Un comando senza componente è lavoro che puoi prendere in carico: <a href="../dev/#find-grasshopper">Come funziona Tapir</a> mostra dove si trova il codice del plugin.',
 });

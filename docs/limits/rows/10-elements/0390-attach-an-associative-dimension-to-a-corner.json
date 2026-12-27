@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Attach an associative dimension to a corner of a zone"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Give the corner&rsquo;s coordinate as a static witness point in <a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a>, which does not follow the zone, or dimension the walls around the zone. vertexIndex there works on a Slab, Roof, Mesh, Fill or Polyline, not on a Zone."
+  },
+  "evidence": "<code>API_Base::node_id</code>, which a witness point on a polygon vertex needs, is the &ldquo;Polygon vertex id (from the <code>API_ElementMemo</code> of the elements which have a polygon)&rdquo; (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), but the <code>API_ZoneID</code> row of <code>ACAPI_Element_GetMemo</code> (<code>ACAPinc.h</code>, AC27&ndash;AC30) returns the zone&rsquo;s <code>coords</code>, <code>pends</code> and <code>parcs</code> without <code>vertexIDs</code>. On Archicad 30 a witness point given the zone, the corner&rsquo;s <code>inIndex</code> and <code>node_id</code> 0 was not attached to the zone.",
+  "issues": [
+    633
+  ],
+  "untranslated": true
+}

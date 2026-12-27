@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Open an archive (.pla) from a script without a dialog",
+    "de": "Ein Archiv (.pla) per Script ohne Dialog öffnen",
+    "es": "Abrir un archivo (.pla) desde un script sin un cuadro de diálogo",
+    "fr": "Ouvrir une archive (.pla) depuis un script sans dialogue",
+    "hi": "Script से बिना dialog के archive (.pla) खोलना",
+    "it": "Aprire un archivio (.pla) da uno script senza finestre di dialogo",
+    "ja": "スクリプトからダイアログなしでアーカイブ（.pla）を開く",
+    "zh": "从脚本打开存档（.pla）而不出现对话框"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Open the archive with <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> while someone is at Archicad to answer its dialog for the archive's library parts (read them from the archive, extract them into a folder, or pick a library).",
+    "de": "Öffnen Sie das Archiv mit <a href=\"../archicad-addon/#OpenProject\">OpenProject</a>, während jemand an Archicad ist, um dessen Dialog zu den Bibliothekselementen des Archivs zu beantworten (aus dem Archiv lesen, in einen Ordner entpacken oder eine Bibliothek wählen).",
+    "es": "Abra el archivo con <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> mientras alguien esté en Archicad para responder a su cuadro de diálogo sobre los elementos de biblioteca del archivo (leerlos del archivo, extraerlos en una carpeta o elegir una biblioteca).",
+    "fr": "Ouvrez l’archive avec <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> pendant que quelqu’un est devant Archicad pour répondre à son dialogue sur les éléments de bibliothèque de l’archive (les lire depuis l’archive, les extraire dans un dossier ou choisir une bibliothèque).",
+    "hi": "Archive को <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> से तब खोलें जब कोई Archicad पर हो जो archive के library parts के बारे में उसके dialog का उत्तर दे (उन्हें archive से पढ़ें, किसी folder में extract करें, या कोई library चुनें)।",
+    "it": "Aprite l’archivio con <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> mentre qualcuno è davanti ad Archicad per rispondere alla sua finestra di dialogo sugli oggetti di libreria dell’archivio (leggerli dall’archivio, estrarli in una cartella o scegliere una libreria).",
+    "ja": "誰かが Archicad の前にいて、アーカイブのライブラリ部品についてのダイアログ（アーカイブから読み込む、フォルダに展開する、ライブラリを選ぶ）に答えられるときに、<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> でアーカイブを開いてください。",
+    "zh": "在有人守在 Archicad 前、能回答其关于存档库部件的对话框（从存档读取、解压到文件夹或选择一个库）时，用 <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> 打开存档。"
+  },
+  "evidence": "<code>API_FileOpenPars</code> (<code>APIdefs_Automate.h</code>) has only <code>libGiven</code>, <code>useStoredLib</code> and <code>archiveLib</code> (&ldquo;library folder to create if archive open&rdquo;, AC25&ndash;AC30) for the library, and no field that suppresses the dialog; the <code>useStoredLib</code> comment (AC27&ndash;AC30) says that for an archive &ldquo;the folder chooser dialog appears for selecting the appropriate library folder&rdquo;. Tried on Archicad 27 (Mac): <code>ACAPI_ProjectOperation_Open</code> with <code>APIFType_A_PlanFile</code> showed the dialog also with <code>libGiven</code> true and an <code>archiveLib</code> folder, whether or not the folder existed.",
+  "issues": [
+    3271
+  ]
+}

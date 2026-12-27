@@ -1,6 +1,6 @@
 {
   "title": "CreateRadialDimensions and the new ModifyRadialDimensions write the prefix, text content, onlyDimensionText, marker and text box of a radial dimension, read them back and refuse bad values (#3133)",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
   "steps": [
     {
@@ -177,6 +177,28 @@
         { "path": "detailsOfElements[0].details.textContent", "eq": "Measured", "name": "still the measured radius" },
         { "path": "detailsOfElements[0].details.textDirection", "eq": "Horizontal", "name": "text direction still Horizontal" },
         { "path": "detailsOfElements[0].details.linePen", "eq": 3, "name": "line pen still 3" }
+      ]
+    },
+    {
+      "id": "a new prefix with the text-end anchor on a text without a leader line: refused",
+      "command": "ModifyRadialDimensions",
+      "creates": false,
+      "params": {
+        "radialDimensionsWithDetails": [ { "elementId": { "guid": "${d}" }, "prefix": "Q", "textBox": { "anchorAtTextEnd": true } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "Failed to modify the radial dimension", "name": "Archicad refuses the change itself (AC30 INT: also useLeaderLine), so nothing was written" }
+      ]
+    },
+    {
+      "id": "the refused item changed nothing: the prefix and the anchor as before it",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.prefix", "eq": "Rad", "name": "prefix as before" },
+        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": false, "name": "anchor as before" }
       ]
     }
   ]

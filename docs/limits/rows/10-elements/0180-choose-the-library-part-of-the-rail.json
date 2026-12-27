@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Choose the library part of the rail ends or rail connections of a railing node model",
+    "de": "Das Bibliothekselement der Geländerenden oder -verbindungen eines Knotenmodells wählen",
+    "es": "Elegir el objeto de biblioteca de los extremos o las conexiones de barandas de un modelo de nodo",
+    "fr": "Choisir l’élément de bibliothèque des extrémités ou des raccords de lisses d’un modèle de nœud",
+    "hi": "किसी नोड मॉडल के रेल सिरों या रेल कनेक्शनों का लाइब्रेरी पार्ट चुनना",
+    "it": "Scegliere l’oggetto di libreria delle estremità o dei collegamenti delle traverse di un modello di nodo",
+    "ja": "ノードモデルのレール端部やレール接続のライブラリ部品を選ぶ",
+    "zh": "选择节点模型的栏杆端部或栏杆连接的库部件"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Create the railing from a favorite or from a railing that already uses that library part, with <code>favoriteName</code> or <code>templateElementId</code> of <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>.",
+    "de": "Erstellen Sie das Geländer aus einem Favoriten oder einem Geländer, das dieses Bibliothekselement schon verwendet, mit <code>favoriteName</code> oder <code>templateElementId</code> von <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>.",
+    "es": "Cree la barandilla desde un favorito o desde una barandilla que ya use ese objeto, con <code>favoriteName</code> o <code>templateElementId</code> de <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>.",
+    "fr": "Créez le garde-corps à partir d’un favori ou d’un garde-corps qui utilise déjà cet élément, avec <code>favoriteName</code> ou <code>templateElementId</code> de <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>.",
+    "hi": "रेलिंग को किसी फ़ेवरिट से या ऐसी रेलिंग से बनाएँ जो वह लाइब्रेरी पार्ट पहले से इस्तेमाल करती है, <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> के <code>favoriteName</code> या <code>templateElementId</code> से।",
+    "it": "Crei la ringhiera da un preferito o da una ringhiera che usa già quell’oggetto, con <code>favoriteName</code> o <code>templateElementId</code> di <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>.",
+    "ja": "お気に入り、またはその部品をすでに使っている手すりから、<a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> の <code>favoriteName</code> か <code>templateElementId</code> で手すりを作成してください。",
+    "zh": "从收藏夹或已使用该库部件的栏杆创建栏杆，使用 <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> 的 <code>favoriteName</code> 或 <code>templateElementId</code>。"
+  },
+  "evidence": "<code>API_RailingRailEndType::symbID</code> of <code>defRailEnd</code>, <code>defHandrailEnd</code> and <code>defToprailEnd</code> and <code>API_RailingRailConnectionType::symbID</code> of <code>defRailConnection</code>, of a node and of <code>API_RailingType::defNode</code>, read back unchanged after <code>ACAPI_Element_Change</code> with a symbol another rail end or rail connection of the railing uses, or with a library part made under the Railing End Component or Railing Rail Component subtype (Archicad 30 INT build 3001, checked in Archicad), while the post, finish, top rail, handrail and rail models keep such a library part.",
+  "issues": [
+    3938
+  ]
+}

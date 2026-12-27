@@ -116,8 +116,8 @@
     'Ask on Discord': '在 Discord 上提问',
 
     // The community test runner tries feature pull requests too
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        '清晰且确实需要的请求会像修复一样被实现：机器人编写代码并创建 pull request，然后请你试用，测试者的 <a href="../test/">community test runners</a> 也会这样做。大的请求会拆分成几部分。设计尚未确定时，机器人会列出可选方案，由维护者决定。',
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is still one pull request, tested as a whole; pieces that work on their own become issues of their own. When the design is open, the bot describes the choices and a maintainer decides.':
+        '清晰且确实需要的请求会像修复一样被实现：机器人编写代码并创建 pull request，然后请你试用，测试者的 <a href="../test/">community test runners</a> 也会这样做。大的请求也只用一个 pull request，并作为一个整体测试；能独立工作的部分会成为各自的 issue。设计尚未确定时，机器人会列出可选方案，由维护者决定。',
     // Drawings
     'From a message to an issue':
         '从一条消息到一个 issue',
@@ -138,5 +138,11 @@
     'The update in Archicad':
         '在 Archicad 中更新',
     '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
-        '<strong>周一，在 Archicad 中。</strong>Tapir 会自己提示新版本，你同意后就更新并重启 Archicad。'
+        '<strong>周一，在 Archicad 中。</strong>Tapir 会自己提示新版本，你同意后就更新并重启 Archicad。',
+    // links between the pages (website link map)
+    'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
+        '最新版本的安装程序，以及每个版本的下载次数，都在<a href="../downloads/">下载</a>页面。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Rather write it yourself? <a href="../dev/">How Tapir works</a> shows where the code lives and what a pull request needs.':
+        '想自己来写？<a href="../dev/">Tapir 的工作原理</a>介绍了代码在哪里，以及 pull request 需要什么。',
 });

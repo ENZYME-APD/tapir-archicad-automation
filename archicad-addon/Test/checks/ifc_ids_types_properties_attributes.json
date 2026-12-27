@@ -91,7 +91,8 @@
       "expect": [
         { "path": "elementIFCProperties[0].error", "exists": false, "name": "the wall's properties are read" },
         { "path": "elementIFCProperties[0].elementId.guid", "eq": "${wall}" },
-        { "path": "elementIFCProperties[0].ifcProperties[*].propertySetName", "contains": "Pset_WallCommon", "name": "the wall has the standard Pset_WallCommon" },
+        { "path": "elementIFCProperties[0].ifcProperties[0].propertySetName", "ne": "", "name": "the wall has IFC properties of the preview translator, each in a named property set (which sets depends on the template's translator: Pset_WallCommon in AC26 GER, Pset_DesignOptions and AC_Pset_RenovationAndPhasing in AC29 INT, AC30 INT and GER)" },
+        { "path": "elementIFCProperties[0].ifcProperties[*].name", "exists": true, "name": "each property has a name" },
         { "path": "elementIFCProperties[1].error.message", "contains": "not found", "name": "a missing element gets an error item" }
       ]
     },
