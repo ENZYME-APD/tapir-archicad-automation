@@ -2603,10 +2603,32 @@ static void CheckWitnessPointCoordinates (const GS::Array<WitnessPointCoordinate
 
 } // namespace
 
+// Defined OUTSIDE the anonymous namespace, like AddDimensionDetails: GetFavoriteSettings reads
+// a Dimension Favorite with it (#4461).
+void AddDimensionLineSettings (GS::ObjectState& details, const API_Element& element)
+{
+    details.Add ("linePen", static_cast<Int32> (element.dimension.linPen));
+    details.Add ("marker", CreateDimensionMarkerObjectState (element));
+    details.Add ("textPlacement", CreateDimensionTextPlacementObjectState (element));
+}
+
+// The text settings of a placed dimension (its defNote). Not of a Favorite: ACAPI_Favorite_Get
+// gives a Dimension Favorite's defNote with default values (tested in Archicad 28, #4461).
+static void AddDimensionTextSettings (GS::ObjectState& details, const API_Element& element)
+{
+    details.Add ("textHeight", element.dimension.defNote.noteSize);
+    details.Add ("textPen", static_cast<Int32> (element.dimension.defNote.notePen));
+    details.Add ("textFrame", element.dimension.defNote.frame);
+    details.Add ("textStyle", CreateDimensionTextStyleObjectState (element.dimension.defNote));
+    details.Add ("textBox", CreateDimensionNoteObjectState (element.dimension.defNote));
+}
+
 // Defined OUTSIDE the anonymous namespace: ExtendedElementCommands.hpp declares it for
 // GetDetailsOfElements in ElementCommands.cpp, so it needs external linkage.
 void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
 {
+    AddDimensionLineSettings (details, element);
+    AddDimensionTextSettings (details, element);
     details.Add ("appearance", DimensionAppearanceToString (element.dimension.dimAppear));
     details.Add ("elevationOrigin", GS::UniString (DimensionOriginToString (element.dimension.ed_origin)));
     details.Add ("elevationMarker", CreateDimensionElevationMarkerObjectState (element));
@@ -2620,13 +2642,6 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     details.Add ("arcBasePoint", Create2DCoordinateObjectState (element.dimension.arcBase.loc));
     details.Add ("arcBasePoint3D", Create3DCoordinateObjectState (element.dimension.arcBase.loc3D));
     details.Add ("witnessPointCount", static_cast<Int32> (element.dimension.nDimElem));
-    details.Add ("linePen", static_cast<Int32> (element.dimension.linPen));
-    details.Add ("marker", CreateDimensionMarkerObjectState (element));
-    details.Add ("textPlacement", CreateDimensionTextPlacementObjectState (element));
-    details.Add ("textHeight", element.dimension.defNote.noteSize);
-    details.Add ("textPen", static_cast<Int32> (element.dimension.defNote.notePen));
-    details.Add ("textFrame", element.dimension.defNote.frame);
-    details.Add ("textStyle", CreateDimensionTextStyleObjectState (element.dimension.defNote));
     details.Add ("defaultWitnessForm", WitnessFormToString (element.dimension.defWitnessForm));
     details.Add ("defaultWitnessVal", element.dimension.defWitnessVal);
     details.Add ("staticDimension", element.dimension.defStaticDim);
@@ -2634,7 +2649,6 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     details.Add ("openingHeightsInChain", element.dimension.detailedHoleDim);
     details.Add ("openingHeightsNominal", element.dimension.nominalHoleDim != 0);
     details.Add ("layeredElementDimensions", LayeredElementDimensionsToObjectState (element.dimension.compAutoThick));
-    details.Add ("textBox", CreateDimensionNoteObjectState (element.dimension.defNote));
 #ifdef ServerMainVers_2700
     details.Add ("textFillOrder", DimensionTextFillOrderName (element.dimension.textFillOrder));
 #endif

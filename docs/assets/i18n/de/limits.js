@@ -168,6 +168,10 @@
         'Geben Sie für eine statische Bemaßung in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> Koordinaten als Bemaßungspunkte an, für eine assoziative Bauteile. Ändern Sie die Optionen für mehrschichtige Bauteile in Archicad, in den Bemaßungseinstellungen der ausgewählten Bemaßungen.',
     'Give the texts of a level or radial dimension a leader line':
         'Den Texten einer Höhenkote oder Radiusbemaßung eine Hinweislinie geben',
+    'Read the text height, text pen and font of a Dimension favorite':
+        'Texthöhe, Textstift und Schrift eines Bemaßungsfavoriten auslesen',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Platzieren Sie in Archicad eine Bemaßung mit dem Favoriten und lesen Sie ihre Texteinstellungen mit <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> aus. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> gibt Linienstift, Markierung und Textplatzierung des Favoriten zurück.',
     'Set the position or the offset of a stair\'s walking line':
         'Die Lage oder den Versatz der Lauflinie einer Treppe festlegen',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
