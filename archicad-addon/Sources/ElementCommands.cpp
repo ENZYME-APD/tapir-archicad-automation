@@ -6869,7 +6869,7 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                                 },
                                 "keepPosition": {
                                     "type": "boolean",
-                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it."
+                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it. A Railing is read back on its new home story after the change, and when Archicad did not keep it there at that height, the item fails and the railing is put back on its old story."
                                 },
                                 "layerIndex": {
                                     "type": "number"
@@ -7367,7 +7367,19 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     parameters.Get ("elementsWithDetails", elementsWithDetails);
 
     GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The results, added to the response at the end, so a railing that Archicad did not keep on its
+    // new home story at its height can still fail its item after the undo step (#4518).
+    GS::Array<GS::ObjectState> results;
+    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
+    struct RailingStoryCheck {
+        UIndex      resultIndex;
+        API_Guid    guid;
+        short       floorInd;
+        double      bottom;
+        short       oldFloorInd;
+        double      oldBottom;
+    };
+    GS::Array<RailingStoryCheck> railingStoryChecks;
 
     // Pre-scan: identify openings (Door/Window/Skylight) that need host manipulation:
     //   - target > 7  : elevate via host (step up, step back)
@@ -7500,8 +7512,20 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "keepPosition is only used together with floorIndex; nothing of the element was changed."));
                 continue;
             }
+            // A railing on a new home story (#4518): Archicad kept its bottomOffset relative to the old story
+            // (moved from a story at +89.4 to one at +65.1 its bottom came 24.3 below its height above the old
+            // one). So its bottomOffset is written with the story: the same height above the new story, or
+            // with keepPosition its old position, and it is read back after the undo step.
+            const bool isRailingStoryChange = GetElemTypeId (currentHead) == API_RailingID &&
+                requestedFloorIndex.HasValue () && *requestedFloorIndex != currentHead.floorInd;
+            double railingBottom = 0.0;
+            if (isRailingStoryChange) {
+                railingBottom = GetZPos (keepPosition ? currentHead.floorInd : *requestedFloorIndex, originalElem.railing.bottomOffset, stories);
+                elem.railing.bottomOffset = railingBottom - GetZPos (*requestedFloorIndex, 0.0, stories);
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, bottomOffset);
+            }
             // keepPosition (#3161): the element is moved back by this after its home story changed.
-            const bool moveBackToPosition = keepPosition && *requestedFloorIndex != currentHead.floorInd;
+            const bool moveBackToPosition = keepPosition && *requestedFloorIndex != currentHead.floorInd && !isRailingStoryChange;
             Int32 layerIndex;
             if (GetIndexValue (*details, "layerIndex", layerIndex)) {
                 elem.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
@@ -8555,6 +8579,10 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
 
             changeReporter.MarkChanged (elem.header.guid);
+            if (isRailingStoryChange) {
+                railingStoryChecks.Push ({ results.GetSize (), elem.header.guid, *requestedFloorIndex, railingBottom,
+                    currentHead.floorInd, GetZPos (currentHead.floorInd, originalElem.railing.bottomOffset, stories) });
+            }
             executionResults (CreateSuccessfulExecutionResult ());
         }
 
@@ -8562,6 +8590,28 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     });
     if (progress.IsCancelled ()) {
         return CreateCancelledErrorResponse (progress);
+    }
+
+    // The railings on a new home story, read back after the undo step (inside it a railing's bottomOffset
+    // still reads as before); one that is not where it was asked to be is moved there, and one that cannot
+    // be is put back on its old story (#4518). Inside a batch the undo step is the batch's, so they are not.
+    if (!UndoableBatchScope::IsOpen ()) {
+        for (const RailingStoryCheck& check : railingStoryChecks) {
+            const GS::UniString notPlaced = PlaceRailingOnStory (check.guid, check.floorInd, check.bottom, stories);
+            if (notPlaced.IsEmpty ()) {
+                continue;
+            }
+            const GS::UniString notPutBack = PlaceRailingOnStory (check.guid, check.oldFloorInd, check.oldBottom, stories);
+            results[check.resultIndex] = CreateFailedExecutionResult (APIERR_GENERAL,
+                "Archicad did not keep the railing on its new home story at its height: " + notPlaced +
+                (notPutBack.IsEmpty () ? GS::UniString (". It was put back on its old story at its old height; its other details were applied.")
+                                       : ". It could not be put back on its old story either: " + notPutBack + "."));
+        }
+    }
+
+    const auto& executionResultsList = response.AddList<GS::ObjectState> ("executionResults");
+    for (const GS::ObjectState& result : results) {
+        executionResultsList (result);
     }
 
     changeReporter.Report ();
