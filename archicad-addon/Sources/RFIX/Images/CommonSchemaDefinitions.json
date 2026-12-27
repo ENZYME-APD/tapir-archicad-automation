@@ -28412,13 +28412,16 @@
                 "$ref": "#/AttributeId"
             },
             "xAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local X axis in the project (a unit vector), turning the Morph about its basePoint. For a box turned by +30 degrees about Z: (0.866, 0.5, 0). Give all three of xAxis/yAxis/zAxis together or none at all; omitted, the Morph is not turned."
             },
             "yAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local Y axis in the project (a unit vector). For a box turned by +30 degrees about Z: (-0.5, 0.866, 0). Give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "zAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local Z axis in the project (a unit vector); (0, 0, 1) for an upright Morph. Give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "surfaceId": {
                 "$ref": "#/AttributeId"
@@ -28537,15 +28540,15 @@
             },
             "xAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "X axis of the Morph's placement transform (tranmat's first column). Omit on Create to get an identity rotation; give all three of xAxis/yAxis/zAxis together or none at all."
+                "description": "Direction of the Morph's local X axis in the project (tranmat's first column), the same value CreateMorphs and ModifyMorphs accept. Omit on Create to get an identity rotation; give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "yAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "Y axis of the Morph's placement transform (tranmat's second column). Give all three of xAxis/yAxis/zAxis together or none at all."
+                "description": "Direction of the Morph's local Y axis in the project (tranmat's second column). Give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "zAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "Z axis of the Morph's placement transform (tranmat's third column). Give all three of xAxis/yAxis/zAxis together or none at all."
+                "description": "Direction of the Morph's local Z axis in the project (tranmat's third column). Give all three of xAxis/yAxis/zAxis together or none at all."
             },
             "buildingMaterialId": {
                 "$ref": "#/AttributeId",
@@ -53843,13 +53846,15 @@
             },
             "xAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "Replaces the rotation part of the placement transform outright. Give all three of xAxis/yAxis/zAxis together. If rotationDegreesZ is also given in the same call, it is applied first and this then overwrites its result."
+                "description": "Direction of the Morph's local X axis in the project (a unit vector), as GetDetailsOfElements reports it. Replaces the rotation part of the placement transform outright. Give all three of xAxis/yAxis/zAxis together. If rotationDegreesZ is also given in the same call, it is applied first and this then overwrites its result."
             },
             "yAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local Y axis in the project (a unit vector). Give all three of xAxis/yAxis/zAxis together."
             },
             "zAxis": {
-                "$ref": "#/Coordinate3D"
+                "$ref": "#/Coordinate3D",
+                "description": "Direction of the Morph's local Z axis in the project (a unit vector). Give all three of xAxis/yAxis/zAxis together."
             },
             "surfaceId": {
                 "$ref": "#/AttributeId"
