@@ -5304,6 +5304,43 @@ static bool IsAddOnViewpoint (const API_Guid& guid)
 }
 #endif
 
+// Whether the database is the one of the front window or the current database.
+static bool IsDatabaseInUse (const API_DatabaseUnId& databaseUnId)
+{
+    API_WindowInfo window = {};
+    if (ACAPI_Window_GetCurrentWindow (&window) == NoError && window.databaseUnId.elemSetId == databaseUnId.elemSetId) {
+        return true;
+    }
+    API_DatabaseInfo database = {};
+    return ACAPI_Database_GetCurrentDatabase (&database) == NoError && database.databaseUnId.elemSetId == databaseUnId.elemSetId;
+}
+
+// Makes sure that a layout about to be deleted is neither in the front window nor the current
+// database: Archicad 30 crashed once in the redraw right after such a layout was deleted. The
+// floor plan is opened instead, as it always exists. Any other window stays as it is.
+static GSErrCode LeaveDatabaseBeforeDelete (const API_DatabaseUnId& databaseUnId)
+{
+    if (!IsDatabaseInUse (databaseUnId)) {
+        return NoError;
+    }
+    API_WindowInfo floorPlan = {};
+    floorPlan.typeID = APIWind_FloorPlanID;
+    GSErrCode err = ACAPI_Window_GetDatabaseInfo (&floorPlan);
+    if (err != NoError) {
+        return err;
+    }
+    err = ACAPI_Window_ChangeWindow (&floorPlan);
+    if (err != NoError) {
+        return err;
+    }
+    // The window can already be the floor plan with the layout as the current database only.
+    err = ACAPI_Database_ChangeCurrentDatabase (&floorPlan);
+    if (err != NoError) {
+        return err;
+    }
+    return IsDatabaseInUse (databaseUnId) ? APIERR_BADWINDOW : NoError;
+}
+
 GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // Flush any pending navigator state from a preceding Create/Rename before walking the
@@ -5368,6 +5405,11 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
         // calls themselves are skipped.
         if (navItem.itemType == API_LayoutNavItem || navItem.itemType == API_MasterLayoutNavItem) {
             if (!dryRun) {
+                err = LeaveDatabaseBeforeDelete (navItem.db.databaseUnId);
+                if (err != NoError) {
+                    executionResults (CreateFailedExecutionResult (err, "The layout was not deleted: it is open, and Archicad did not switch to the floor plan first."));
+                    continue;
+                }
                 API_DatabaseInfo dbInfo = navItem.db;
                 err = ACAPI_Database_DeleteDatabase (&dbInfo);
             }

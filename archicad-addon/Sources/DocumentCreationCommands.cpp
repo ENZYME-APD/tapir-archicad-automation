@@ -1728,6 +1728,17 @@ static void RestoreActiveWindow (const ActiveWindowState& state)
     }
 }
 
+// Whether the front window and the current database are both the given layout.
+static bool IsLayoutActive (const API_DatabaseUnId& layoutDatabaseUnId)
+{
+    API_WindowInfo window = {};
+    API_DatabaseInfo database = {};
+    return ACAPI_Window_GetCurrentWindow (&window) == NoError &&
+           ACAPI_Database_GetCurrentDatabase (&database) == NoError &&
+           window.databaseUnId.elemSetId == layoutDatabaseUnId.elemSetId &&
+           database.databaseUnId.elemSetId == layoutDatabaseUnId.elemSetId;
+}
+
 GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> items;
@@ -1736,102 +1747,132 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
         return errorResponse;
     }
 
+    // The items of each layout together. The items without a layoutDatabaseId go on the database
+    // that was current when the command started, so they come first, before any switch.
+    struct LayoutGroup {
+        API_Guid          layoutDatabaseGuid;
+        GS::Array<UIndex> itemIndices;
+    };
+    GS::Array<LayoutGroup> groups;
+    groups.Push ({ APINULLGuid, {} });
+    for (UIndex i = 0; i < items.GetSize (); ++i) {
+        const GS::ObjectState* layoutDatabaseId = items[i].Get ("layoutDatabaseId");
+        if (layoutDatabaseId == nullptr) {
+            groups[0].itemIndices.Push (i);
+            continue;
+        }
+        const API_Guid layoutDatabaseGuid = GetGuidFromObjectState (*layoutDatabaseId);
+        UIndex groupIndex = 1;
+        while (groupIndex < groups.GetSize () && groups[groupIndex].layoutDatabaseGuid != layoutDatabaseGuid) {
+            ++groupIndex;
+        }
+        if (groupIndex == groups.GetSize ()) {
+            groups.Push ({ layoutDatabaseGuid, {} });
+        }
+        groups[groupIndex].itemIndices.Push (i);
+    }
+
     API_DatabaseInfo startingDatabase = {};
     const GSErrCode startingDatabaseErr = ACAPI_Database_GetCurrentDatabase (&startingDatabase);
+    const ActiveWindowState startingWindow = GetActiveWindowState ();
+    bool windowSwitched = false;
 
     GS::Array<GS::ObjectState> elementResults;
-    // Drawings created with an anchorPoint, which is applied below (see CreateOneDrawing), in a
-    // separate undo step, in their own layout database.
-    struct AnchorFixup {
-        UIndex       resultIndex;
-        API_Guid     drawingGuid;
-        bool         hasLayoutDatabase;
-        API_Guid     layoutDatabaseGuid;
-        API_AnchorID anchorPoint;
-        bool         useOwnOrigoAsAnchor;
-        API_Coord    createdPos;
+    elementResults.SetSize (items.GetSize ());
+    const auto failGroup = [&] (const LayoutGroup& group, GSErrCode err, const GS::UniString& message) {
+        for (const UIndex itemIndex : group.itemIndices) {
+            elementResults[itemIndex] = CreateErrorResponse (err, message);
+        }
     };
-    GS::Array<AnchorFixup> anchorFixups;
-    // Clipped Drawings of views that store their zoom, created without an anchorPoint, whose pos
-    // is checked and written back in the same separate undo step (see ApplySavedZoomPlacement).
-    struct PlacementFixup {
-        UIndex       resultIndex;
-        API_Guid     drawingGuid;
-        bool         hasLayoutDatabase;
-        API_Guid     layoutDatabaseGuid;
-        API_Coord    pos;
-    };
-    GS::Array<PlacementFixup> placementFixups;
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("CreateDrawingsCommand", [&]() -> GSErrCode {
-        for (const auto& item : items) {
-            if (startingDatabaseErr == NoError) {
-                const GS::ObjectState* layoutDatabaseId = item.Get ("layoutDatabaseId");
-                if (layoutDatabaseId != nullptr) {
-                    const GSErrCode err = ActivateLayoutDatabase (GetGuidFromObjectState (*layoutDatabaseId));
-                    if (err != NoError) {
-                        elementResults.Push (CreateErrorResponse (err, "Failed to activate the layout database."));
-                        continue;
-                    }
-                }
+
+    for (UIndex groupIndex = 0; groupIndex < groups.GetSize (); ++groupIndex) {
+        const LayoutGroup& group = groups[groupIndex];
+        if (group.itemIndices.IsEmpty ()) {
+            continue;
+        }
+
+        // ACAPI_Window_ChangeWindow is a non-undoable operation (see ACAPI_Automate.h), so the
+        // layout is made active here and never inside an undoable command. Archicad 30 crashed once
+        // when a layout got its Drawing with the switch in the undo scope and was deleted later.
+        if (groupIndex > 0) {
+            windowSwitched = true;
+            const GSErrCode err = ActivateLayoutDatabase (group.layoutDatabaseGuid);
+            if (err != NoError) {
+                failGroup (group, err, "Failed to activate the layout database.");
+                continue;
             }
-
-            API_Coord createdPos = {};
-            API_Coord savedZoomPos = {};
-            bool savedZoomPlaced = false;
-            const GS::ObjectState result = CreateOneDrawing (item, &createdPos, &savedZoomPos, &savedZoomPlaced);
-            elementResults.Push (result);
-
-            GS::UniString anchorPointStr;
-            bool useOwnOriginAsAnchor = false;
-            item.Get ("useOwnOriginAsAnchor", useOwnOriginAsAnchor);
-            const GS::ObjectState* elementIdState = result.Get ("elementId");
-            if (elementIdState != nullptr && item.Get ("anchorPoint", anchorPointStr)) {
-                const GS::ObjectState* layoutDatabaseId = item.Get ("layoutDatabaseId");
-                anchorFixups.Push ({ elementResults.GetSize () - 1,
-                                     GetGuidFromObjectState (*elementIdState),
-                                     layoutDatabaseId != nullptr,
-                                     layoutDatabaseId != nullptr ? GetGuidFromObjectState (*layoutDatabaseId) : APINULLGuid,
-                                     AnchorIdFromString (anchorPointStr, APIAnc_MM),
-                                     useOwnOriginAsAnchor,
-                                     createdPos });
-            } else if (elementIdState != nullptr && savedZoomPlaced) {
-                const GS::ObjectState* layoutDatabaseId = item.Get ("layoutDatabaseId");
-                placementFixups.Push ({ elementResults.GetSize () - 1,
-                                        GetGuidFromObjectState (*elementIdState),
-                                        layoutDatabaseId != nullptr,
-                                        layoutDatabaseId != nullptr ? GetGuidFromObjectState (*layoutDatabaseId) : APINULLGuid,
-                                        savedZoomPos });
+            const API_DatabaseInfo layoutDatabase = DatabaseIdResolver::Instance ().GetDatabaseWithId (group.layoutDatabaseGuid);
+            if (!IsLayoutActive (layoutDatabase.databaseUnId)) {
+                failGroup (group, APIERR_BADDATABASE, "Archicad did not make the layout the active one, so no Drawing was created on it.");
+                continue;
             }
         }
 
-        return NoError;
-    });
+        // Drawings created with an anchorPoint, which is applied below (see CreateOneDrawing), in
+        // a separate undo step, while their layout is still the current database.
+        struct AnchorFixup {
+            UIndex       resultIndex;
+            API_Guid     drawingGuid;
+            API_AnchorID anchorPoint;
+            bool         useOwnOrigoAsAnchor;
+            API_Coord    createdPos;
+        };
+        GS::Array<AnchorFixup> anchorFixups;
+        // Clipped Drawings of views that store their zoom, created without an anchorPoint, whose
+        // pos is checked and written back in the same separate undo step (see ApplySavedZoomPlacement).
+        struct PlacementFixup {
+            UIndex       resultIndex;
+            API_Guid     drawingGuid;
+            API_Coord    pos;
+        };
+        GS::Array<PlacementFixup> placementFixups;
 
-    if (undoErr == NoError && (!anchorFixups.IsEmpty () || !placementFixups.IsEmpty ())) {
-        // Each Drawing lives in its layout's database, so that database must be current again
-        // before it can be read and changed.
-        ACAPI_CallUndoableCommand ("CreateDrawingsCommand - anchor", [&]() -> GSErrCode {
+        const GSErrCode undoErr = ACAPI_CallUndoableCommand ("CreateDrawingsCommand", [&]() -> GSErrCode {
+            for (const UIndex itemIndex : group.itemIndices) {
+                const GS::ObjectState& item = items[itemIndex];
+                API_Coord createdPos = {};
+                API_Coord savedZoomPos = {};
+                bool savedZoomPlaced = false;
+                const GS::ObjectState result = CreateOneDrawing (item, &createdPos, &savedZoomPos, &savedZoomPlaced);
+                elementResults[itemIndex] = result;
+
+                const GS::ObjectState* elementIdState = result.Get ("elementId");
+                if (elementIdState == nullptr) {
+                    continue;
+                }
+                GS::UniString anchorPointStr;
+                if (item.Get ("anchorPoint", anchorPointStr)) {
+                    bool useOwnOriginAsAnchor = false;
+                    item.Get ("useOwnOriginAsAnchor", useOwnOriginAsAnchor);
+                    anchorFixups.Push ({ itemIndex,
+                                         GetGuidFromObjectState (*elementIdState),
+                                         AnchorIdFromString (anchorPointStr, APIAnc_MM),
+                                         useOwnOriginAsAnchor,
+                                         createdPos });
+                } else if (savedZoomPlaced) {
+                    placementFixups.Push ({ itemIndex, GetGuidFromObjectState (*elementIdState), savedZoomPos });
+                }
+            }
+            return NoError;
+        });
+        if (undoErr != NoError) {
+            failGroup (group, undoErr, "Failed to execute command in undo scope.");
+            continue;
+        }
+
+        if (anchorFixups.IsEmpty () && placementFixups.IsEmpty ()) {
+            continue;
+        }
+        const GSErrCode fixupErr = ACAPI_CallUndoableCommand ("CreateDrawingsCommand - anchor", [&]() -> GSErrCode {
             for (const PlacementFixup& fixup : placementFixups) {
-                GSErrCode err = NoError;
-                if (fixup.hasLayoutDatabase && startingDatabaseErr == NoError) {
-                    err = ActivateLayoutDatabase (fixup.layoutDatabaseGuid);
-                }
-                if (err == NoError) {
-                    err = ApplySavedZoomPlacement (fixup.drawingGuid, fixup.pos);
-                }
+                const GSErrCode err = ApplySavedZoomPlacement (fixup.drawingGuid, fixup.pos);
                 if (err != NoError) {
                     elementResults[fixup.resultIndex] = CreateErrorResponse (err,
                         "The Drawing was created, but Archicad did not keep the saved zoom view's origin at position.");
                 }
             }
             for (const AnchorFixup& fixup : anchorFixups) {
-                GSErrCode err = NoError;
-                if (fixup.hasLayoutDatabase && startingDatabaseErr == NoError) {
-                    err = ActivateLayoutDatabase (fixup.layoutDatabaseGuid);
-                }
-                if (err == NoError) {
-                    err = ApplyDrawingAnchor (fixup.drawingGuid, fixup.anchorPoint, fixup.useOwnOrigoAsAnchor, fixup.createdPos);
-                }
+                const GSErrCode err = ApplyDrawingAnchor (fixup.drawingGuid, fixup.anchorPoint, fixup.useOwnOrigoAsAnchor, fixup.createdPos);
                 if (err != NoError) {
                     elementResults[fixup.resultIndex] = CreateErrorResponse (err,
                         "The Drawing was created, but its anchorPoint could not be applied.");
@@ -1839,12 +1880,26 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
             }
             return NoError;
         });
+        if (fixupErr != NoError) {
+            for (const PlacementFixup& fixup : placementFixups) {
+                elementResults[fixup.resultIndex] = CreateErrorResponse (fixupErr,
+                    "The Drawing was created, but Archicad did not keep the saved zoom view's origin at position.");
+            }
+            for (const AnchorFixup& fixup : anchorFixups) {
+                elementResults[fixup.resultIndex] = CreateErrorResponse (fixupErr,
+                    "The Drawing was created, but its anchorPoint could not be applied.");
+            }
+        }
     }
-    if (startingDatabaseErr == NoError) {
-        ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-    }
-    if (undoErr != NoError) {
-        elementResults.Push (CreateErrorResponse (undoErr, "Failed to execute command in undo scope."));
+
+    // The window and the current database are put back together: with the front window left on the
+    // last layout and only the database put back, the commands after this one read the elements of
+    // the starting database while that layout was in front.
+    if (windowSwitched) {
+        RestoreActiveWindow (startingWindow);
+        if (startingDatabaseErr == NoError) {
+            ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+        }
     }
 
     GS::ObjectState response;
