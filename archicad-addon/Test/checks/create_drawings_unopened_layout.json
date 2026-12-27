@@ -372,8 +372,9 @@
       },
       "expect": [
         {
-          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children",
-          "len": 2
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[2]",
+          "exists": false,
+          "name": "no third layout"
         },
         {
           "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name",
