@@ -11241,10 +11241,12 @@
                 "type": "integer"
             },
             "nodeType": {
-                "type": "integer"
+                "type": "integer",
+                "description": "Kind of the point on a section element, the sectionElementId of GetSectionElements (API_Base node_typ). On the section element of a Mesh it is 700 for every point, with nodeStatus and nodeId. The way to find the value of another point is to place the dimension by hand and read it with GetDimensionData."
             },
             "nodeStatus": {
-                "type": "integer"
+                "type": "integer",
+                "description": "Which point of its kind it is on a section element (API_Base node_status). With nodeType 700 (a Mesh): 64 for a point of the outline or of a hole, whose nodeId is its vertexId in GetPolygonVertexIdsOfElements of the mesh; 128 for a point of a level line (sublines in GetDetailsOfElements), whose nodeId counts the points of all level lines from 1, in the order of sublines."
             },
             "nodeId": {
                 "type": "number",
