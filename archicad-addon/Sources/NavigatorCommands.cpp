@@ -543,7 +543,8 @@ GS::Optional<GS::UniString> GetDatabaseIdFromNavigatorItemIdCommand::GetRawRespo
     "type": "object",
     "properties": {
         "databases": {
-            "$ref": "#/Databases"
+            "$ref": "#/DatabaseIdsOrErrors",
+            "description": "The database of each navigator item of the input, in the same order; an error for an item that is not found or has no database."
         }
     },
     "additionalProperties": false,
