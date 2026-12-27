@@ -97,6 +97,10 @@
     {
      "text": "The ModifyCurtainWallClasses component adds panel classes, such as a door panel class, with its AddPanelClasses_JSON input and returns their class numbers in AddedPanelClasses.",
      "highlight": false
+    },
+    {
+     "text": "SetElementNotificationClient has a ClientId input, so one listener can tell which Archicad a message comes from.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -123,6 +127,34 @@
     {
      "text": "The Pen Mapping script replaces one pen number with another in objects, doors, windows, model and 2D elements, and optionally in building materials and composites.",
      "highlight": false
+    },
+    {
+     "text": "SetElementNotificationClient takes an optional clientId and puts it into every message, so a program that listens to several Archicads knows which one sent it.",
+     "highlight": false
+    },
+    {
+     "text": "ScaleElements now scales morphs too, with a separate factorZ for their height, so a morph can be made lower or higher around its bottom without sending its whole body to ModifyMorphs.",
+     "highlight": false
+    },
+    {
+     "text": "The reference of CreateAssociativeDimensions says how to attach a dimension to the points of a mesh in a section.",
+     "highlight": false
+    },
+    {
+     "text": "GetElementsByType, GetAllElements, GetElementsInDrawOrder and GetElementsByCriteria list the objects of a large project several times faster.",
+     "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements without elements leaves out zone stamps and the parts of stairs and railings, as the other listing commands do; its new filters parameter brings them back with IncludeSubElemObjects.",
+     "highlight": false
+    },
+    {
+     "text": "GetFavoriteSettings returns the text settings of Label and Text favorites (text height, pen, font and the label's leader line) and the line pen, marker and text placement of Dimension favorites, so a script can show or reuse the style a favorite holds without placing a sample element.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyAssociativeDimensions attaches the leader line of a single dimension text to the end of the text (anchorAtTextEnd in witnessPointTexts), so a text whose leader runs to the left stays upright, and GetDimensionData and GetDetailsOfElements read it back.",
+     "highlight": false
     }
    ],
    "count": 1
@@ -137,7 +169,25 @@
   "The Property Value Importer script writes text values that differ only as text, such as 007 and 7, instead of skipping them.",
   "CreateMorphs no longer reports success when Archicad did not keep the showContour or showFill it was given, such as showOnHome false; it names them and creates no morph, as ModifyMorphs does.",
   "CreateMorphs and ModifyMorphs turn a Morph the way its xAxis, yAxis and zAxis say instead of the opposite way, and GetDetailsOfElements reports those axes as the directions of the Morph's own axes; scripts that sent the inverse rotation to work around it need to send the real one now.",
-  "Grasshopper: the Morphs component turns a Morph the way its Plane says and draws the Morphs it reads at their real rotation."
+  "Grasshopper: the Morphs component turns a Morph the way its Plane says and draws the Morphs it reads at their real rotation.",
+  "ModifyLabels moves only the break point of a label's leader line when given midCoordinate alone, instead of closing Archicad.",
+  "GetAllProperties no longer returns an empty propertyMeasureType for some built-in properties in Archicad 30.",
+  "GetCutPolygonsOfElements no longer closes Archicad on a smooth Mesh with a level line; the mesh gets an error item instead.",
+  "Archicad no longer stops for seconds at every change when a program that asked for its notifications has quit without saying so.",
+  "ModifyCurtainWalls keeps each frame's type (Invisible, ...) and contour when it changes the height or pattern of a curtain wall, instead of Archicad's rebuilt frames falling back to their class defaults.",
+  "CreateRailings puts a railing on the story its floorIndex names, at its bottomOffset, also when another story is active, and SetDetailsOfElements floorIndex keeps a railing's height above its new story instead of dropping it by the level difference.",
+  "MoveDesignOptionsToAnotherSet answers an error for an empty design option id instead of crashing Archicad.",
+  "SetDetailsOfElements sets the bottomOffset of a wall, and says so when Archicad does not take its begThickness or endThickness.",
+  "CreateGridElements answers an error for a locked or missing layer instead of putting the grid element on it.",
+  "CreatePropertyGroups and CreatePropertyDefinitions say when the name is already used, with the id of the group or property that has it.",
+  "DeleteNavigatorItems says in its answer that a dry run was one, with wouldDelete for each item it would delete.",
+  "ChangeSelectionOfElements answers an error instead of success for an element that ShowElementsIn3D left out of the 3D window.",
+  "SetPropertyValuesOfElements and SetPropertyValuesOfAttributes keep the last value when a property is given twice for the same element or attribute, and answer a result for each.",
+  "GetDetailsOfElements returns elementId in the form the other commands take, so its answer can be passed on as it is.",
+  "GetSurfaceQuantitiesOfElements answers an error for a Text, a Label or another 2D element instead of closing Archicad.",
+  "CreateTexts, CreateLineElements and the other 2D drafting creation commands refuse a locked layerIndex like CreateMeshes, instead of creating an element that cannot be deleted afterwards.",
+  "RecreateWindows keeps the side of the wall a window's reveal is measured from, instead of turning it around.",
+  "CreateSurfaces with overwriteExisting now replaces an existing surface's texture picture and switches texture options such as mirroring and the alpha channel off when they are sent as false."
  ],
  "newScripts": [
   "Pen Mapping"
