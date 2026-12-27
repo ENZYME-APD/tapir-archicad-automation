@@ -1,0 +1,84 @@
+{
+  "title": "GetAllProperties gives every property a measure type: Default for attribute indices and text settings, not an empty text",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "built-in properties that hold an attribute index or a text setting",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": {
+        "properties": [
+          {"propertyId": {"guid": "25826253-26F2-4D30-BE1B-0FFBB1314903"}},
+          {"propertyId": {"guid": "C0FFBC04-E003-4357-A1E4-A6A092BFCF86"}},
+          {"propertyId": {"guid": "B9179DB7-97BC-4985-94DC-06C201F79EF4"}},
+          {"propertyId": {"guid": "20CF3744-CA2D-4FB2-ACBC-F69C619AE362"}},
+          {"propertyId": {"guid": "EAB6C4F7-A51F-4C13-BDBD-A72D4EFE9EC6"}},
+          {"propertyId": {"guid": "BE376478-6966-4892-BEC7-4CB72ABF4003"}},
+          {"propertyId": {"guid": "811D313F-43F9-416D-BC29-5732A59C970A"}},
+          {"propertyId": {"guid": "040B4864-6DB7-47B1-BA6B-1EA4A350D160"}},
+          {"propertyId": {"guid": "E8523625-0F5C-45DE-8A64-FD941F92F27F"}},
+          {"propertyId": {"guid": "34408308-7AE6-4A11-B4C4-DF041DB2C0DC"}},
+          {"propertyId": {"guid": "C55E9728-EB60-40A2-AA76-77B061FA4ADA"}},
+          {"propertyId": {"guid": "165A0937-BC72-4B85-B043-D06975125A0D"}},
+          {"propertyId": {"guid": "D8395D57-2ADE-485A-B4EA-EABB1A2F7D0A"}},
+          {"propertyId": {"guid": "06C5E0BC-B83A-4415-AD9A-3155EAB92CBF"}},
+          {"propertyId": {"guid": "DB0B5325-B1E5-41DE-A1B4-FBBFE407AE48"}},
+          {"propertyId": {"guid": "62EB6A8A-BE4E-44AE-9D82-955DEA25D201"}},
+          {"propertyId": {"guid": "E0086C44-E61D-42A4-96E4-C26D0D10FED2"}},
+          {"propertyId": {"guid": "65447A7E-F3ED-4745-AF2B-69F4FDBEF3A0"}}
+        ],
+        "includeAvailability": false
+      },
+      "expect": [
+        {"path": "properties", "len": 18, "name": "every property found"},
+        {"path": "properties[0].propertyMeasureType", "eq": "Default", "name": "result 1 of 18: Default"},
+        {"path": "properties[1].propertyMeasureType", "eq": "Default", "name": "result 2 of 18: Default"},
+        {"path": "properties[2].propertyMeasureType", "eq": "Default", "name": "result 3 of 18: Default"},
+        {"path": "properties[3].propertyMeasureType", "eq": "Default", "name": "result 4 of 18: Default"},
+        {"path": "properties[4].propertyMeasureType", "eq": "Default", "name": "result 5 of 18: Default"},
+        {"path": "properties[5].propertyMeasureType", "eq": "Default", "name": "result 6 of 18: Default"},
+        {"path": "properties[6].propertyMeasureType", "eq": "Default", "name": "result 7 of 18: Default"},
+        {"path": "properties[7].propertyMeasureType", "eq": "Default", "name": "result 8 of 18: Default"},
+        {"path": "properties[8].propertyMeasureType", "eq": "Default", "name": "result 9 of 18: Default"},
+        {"path": "properties[9].propertyMeasureType", "eq": "Default", "name": "result 10 of 18: Default"},
+        {"path": "properties[10].propertyMeasureType", "eq": "Default", "name": "result 11 of 18: Default"},
+        {"path": "properties[11].propertyMeasureType", "eq": "Default", "name": "result 12 of 18: Default"},
+        {"path": "properties[12].propertyMeasureType", "eq": "Default", "name": "result 13 of 18: Default"},
+        {"path": "properties[13].propertyMeasureType", "eq": "Default", "name": "result 14 of 18: Default"},
+        {"path": "properties[14].propertyMeasureType", "eq": "Default", "name": "result 15 of 18: Default"},
+        {"path": "properties[15].propertyMeasureType", "eq": "Default", "name": "result 16 of 18: Default"},
+        {"path": "properties[16].propertyMeasureType", "eq": "Default", "name": "result 17 of 18: Default"},
+        {"path": "properties[17].propertyMeasureType", "eq": "Default", "name": "result 18 of 18: Default"}
+      ]
+    },
+    {
+      "id": "Wall Height",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": {"properties": [{"propertyId": {"guid": "C1C47616-2BDD-49BF-92FB-CAC1206BF171"}}], "includeAvailability": false},
+      "expect": [{"path": "properties[0].propertyMeasureType", "eq": "Length", "name": "Length"}]
+    },
+    {
+      "id": "Area of the Doors of a wall",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": {"properties": [{"propertyId": {"guid": "579822E8-8A61-429F-96AA-77E7C19C1D01"}}], "includeAvailability": false},
+      "expect": [{"path": "properties[0].propertyMeasureType", "eq": "Area", "name": "Area"}]
+    },
+    {
+      "id": "Wall Net Volume",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": {"properties": [{"propertyId": {"guid": "30B6B10B-B0ED-46EA-8BA0-04230BF038D0"}}], "includeAvailability": false},
+      "expect": [{"path": "properties[0].propertyMeasureType", "eq": "Volume", "name": "Volume"}]
+    },
+    {
+      "id": "Wall Inside Slant Angle",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": {"properties": [{"propertyId": {"guid": "5CA795EB-23A3-440F-95EF-72839A12BFD0"}}], "includeAvailability": false},
+      "expect": [{"path": "properties[0].propertyMeasureType", "eq": "Angle", "name": "Angle"}]
+    }
+  ]
+}
