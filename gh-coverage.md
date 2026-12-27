@@ -4,14 +4,14 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **840 of 845** applicable Tapir commands have a Grasshopper component (99 %): ✅ 840 done, ⬜ 5 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 809 every parameter has an input, 🟡 18 the rest through a JSON input, 🟠 13 some parameters missing.
+Parameters of the 840 used commands: 🟢 808 every parameter has an input, 🟡 18 the rest through a JSON input, 🟠 14 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 95 % | 45 | 43 |  |  |  | 2 |  |  | 43 |  |  |
 | Project Commands | 100 % | 70 | 70 |  |  |  |  |  |  | 68 |  | 2 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 98 % | 209 | 206 |  |  |  | 3 |  |  | 188 | 17 | 1 |
+| Element Commands | 98 % | 209 | 206 |  |  |  | 3 |  |  | 187 | 17 | 2 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 100 % | 32 | 32 |  |  |  |  |  |  | 32 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 809 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-27 13:56 UTC.
+Updated 2026-12-27 22:38 UTC.
 
 | | Status |
 |---|---|
@@ -196,7 +196,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `SetMarquee` 🟢 4/4 parameters – `SetMarqueeComponent`
 - ✅ `FilterElements` 🟢 7/7 parameters – `FilterElementsComponent`
 - ✅ `GetElementsByCriteria` 🟡 7/8 parameters – `GetElementsByCriteriaComponent`<br><sub>no input: `databases`</sub>
-- ✅ `GetDetailsOfElements` 🟡 3/5 parameters – `ArcsComponent`, `BeamsComponent`, `CirclesComponent`, `ColumnsComponent`, `CurtainWallsComponent`, `DoorsComponent`, `DrawingsComponent`, `FillsComponent`, `GetDetailsOfBeamsComponent`, `GetDetailsOfColumnsComponent`, `GetDetailsOfElementsComponent`, `GetDetailsOfLabelsComponent`, `GetDetailsOfPolylinesComponent`, `GetDetailsOfRoofsComponent`, `GetDetailsOfSlabsComponent`, `GetDetailsOfTextsComponent`, `GetDetailsOfWallsComponent`, `GetDetailsOfZonesComponent`, `GetStairOutlinesComponent`, `HotspotsComponent`, `LabelsComponent`, `LampsComponent`, `LevelDimensionsComponent`, `LinesComponent`, `MeshesComponent`, `MorphsComponent`, `ObjectsComponent`, `PolylinesComponent`, `RailingsComponent`, `RoofsComponent`, `SlabsComponent`, `SplinesComponent`, `TextsComponent`, `WallsApiComponent`, `WallsComponent`, `WindowsComponent`, `ZonesComponent`<br><sub>no input: `additionalFields`, `readFromOtherDatabases`</sub>
+- ✅ `GetDetailsOfElements` 🟡 3/6 parameters – `ArcsComponent`, `BeamsComponent`, `CirclesComponent`, `ColumnsComponent`, `CurtainWallsComponent`, `DoorsComponent`, `DrawingsComponent`, `FillsComponent`, `GetDetailsOfBeamsComponent`, `GetDetailsOfColumnsComponent`, `GetDetailsOfElementsComponent`, `GetDetailsOfLabelsComponent`, `GetDetailsOfPolylinesComponent`, `GetDetailsOfRoofsComponent`, `GetDetailsOfSlabsComponent`, `GetDetailsOfTextsComponent`, `GetDetailsOfWallsComponent`, `GetDetailsOfZonesComponent`, `GetStairOutlinesComponent`, `HotspotsComponent`, `LabelsComponent`, `LampsComponent`, `LevelDimensionsComponent`, `LinesComponent`, `MeshesComponent`, `MorphsComponent`, `ObjectsComponent`, `PolylinesComponent`, `RailingsComponent`, `RoofsComponent`, `SlabsComponent`, `SplinesComponent`, `TextsComponent`, `WallsApiComponent`, `WallsComponent`, `WindowsComponent`, `ZonesComponent`<br><sub>no input: `additionalFields`, `filters`, `readFromOtherDatabases`</sub>
 - ✅ `SetDetailsOfElements` 🟡 8/9 parameters – `ArcsComponent`, `BeamsComponent`, `CirclesComponent`, `ColumnsComponent`, `CurtainWallsComponent`, `DoorsComponent`, `DrawingsComponent`, `FillsComponent`, `HotspotsComponent`, `LabelsComponent`, `LampsComponent`, `LevelDimensionsComponent`, `LinesComponent`, `MeshesComponent`, `MorphsComponent`, `ObjectsComponent`, `PolylinesComponent`, `RailingsComponent`, `RoofsComponent`, `SetDetailsOfTextsComponent`, `SetDetailsOfWallsComponent`, `SetDrawOrderComponent`, `SlabsComponent`, `SplinesComponent`, `TextsComponent`, `WallsApiComponent`, `WallsComponent`, `WindowsComponent`, `ZonesComponent`<br><sub>no input: `elementsWithDetails.details.keepPosition`</sub>
 - ✅ `SetElementInfoStrings` 🟢 1/1 parameters – `SetElementInfoStringsComponent`
 - ✅ `GetElementCategories` 🟢 0/0 parameters – `GetElementCategoriesComponent`
@@ -268,7 +268,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `MirrorElements` 🟢 1/1 parameters – `MirrorElementsComponent`
 - ✅ `CopyElements` 🟢 3/3 parameters – `CopyElementsComponent`
 - ✅ `RotateCopyElements` 🟢 4/4 parameters – `RotateCopyElementsComponent`
-- ✅ `ScaleElements` 🟢 4/4 parameters – `ScaleElementsComponent`
+- ✅ `ScaleElements` 🟠 4/6 parameters – `ScaleElementsComponent`<br><sub>no input: `centerZ`, `factorZ`</sub>
 - ✅ `DeleteElements` 🟢 2/2 parameters – `DeleteElementsComponent`, `ElementMetadata`
 - ✅ `DeleteSelectedElements` 🟢 1/1 parameters – `DeleteSelectedElementsComponent`
 - ✅ `LockElements` 🟢 1/1 parameters – `LockElementsComponent`
@@ -380,7 +380,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetElementPreviewImage` 🟢 5/5 parameters – `GetElementPreviewImageComponent`
 - ✅ `GetRoomImage` 🟢 7/7 parameters – `GetRoomImageComponent`
 - ✅ `GetModelExtent` 🟢 0/0 parameters – `GetModelExtentComponent`
-- ✅ `SetElementNotificationClient` 🟢 20/20 parameters – `SetElementNotificationClientComponent`
+- ✅ `SetElementNotificationClient` 🟢 21/21 parameters – `SetElementNotificationClientComponent`
 - ✅ `RemoveElementNotificationClient` 🟢 2/2 parameters – `RemoveElementNotificationClientComponent`
 - ✅ `RegularizePolygons` 🟢 2/2 parameters – `RegularizePolygonsComponent`
 - ✅ `RegularizePolylines` 🟢 2/2 parameters – `RegularizePolylinesComponent`

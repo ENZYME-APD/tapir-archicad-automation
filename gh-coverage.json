@@ -1,13 +1,13 @@
 {
- "generatedAt": "2026-12-27 13:56 UTC",
+ "generatedAt": "2026-12-27 22:38 UTC",
  "counts": {
   "done": 840,
   "open": 5,
   "not applicable": 4
  },
  "parameters": {
-  "all": 809,
-  "partial": 13,
+  "all": 808,
+  "partial": 14,
   "json": 18
  },
  "items": [
@@ -3043,7 +3043,7 @@
    "id": "GetDetailsOfElements",
    "group": "Element Commands",
    "version": "1.5.7",
-   "brief": "Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the optional server-side filter (types, floorIndices, layerIndices) are queried; an empty elements list returns no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair returns the structure settings of each part and side (structures, with the monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP element returns the details the MEP commands give: a route (routing element), routing segment or routing node as GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of the elements GetMEPElementDetails reads).",
+   "brief": "Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the optional server-side filter (types, floorIndices, layerIndices) are queried, without the objects that belong to another element (zone stamps, the parts of stairs and railings) unless filters has IncludeSubElemObjects; an empty elements list returns no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair returns the structure settings of each part and side (structures, with the monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP element returns the details the MEP commands give: a route (routing element), routing segment or routing node as GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of the elements GetMEPElementDetails reads).",
    "status": "done",
    "reason": "",
    "components": [
@@ -3197,7 +3197,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 5,
+   "parameterCount": 6,
    "coveredParameters": [
     "elements",
     "fields",
@@ -3205,6 +3205,7 @@
    ],
    "missingParameters": [
     "additionalFields",
+    "filters",
     "readFromOtherDatabases"
    ],
    "pullRequests": [],
@@ -4949,7 +4950,7 @@
    "id": "ScaleElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "brief": "Scales elements on the floor plan or in the current 2D view by a factor around a center point with Archicad's Resize edit, in one undo step. Resize scales X and Y by the same ratio, so factorY, if given, must equal factor. Elevations are kept: a beam, whose absolute elevation Resize would scale too, gets its story and level back after the resize. Supported types: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch and Hotspot. An element of another type (library parts such as objects, lamps, doors and windows, stairs, railings, curtain walls, shells, morphs, texts, subelements, dimensions, labels, ...) or one that cannot be edited gets a failed execution result naming the reason, and the other elements are still scaled.",
+   "brief": "Scales elements on the floor plan or in the current 2D view by a factor around a center point with Archicad's Resize edit, in one undo step. Resize scales X and Y by the same ratio, so factorY, if given, must equal factor. Elevations are kept: a beam, whose absolute elevation Resize would scale too, gets its story and level back after the resize. Supported types: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch, Hotspot and Morph. A Morph is scaled in 3D by its transformation: by factor in X and Y and by factorZ (default 1) in Z around centerZ (default its bottom), so a morph can be made lower or higher without sending its body; only morphs take a factorZ other than 1. An element of another type (library parts such as objects, lamps, doors and windows, stairs, railings, curtain walls, shells, texts, subelements, dimensions, labels, ...) or one that cannot be edited gets a failed execution result naming the reason, and the other elements are still scaled.",
    "status": "done",
    "reason": "",
    "components": [
@@ -4958,15 +4959,18 @@
      "path": "Components/ElementsComponents/ScaleElementsComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 4,
+   "parameters": "partial",
+   "parameterCount": 6,
    "coveredParameters": [
     "center",
     "elements",
     "factor",
     "factorY"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "centerZ",
+    "factorZ"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -7706,8 +7710,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 20,
+   "parameterCount": 21,
    "coveredParameters": [
+    "clientId",
     "elementTypesToObserve",
     "elementsToObserve",
     "host",
@@ -8615,7 +8620,7 @@
    "id": "GetFavoriteSettings",
    "group": "Favorites Commands",
    "version": "1.7.3",
-   "brief": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, and the sub-elements. A favorite without a marker has no marker field, which is not an error. The other settings of the element (pens, layer, structure, etc.) are not returned.",
+   "brief": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, the sub-elements, the text settings of Label and Text favorites, and the line pen, marker and text placement of Dimension favorites (labelSettings, textSettings, dimensionSettings, with the keys GetDetailsOfElements uses; the text height, pen and font of a Dimension favorite cannot be read through the Archicad API). A favorite without a marker has no marker field, which is not an error. The other settings of the element (pens, layer, structure, etc.) are not returned.",
    "status": "done",
    "reason": "",
    "components": [
@@ -14043,7 +14048,7 @@
    "id": "CreateDrawings",
    "group": "Navigator Commands",
    "version": "1.4.0",
-   "brief": "Creates Drawing elements on the specified or active layout from navigator items.",
+   "brief": "Creates Drawing elements on the specified or active layout from navigator items. A layout given by layoutDatabaseId need not be opened first, and the front window stays as it was. The Drawings of each layout are one undo step.",
    "status": "done",
    "reason": "",
    "components": [
@@ -15522,7 +15527,7 @@
    "id": "DeleteNavigatorItems",
    "group": "Navigator Commands",
    "version": "1.1.7",
-   "brief": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map. Layout subsets, View Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed execution result. dryRun reports the result of the checks made before deleting (item not found, layout subset, View Map folder that is not empty) without deleting anything.",
+   "brief": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map. Layout subsets, View Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed execution result. When the layout to delete is the one in the front window, the floor plan is opened first. dryRun reports the result of the checks made before deleting (item not found, layout subset, View Map folder that is not empty) without deleting anything.",
    "status": "done",
    "reason": "",
    "components": [

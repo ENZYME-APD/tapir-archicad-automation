@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-27 13:56 UTC",
+ "generatedAt": "2026-12-27 22:38 UTC",
  "versions": [
   25,
   26,
@@ -2917,18 +2917,8 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4464,
-     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
-    }
-   ],
-   "issues": [
-    {
-     "number": 4463,
-     "title": "CreateSurfaces: overwriting a surface keeps the old texture, and texture flags cannot be switched off"
-    }
-   ]
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ACAPI_Attribute_GetAttributesByType",
@@ -3089,12 +3079,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4464,
-     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -3317,12 +3302,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4502,
-     "title": "Repeated properties: keep the last value, and drop the Grasshopper deduplication it makes unnecessary"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -3427,18 +3407,8 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4464,
-     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
-    }
-   ],
-   "issues": [
-    {
-     "number": 4463,
-     "title": "CreateSurfaces: overwriting a surface keeps the old texture, and texture flags cannot be switched off"
-    }
-   ]
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ACAPI_Attribute_ModifyExt",
@@ -4061,14 +4031,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4544,
-     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
-    },
-    {
-     "number": 4525,
-     "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
-    },
     {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
@@ -4734,12 +4696,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4536,
-     "title": "GetCutPolygonsOfElements: catch Archicad's exception instead of closing Archicad (#4533)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -4757,18 +4714,8 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4536,
-     "title": "GetCutPolygonsOfElements: catch Archicad's exception instead of closing Archicad (#4533)"
-    }
-   ],
-   "issues": [
-    {
-     "number": 4533,
-     "title": "GetCutPolygonsOfElements crashes Archicad on a smooth Mesh with a level line"
-    }
-   ]
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ACAPI_Database_BuildWindowValidator",
@@ -4814,10 +4761,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4544,
-     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -4938,10 +4881,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4544,
-     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
-    },
     {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
@@ -5761,12 +5700,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4464,
-     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -5850,16 +5784,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4526,
-     "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
-    },
-    {
-     "number": 4513,
-     "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6687,12 +6612,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4524,
-     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6806,18 +6726,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4526,
-     "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
-    },
-    {
-     "number": 4525,
-     "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
-    },
-    {
-     "number": 4524,
-     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
-    },
     {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
@@ -7333,12 +7241,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4504,
-     "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7360,22 +7263,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4526,
-     "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
-    },
-    {
-     "number": 4525,
-     "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
-    },
-    {
-     "number": 4524,
-     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
-    },
-    {
-     "number": 4513,
-     "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
-    },
     {
      "number": 4316,
      "title": "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"
@@ -7700,12 +7587,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4503,
-     "title": "GetDetailsOfElements: the query leaves out objects that belong to another element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7888,10 +7770,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4480,
-     "title": "GetSurfaceQuantitiesOfElements: error item for Text, Label and other 2D elements instead of closing Archicad"
-    },
-    {
      "number": 3862,
      "title": "GetMEPPorts: say \"The element is not an MEP element.\" for an Object, a wall and so on"
     },
@@ -7946,10 +7824,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4526,
-     "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
-    },
     {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
@@ -8168,12 +8042,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4502,
-     "title": "Repeated properties: keep the last value, and drop the Grasshopper deduplication it makes unnecessary"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -8324,12 +8193,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4480,
-     "title": "GetSurfaceQuantitiesOfElements: error item for Text, Label and other 2D elements instead of closing Archicad"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -9402,12 +9266,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4462,
-     "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10071,10 +9930,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4536,
-     "title": "GetCutPolygonsOfElements: catch Archicad's exception instead of closing Archicad (#4533)"
-    },
     {
      "number": 3943,
      "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
@@ -16695,12 +16550,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4507,
-     "title": "Property creation: say that the name is used, and by what"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -16765,12 +16615,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4507,
-     "title": "Property creation: say that the name is used, and by what"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -19487,12 +19332,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4504,
-     "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20214,10 +20054,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4544,
-     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
-    },
-    {
      "number": 4339,
      "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
     }
@@ -20315,14 +20151,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4544,
-     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
-    },
-    {
-     "number": 4504,
-     "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
-    },
-    {
      "number": 4039,
      "title": "SetActiveGraphicalOverrideCombination: refuse a Layout instead of hanging on Archicad's warning, read the combination back"
     }
@@ -20350,10 +20178,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4544,
-     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
-    },
     {
      "number": 4207,
      "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
@@ -20778,10 +20602,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4544,
-     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
-    },
     {
      "number": 4377,
      "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
@@ -21361,12 +21181,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4504,
-     "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25619,36 +25434,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4524,
-     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
-    },
-    {
      "number": 4523,
      "title": "ModifyCurtainWallFrames: take objectType, as GetDetailsOfElements reads it"
-    },
-    {
-     "number": 4513,
-     "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
-    },
-    {
-     "number": 4508,
-     "title": "SetDetailsOfElements: results in the order of the input"
-    },
-    {
-     "number": 4506,
-     "title": "Listing commands: leave out sub-element objects with Archicad's own filter"
-    },
-    {
-     "number": 4503,
-     "title": "GetDetailsOfElements: the query leaves out objects that belong to another element"
-    },
-    {
-     "number": 4464,
-     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
-    },
-    {
-     "number": 4411,
-     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
     },
     {
      "number": 4396,
@@ -31045,12 +30832,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31107,12 +30889,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31254,12 +31031,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31312,22 +31084,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4524,
-     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
-    },
-    {
-     "number": 4501,
-     "title": "GetDetailsOfElements: elementId no longer nested"
-    },
-    {
-     "number": 4462,
-     "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
-    },
-    {
-     "number": 4411,
-     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
-    },
-    {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
     },
@@ -31338,10 +31094,6 @@
     {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
-    },
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     },
     {
      "number": 3129,
@@ -31398,12 +31150,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31435,12 +31182,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31491,12 +31233,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31682,12 +31419,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31761,12 +31493,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31820,12 +31547,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31861,12 +31583,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31954,12 +31671,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -32154,12 +31866,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -33067,12 +32774,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -33467,12 +33169,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -33952,12 +33649,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -33993,12 +33685,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34170,12 +33857,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34193,12 +33875,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34609,12 +34286,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34650,12 +34322,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34861,12 +34528,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34884,12 +34546,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35230,12 +34887,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35271,12 +34923,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35364,12 +35011,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35564,12 +35206,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35603,12 +35240,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35812,12 +35444,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36094,12 +35721,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36120,12 +35742,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36442,12 +36059,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36497,12 +36109,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36950,12 +36557,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36971,12 +36573,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37152,12 +36749,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37253,12 +36845,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37594,12 +37181,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37711,12 +37293,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37940,12 +37517,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37966,56 +37538,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4530,
-     "title": "SetElementNotificationClient: clientId, and no more waiting for a client that is gone"
-    },
-    {
-     "number": 4525,
-     "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
-    },
-    {
-     "number": 4524,
-     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
-    },
-    {
      "number": 4523,
      "title": "ModifyCurtainWallFrames: take objectType, as GetDetailsOfElements reads it"
     },
     {
-     "number": 4513,
-     "title": "SetDetailsOfElements: write bottomOffset of walls, refuse thicknesses a wall does not have"
-    },
-    {
-     "number": 4509,
-     "title": "CreateGridElements: refuse a locked or missing layer"
-    },
-    {
-     "number": 4508,
-     "title": "SetDetailsOfElements: results in the order of the input"
-    },
-    {
-     "number": 4506,
-     "title": "Listing commands: leave out sub-element objects with Archicad's own filter"
-    },
-    {
-     "number": 4503,
-     "title": "GetDetailsOfElements: the query leaves out objects that belong to another element"
-    },
-    {
      "number": 4478,
      "title": "ChangeLibraryPartOfElements: change Objects on layouts and master layouts"
-    },
-    {
-     "number": 4466,
-     "title": "Refuse a locked layerIndex in CreateTexts and the 2D creation commands"
-    },
-    {
-     "number": 4464,
-     "title": "CreateSurfaces: replace the texture and clear its flags on overwrite"
-    },
-    {
-     "number": 4411,
-     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
     },
     {
      "number": 4404,
@@ -38048,10 +37576,6 @@
     {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
-    },
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     },
     {
      "number": 3129,
@@ -38691,12 +38215,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38751,12 +38270,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38794,12 +38308,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38892,12 +38401,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38954,12 +38458,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -39052,12 +38551,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -39264,12 +38758,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -39556,12 +39045,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -39733,12 +39217,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -40296,12 +39775,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -40441,12 +39915,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -40497,12 +39966,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -40638,12 +40102,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -40679,12 +40138,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -41079,12 +40533,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -41564,12 +41013,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -41605,12 +41049,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -41816,12 +41255,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -41839,12 +41273,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42185,12 +41614,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42226,12 +41650,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42403,12 +41822,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42426,12 +41840,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42842,12 +42251,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42881,12 +42285,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43090,12 +42489,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43367,12 +42761,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43391,12 +42780,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43591,12 +42975,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43754,12 +43133,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43778,16 +43152,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4530,
-     "title": "SetElementNotificationClient: clientId, and no more waiting for a client that is gone"
-    },
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44226,12 +43591,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44425,12 +43785,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44771,12 +44126,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44794,12 +44144,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44855,22 +44200,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4524,
-     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
-    },
-    {
-     "number": 4501,
-     "title": "GetDetailsOfElements: elementId no longer nested"
-    },
-    {
-     "number": 4462,
-     "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
-    },
-    {
-     "number": 4411,
-     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
-    },
-    {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
     },
@@ -44883,20 +44212,11 @@
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
     },
     {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
    ],
-   "issues": [
-    {
-     "number": 3859,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (only deleting them is possible)"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI::MEP::ReferenceSetBase::Modifier::Delete",
@@ -44949,12 +44269,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44990,12 +44305,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -45235,10 +44545,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -45737,12 +45043,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -46085,12 +45386,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -46165,10 +45461,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -46522,12 +45814,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -46733,12 +46020,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -46794,10 +46076,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -47377,12 +46655,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47881,12 +47154,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47990,12 +47258,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48065,22 +47328,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4524,
-     "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
-    },
-    {
-     "number": 4501,
-     "title": "GetDetailsOfElements: elementId no longer nested"
-    },
-    {
-     "number": 4462,
-     "title": "GetFavoriteSettings: return the text settings of Dimension, Label and Text favorites"
-    },
-    {
-     "number": 4411,
-     "title": "Set and read anchorAtTextEnd per witness point text of a dimension"
-    },
-    {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
     },
@@ -48091,10 +47338,6 @@
     {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
-    },
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     },
     {
      "number": 3129,
@@ -48151,12 +47394,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48174,12 +47412,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48269,12 +47502,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48365,12 +47593,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48427,12 +47650,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48525,12 +47743,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48772,12 +47985,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48940,12 +48148,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -49000,12 +48203,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -49130,12 +48328,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -49293,12 +48486,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3863,
-     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
