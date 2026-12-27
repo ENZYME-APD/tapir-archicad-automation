@@ -45,6 +45,7 @@ How it measures:
 - *One-way distance (dead end) limit*: off, 15 m (50 ft). When ticked, it also measures how far a
   person walks from the farthest point before the routes to the two nearest different exits part
   (the whole route when only one exit is in reach), and flags the zones where that is over the limit.
+  The routes part where they head 45° or more apart, or where a wall comes between them.
 - *Objects (furniture) are obstacles*: off. When ticked, the outline of each object's floor plan
   symbol is an obstacle.
 - *Also walk where there is no zone*: off. When ticked, the routes may run anywhere that is not a
