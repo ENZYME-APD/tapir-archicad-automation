@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 16 16" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
+<!-- Stop, in the Script Manager's button: a square -->
+<rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="#FF4114" stroke="#FF4114" stroke-width="1" />
+</svg>

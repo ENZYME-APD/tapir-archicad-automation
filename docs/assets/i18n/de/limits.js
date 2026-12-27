@@ -168,6 +168,10 @@
         'Geben Sie für eine statische Bemaßung in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> Koordinaten als Bemaßungspunkte an, für eine assoziative Bauteile. Ändern Sie die Optionen für mehrschichtige Bauteile in Archicad, in den Bemaßungseinstellungen der ausgewählten Bemaßungen.',
     'Give the texts of a level or radial dimension a leader line':
         'Den Texten einer Höhenkote oder Radiusbemaßung eine Hinweislinie geben',
+    'Read the text height, text pen and font of a Dimension favorite':
+        'Texthöhe, Textstift und Schrift eines Bemaßungsfavoriten auslesen',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Platzieren Sie in Archicad eine Bemaßung mit dem Favoriten und lesen Sie ihre Texteinstellungen mit <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> aus. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> gibt Linienstift, Markierung und Textplatzierung des Favoriten zurück.',
     'Set the position or the offset of a stair\'s walking line':
         'Die Lage oder den Versatz der Lauflinie einer Treppe festlegen',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
@@ -282,6 +286,10 @@
 
     // Navigator and views
     'Navigator and views': 'Navigator und Ansichten',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane':
+        'Erkennen, ob ein Element vom 3D-Schnitt des 3D-Fensters oder einer Schnittebene geschnitten wird',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> sagt, ob ein Element überhaupt Körper im 3D-Modell hat; ein geschnittenes Element, das einen Körper behält, gilt als vorhanden.',
     'Add an item to a publisher set': 'Einem Publisher Set ein Element hinzufügen',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Fügen Sie die Elemente im Organizer von Archicad hinzu und veröffentlichen Sie das Set dann mit <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.',
@@ -384,6 +392,10 @@
         'Den Text der Projektnotizen-Palette lesen oder schreiben (File &gt; Info &gt; Project Notes)',
     'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
         'Legen Sie den Text in File &gt; Info &gt; Project Info ab, wo ihn auch Menschen lesen und bearbeiten können: in dessen Feld Notes mit <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> und <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (höchstens 1023 Byte) oder in einem eigenen Feld, angelegt mit <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, geschrieben mit <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> und gelesen mit <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        'Die 3D-Ansicht ohne den Dialog „3D speichern“ als FBX-Datei exportieren (ein Netz pro Element, eingebettete Texturen)',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        'Speichern Sie die FBX-Datei von Hand mit Ablage &gt; Sichern unter im 3D-Fenster und dessen FBX-Optionen. Ein Script kann das Netz jedes Elements mit <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> lesen und selbst eine Datei schreiben, mit der Oberfläche jeder Fläche, aber ohne Texturen.',
 
     // Documents and publishing
     'Documents and publishing': 'Dokumente und Veröffentlichen',
@@ -409,6 +421,10 @@
         'Elemente zu einem Change der Revision hinzufügen oder aus ihm entfernen',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Fügen Sie sie im Change Manager von Archicad hinzu; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> liest aus, zu welchen Changes ein Element gehört.',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        'Ein Issue der Revision (Transmittal Set) anlegen, ausgeben oder wieder öffnen, oder Layouts hinzufügen',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        'Legen Sie Issues im Issue Manager von Archicad an, geben Sie sie dort aus und öffnen Sie sie dort wieder. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> ändert die ID, die Beschreibung und die benutzerdefinierten Felder eines offenen Issue, und <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> mit „Add to Current Transmittal Set“ fügt das Layout des aktuellen Fensters dem offenen Issue hinzu.',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
         'Den Begrenzungsstift einer Detail- oder Arbeitsblattmarke setzen oder ihr eine Element-ID geben',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':

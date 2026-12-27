@@ -1,6 +1,8 @@
 #include "TapirPalette.hpp"
+#include <set>
 #include "UvManager.hpp" 
 #include "ResourceIds.hpp"
+#include "OfficePolicy.hpp"
 #include "VersionChecker.hpp"
 #include "HTTP/Client/ClientConnection.hpp"
 #include "HTTP/Client/Request.hpp"
@@ -26,6 +28,7 @@
 #include "BuiltInScriptsBundle.hpp"
 #include "FilterPattern.hpp"
 #include "OnlineChecks.hpp"
+#include "AutomaticUpdateRules.hpp"
 #include "RS.hpp"
 
 #include <cerrno>
@@ -371,9 +374,12 @@ enum class DownloadResult {
 // Receives the downloaded size and the total size (0 when unknown); returns false to cancel the download.
 using DownloadProgressCallback = std::function<bool (GS::UInt64 downloadedSize, GS::UInt64 totalSize)>;
 
+// A text made later, on the main thread: a download on its own thread does not read the add-on's resources.
+using DeferredText = std::function<GS::UniString ()>;
+
 // Downloads a binary file (e.g. a release asset). Redirects are followed here instead of by the client,
 // so the signed query string of the redirect target is sent exactly as received on every Archicad version.
-static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, const IO::Location& fileLoc, const DownloadProgressCallback& progress, GS::UniString& error)
+static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, const IO::Location& fileLoc, const DownloadProgressCallback& progress, DeferredText& error)
 {
     constexpr int maxRedirectCount = 10;
     GS::UniString url = fileDownloadUrl;
@@ -382,7 +388,7 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
             GS::UniString origin;
             GS::UniString pathAndQuery;
             if (!SplitUrl (url, origin, pathAndQuery)) {
-                error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_INVALID_URL), url.ToPrintf ());
+                error = [url] () { return GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_INVALID_URL), url.ToPrintf ()); };
                 return DownloadResult::Failed;
             }
             // Lets the user cancel before every connection, the redirect hops included
@@ -417,14 +423,14 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
                 clientConnection.Close (false);
                 abortConnection.Deactivate ();
                 if (location.IsEmpty ()) {
-                    error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_REDIRECT_NO_LOCATION), origin.ToPrintf ());
+                    error = [origin] () { return GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_REDIRECT_NO_LOCATION), origin.ToPrintf ()); };
                     return DownloadResult::Failed;
                 }
                 url = ResolveRedirectLocation (location, origin, pathAndQuery);
                 continue;
             }
             if (statusCode != 200) {
-                error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_HTTP_STATUS), statusCode, origin.ToPrintf ());
+                error = [statusCode, origin] () { return GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_HTTP_STATUS), statusCode, origin.ToPrintf ()); };
                 return DownloadResult::Failed;
             }
 
@@ -439,7 +445,7 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
                 if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
                     GS::UniString filePath;
                     fileLoc.ToPath (&filePath);
-                    error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), filePath.ToPrintf ());
+                    error = [filePath] () { return GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), filePath.ToPrintf ()); };
                     return DownloadResult::Failed;
                 }
 
@@ -447,7 +453,7 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
                 USize readSize = ReadBodyChunk (body, buffer.data (), static_cast<USize> (buffer.size ()), hasContentLength, readError);
                 while (readSize > 0) {
                     if (file.WriteBin (buffer.data (), readSize) != NoError) {
-                        error = UpdateText (ID_AUTOUPDATE_ERROR_WRITE_FAILED);
+                        error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_WRITE_FAILED); };
                         return DownloadResult::Failed;
                     }
                     writtenSize += readSize;
@@ -457,20 +463,23 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
                     readSize = ReadBodyChunk (body, buffer.data (), static_cast<USize> (buffer.size ()), hasContentLength, readError);
                 }
                 if (file.Close () != NoError) {
-                    error = UpdateText (ID_AUTOUPDATE_ERROR_WRITE_FAILED);
+                    error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_WRITE_FAILED); };
                     return DownloadResult::Failed;
                 }
             }
 
             if (hasContentLength && contentLength != writtenSize) {
-                error = UpdateText (ID_AUTOUPDATE_ERROR_INCOMPLETE);
-                if (!readError.IsEmpty ()) {
-                    error += " " + readError;
-                }
+                error = [readError] () {
+                    GS::UniString text = UpdateText (ID_AUTOUPDATE_ERROR_INCOMPLETE);
+                    if (!readError.IsEmpty ()) {
+                        text += " " + readError;
+                    }
+                    return text;
+                };
                 return DownloadResult::Failed;
             }
             if (writtenSize == 0) {
-                error = UpdateText (ID_AUTOUPDATE_ERROR_EMPTY);
+                error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_EMPTY); };
                 return DownloadResult::Failed;
             }
 
@@ -483,11 +492,12 @@ static DownloadResult DownloadBinaryFile (const GS::UniString& fileDownloadUrl, 
             }
             return DownloadResult::Succeeded;
         }
-        error = UpdateText (ID_AUTOUPDATE_ERROR_TOO_MANY_REDIRECTS);
+        error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_TOO_MANY_REDIRECTS); };
     } catch (const GS::Exception& e) {
-        error = GetExceptionText (e);
+        const GS::UniString text = GetExceptionText (e);
+        error = [text] () { return text; };
     } catch (...) {
-        error = UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED);
+        error = [] () { return UpdateText (ID_AUTOUPDATE_ERROR_UNEXPECTED); };
     }
 
     return DownloadResult::Failed;
@@ -765,6 +775,8 @@ void TapirPalette::Show ()
 {
     isHiddenByArchicad = false;
     DG::Palette::Show ();
+    // Shown again from the menu it gets no PanelOpened, and Archicad may give it its kept size again (#4417).
+    FitPaletteToItemsForAWhile ();
     SetMenuItemCheckedState (true);
 }
 
@@ -775,13 +787,13 @@ void TapirPalette::Hide ()
     SetMenuItemCheckedState (false);
 }
 
-void TapirPalette::SetMenuItemCheckedState (bool isChecked)
+static void SetMenuItemChecked (short menuResID, short itemIndex, bool isChecked)
 {
     API_MenuItemRef    itemRef = {};
     GSFlags            itemFlags = {};
 
-    itemRef.menuResID = ID_ADDON_MENU_FOR_PALETTE;
-    itemRef.itemIndex = ID_ADDON_MENU_PALETTE;
+    itemRef.menuResID = menuResID;
+    itemRef.itemIndex = itemIndex;
 
     ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &itemFlags);
     if (isChecked)
@@ -789,6 +801,11 @@ void TapirPalette::SetMenuItemCheckedState (bool isChecked)
     else
         itemFlags &= ~API_MenuItemChecked;
     ACAPI_MenuItem_SetMenuItemFlags (&itemRef, &itemFlags);
+}
+
+void TapirPalette::SetMenuItemCheckedState (bool isChecked)
+{
+    SetMenuItemChecked (ID_ADDON_MENU_FOR_PALETTE, ID_ADDON_MENU_PALETTE, isChecked);
 }
 
 void TapirPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
@@ -799,6 +816,8 @@ void TapirPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool*
 
 void TapirPalette::PanelOpened (const DG::PanelOpenEvent&)
 {
+    // First the window fits what is in it, whatever size Archicad kept for it (#4417), then the saved width.
+    FitPaletteToItemsForAWhile ();
     // Only now: a palette that opens docked gets the width it is made with.
     if (paletteState.Width () > 0) {
         SetPaletteWidth (paletteState.Width ());
@@ -1020,11 +1039,12 @@ void TapirPalette::SetFavouriteButtonIcon ()
 }
 
 // A repository's script is replaced when it updates, so only the user's own scripts (custom-scripts, added files,
-// configured local folders) can be edited, as in the Script Manager.
+// configured local folders) can be edited, as in the Script Manager. Not one of an office policy's folder source
+// (#3040): that file is the office's, on a shared folder, so one person's edit would change it for everyone.
 void TapirPalette::SetEditButtonState ()
 {
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-    if (selectedScript != nullptr && selectedScript->repo == nullptr) {
+    if (selectedScript != nullptr && selectedScript->repo == nullptr && !OfficePolicy::Current ().IsInPolicyFolder (selectedScript->fileLocation)) {
         editButton.Enable ();
     } else {
         editButton.Disable ();
@@ -1054,7 +1074,7 @@ TapirPalette::ScriptList TapirPalette::GetAllScripts () const
     ScriptList scripts;
     for (const ScriptList* list : { &addedScripts, &customScripts, &listedScripts, &marketplaceScripts }) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : *list) {
-            if (!popUpItemData->hiddenByKeptCopy) {
+            if (!popUpItemData->hiddenByKeptCopy && !popUpItemData->heldByPolicy) {
                 scripts.Push (popUpItemData);
             }
         }
@@ -1063,14 +1083,101 @@ TapirPalette::ScriptList TapirPalette::GetAllScripts () const
 }
 
 // A script the Script Manager hid (Show in the Tapir palette unticked), and a built-in script the user keeps a copy
-// of, are not in the dropdown; the hidden ones still run by their shortcut.
+// of, are not in the dropdown; the hidden ones still run by their shortcut. A script the office policy holds back is
+// neither in the dropdown nor run (GetAllScripts leaves it out).
 bool TapirPalette::IsHiddenInDropdown (const PopUpItemData& popUpItemData) const
 {
-    return popUpItemData.hiddenByKeptCopy || popUpItemData.marketplaceHidden || paletteState.IsHidden (GetScriptPath (popUpItemData));
+    return popUpItemData.hiddenByKeptCopy || popUpItemData.heldByPolicy || popUpItemData.marketplaceHidden || paletteState.IsHidden (GetScriptPath (popUpItemData));
+}
+
+static bool IsBuiltInScriptsRepository (const Config::Repository& repo);
+
+// The rule of OfficePolicy.hpp for one script of the palette's lists.
+bool TapirPalette::IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, const ScriptList& list) const
+{
+    const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+    if (!policy.IsSet ()) {
+        return true;
+    }
+    // A script of a folder source of the policy.
+    if (policy.IsInPolicyFolder (popUpItemData.fileLocation)) {
+        return true;
+    }
+    if (&list == &marketplaceScripts) {
+        if (!popUpItemData.keptBuiltInEntry.IsEmpty ()) {
+            return policy.allowBuiltIn;
+        }
+        if (policy.marketplaceHidden) {
+            return false;
+        }
+        // An office catalogue offers only the scripts it lists, also those installed before the policy came; while it
+        // has not been read, none.
+        if (!policy.catalogueUrl.IsEmpty () &&
+            (!officeCatalogueKnown || std::find (officeCatalogueSlugs.begin (), officeCatalogueSlugs.end (), popUpItemData.marketplaceSlug) == officeCatalogueSlugs.end ()))
+        {
+            return false;
+        }
+        if (!policy.hasAllowedScripts) {
+            return true;
+        }
+        const OfficePolicy::AllowedScript* allowed = policy.FindAllowed (popUpItemData.marketplaceSlug);
+        return allowed != nullptr && (allowed->version.IsEmpty () || allowed->version == popUpItemData.marketplaceVersion);
+    }
+    if (popUpItemData.repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData.repo)) {
+        return policy.allowBuiltIn;
+    }
+    // The person's own scripts: the custom-scripts folder, Add scripts, and config.json's localFolders and repositories.
+    return policy.personalScripts;
+}
+
+void TapirPalette::ReadOfficeCatalogue (bool readAgain)
+{
+    officeCatalogueSlugs.clear ();
+    const GS::UniString& url = OfficePolicy::Current ().catalogueUrl;
+    officeCatalogueKnown = !url.IsEmpty () && ScriptManager::KnownCatalogueSlugs (url, readAgain, officeCatalogueSlugs);
+}
+
+void TapirPalette::ApplyOfficePolicy ()
+{
+    ReadOfficeCatalogue (false);
+    heldByPolicyCount = 0;
+    for (ScriptList* list : { &addedScripts, &customScripts, &listedScripts, &marketplaceScripts }) {
+        for (GS::Ref<PopUpItemData>& popUpItemData : *list) {
+            popUpItemData->heldByPolicy = !IsAllowedByOfficePolicy (*popUpItemData, *list);
+            if (popUpItemData->heldByPolicy && !popUpItemData->hiddenByKeptCopy) {
+                ++heldByPolicyCount;
+            }
+        }
+    }
 }
 
 // The dropdown's sections: each list followed by its separator when shown, then "Reload scripts...".
 static bool IsBuiltInScriptsRepository (const Config::Repository& repo);
+
+// The dropdown's sections fold and unfold on a click on their
+// heading. Kept in memory only.
+static std::set<GS::UniString> foldedSections;
+static IO::Location keepVisibleLocation;   // the selected script stays listed in a folded section
+
+static GS::UniString FoldHeadingText (const GS::UniString& text, bool folded, USize count)
+{
+    // Triangles as in a tree: pointing right when folded (with the number of scripts it hides), down when unfolded.
+    if (folded) {
+        return GS::UniString ("\xE2\x96\xB8 ", CC_UTF8) + text + GS::UniString::Printf (" (%u)", (unsigned) count);
+    }
+    return GS::UniString ("\xE2\x96\xBE ", CC_UTF8) + text;
+}
+
+// The scripts sit to the right of their heading's name (the pop-up has no indent of its own on Windows).
+static const char* const ScriptIndent = "   ";               // under a section heading (light: the closed pop-up shows it too)
+static const char* const SubfolderScriptIndent = "       ";   // under a subfolder heading of custom-scripts (its heading has 4 spaces)
+
+// The pop-up sizes its list on its longest item, so every label ends with no-break spaces (never trimmed)
+// to leave after the longest one about the room the check column and the indent leave before it.
+static GS::UniString DropdownTrailingPad ()
+{
+    return GS::UniString ("\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0", CC_UTF8);
+}
 
 TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown) const
 {
@@ -1094,6 +1201,21 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
     VisibleItemList items;
     if (forDropdown) {
         items.Push (VisibleItem (VisibleItem::Kind::NoScript));
+        // What the office policy does, under "Tapir", so the list does not look broken (#3040).
+        const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+        Int32 policyNote = 0;
+        if (policy.source == OfficePolicy::Source::Unreadable) {
+            policyNote = ID_OFFICE_POLICY_STRINGS_UNREADABLE;
+        } else if (policy.source == OfficePolicy::Source::LastCopy) {
+            policyNote = ID_OFFICE_POLICY_STRINGS_LAST_COPY;
+        } else if (heldByPolicyCount > 0) {
+            policyNote = ID_OFFICE_POLICY_STRINGS_HELD_BACK;
+        }
+        if (policyNote != 0) {
+            VisibleItem note (VisibleItem::Kind::Heading);
+            note.headingText = RSGetIndString (ID_OFFICE_POLICY_STRINGS, policyNote, ACAPI_GetOwnResModule ());
+            items.Push (note);
+        }
     }
     // A section and its separator, in the layout older Tapir versions numbered the items by: a separator follows a
     // section when it exists. A script of a subfolder of the custom-scripts folder follows a heading with the
@@ -1113,56 +1235,179 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
             items.Push (VisibleItem (VisibleItem::Kind::Separator));
         }
     };
+    bool arranged = false;   // the Script Manager's Palette tab arranged the list
     if (forDropdown) {
         // The dropdown: each section under its heading, a section without scripts left out. The selection is kept
         // by the script's path (palette.json), not by the item's number, so the headings move no saved choice.
-        const auto pushHeading = [&] (const GS::UniString& text) {
+        GS::UniString currentSection;
+        const auto pushHeading = [&] (const GS::UniString& text, USize count) {
             if (!items.IsEmpty () && items.GetLast ().kind != VisibleItem::Kind::Separator) {
                 items.Push (VisibleItem (VisibleItem::Kind::Separator));
             }
+            currentSection = text;
+            const bool folded = foldedSections.find (text) != foldedSections.end ();
             VisibleItem heading (VisibleItem::Kind::Heading);
-            heading.headingText = text;
+            heading.headingText = FoldHeadingText (text, folded, count);
+            heading.sectionKey = text;
             items.Push (heading);
         };
+        const auto isFolded = [&] (const GS::UniString& key) { return foldedSections.find (key) != foldedSections.end (); };
+        const auto keepsVisible = [&] (const PopUpItemData& data) { return data.fileLocation == keepVisibleLocation; };
         // A subfolder of the custom-scripts folder is a subheading, indented under "My scripts" (#2963).
         const auto pushScripts = [&] (const ScriptList& scripts) {
+            const bool sectionFolded = isFolded (currentSection);
             GS::UniString currentFolderName;
             for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
-                if (!popUpItemData->customFolderName.IsEmpty () && popUpItemData->customFolderName != currentFolderName) {
+                const GS::UniString& folder = popUpItemData->customFolderName;
+                const GS::UniString folderKey = currentSection + "/" + folder;
+                if (!folder.IsEmpty () && folder != currentFolderName && !sectionFolded) {
+                    USize count = 0;
+                    for (const GS::Ref<PopUpItemData>& other : scripts) {
+                        if (other->customFolderName == folder) {
+                            ++count;
+                        }
+                    }
                     VisibleItem heading (VisibleItem::Kind::Heading);
-                    heading.headingText = "    " + popUpItemData->customFolderName;
+                    heading.headingText = "    " + FoldHeadingText (folder, isFolded (folderKey), count);
+                    heading.sectionKey = folderKey;
                     items.Push (heading);
                 }
-                currentFolderName = popUpItemData->customFolderName;
-                items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
+                currentFolderName = folder;
+                const bool folded = sectionFolded || (!folder.IsEmpty () && isFolded (folderKey));
+                if (!folded || keepsVisible (*popUpItemData)) {
+                    VisibleItem scriptItem (VisibleItem::Kind::Script, popUpItemData);
+                    scriptItem.indent = folder.IsEmpty () ? ScriptIndent : SubfolderScriptIndent;
+                    items.Push (scriptItem);
+                }
             }
         };
         const ScriptList favourites = getSectionScripts (GetAllScripts (), true);
         if (!favourites.IsEmpty ()) {
-            pushHeading (PaletteText (ID_PALETTE_STRINGS_FAVOURITES));
+            pushHeading (PaletteText (ID_PALETTE_STRINGS_FAVOURITES), favourites.GetSize ());
             for (const GS::Ref<PopUpItemData>& popUpItemData : favourites) {
-                items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
+                if (!isFolded (currentSection) || keepsVisible (*popUpItemData)) {
+                    VisibleItem scriptItem (VisibleItem::Kind::Script, popUpItemData);
+                    scriptItem.indent = ScriptIndent;
+                    items.Push (scriptItem);
+                }
+            }
+        }
+        // The order of the Script Manager's Palette tab, below the favourites: its folders as
+        // foldable headings; its scripts of the top level and the scripts it does not name yet (installed or added
+        // since) in the folder "Scripts". It takes the place of the sections, the Marketplace one included.
+        if (!paletteState.Arrangement ().IsEmpty ()) {
+            arranged = true;
+            const ScriptList pool = getSectionScripts (GetAllScripts (), false);
+            std::vector<bool> placed (pool.GetSize (), false);
+            const auto findScript = [&] (const GS::UniString& key) -> Int32 {
+                for (UIndex index = 0; index < pool.GetSize (); ++index) {
+                    if (!placed[index] && GetFavouriteKey (*pool[index]) == key) {
+                        return static_cast<Int32> (index);
+                    }
+                }
+                return -1;
+            };
+            const GS::Array<GS::UniString>& arrangement = paletteState.Arrangement ();
+            const GS::UniString folderPrefix ("folder:");
+            const GS::UniString folderEnd ("/");
+            // The folders with their scripts, then the scripts of no folder (of the top level, or not named yet) at the
+            // end of the folder "Scripts", made at the end when there is none, as the Script Manager's Palette tab does
+            std::vector<std::pair<GS::UniString, ScriptList>> folders;
+            ScriptList loose;
+            for (UIndex i = 0; i < arrangement.GetSize (); ++i) {
+                const GS::UniString& entry = arrangement[i];
+                if (entry.BeginsWith (folderPrefix)) {
+                    folders.push_back ({ entry.GetSubstring (folderPrefix.GetLength (), entry.GetLength () - folderPrefix.GetLength ()), ScriptList () });
+                    for (++i; i < arrangement.GetSize () && arrangement[i] != folderEnd; ++i) {
+                        const Int32 index = findScript (arrangement[i]);
+                        if (index >= 0) {
+                            placed[index] = true;
+                            folders.back ().second.Push (pool[index]);
+                        }
+                    }
+                } else if (entry != folderEnd) {
+                    const Int32 index = findScript (entry);
+                    if (index >= 0) {
+                        placed[index] = true;
+                        loose.Push (pool[index]);
+                    }
+                }
+            }
+            for (UIndex index = 0; index < pool.GetSize (); ++index) {
+                if (!placed[index]) {
+                    loose.Push (pool[index]);
+                }
+            }
+            if (!loose.IsEmpty ()) {
+                const GS::UniString defaultName (DefaultScriptFolderName);
+                auto folder = std::find_if (folders.begin (), folders.end (), [&] (const auto& f) { return f.first == defaultName; });
+                if (folder == folders.end ()) {
+                    folders.push_back ({ defaultName, ScriptList () });
+                    folder = folders.end () - 1;
+                }
+                for (const GS::Ref<PopUpItemData>& script : loose) {
+                    folder->second.Push (script);
+                }
+            }
+            for (const auto& folderEntry : folders) {   // no structured bindings: Archicad 25 and 26 build as C++14
+                const GS::UniString& name = folderEntry.first;
+                const auto& folderScripts = folderEntry.second;
+                if (folderScripts.IsEmpty ()) {
+                    continue;   // a folder whose scripts are all hidden or gone is left out, as a section is
+                }
+                pushHeading (name, folderScripts.GetSize ());
+                const bool folded = isFolded (name);
+                for (const GS::Ref<PopUpItemData>& popUpItemData : folderScripts) {
+                    if (!folded || keepsVisible (*popUpItemData)) {
+                        VisibleItem scriptItem (VisibleItem::Kind::Script, popUpItemData);
+                        scriptItem.indent = ScriptIndent;
+                        items.Push (scriptItem);
+                    }
+                }
             }
         }
         const ScriptList added = getSectionScripts (addedScripts, false);
         const ScriptList custom = getSectionScripts (customScripts, false);
         ScriptList own;
         ScriptList builtIn;
+        // The scripts of the office policy's folder sources (#3040), each under the source's name: they are the
+        // office's, not the user's own.
+        std::vector<std::pair<GS::UniString, ScriptList>> officeFolders;
+        const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
         for (const GS::Ref<PopUpItemData>& popUpItemData : getSectionScripts (listedScripts, false)) {
+            const OfficePolicy::FolderSource* officeFolder = popUpItemData->repo == nullptr ? officePolicy.FindFolder (popUpItemData->fileLocation) : nullptr;
             if (popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo)) {
                 builtIn.Push (popUpItemData);
+            } else if (officeFolder != nullptr) {
+                const GS::UniString heading = officeFolder->name.IsEmpty () ? popUpItemData->sourceName : officeFolder->name;
+                auto group = std::find_if (officeFolders.begin (), officeFolders.end (),
+                    [&] (const std::pair<GS::UniString, ScriptList>& entry) { return entry.first == heading; });
+                if (group == officeFolders.end ()) {
+                    officeFolders.emplace_back (heading, ScriptList ());
+                    group = officeFolders.end () - 1;
+                }
+                group->second.Push (popUpItemData);
             } else {
                 own.Push (popUpItemData);
             }
         }
-        if (!added.IsEmpty () || !custom.IsEmpty () || !own.IsEmpty ()) {
-            pushHeading (PaletteText (ID_PALETTE_STRINGS_MY_SCRIPTS));
+        for (const std::pair<GS::UniString, ScriptList>& officeFolder : officeFolders) {
+            if (arranged) {
+                break;
+            }
+            pushHeading (officeFolder.first, officeFolder.second.GetSize ());
+            pushScripts (officeFolder.second);
+        }
+        if (arranged) {
+            // the sections are left out
+        } else if (!added.IsEmpty () || !custom.IsEmpty () || !own.IsEmpty ()) {
+            pushHeading (PaletteText (ID_PALETTE_STRINGS_MY_SCRIPTS), added.GetSize () + custom.GetSize () + own.GetSize ());
             pushScripts (added);
             pushScripts (custom);
             pushScripts (own);
         }
-        if (!builtIn.IsEmpty ()) {
-            pushHeading (PaletteText (ID_PALETTE_STRINGS_TAPIR_SCRIPTS));
+        if (!builtIn.IsEmpty () && !arranged) {
+            pushHeading (PaletteText (ID_PALETTE_STRINGS_TAPIR_SCRIPTS), builtIn.GetSize ());
             pushScripts (builtIn);
         }
     } else {
@@ -1175,17 +1420,30 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
     // The marketplace scripts last, after a separator and their "Marketplace" heading (#2408), so the items before
     // them keep the numbers older Tapir versions saved. The section is left out while it shows no script.
     const ScriptList marketplace = getSectionScripts (marketplaceScripts, false);
-    if (!marketplace.IsEmpty ()) {
+    if (!marketplace.IsEmpty () && !arranged) {
         if (!items.IsEmpty ()) {
             items.Push (VisibleItem (VisibleItem::Kind::Separator));
         }
-        items.Push (VisibleItem (VisibleItem::Kind::Heading));
+        VisibleItem marketplaceHeading (VisibleItem::Kind::Heading);
+        const bool marketplaceFolded = forDropdown && foldedSections.find ("Marketplace") != foldedSections.end ();
+        if (forDropdown) {
+            marketplaceHeading.headingText = FoldHeadingText (MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_PALETTE_SECTION), marketplaceFolded, marketplace.GetSize ());
+            marketplaceHeading.sectionKey = "Marketplace";
+        }
+        items.Push (marketplaceHeading);
         for (const GS::Ref<PopUpItemData>& popUpItemData : marketplace) {
-            items.Push (VisibleItem (VisibleItem::Kind::Script, popUpItemData));
+            if (!marketplaceFolded || popUpItemData->fileLocation == keepVisibleLocation) {
+                VisibleItem scriptItem (VisibleItem::Kind::Script, popUpItemData);
+                if (forDropdown) {
+                    scriptItem.indent = ScriptIndent;
+                }
+                items.Push (scriptItem);
+            }
         }
     }
 
     items.Push (VisibleItem (VisibleItem::Kind::Separator));
+    items.Push (VisibleItem (VisibleItem::Kind::Customize));
     items.Push (VisibleItem (VisibleItem::Kind::Reload));
 
     // The dropdown never shows two separators in a row (a section followed by an empty one)
@@ -1197,6 +1455,70 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
         }
     }
     return items;
+}
+
+GS::Array<GS::UniString> TapirPalette::GetDefaultArrangement () const
+{
+    // The sections of the dropdown, in its order, each a folder: the office's folders, My scripts (a subfolder of the
+    // custom-scripts folder a folder of its own after it), Tapir scripts and Marketplace.
+    std::vector<std::pair<GS::UniString, ScriptList>> folders;
+    const auto addTo = [&] (const GS::UniString& folderName, const GS::Ref<PopUpItemData>& popUpItemData) {
+        auto folder = std::find_if (folders.begin (), folders.end (),
+            [&] (const std::pair<GS::UniString, ScriptList>& entry) { return entry.first == folderName; });
+        if (folder == folders.end ()) {
+            folders.emplace_back (folderName, ScriptList ());
+            folder = folders.end () - 1;
+        }
+        folder->second.Push (popUpItemData);
+    };
+    const GS::UniString myScripts = PaletteText (ID_PALETTE_STRINGS_MY_SCRIPTS);
+    const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+    // The office's folders first, as in the dropdown
+    for (const GS::Ref<PopUpItemData>& popUpItemData : listedScripts) {
+        const OfficePolicy::FolderSource* officeFolder = popUpItemData->repo == nullptr ? officePolicy.FindFolder (popUpItemData->fileLocation) : nullptr;
+        if (officeFolder != nullptr && !IsHiddenInDropdown (*popUpItemData)) {
+            addTo (officeFolder->name.IsEmpty () ? popUpItemData->sourceName : officeFolder->name, popUpItemData);
+        }
+    }
+    for (const ScriptList* list : { &addedScripts, &customScripts }) {
+        for (const GS::Ref<PopUpItemData>& popUpItemData : *list) {
+            if (!IsHiddenInDropdown (*popUpItemData) && popUpItemData->customFolderName.IsEmpty ()) {
+                addTo (myScripts, popUpItemData);
+            }
+        }
+    }
+    for (const GS::Ref<PopUpItemData>& popUpItemData : listedScripts) {
+        const bool isOffice = popUpItemData->repo == nullptr && officePolicy.FindFolder (popUpItemData->fileLocation) != nullptr;
+        const bool isBuiltIn = popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo);
+        if (!IsHiddenInDropdown (*popUpItemData) && !isOffice && !isBuiltIn) {
+            addTo (myScripts, popUpItemData);
+        }
+    }
+    for (const GS::Ref<PopUpItemData>& popUpItemData : customScripts) {
+        if (!IsHiddenInDropdown (*popUpItemData) && !popUpItemData->customFolderName.IsEmpty ()) {
+            addTo (popUpItemData->customFolderName, popUpItemData);
+        }
+    }
+    for (const GS::Ref<PopUpItemData>& popUpItemData : listedScripts) {
+        if (!IsHiddenInDropdown (*popUpItemData) && popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo)) {
+            addTo (PaletteText (ID_PALETTE_STRINGS_TAPIR_SCRIPTS), popUpItemData);
+        }
+    }
+    for (const GS::Ref<PopUpItemData>& popUpItemData : marketplaceScripts) {
+        if (!IsHiddenInDropdown (*popUpItemData)) {
+            addTo (MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_PALETTE_SECTION), popUpItemData);
+        }
+    }
+
+    GS::Array<GS::UniString> arrangement;
+    for (const std::pair<GS::UniString, ScriptList>& folder : folders) {
+        arrangement.Push (GS::UniString ("folder:") + folder.first);
+        for (const GS::Ref<PopUpItemData>& popUpItemData : folder.second) {
+            arrangement.Push (GetFavouriteKey (*popUpItemData));
+        }
+        arrangement.Push (GS::UniString ("/"));
+    }
+    return arrangement;
 }
 
 const TapirPalette::VisibleItem* TapirPalette::GetVisibleItem (short item) const
@@ -1230,6 +1552,9 @@ GS::UniString TapirPalette::GetDropdownLabel (const PopUpItemData& popUpData) co
         if (!data.marketplaceSlug.IsEmpty ()) {
             return data.baseDisplayText;
         }
+        if (!data.info.title.IsEmpty ()) {
+            return data.info.title;   // its title, with its spaces, as the Script Manager shows it
+        }
         IO::Name name;
         data.fileLocation.GetLastLocalName (&name);
         GS::UniString text = name.ToString ();
@@ -1239,6 +1564,11 @@ GS::UniString TapirPalette::GetDropdownLabel (const PopUpItemData& popUpData) co
         }
         return text;
     };
+    // The name the user gave it in the Script Manager, instead of its own
+    const GS::UniString displayName = paletteState.DisplayName (GetFavouriteKey (popUpData));
+    if (!displayName.IsEmpty ()) {
+        return displayName + ShortcutSuffix (popUpData);
+    }
     const GS::UniString name = shortName (popUpData);
     bool collides = false;
     for (const VisibleItem& item : visibleItems) {
@@ -1274,6 +1604,9 @@ GS::UniString TapirPalette::GetScriptLabel (const PopUpItemData& popUpData) cons
 
 void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSelect)
 {
+    // Every change of the lists ends here, so a script added in any way is held back when the policy says so.
+    ApplyOfficePolicy ();
+    keepVisibleLocation = scriptToSelect != nullptr ? scriptToSelect->fileLocation : IO::Location ();
     visibleItems = BuildVisibleItems (true);
     scriptSelectionPopUp.DeleteAllItems ();
     for (const VisibleItem& visibleItem : visibleItems) {
@@ -1284,7 +1617,11 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
                 break;
             case VisibleItem::Kind::Script:
                 scriptSelectionPopUp.AppendItem ();
-                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), GetDropdownLabel (*visibleItem.script));
+                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), visibleItem.indent + GetDropdownLabel (*visibleItem.script));
+                break;
+            case VisibleItem::Kind::Customize:
+                scriptSelectionPopUp.AppendItem ();
+                scriptSelectionPopUp.SetItemText (scriptSelectionPopUp.GetItemCount (), PaletteText (ID_PALETTE_STRINGS_CUSTOMIZE_PALETTE));
                 break;
             case VisibleItem::Kind::Reload:
                 scriptSelectionPopUp.AppendItem ();
@@ -1295,9 +1632,11 @@ void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSel
             {
                 scriptSelectionPopUp.AppendItem ();
                 const UIndex headingItem = scriptSelectionPopUp.GetItemCount ();
-                scriptSelectionPopUp.SetItemText (headingItem, visibleItem.headingText.IsEmpty () ? MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_PALETTE_SECTION) : visibleItem.headingText);
+                scriptSelectionPopUp.SetItemText (headingItem, (visibleItem.headingText.IsEmpty () ? MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_PALETTE_SECTION) : visibleItem.headingText) + DropdownTrailingPad ());
                 scriptSelectionPopUp.SetItemTextStyle (headingItem, DG::Font::Bold);
-                scriptSelectionPopUp.DisableItem (headingItem);
+                if (visibleItem.sectionKey.IsEmpty ()) {
+                    scriptSelectionPopUp.DisableItem (headingItem);
+                }
                 break;
             }
             case VisibleItem::Kind::Separator:
@@ -1344,11 +1683,11 @@ void TapirPalette::RefreshRunningMarks ()
         if (visibleItem.kind != VisibleItem::Kind::Script) {
             continue;
         }
-        GS::UniString label = GetDropdownLabel (*visibleItem.script);
+        GS::UniString label = visibleItem.indent + GetDropdownLabel (*visibleItem.script);
         if (IsScriptRunning (visibleItem.script->fileLocation)) {
             label += "  " + PaletteText (ID_PALETTE_STRINGS_RUNNING_SUFFIX);
         }
-        scriptSelectionPopUp.SetItemText (DG::PopUp::TopItem + i, label);
+        scriptSelectionPopUp.SetItemText (DG::PopUp::TopItem + i, label + DropdownTrailingPad ());
     }
 }
 
@@ -1358,6 +1697,26 @@ void TapirPalette::UserControlChanged (const DG::UserControlChangeEvent& ev)
         const short previousSelection = scriptPopUpSelection;
         scriptPopUpSelection = static_cast<short> (scriptSelectionPopUp.GetSelectedItem ());
         const VisibleItem* selectedItem = GetVisibleItem (scriptPopUpSelection);
+
+        // A click on a foldable heading folds or unfolds its section; the script selected before stays.
+        if (selectedItem != nullptr && selectedItem->kind == VisibleItem::Kind::Heading && !selectedItem->sectionKey.IsEmpty ()) {
+            const GS::UniString key = selectedItem->sectionKey;
+            if (foldedSections.find (key) != foldedSections.end ()) {
+                foldedSections.erase (key);
+            } else {
+                foldedSections.insert (key);
+            }
+            const GS::Ref<PopUpItemData> previousScript = GetScriptOfPopUpItem (previousSelection);
+            RebuildScriptPopUp (previousScript);
+            scriptSelectionPopUp.ShowAndTrackPopup ();   // the list opens again at once, folded or unfolded
+            return;
+        }
+
+        if (selectedItem != nullptr && selectedItem->kind == VisibleItem::Kind::Customize) {
+            // Opens the Script Manager's Palette tab; the script selected before stays selected
+            SelectScript (GetScriptOfPopUpItem (previousSelection));
+            ScriptManager::Instance ().ShowPaletteTab ();
+        }
 
         if (selectedItem != nullptr && selectedItem->kind == VisibleItem::Kind::Reload) {
             // The script selected before stays selected while it is still listed, found by its file
@@ -1494,12 +1853,25 @@ static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::
 }
 
 // Where a script comes from, for the Script Manager's Scripts tab: the scripts the user added and those of the custom-scripts folder
-// are the user's own; a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace;
-// any other repository or local folder is shown by its name, as in the dropdown.
-static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn)
+// are the user's own, My scripts, except that a script of a subfolder of the custom-scripts folder is shown by the
+// subfolder's name, as the dropdown's heading (#4380); a script of this repository's builtin-scripts or marketplace
+// folder is Built-in or Marketplace; any other repository or local folder is shown by its name, as in the dropdown.
+static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName)
 {
     if (isUsersOwn) {
-        return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+        const GS::UniString myScripts = FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+        if (customFolderName.IsEmpty ()) {
+            return myScripts;
+        }
+        // A subfolder named like one of the first sources would fall into its filter: it stays My scripts.
+        const GS::UniString reserved[] = { myScripts, FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE),
+            LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN) };
+        for (const GS::UniString& name : reserved) {
+            if (customFolderName.Compare (name, CaseInsensitive) == GS::UniString::Equal) {
+                return myScripts;
+            }
+        }
+        return customFolderName;
     }
     if (repo == nullptr) {
         return sourceName;
@@ -1511,7 +1883,7 @@ static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::
             folder = GS::UniString (folder.GetSubstring (1, folder.GetLength () - 1));
         }
         if (folder.BeginsWith (GS::UniString ("builtin-scripts"))) {
-            return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            return FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
         }
         if (folder.BeginsWith (GS::UniString ("marketplace"))) {
             return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE);
@@ -1531,7 +1903,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
     };
     for (const auto& list : lists) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : *list.first) {
-            if (popUpItemData->hiddenByKeptCopy) {
+            if (popUpItemData->hiddenByKeptCopy || popUpItemData->heldByPolicy) {
                 continue;
             }
             LocalScript script;
@@ -1543,8 +1915,8 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
             // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
             script.source = list.first != &marketplaceScripts
-                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second)
-                : LocalScriptText (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second, popUpItemData->customFolderName)
+                : FixedSourceName (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
             }
@@ -1569,6 +1941,8 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             }
             script.isHidden = popUpItemData->marketplaceHidden || paletteState.IsHidden (GetScriptPath (*popUpItemData));
             script.isFavourite = IsFavouriteScript (*popUpItemData);
+            script.arrangementKey = GetFavouriteKey (*popUpItemData);
+            script.displayName = paletteState.DisplayName (script.arrangementKey);
             script.info = popUpItemData->info;
             scripts.Push (script);
         }
@@ -1584,7 +1958,6 @@ LocalScriptActions TapirPalette::GetLocalScriptActions ()
     actions.run = [this] (const IO::Location& fileLocation) { RunListedScript (fileLocation); };
     actions.stop = [this] (const IO::Location& fileLocation) { StopScript (fileLocation); };
     actions.openWebpage = [] (const GS::UniString& url) { OpenUrl (url); };
-    actions.openShortcuts = [this] () { OpenShortcutsDialog (); };
     actions.shortcutKeys = [this] (const IO::Location& fileLocation) {
         const short slot = FindShortcutSlot (fileLocation);
         return slot < 0 ? GS::UniString () : GetShortcutKeys (slot);
@@ -1600,6 +1973,13 @@ LocalScriptActions TapirPalette::GetLocalScriptActions ()
     actions.addScripts = [this] (const GS::Array<IO::Location>& files) { AddScriptFiles (files); };
     actions.addScriptWithDialog = [this] () { AddNewScript (); };
     actions.setHidden = [this] (const LocalScript& script, bool isHidden) { SetScriptHidden (script, isHidden); };
+    actions.setDisplayName = [this] (const GS::UniString& key, const GS::UniString& name) {
+        GS::UniString trimmed = name;
+        trimmed.Trim ();
+        paletteState.SetDisplayName (key, trimmed);
+        paletteState.Save ();
+        RebuildScriptPopUp (GetSelectedScript ());   // the dropdown shows it; the Script Manager reads the scripts again
+    };
     actions.reload = [this] (bool download) { ReloadAllScripts (download); };
     actions.setFavourite = [this] (const LocalScript& script, bool isFavourite) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : GetAllScripts ()) {
@@ -1611,6 +1991,11 @@ LocalScriptActions TapirPalette::GetLocalScriptActions ()
     };
     actions.paletteState = [this] () -> PaletteState& { return paletteState; };
     actions.savePaletteState = [this] () { paletteState.Save (); };
+    actions.defaultArrangement = [this] () { return GetDefaultArrangement (); };
+    actions.arrangementChanged = [this] () {
+        paletteState.Save ();
+        RebuildScriptPopUp (GetSelectedScript ());
+    };
     actions.scriptsFolder = [] () {
         const IO::Location folder = GetCustomScriptsFolder ();
         IO::fileSystem.CreateFolderTree (folder);
@@ -1697,17 +2082,11 @@ bool TapirPalette::ConfirmScriptRequirements (const PopUpItemData& popUpItemData
                 scriptName.ToPrintf (), info.minTapirVersion.ToPrintf ());
             break;
         case ScriptRequirements::MinTapirVersionResult::TooOld:
-            {
-                const short response = DGAlert (DG_WARNING, title,
-                    GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_TAPIR_TOO_OLD_TEXT),
-                        scriptName.ToPrintf (), info.minTapirVersion.ToPrintf (), ADDON_VERSION),
-                    GS::EmptyUniString,
-                    PaletteText (ID_PALETTE_STRINGS_CHECK_FOR_UPDATES),
-                    PaletteText (ID_PALETTE_STRINGS_CANCEL));
-                if (response == DG_OK) {
-                    CheckForUpdates ();
-                }
-            }
+            // The update dialog with the reason when a Tapir that is enough is known, else what stands in the way
+            // (#4426). It does not run without the update, so this is shown whatever the update reminders are.
+            OfferUpdateForScript (info.minTapirVersion,
+                GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_TAPIR_TOO_OLD_TEXT),
+                    scriptName.ToPrintf (), info.minTapirVersion.ToPrintf (), ADDON_VERSION));
             return false;
         default:
             break;
@@ -1921,14 +2300,6 @@ short TapirPalette::FindShortcutSlot (const IO::Location& location) const
     return -1;
 }
 
-bool TapirPalette::CanReadShortcutKeys ()
-{
-#if defined (TAPIR_HAS_MENU_ITEM_API)
-    return true;
-#else
-    return false;
-#endif
-}
 
 // Archicad's API can read the keys of the add-on's menu items but cannot assign one: the keys are set by the
 // user in Options > Work Environment > Keyboard Shortcuts (docs/limits/).
@@ -1974,14 +2345,14 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
 
 #if defined (TAPIR_HAS_MENU_ITEM_API)
     // Work Environment lists the six commands under their resource names, all "Run Script Shortcut N", so each is
-    // named after the script of its slot, e.g. "Run Script Shortcut 1: element_heatmap".
+    // named after the script of its slot, e.g. "Tapir: element_heatmap" (short: toolbars show it too).
     auto menuItem = ACAPI::UI::Menu::CreateMenuManager ().GetMenuItem (itemRef);
     if (menuItem.IsOk ()) {
         GS::UniString workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (slotIndex + 1));
         IO::Name scriptName;
         if (!scriptShortcutSlots[slotIndex].IsEmpty () && scriptShortcutSlots[slotIndex].GetLastLocalName (&scriptName) == NoError) {
             scriptName.DeleteExtension ();
-            workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), (int) (slotIndex + 1), scriptName.ToString ().ToPrintf ());
+            workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), scriptName.ToString ().ToPrintf ());
         }
         menuItem->SetWorkEnvironmentText (workEnvironmentText);
     }
@@ -2004,186 +2375,6 @@ void TapirPalette::ApplyAllShortcutMenuItemTexts ()
     for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
         ApplyShortcutMenuItemText (slot);
     }
-}
-
-namespace {
-
-// Dedicated dialog for assigning scripts to shortcut slots: each row shows the slot's currently
-// assigned script directly in its own popup (and "(unassigned)" when empty), an editable name for
-// the slot's item in Archicad's Tapir menu, and (from Archicad 29) the key the user gave that menu
-// command in Work Environment, so both "which slot is this" and "what's already taken" are visible
-// in one screen, instead of blind slot numbers. The keys themselves are set in Work Environment.
-class TapirShortcutsDialog : public DG::ModalDialog,
-    public DG::ButtonItemObserver,
-    public DG::PopUpObserver,
-    public DG::TextEditBaseObserver
-{
-public:
-    TapirShortcutsDialog ()
-        : DG::ModalDialog (ACAPI_GetOwnResModule (), ID_SHORTCUTS_DIALOG, ACAPI_GetOwnResModule ())
-        , slotPopUp1 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_1)
-        , slotPopUp2 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_2)
-        , slotPopUp3 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_3)
-        , slotPopUp4 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_4)
-        , slotPopUp5 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_5)
-        , slotPopUp6 (GetReference (), ID_SHORTCUTS_DIALOG_POPUP_6)
-        , labelEdit1 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_1)
-        , labelEdit2 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_2)
-        , labelEdit3 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_3)
-        , labelEdit4 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_4)
-        , labelEdit5 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_5)
-        , labelEdit6 (GetReference (), ID_SHORTCUTS_DIALOG_LABELEDIT_6)
-        , closeButton (GetReference (), ID_SHORTCUTS_DIALOG_CLOSE_BUTTON)
-        , keyHeader (GetReference (), ID_SHORTCUTS_DIALOG_KEY_HEADER)
-        , keyText1 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1)
-        , keyText2 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 1)
-        , keyText3 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 2)
-        , keyText4 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 3)
-        , keyText5 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 4)
-        , keyText6 (GetReference (), ID_SHORTCUTS_DIALOG_KEY_1 + 5)
-    {
-        slotPopUps[0] = &slotPopUp1;
-        slotPopUps[1] = &slotPopUp2;
-        slotPopUps[2] = &slotPopUp3;
-        slotPopUps[3] = &slotPopUp4;
-        slotPopUps[4] = &slotPopUp5;
-        slotPopUps[5] = &slotPopUp6;
-
-        labelEdits[0] = &labelEdit1;
-        labelEdits[1] = &labelEdit2;
-        labelEdits[2] = &labelEdit3;
-        labelEdits[3] = &labelEdit4;
-        labelEdits[4] = &labelEdit5;
-        labelEdits[5] = &labelEdit6;
-
-        keyTexts[0] = &keyText1;
-        keyTexts[1] = &keyText2;
-        keyTexts[2] = &keyText3;
-        keyTexts[3] = &keyText4;
-        keyTexts[4] = &keyText5;
-        keyTexts[5] = &keyText6;
-
-        // Before Archicad 29 the API cannot read the keys, so only the hint where to set them is shown.
-        if (!TapirPalette::CanReadShortcutKeys ()) {
-            keyHeader.Hide ();
-            for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-                keyTexts[row]->Hide ();
-            }
-        }
-
-        closeButton.Attach (*this);
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            slotPopUps[row]->Attach (*this);
-            labelEdits[row]->Attach (*this);
-        }
-
-        TapirPalette::Instance ().GetAvailableScripts (scripts);
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            BuildRowItems (*slotPopUps[row]);
-        }
-        RefreshAllRows ();
-    }
-
-    ~TapirShortcutsDialog ()
-    {
-        closeButton.Detach (*this);
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            slotPopUps[row]->Detach (*this);
-            labelEdits[row]->Detach (*this);
-        }
-    }
-
-private:
-    DG::PopUp    slotPopUp1, slotPopUp2, slotPopUp3, slotPopUp4, slotPopUp5, slotPopUp6;
-    DG::TextEdit labelEdit1, labelEdit2, labelEdit3, labelEdit4, labelEdit5, labelEdit6;
-    DG::Button   closeButton;
-    DG::LeftText keyHeader;
-    DG::LeftText keyText1, keyText2, keyText3, keyText4, keyText5, keyText6;
-    DG::PopUp*     slotPopUps[TapirPalette::ScriptShortcutSlotCount];
-    DG::TextEdit*  labelEdits[TapirPalette::ScriptShortcutSlotCount];
-    DG::LeftText*  keyTexts[TapirPalette::ScriptShortcutSlotCount];
-    GS::Array<std::pair<GS::UniString, IO::Location>> scripts;
-
-    void BuildRowItems (DG::PopUp& popUp)
-    {
-        popUp.AppendItem ();
-        popUp.SetItemText (DG::PopUp::BottomItem, PaletteText (ID_PALETTE_STRINGS_UNASSIGNED));
-        for (const auto& script : scripts) {
-            popUp.AppendItem ();
-            popUp.SetItemText (DG::PopUp::BottomItem, script.first);
-        }
-    }
-
-    void RefreshAllRows ()
-    {
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            const IO::Location assigned = TapirPalette::Instance ().GetShortcutSlot (row);
-            short itemToSelect = 1;   // "(unassigned)"
-            if (!assigned.IsEmpty ()) {
-                for (UIndex i = 0; i < scripts.GetSize (); ++i) {
-                    if (scripts[i].second == assigned) {
-                        itemToSelect = (short) (i + 2);
-                        break;
-                    }
-                }
-            }
-            slotPopUps[row]->SelectItem (itemToSelect);
-
-            GS::UniString label = TapirPalette::Instance ().GetShortcutLabel (row);
-            if (label.IsEmpty ()) {
-                label = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (row + 1));
-            }
-            labelEdits[row]->SetText (label);
-
-            // The keys are given in Work Environment, which cannot be open while this dialog is, so reading them
-            // here keeps them current.
-            if (TapirPalette::CanReadShortcutKeys ()) {
-                const GS::UniString keys = TapirPalette::Instance ().GetShortcutKeys (row);
-                keyTexts[row]->SetText (keys.IsEmpty () ? PaletteText (ID_PALETTE_STRINGS_SHORTCUT_NO_KEY) : keys);
-            }
-        }
-    }
-
-    virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override
-    {
-        if (ev.GetSource () == &closeButton) {
-            PostCloseRequest (DG::ModalDialog::Accept);
-        }
-    }
-
-    virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override
-    {
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            if (ev.GetSource () == slotPopUps[row]) {
-                const short selectedItem = slotPopUps[row]->GetSelectedItem ();
-                IO::Location newLocation;   // empty = unassigned
-                if (selectedItem >= 2 && (UIndex) (selectedItem - 2) < scripts.GetSize ()) {
-                    newLocation = scripts[selectedItem - 2].second;
-                }
-                TapirPalette::Instance ().SetShortcutSlot (row, newLocation);
-                RefreshAllRows ();   // another row may have just lost this script to the dedup rule
-                return;
-            }
-        }
-    }
-
-    virtual void TextEditChanged (const DG::TextEditChangeEvent& ev) override
-    {
-        for (short row = 0; row < TapirPalette::ScriptShortcutSlotCount; ++row) {
-            if (ev.GetSource () == labelEdits[row]) {
-                TapirPalette::Instance ().SetShortcutLabel (row, labelEdits[row]->GetText ());
-                return;
-            }
-        }
-    }
-};
-
-} // namespace
-
-void TapirPalette::OpenShortcutsDialog ()
-{
-    TapirShortcutsDialog dialog;
-    dialog.Invoke ();
 }
 
 GSErrCode TapirPalette::PaletteControlCallBack (Int32, API_PaletteMessageID messageID, GS::IntPtr param)
@@ -3648,6 +3839,12 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
         if (!due) {
             return;
         }
+        // "updates": "manual" in the office policy: only Reload scripts... downloads (#3040).
+        if (OfficePolicy::Current ().manualUpdates) {
+            atStart.scriptDownloadOnline = false;
+            ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_MANUAL_UPDATES, ACAPI_GetOwnResModule ()), false);
+            return;
+        }
     }
     // What Archicad waits for on the main thread: from here to the start of the thread, and the writing (and the
     // catalogue's marks) once the download is done (GetAddOnStartupStatistics).
@@ -3655,7 +3852,8 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
     // The built-in scripts are not downloaded: the add-on carries them (UnpackBuiltInScripts).
     const std::vector<Config::Repository> repositories = RepositoriesToDownload ();
     // Empty: no marketplace script is installed, and the catalogue is not fetched.
-    const GS::UniString catalogueUrl = MarketplaceInstalls::Load ().scripts.empty () ? GS::EmptyUniString : ScriptManager::CatalogueUrl ();
+    // Nor while the office policy hides the marketplace.
+    const GS::UniString catalogueUrl = MarketplaceInstalls::Load ().scripts.empty () || OfficePolicy::Current ().marketplaceHidden ? GS::EmptyUniString : ScriptManager::CatalogueUrl ();
     if (repositories.empty () && catalogueUrl.IsEmpty ()) {
         return;
     }
@@ -3671,13 +3869,14 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
             const std::vector<RepositoryDownload> downloads;
             const DeferredReports reports;
             const std::vector<char> catalogue;   // empty: not fetched
+            const GS::UniString catalogueUrl;    // where it was fetched from
             const bool catalogueWanted;          // it was to be fetched (a marketplace script is installed)
             const RepositoryDownloadCounts counts;
             const bool hadEarlierDownload;
             const double startMilliseconds;
         public:
-            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, std::vector<char>&& _catalogue, bool _catalogueWanted, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
-                : downloads (std::move (_downloads)), reports (std::move (_reports)), catalogue (std::move (_catalogue)), catalogueWanted (_catalogueWanted), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
+            CompletedTask (std::vector<RepositoryDownload>&& _downloads, DeferredReports&& _reports, std::vector<char>&& _catalogue, const GS::UniString& _catalogueUrl, const RepositoryDownloadCounts& _counts, bool _hadEarlierDownload, double _startMilliseconds)
+                : downloads (std::move (_downloads)), reports (std::move (_reports)), catalogue (std::move (_catalogue)), catalogueUrl (_catalogueUrl), catalogueWanted (!_catalogueUrl.IsEmpty ()), counts (_counts), hadEarlierDownload (_hadEarlierDownload), startMilliseconds (_startMilliseconds)
             {
             }
             virtual void Run () override
@@ -3694,7 +3893,7 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
                 const std::chrono::steady_clock::time_point writeStart = std::chrono::steady_clock::now ();
                 const bool allListed = WriteRepositoryDownloads (GetTapirTemporaryFolder (), downloads, filesWritten);
                 if (!catalogue.empty ()) {
-                    ScriptManager::ApplyFetchedCatalogue (catalogue);
+                    ScriptManager::ApplyFetchedCatalogue (catalogue, catalogueUrl);
                 }
                 // "daily" waits a day after a download that got everything, not after one that failed.
                 if (allListed && (!catalogueWanted || !catalogue.empty ())) {
@@ -3740,7 +3939,7 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
             // sees quitting: a task posted while Archicad is closing would only run after the add-on is unloaded.
             std::lock_guard<std::mutex> lock (postedTasksMutex);
             if (!quitting) {
-                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), std::move (catalogue), !catalogueUrl.IsEmpty (), counts, hadEarlierDownload, startMilliseconds);
+                GS::RunnableTask task = new CompletedTask (std::move (downloads), std::move (reports), std::move (catalogue), catalogueUrl, counts, hadEarlierDownload, startMilliseconds);
                 finishedTasks.clear ();
                 postedTasks.push_back (task);
                 GS::MessageLoopExecutor ().Execute (task);
@@ -3977,7 +4176,17 @@ void TapirPalette::AddScriptsFromRepositories ()
 void TapirPalette::AddScriptsFromLocalFolders ()
 {
     // A copy: Config::Instance () reads config.json again when it changed, which rebuilds its list.
-    const std::vector<Config::LocalFolder> localFolders = Config::Instance ().LocalFolders ();
+    std::vector<Config::LocalFolder> localFolders = Config::Instance ().LocalFolders ();
+    // The office policy's folder sources (#3040) are listed as these are, unless config.json lists the same folder.
+    for (const OfficePolicy::FolderSource& policyFolder : OfficePolicy::Current ().folders) {
+        bool listed = false;
+        for (const Config::LocalFolder& localFolder : localFolders) {
+            listed = listed || OfficePolicy::LocationOf (localFolder.path) == IO::Location (policyFolder.path);
+        }
+        if (!listed) {
+            localFolders.push_back (Config::LocalFolder (policyFolder.name, policyFolder.path));
+        }
+    }
     for (auto& localFolder : localFolders) {
         if (localFolder.path.IsEmpty ()) {
             continue;
@@ -4060,6 +4269,15 @@ void TapirPalette::AddScriptsFromCustomScriptsFolder ()
             return;
         }
 
+        // A script's README, <script name>.md next to it, which the Script Manager shows (#4424), is no script.
+#ifdef ServerMainVers_3000
+        if (name.GetExtension ().GetLowerCased () == "md") {
+#else
+        if (name.GetExtension ().ToLowerCase () == "md") {
+#endif
+            return;
+        }
+
         hasCustomScript = true;
 
         // Each one goes first, as when they were inserted at the top of the dropdown.
@@ -4139,6 +4357,7 @@ void TapirPalette::AddScriptsFromMarketplace ()
         }
         popUpItemData->baseDisplayText = script.name;
         popUpItemData->marketplaceSlug = script.slug;
+        popUpItemData->marketplaceVersion = script.version;
         popUpItemData->marketplaceHidden = !script.enabled;
         if (script.builtIn) {
             popUpItemData->keptBuiltInEntry = script.entry;
@@ -4170,6 +4389,16 @@ void TapirPalette::LoadScriptsToPopUp ()
     marketplaceScripts.Clear ();
     hasCustomScript = false;
     hasAddedScript = false;
+
+    // The office policy is read again whenever every source is listed again: at the start, by Reload scripts... and
+    // after a download. RebuildScriptPopUp applies it.
+    const OfficePolicy::Policy& policy = OfficePolicy::Reload ();
+    // Its catalogue too, which may have changed on the file server; reported when it is not known yet, as the
+    // installed marketplace scripts are held back until it is.
+    ReadOfficeCatalogue (true);
+    if (!policy.catalogueUrl.IsEmpty () && !policy.marketplaceHidden && !officeCatalogueKnown && !MarketplaceInstalls::Load ().scripts.empty ()) {
+        ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN, ACAPI_GetOwnResModule ()), false, policy.catalogueUrl.ToPrintf ());
+    }
 
     AddScriptsFromCustomScriptsFolder ();
     AddScriptsFromPreferences ();
@@ -4235,22 +4464,37 @@ void TapirPalette::ApplyUpdateMenuItemState ()
 
 // Asked for by CheckForUpdates while the lookup ran: it tells the result once the lookup is done.
 static bool updateResultRequested = false;
+// The lookup was started by Archicad's start (StartUpdateCheckAtStart), not by Check for Updates.
+static bool updateLookupAtStart = false;
 
 // On the main thread, once the lookup of the latest release is done.
 static void UpdateLookupCompleted ()
 {
     VersionChecker::Release release;
-    if (VersionChecker::GetLookupResult (release)) {
+    const bool answered = VersionChecker::GetLookupResult (release);
+    if (answered) {
         OnlineChecks::RecordUpdateCheck (release);
     }
     TapirPalette::ApplyUpdateMenuItemState ();
+    // The Script Manager's details offer the update a script needs (#4426)
+    if (ScriptManager::HasInstance ()) {
+        ScriptManager::Instance ().TapirUpdateStateChanged ();
+    }
     if (TapirPalette::HasInstance ()) {
         TapirPalette::Instance ().SetRunButtonIcon ();
         if (updateResultRequested) {
             updateResultRequested = false;
             TapirPalette::Instance ().CheckForUpdates ();
+        } else if (answered && TapirPalette::StartAutomaticUpdate ()) {
+            // Installed when Archicad closes ("Update Tapir Automatically"): nothing to ask
+        } else if (updateLookupAtStart && answered && Config::Instance ().AskUpdatingAddOnAtStart () &&
+                   !VersionChecker::IsUsingLatestVersion ()) {
+            // "Ask when Archicad starts" (Tapir > Settings...): one dialog, once the start's online check found the
+            // update. UpdateAddOn asks nothing while an update already waits for Archicad to close.
+            TapirPalette::Instance ().UpdateAddOn ();
         }
     }
+    updateLookupAtStart = false;
 }
 
 void TapirPalette::StartUpdateLookup (bool showResult)
@@ -4261,18 +4505,27 @@ void TapirPalette::StartUpdateLookup (bool showResult)
 
 void TapirPalette::StartUpdateCheckAtStart ()
 {
+    OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
+    if (OfficePolicy::Current ().addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        // The office installs Tapir (#4398): no lookup and nothing offered, so no earlier result either.
+        atStart.decided = true;
+        ApplyUpdateMenuItemState ();
+        return;
+    }
+
     // What the last lookup found, shown until this start's lookup (if any) is done.
     VersionChecker::Release earlier;
     const bool hasEarlier = OnlineChecks::LastUpdateCheck (earlier);
     if (hasEarlier) {
         VersionChecker::UseEarlierResult (earlier);
     }
+    // With addOn.updates "onRequest" IsDue is false: nothing is looked up by itself (OnlineChecks.cpp, #4398).
     const bool due = OnlineChecks::IsDue (OnlineChecks::Check::UpdateCheck);
-    OnlineChecks::StartDecisions& atStart = OnlineChecks::AtStart ();
     atStart.decided = true;
     atStart.updateCheckOnline = due;
     atStart.updateCheckUsedEarlierResult = hasEarlier && !due;
     if (due) {
+        updateLookupAtStart = true;
         StartUpdateLookup (false);
     } else {
         ApplyUpdateMenuItemState ();
@@ -4281,6 +4534,15 @@ void TapirPalette::StartUpdateCheckAtStart ()
 
 void TapirPalette::CheckForUpdates ()
 {
+    const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+    if (officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        // The office installs Tapir (#4398): nothing is looked up.
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
+            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()),
+            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION, ACAPI_GetOwnResModule ()), GS::UniString (ADDON_VERSION).ToPrintf ()),
+            UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        return;
+    }
     GS::UniString pendingVersion;
     if (GetPendingAddOnUpdate (pendingVersion)) {
         // An update waits for Archicad to close: no second download
@@ -4315,6 +4577,71 @@ void TapirPalette::CheckForUpdates ()
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_TEXT), ADDON_VERSION),
             GS::EmptyUniString,
             UpdateText (ID_AUTOUPDATE_LATESTVERSION_ALERT_BUTTON));
+    }
+}
+
+TapirPalette::ScriptUpdateOffer TapirPalette::GetScriptUpdateOffer (const GS::UniString& minTapirVersion, GS::UniString& version)
+{
+    const std::string minVersion (minTapirVersion.ToCStr (CC_UTF8).Get ());
+    const auto isEnough = [&minVersion] (const GS::UniString& candidate) {
+        return ScriptRequirements::CheckMinTapirVersion (minVersion, candidate.ToCStr (CC_UTF8).Get ()) !=
+            ScriptRequirements::MinTapirVersionResult::TooOld;
+    };
+    // An update that waits for Archicad to close: no second one.
+    GS::UniString pendingVersion;
+    if (GetPendingAddOnUpdate (pendingVersion)) {
+        version = pendingVersion;
+        return isEnough (pendingVersion) ? ScriptUpdateOffer::Pending : ScriptUpdateOffer::NotEnough;
+    }
+    version = VersionChecker::LatestVersion ();
+    if (version.IsEmpty ()) {
+        return ScriptUpdateOffer::Unknown;
+    }
+    if (!isEnough (version)) {
+        return ScriptUpdateOffer::NotEnough;
+    }
+    if (VersionChecker::IsNewerVersionWithoutAddOn ()) {
+        return ScriptUpdateOffer::NotForThisArchicad;
+    }
+    // The latest is enough, so it is newer than this Tapir, which is not: only an empty download can stop it.
+    return VersionChecker::IsUsingLatestVersion () ? ScriptUpdateOffer::NotEnough : ScriptUpdateOffer::Update;
+}
+
+void TapirPalette::OfferUpdateForScript (const GS::UniString& minTapirVersion, const GS::UniString& reason)
+{
+    GS::UniString version;
+    switch (GetScriptUpdateOffer (minTapirVersion, version)) {
+        case ScriptUpdateOffer::Update:
+            UpdateAddOn (reason);
+            break;
+        case ScriptUpdateOffer::Pending:
+            DGAlert (DG_INFORMATION, PaletteText (ID_PALETTE_STRINGS_REQUIREMENT_TITLE), reason,
+                GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_PENDING_TEXT), version.ToPrintf ()),
+                UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+            break;
+        case ScriptUpdateOffer::NotEnough:
+            DGAlert (DG_WARNING, PaletteText (ID_PALETTE_STRINGS_REQUIREMENT_TITLE), reason,
+                GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_LATEST_NOT_ENOUGH), version.ToPrintf ()),
+                UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+            break;
+        case ScriptUpdateOffer::NotForThisArchicad:
+            DGAlert (DG_WARNING, PaletteText (ID_PALETTE_STRINGS_REQUIREMENT_TITLE), reason,
+                GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NOT_YET_FOR_AC_TEXT1),
+                    version.ToPrintf (), static_cast<int> (VersionChecker::ArchicadMainVersion ())),
+                UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+            break;
+        case ScriptUpdateOffer::Unknown:
+        default:
+            {
+                const short response = DGAlert (DG_WARNING, PaletteText (ID_PALETTE_STRINGS_REQUIREMENT_TITLE), reason,
+                    GS::EmptyUniString,
+                    PaletteText (ID_PALETTE_STRINGS_CHECK_FOR_UPDATES),
+                    PaletteText (ID_PALETTE_STRINGS_CANCEL));
+                if (response == DG_OK) {
+                    CheckForUpdates ();
+                }
+            }
+            break;
     }
 }
 
@@ -4414,7 +4741,9 @@ static bool StartWithoutElevation (const GS::UniString& programPath, const GS::U
 // user can only decline that prompt, but an Add-On in a folder the user can write to needs no administrator rights:
 // then the installer is started with the user's rights instead, as the legacy update script updates such an Add-On.
 // Returns false with an empty error when the prompt was declined and the Add-On cannot be replaced without it.
-static bool StartInstaller (const IO::Location& installerFile, const IO::Location& addOnFile, const GS::Array<GS::UniString>& arguments, GS::UniString& error)
+// isAutomatic: nobody asked for the update just now, so there is no prompt (StartAutomaticUpdate checked that the
+// Add-On can be replaced without it).
+static bool StartInstaller (const IO::Location& installerFile, const IO::Location& addOnFile, const GS::Array<GS::UniString>& arguments, bool isAutomatic, GS::UniString& error)
 {
     GS::UniString installerPath;
     installerFile.ToPath (&installerPath);
@@ -4425,6 +4754,15 @@ static bool StartInstaller (const IO::Location& installerFile, const IO::Locatio
             parameters += GS::UniChar (' ');
         }
         parameters += QuoteWindowsArgument (argument);
+    }
+
+    if (isAutomatic) {
+        DWORD startError = ERROR_SUCCESS;
+        if (StartWithoutElevation (installerPath, parameters, startError)) {
+            return true;
+        }
+        error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_WINDOWS_CODE), GS::ValueToUniString (static_cast<GS::UInt32> (startError)).ToPrintf ());
+        return false;
     }
 
     // The UStr objects own the UTF-16 strings, they must live until ShellExecuteExW returns
@@ -4540,9 +4878,23 @@ static bool LacksIntelCode (const IO::Location& executableFile)
     return false;
 }
 
+// Whether the installer can replace the Add-On without the administrator password: it copies the new bundle next to
+// the Add-On, moves the old one aside and deletes it.
+static bool CanReplaceAddOnWithoutElevation (const IO::Location& addOnFile)
+{
+    IO::Location addOnFolder = addOnFile;
+    addOnFolder.DeleteLastLocalName ();
+    GS::UniString addOnPath;
+    addOnFile.ToPath (&addOnPath);
+    GS::UniString addOnFolderPath;
+    addOnFolder.ToPath (&addOnFolderPath);
+    return access (addOnFolderPath.ToCStr (CC_UTF8).Get (), W_OK) == 0 && access (addOnPath.ToCStr (CC_UTF8).Get (), W_OK) == 0;
+}
+
 // The installer app is started through LaunchServices, so it is not a child of Archicad and keeps running when Archicad quits.
 // The Add-On is replaced by the installer, which asks for the administrator password itself when it needs to.
-static bool StartInstaller (const IO::Location& installerFile, const IO::Location& /*addOnFile*/, const GS::Array<GS::UniString>& arguments, GS::UniString& error)
+// isAutomatic: nobody asked for the update just now, so the app is started in the background (-g).
+static bool StartInstaller (const IO::Location& installerFile, const IO::Location& /*addOnFile*/, const GS::Array<GS::UniString>& arguments, bool isAutomatic, GS::UniString& error)
 {
     IO::Location installerFolder = installerFile;
     installerFolder.DeleteLastLocalName ();
@@ -4576,7 +4928,11 @@ static bool StartInstaller (const IO::Location& installerFile, const IO::Locatio
     }
 
     // -n: start a new instance even if an installer is already running, otherwise the arguments would be ignored
-    GS::Array<GS::UniString> openArguments = { "-n", installerAppPath, "--args" };
+    GS::Array<GS::UniString> openArguments;
+    if (isAutomatic) {
+        openArguments.Push ("-g");
+    }
+    openArguments.Append (GS::Array<GS::UniString> { "-n", installerAppPath, "--args" });
     openArguments.Append (arguments);
     if (!RunAndWait ("/usr/bin/open", openArguments)) {
         error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_OPEN_FAILED), installerAppPath.ToPrintf ());
@@ -4695,7 +5051,8 @@ private:
 // file's path, not after the port. The installer deletes it however the update ends (--pendingMarker); the Add-On
 // deletes it when it is stale. The legacy update script never reads it.
 //
-// The marker has five lines (below), then "key=value" lines: archicadStart and arrangedAt written here, the waiting
+// The marker has five lines (below), then "key=value" lines: archicadStart, arrangedAt and automatic (=1, an update
+// Tapir started by itself, which is called off by deleting the marker) written here, the waiting
 // installer's installerPid and installerStart, and an alsoWaitFor line ("<pid> <start time>") from every other
 // Archicad that runs the same Add-On file, which the installer waits for too, so the update happens when the last
 // of them closes. Process ids are compared with their start times, as an id is reused once its process exited (after
@@ -4714,6 +5071,7 @@ struct PendingAddOnUpdate {
     GS::UniString arrangedByVersion;  // the version of the Add-On that arranged the update
     GS::Int64     archicadStartTime = -1;
     GS::Int64     arrangedAt = 0;     // when the update was arranged, seconds since 1970
+    bool          isAutomatic = false;  // "Update Tapir Automatically", not the user's choice
     bool          hasInstaller = false;
     PendingProcess installer;         // the installer that waits, once it registered
     std::vector<PendingProcess> alsoWaitFor;
@@ -4738,7 +5096,8 @@ static GS::UniString GetOwnAddOnPath ()
     return addOnPath;
 }
 
-static IO::Location GetPendingUpdateMarkerLocation (const GS::UniString& addOnPath)
+// A file in the temporary folder that belongs to one Add-On file: named after a hash of its path.
+static IO::Location GetUpdateFileLocation (const GS::UniString& addOnPath, const GS::UniString& namePrefix, const GS::UniString& extension)
 {
     GS::UniString normalizedPath = addOnPath;
 #if defined (WINDOWS)
@@ -4759,10 +5118,22 @@ static IO::Location GetPendingUpdateMarkerLocation (const GS::UniString& addOnPa
         hash >>= 4;
     }
 
-    IO::Location markerLocation;
-    IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &markerLocation);
-    markerLocation.AppendToLocal (IO::Name (GS::UniString ("TapirPendingUpdate_") + hashText + ".txt"));
-    return markerLocation;
+    IO::Location fileLocation;
+    IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &fileLocation);
+    fileLocation.AppendToLocal (IO::Name (namePrefix + hashText + extension));
+    return fileLocation;
+}
+
+static IO::Location GetPendingUpdateMarkerLocation (const GS::UniString& addOnPath)
+{
+    return GetUpdateFileLocation (addOnPath, "TapirPendingUpdate_", ".txt");
+}
+
+// What the waiting installer finishes at the next login when the computer is shut down with Archicad open (the
+// installer's GetFinishUpdateName); without the file it does nothing then.
+static IO::Location GetFinishUpdateRequestLocation (const GS::UniString& addOnPath)
+{
+    return GetUpdateFileLocation (addOnPath, "TapirFinishUpdate_", ".json");
 }
 
 static GS::UInt64 GetOwnProcessId ()
@@ -4891,6 +5262,9 @@ static bool WritePendingUpdateMarker (const IO::Location& markerLocation, const 
     if (pendingUpdate.archicadStartTime > 0) {
         content += GS::UniString::Printf ("archicadStart=%lld\n", static_cast<long long> (pendingUpdate.archicadStartTime));
     }
+    if (pendingUpdate.isAutomatic) {
+        content += "automatic=1\n";
+    }
     const bool isWritten = WriteMarkerContent (markerLocation, content);
     if (!isWritten) {
         IO::fileSystem.Delete (markerLocation);
@@ -4977,6 +5351,8 @@ static bool ReadPendingUpdateMarker (PendingAddOnUpdate& pendingUpdate)
                 }
             } else if (key == "arrangedAt") {
                 pendingUpdate.arrangedAt = ParseInt64 (value, 0);
+            } else if (key == "automatic") {
+                pendingUpdate.isAutomatic = value == "1";
             } else if (key == "installerPid") {
                 pendingUpdate.installer.id = static_cast<GS::UInt64> (ParseInt64 (value, 0));
                 pendingUpdate.hasInstaller = pendingUpdate.installer.id != 0;
@@ -5034,8 +5410,20 @@ static void SetPendingUpdateCache (bool isPending, const GS::UniString& version)
     pendingUpdateCache.version = version;
 }
 
+// The automatic update whose installer is being downloaded (StartAutomaticUpdate). Main thread state only.
+static struct {
+    GS::ThreadedExecutor* executor = nullptr;
+    bool                  isRunning = false;
+    GS::UniString         version;
+} automaticUpdate;
+
 bool TapirPalette::GetPendingAddOnUpdate (GS::UniString& version)
 {
+    // On its way already: it is not offered a second time while its installer is downloaded
+    if (automaticUpdate.isRunning) {
+        version = automaticUpdate.version;
+        return true;
+    }
     const auto now = std::chrono::steady_clock::now ();
     if (!pendingUpdateCache.isRead || std::chrono::duration<double> (now - pendingUpdateCache.readAt).count () >= PendingUpdateCacheSeconds) {
         PendingAddOnUpdate pendingUpdate;
@@ -5113,11 +5501,353 @@ static bool SaveOrSendBeforeQuit ()
     return true;
 }
 
-bool TapirPalette::UpdateAddOn ()
+// Where the installer of a new update is downloaded to, in a folder of its own.
+static bool CreateInstallerFile (IO::Location& installerFile, GS::UniString& error)
+{
+    if (!CreateInstallerFolder (GS::ValueToUniString (GetOwnProcessId ()), installerFile, error)) {
+        return false;
+    }
+#if defined (WINDOWS)
+    installerFile.AppendToLocal (IO::Name ("TapirInstaller_Win.exe"));
+#else
+    installerFile.AppendToLocal (IO::Name ("TapirInstaller_Mac.zip"));
+#endif
+    return true;
+}
+
+// The palette's Run button and tooltip and the Script Manager's details tell about an update that waits.
+static void ShowPendingUpdate (bool isPending, const GS::UniString& version)
+{
+    SetPendingUpdateCache (isPending, version);
+    if (TapirPalette::HasInstance ()) {
+        TapirPalette::Instance ().SetRunButtonIcon ();
+    }
+    if (ScriptManager::HasInstance ()) {
+        ScriptManager::Instance ().TapirUpdateStateChanged ();
+    }
+}
+
+enum class AddOnUpdateKind {
+    Restart,              // the installer quits this Archicad, replaces exactly this Add-On and starts Archicad again
+    WhenArchicadCloses,   // it waits until this Archicad process has exited, and does not start Archicad again
+    Automatic             // the same without a window or a prompt, as nobody asked for it just now
+};
+
+// Starts the downloaded installer. False when it did not start: failure and error say why (isDeclined: the user
+// declined the administrator prompt), and nothing is pending.
+static bool StartAddOnUpdate (const IO::Location& installerFile, const GS::UniString& version, AddOnUpdateKind kind, bool& isDeclined, GS::UniString& failure, GS::UniString& error)
+{
+    isDeclined = false;
+    IO::Location addOnLocation;
+    ACAPI_GetOwnLocation (&addOnLocation);
+    const GS::UniString addOnPath = GetOwnAddOnPath ();
+
+    GS::Array<GS::UniString> installerArguments = {
+        "--addOnFile", addOnPath,
+        "--versions", GS::ValueToUniString (VersionChecker::ArchicadMainVersion ()),
+        "--archicadPort", GS::ValueToUniString (GetConnectionPort ()),
+        "--archicadPid", GS::ValueToUniString (GetOwnProcessId ()) };
+    const bool isWaiting = kind != AddOnUpdateKind::Restart;
+    const IO::Location markerLocation = GetPendingUpdateMarkerLocation (addOnPath);
+    if (isWaiting) {
+        // Written before the installer starts, which deletes it when the update ended
+        PendingAddOnUpdate pendingUpdate;
+        pendingUpdate.version = version;
+        installerFile.ToPath (&pendingUpdate.installerPath);
+        pendingUpdate.addOnPath = addOnPath;
+        pendingUpdate.processId = GetOwnProcessId ();
+        pendingUpdate.arrangedByVersion = ADDON_VERSION;
+        pendingUpdate.archicadStartTime = GetProcessStartTime (pendingUpdate.processId);
+        pendingUpdate.arrangedAt = static_cast<GS::Int64> (std::time (nullptr));
+        pendingUpdate.isAutomatic = kind == AddOnUpdateKind::Automatic;
+        GS::UniString markerPath;
+        markerLocation.ToPath (&markerPath);
+        if (!WritePendingUpdateMarker (markerLocation, pendingUpdate)) {
+            failure = UpdateText (ID_AUTOUPDATE_ARRANGE_FAILED);
+            error = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), markerPath.ToPrintf ());
+            return false;
+        }
+        installerArguments.Push ("--waitForArchicadExit");
+        installerArguments.Push ("--pendingMarker");
+        installerArguments.Push (markerPath);
+        if (pendingUpdate.isAutomatic) {
+            installerArguments.Push ("--automatic");
+        }
+    }
+
+    error = GS::EmptyUniString;
+    if (!StartInstaller (installerFile, addOnLocation, installerArguments, kind == AddOnUpdateKind::Automatic, error)) {
+        if (isWaiting) {
+            IO::fileSystem.Delete (markerLocation);
+            SetPendingUpdateCache (false, GS::EmptyUniString);
+        }
+        const GS::UniString manualUpdateText = UpdateText (ID_AUTOUPDATE_MANUAL_UPDATE);
+        if (error.IsEmpty ()) {
+            // No error (Windows only): the user declined the administrator prompt, which the Add-On's folder needs.
+            isDeclined = true;
+            failure = UpdateText (ID_AUTOUPDATE_CANCELLED);
+            error = UpdateText (ID_AUTOUPDATE_NEEDS_ADMINISTRATOR) + " " + manualUpdateText;
+        } else {
+            failure = UpdateText (ID_AUTOUPDATE_INSTALLER_START_FAILED);
+            error += "\n\n" + manualUpdateText;
+        }
+        return false;
+    }
+
+    if (isWaiting) {
+        ShowPendingUpdate (true, version);
+    }
+    return true;
+}
+
+// "Update Tapir Automatically" and what it depends on: the office policy and the onlineChecks setting.
+static AutomaticUpdateState GetAutomaticUpdateState ()
+{
+    AutomaticUpdateState state;
+#if defined (ADDON_RELEASE_BUILD)
+    state.isReleaseBuild = true;
+#endif
+    state.isTurnedOn = Config::Instance ().AutoUpdateAddOn ();
+    state.officeAllows = OfficePolicy::Current ().LooksForAddOnUpdateByItself ();
+    state.looksByItself = OnlineChecks::Setting () != OnlineChecksSetting::OnRequest;
+    return state;
+}
+
+static bool IsAutomaticUpdateEffective ()
+{
+    const AutomaticUpdateState state = GetAutomaticUpdateState ();
+    return IsAutomaticUpdateEffective (state.isTurnedOn, state.officeAllows, state.looksByItself);
+}
+
+bool TapirPalette::StartAutomaticUpdate ()
+{
+    // While a lookup runs, UpdateLookupCompleted decides. Without the palette, StopRunningScriptOnQuit would not keep
+    // the posted task alive at quit.
+    if (quitting || !HasInstance () || isUpdatingAddOn || (VersionChecker::HasStarted () && !VersionChecker::IsLookupCompleted ())) {
+        return false;
+    }
+    if (automaticUpdate.isRunning) {
+        return true;
+    }
+
+    AutomaticUpdateState state = GetAutomaticUpdateState ();
+    state.hasNewerVersion = !VersionChecker::IsUsingLatestVersion ();
+    if (!state.isReleaseBuild || !state.hasNewerVersion || !IsAutomaticUpdateEffective ()) {
+        return false;   // before the folder is probed below
+    }
+    const GS::UniString version = VersionChecker::LatestVersion ();
+    const GS::UniString installerUrl = VersionChecker::LatestInstallerDownloadUrl ();
+    GS::UniString pendingVersion;
+    IO::Location addOnLocation;
+    ACAPI_GetOwnLocation (&addOnLocation);
+    state.hasInstaller = !installerUrl.IsEmpty ();
+    state.isPending = GetPendingAddOnUpdate (pendingVersion);
+    state.canReplaceAddOn = CanReplaceAddOnWithoutElevation (addOnLocation);
+    state.earlierAttempts = OnlineChecks::AutomaticUpdateAttempts (version);
+    switch (DecideAutomaticUpdate (state)) {
+        case AutomaticUpdate::Start:
+            break;
+        case AutomaticUpdate::No:
+            return state.isPending;
+        // Both are told once per release, not at every start: the attempt count moves on when they were
+        case AutomaticUpdate::NeedsAdministrator:
+            if (state.earlierAttempts == 0) {
+                OnlineChecks::SetAutomaticUpdateAttempts (version, 1);
+                ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_NEEDS_ADMINISTRATOR), false, version.ToPrintf (), version.ToPrintf ());
+            }
+            return false;
+        case AutomaticUpdate::GaveUp:
+            if (state.earlierAttempts == MaxAutomaticUpdateAttempts) {
+                OnlineChecks::SetAutomaticUpdateAttempts (version, MaxAutomaticUpdateAttempts + 1);
+                ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_GAVE_UP), false, version.ToPrintf (), MaxAutomaticUpdateAttempts, version.ToPrintf ());
+            }
+            return false;
+    }
+
+    GS::UniString error;
+    IO::Location installerFile;
+    if (!CreateInstallerFile (installerFile, error)) {
+        ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_FAILED), false, version.ToPrintf (), error.ToPrintf ());
+        return false;
+    }
+
+    // Downloads the installer on its own thread, then starts it on the main thread, as StartRepositoryDownload does.
+    class DownloadTask : public GS::Runnable {
+        const GS::UniString installerUrl;
+        const IO::Location  installerFile;
+        const GS::UniString version;
+
+        class CompletedTask : public GS::Runnable {
+            const DownloadResult result;
+            const DeferredText   downloadError;
+            const IO::Location   installerFile;
+            const GS::UniString  version;
+        public:
+            CompletedTask (DownloadResult _result, const DeferredText& _downloadError, const IO::Location& _installerFile, const GS::UniString& _version)
+                : result (_result), downloadError (_downloadError), installerFile (_installerFile), version (_version)
+            {
+            }
+            virtual void Run () override
+            {
+                ForgetPostedTask (this);
+                automaticUpdate.isRunning = false;
+                if (quitting) {
+                    return;
+                }
+                // Another Archicad on the same Add-On file may have arranged it meanwhile, and the user may have
+                // turned it off.
+                GS::UniString pendingVersion;
+                pendingUpdateCache.isRead = false;
+                if (GetPendingAddOnUpdate (pendingVersion) || !IsAutomaticUpdateEffective ()) {
+                    ShowPendingUpdate (pendingUpdateCache.isPending, pendingVersion);
+                    return;
+                }
+                GS::UniString error;
+                if (result == DownloadResult::Succeeded) {
+                    OnlineChecks::SetAutomaticUpdateAttempts (version, OnlineChecks::AutomaticUpdateAttempts (version) + 1);
+                    bool isDeclined = false;
+                    GS::UniString failure;
+                    if (StartAddOnUpdate (installerFile, version, AddOnUpdateKind::Automatic, isDeclined, failure, error)) {
+                        ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_PENDING_TEXT), false, version.ToPrintf ());
+                        return;
+                    }
+                    error = failure + " " + error;
+                } else if (downloadError) {
+                    error = UpdateText (ID_AUTOUPDATE_DOWNLOAD_FAILED) + " " + downloadError ();
+                }
+                // Offered as without the automatic update; the next start tries again
+                ShowPendingUpdate (false, GS::EmptyUniString);
+                ACAPI_WriteReport (UpdateText (ID_AUTOUPDATE_AUTO_FAILED), false, version.ToPrintf (), error.ToPrintf ());
+            }
+        };
+
+    public:
+        DownloadTask (const GS::UniString& _installerUrl, const IO::Location& _installerFile, const GS::UniString& _version)
+            : installerUrl (_installerUrl), installerFile (_installerFile), version (_version)
+        {
+        }
+        virtual void Run () override
+        {
+            DeferredText downloadError;
+            const DownloadResult result = DownloadBinaryFile (installerUrl, installerFile, [] (GS::UInt64, GS::UInt64) { return !quitting; }, downloadError);
+            // Under the lock, for the reason given in StartRepositoryDownload
+            std::lock_guard<std::mutex> lock (postedTasksMutex);
+            if (!quitting) {
+                GS::RunnableTask task = new CompletedTask (result, downloadError, installerFile, version);
+                finishedTasks.clear ();
+                postedTasks.push_back (task);
+                GS::MessageLoopExecutor ().Execute (task);
+            }
+        }
+    };
+
+    if (automaticUpdate.executor != nullptr) {
+        // Its completion has run, so at most the end of its Run is left.
+        automaticUpdate.executor->Wait ();
+        delete automaticUpdate.executor;
+        automaticUpdate.executor = nullptr;
+    }
+    try {
+        automaticUpdate.executor = new GS::ThreadedExecutor ();
+        automaticUpdate.version = version;
+        automaticUpdate.isRunning = true;
+        automaticUpdate.executor->Execute (new DownloadTask (installerUrl, installerFile, version));
+    } catch (...) {
+        automaticUpdate.isRunning = false;
+        return false;
+    }
+    Instance ().SetRunButtonIcon ();
+    return true;
+}
+
+void TapirPalette::StopAutomaticUpdateOnQuit ()
+{
+    if (automaticUpdate.executor == nullptr) {
+        return;
+    }
+    // StopRunningScriptOnQuit has set quitting, which cancels the download; the next start tries again. A thread that
+    // still waits for the server is left to itself, as in StopRepositoryDownloadOnQuit.
+    if (automaticUpdate.executor->Wait (GS::Timeout (0, 0, 2))) {
+        delete automaticUpdate.executor;
+    }
+    automaticUpdate.executor = nullptr;
+}
+
+// Turned off while the installer waits for Archicad to close: it gives up when its marker is gone. An update the user
+// chose ("Update when Archicad closes") stays.
+static void CallOffAutomaticUpdate ()
+{
+    PendingAddOnUpdate pendingUpdate;
+    if (!ReadPendingUpdateMarker (pendingUpdate) || !pendingUpdate.isAutomatic) {
+        return;
+    }
+    const GS::UniString addOnPath = GetOwnAddOnPath ();
+    IO::fileSystem.Delete (GetPendingUpdateMarkerLocation (addOnPath));
+    IO::fileSystem.Delete (GetFinishUpdateRequestLocation (addOnPath));
+    ShowPendingUpdate (false, GS::EmptyUniString);
+}
+
+void TapirPalette::ToggleAutomaticUpdates ()
+{
+    const auto tell = [] (const GS::UniString& text1, const GS::UniString& text2) {
+        DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), text1, text2, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+    };
+    const AutomaticUpdateState state = GetAutomaticUpdateState ();
+    if (!state.officeAllows) {
+        tell (OfficePolicy::Current ().addOnUpdates == OfficePolicy::AddOnUpdates::Office ?
+            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()) :
+            UpdateText (ID_AUTOUPDATE_AUTO_OFFICE_ON_REQUEST), GS::EmptyUniString);
+        return;
+    }
+    if (!state.looksByItself) {
+        tell (UpdateText (ID_AUTOUPDATE_AUTO_NOT_ONLINE_TEXT1), UpdateText (ID_AUTOUPDATE_AUTO_NOT_ONLINE_TEXT2));
+        return;
+    }
+
+    const bool turnOn = !state.isTurnedOn;
+    const bool saved = Config::Instance ().EditFile ([turnOn] (std::string& text) {
+        std::string result;
+        if (!SetTopLevelJsonBool (text, "autoUpdateAddOn", turnOn, result)) {
+            return false;
+        }
+        text = result;
+        return true;
+    });
+    if (!saved) {
+        DGAlert (DG_ERROR, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE, ACAPI_GetOwnResModule ()),
+            GS::UniString::Printf (RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT, ACAPI_GetOwnResModule ()),
+                Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
+            GS::EmptyUniString, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        return;
+    }
+    ApplyAutomaticUpdateMenuItemState ();
+    if (turnOn) {
+        // Asked for now, so a release that could not be installed before is tried again
+        const GS::UniString version = VersionChecker::LatestVersion ();
+        if (OnlineChecks::AutomaticUpdateAttempts (version) > 0) {
+            OnlineChecks::SetAutomaticUpdateAttempts (version, 0);
+        }
+        StartAutomaticUpdate ();
+    } else {
+        CallOffAutomaticUpdate ();
+    }
+}
+
+void TapirPalette::ApplyAutomaticUpdateMenuItemState ()
+{
+    SetMenuItemChecked (ID_ADDON_MENU_FOR_AUTO_UPDATE, ID_ADDON_MENU_AUTO_UPDATE, IsAutomaticUpdateEffective ());
+}
+
+bool TapirPalette::UpdateAddOn (const GS::UniString& reason)
 {
     // A second call during the download (e.g. from the menu) returns true, so the callers do not run a script
     if (isUpdatingAddOn) {
         return true;
+    }
+    // The office installs Tapir (#4398): nothing is offered, whoever asks (also askUpdatingAddOnBeforeEachExecution)
+    const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+    if (officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
+        return false;
     }
     isUpdatingAddOn = true;
     const GS::OnExit resetIsUpdatingAddOn ([] () { isUpdatingAddOn = false; });
@@ -5134,12 +5864,15 @@ bool TapirPalette::UpdateAddOn ()
     }
 
     // "Update when Archicad closes" is the first, default button. The second one is the dialog's cancel button,
-    // so it is "Continue with this version": closing the dialog never quits Archicad.
+    // so it is "Continue with this version": closing the dialog never quits Archicad. With a reason (a script that
+    // needs a newer Tapir, #4426) the reason comes first and the versions follow it.
+    const GS::UniString versionsText = GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT1),
+        ADDON_VERSION, VersionChecker::LatestVersion ().ToPrintf ());
     const short response = DGAlert (DG_WARNING,
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
-        GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT1),
-            ADDON_VERSION, VersionChecker::LatestVersion ().ToPrintf ()),
-        UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2),
+        reason.IsEmpty () ? versionsText : reason,
+        reason.IsEmpty () ? UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2) :
+            versionsText + " " + UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TEXT2),
         UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_BUTTON),
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON2),
         UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_BUTTON1));
@@ -5162,98 +5895,38 @@ bool TapirPalette::UpdateAddOn ()
         return false;
     }
 
-#if defined (WINDOWS)
-    const GS::UInt32 processId = static_cast<GS::UInt32> (GetCurrentProcessId ());
-#else
-    const GS::Int32 processId = static_cast<GS::Int32> (getpid ());
-#endif
-    const GS::UniString processIdStr = GS::ValueToUniString (processId);
-
     GS::UniString error;
-    IO::Location installerFolder;
-    if (!CreateInstallerFolder (processIdStr, installerFolder, error)) {
+    IO::Location installerFile;
+    if (!CreateInstallerFile (installerFile, error)) {
         DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_DOWNLOAD_FAILED), error, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return false;
     }
 
-    IO::Location installerFile = installerFolder;
-#if defined (WINDOWS)
-    installerFile.AppendToLocal (IO::Name ("TapirInstaller_Win.exe"));
-#else
-    installerFile.AppendToLocal (IO::Name ("TapirInstaller_Mac.zip"));
-#endif
-
     DownloadResult downloadResult = DownloadResult::Failed;
+    DeferredText downloadError;
     {
         DownloadProcessWindow processWindow (UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_DOWNLOADING));
         downloadResult = DownloadBinaryFile (installerDownloadUrl, installerFile, [&processWindow] (GS::UInt64 downloadedSize, GS::UInt64 totalSize) {
             return processWindow.SetProgress (downloadedSize, totalSize);
-        }, error);
+        }, downloadError);
     }
     if (downloadResult == DownloadResult::Cancelled) {
         return false;
     }
     if (downloadResult != DownloadResult::Succeeded) {
-        DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_DOWNLOAD_FAILED), error, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
+        DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_DOWNLOAD_FAILED), downloadError (), UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return false;
     }
 
-    IO::Location addOnLocation;
-    ACAPI_GetOwnLocation (&addOnLocation);
-    GS::UniString addOnLocationStr;
-    addOnLocation.ToPath (&addOnLocationStr);
-
-    // The installer quits this Archicad, replaces exactly this Add-On and starts Archicad again. With
-    // --waitForArchicadExit it leaves Archicad running, replaces the Add-On once this Archicad process has exited
-    // and does not start Archicad again.
-    GS::Array<GS::UniString> installerArguments = {
-        "--addOnFile", addOnLocationStr,
-        "--versions", GS::ValueToUniString (VersionChecker::ArchicadMainVersion ()),
-        "--archicadPort", GS::ValueToUniString (GetConnectionPort ()),
-        "--archicadPid", processIdStr };
-    IO::Location markerLocation;
-    if (updateWhenArchicadCloses) {
-        // Written before the installer starts, which deletes it when the update ended
-        markerLocation = GetPendingUpdateMarkerLocation (addOnLocationStr);
-        PendingAddOnUpdate pendingUpdate;
-        pendingUpdate.version = VersionChecker::LatestVersion ();
-        installerFile.ToPath (&pendingUpdate.installerPath);
-        pendingUpdate.addOnPath = addOnLocationStr;
-        pendingUpdate.processId = static_cast<GS::UInt64> (processId);
-        pendingUpdate.arrangedByVersion = ADDON_VERSION;
-        pendingUpdate.archicadStartTime = GetProcessStartTime (pendingUpdate.processId);
-        pendingUpdate.arrangedAt = static_cast<GS::Int64> (std::time (nullptr));
-        GS::UniString markerPath;
-        markerLocation.ToPath (&markerPath);
-        if (!WritePendingUpdateMarker (markerLocation, pendingUpdate)) {
-            DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_ARRANGE_FAILED),
-                GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_ERROR_CANNOT_WRITE), markerPath.ToPrintf ()), UpdateText (ID_AUTOUPDATE_OK_BUTTON));
-            return false;
-        }
-        installerArguments.Push ("--waitForArchicadExit");
-        installerArguments.Push ("--pendingMarker");
-        installerArguments.Push (markerPath);
-    }
-    if (!StartInstaller (installerFile, addOnLocation, installerArguments, error)) {
-        // Nothing is pending when the installer did not start
-        if (updateWhenArchicadCloses) {
-            IO::fileSystem.Delete (markerLocation);
-            SetPendingUpdateCache (false, GS::EmptyUniString);
-        }
-        const GS::UniString manualUpdateText = UpdateText (ID_AUTOUPDATE_MANUAL_UPDATE);
-        if (error.IsEmpty ()) {
-            // No error (Windows only): the user declined the administrator prompt, which the Add-On's folder needs.
-            DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_CANCELLED),
-                UpdateText (ID_AUTOUPDATE_NEEDS_ADMINISTRATOR) + " " + manualUpdateText, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
-        } else {
-            DGAlert (DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), UpdateText (ID_AUTOUPDATE_INSTALLER_START_FAILED), error + "\n\n" + manualUpdateText, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
-        }
+    const AddOnUpdateKind kind = updateWhenArchicadCloses ? AddOnUpdateKind::WhenArchicadCloses : AddOnUpdateKind::Restart;
+    bool isDeclined = false;
+    GS::UniString failure;
+    if (!StartAddOnUpdate (installerFile, VersionChecker::LatestVersion (), kind, isDeclined, failure, error)) {
+        DGAlert (isDeclined ? DG_INFORMATION : DG_ERROR, UpdateText (ID_AUTOUPDATE_ALERT_TITLE), failure, error, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return false;
     }
 
     if (updateWhenArchicadCloses) {
-        SetPendingUpdateCache (true, VersionChecker::LatestVersion ());
-        SetRunButtonIcon ();
         DGAlert (DG_INFORMATION,
             UpdateText (ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE),
             GS::UniString::Printf (UpdateText (ID_AUTOUPDATE_UPDATE_WHEN_CLOSED_TEXT), VersionChecker::LatestVersion ().ToPrintf ()),
@@ -5381,6 +6054,12 @@ short TapirPalette::AddScriptsFromPreferences ()
         for (short slot = ScriptShortcutSlotCount - 1; slot >= 0; --slot) {
             GS::UniString labelStr = scriptPathArray.GetLast ();
             scriptPathArray.DeleteLast ();
+            // A menu text the Script Manager wrote before it was shortened, "Run Script Shortcut 2: Name", is now
+            // "Tapir: Name", the Script Manager's SHORTCUT_MENU_TEXT then the name (what it writes when it shows the script)
+            const GS::UniString oldPrefix = GS::UniString::Printf ("Run Script Shortcut %d: ", (int) (slot + 1));
+            if (labelStr.BeginsWith (oldPrefix)) {
+                labelStr = MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_MENU_TEXT) + labelStr.GetSuffix (labelStr.GetLength () - oldPrefix.GetLength ());
+            }
             if (labelStr != ShortcutLabelDefaultMarker) {
                 scriptShortcutLabels[slot] = labelStr;
             }

@@ -160,6 +160,9 @@
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
         '静的寸法にするには、<a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> で寸法点に座標を指定し、関連付け寸法にするには要素を指定してください。複層要素のオプションは、Archicad で選択した寸法の寸法設定で変更してください。',
     'Give the texts of a level or radial dimension a leader line': 'レベル寸法または半径寸法のテキストに引出線を付ける',
+    'Read the text height, text pen and font of a Dimension favorite': '寸法のお気に入りの文字の高さ、ペン、フォントを読み取る',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Archicad でお気に入りを使って寸法を配置し、その文字設定を <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取ってください。<a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> はお気に入りの線のペン、マーカー、文字の配置を返します。',
     'Set the position or the offset of a stair\'s walking line': '階段の歩行線の位置またはオフセットを設定する',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
         '断面図、立面図、展開図でのグリッド要素の表示を読み取る、または設定する：鉛直方向の範囲と上端・下端のマーカー',
@@ -268,6 +271,9 @@
 
     // Navigator and views
     'Navigator and views': 'ナビゲータとビュー',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane': '要素が3Dウィンドウの3D切断や断面平面で切られているかを知る',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> は要素が3Dモデルにボディを持つかどうかを返します。切断されてもボディが残る要素は「存在する」と示されます。',
     'Add an item to a publisher set': 'パブリッシャーセット（publisher set）に項目を追加する',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Archicad の Organizer で項目を追加し、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> でそのセットをパブリッシュします。',
@@ -369,6 +375,10 @@
         'プロジェクトノートパレットのテキストを読み書きする（File &gt; Info &gt; Project Notes）',
     'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
         'テキストは、人も読んで編集できるFile &gt; Info &gt; Project Infoに保存してください。<a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a>と<a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a>でそのNotesフィールドに（最大1023バイト）、または<a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>で作成した専用のカスタムフィールドに保存し、<a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a>で書き込み、<a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>で読み取ります。',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        '「3D を保存」ダイアログなしで 3D ビューを FBX ファイルに書き出す（要素ごとに 1 つのメッシュ、テクスチャを埋め込み）',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '3D ウィンドウで［ファイル］&gt;［名前を付けて保存］と FBX オプションを使い、FBX を手作業で保存してください。スクリプトは <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> で各要素のメッシュを読み、自分でファイルを書けます。各面の表面材質は含まれますが、テクスチャは含まれません。',
 
     // Documents and publishing
     'Documents and publishing': '図面とパブリッシュ',
@@ -392,6 +402,10 @@
     'Add elements to a revision Change, or remove them from it': 'リビジョンの Change に要素を追加する、または Change から取り除く',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Archicad の Change Manager で追加してください。要素がどの Change に属しているかは <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> で読み取れます。',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        'リビジョンの Issue（transmittal set）を作成する、発行または再オープンする、またはレイアウトを追加する',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        'Issue の作成、発行、再オープンは Archicad の Issue Manager で行ってください。<a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> は開いている Issue の ID、説明、カスタムフィールドを変更し、<a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> に「Add to Current Transmittal Set」を指定すると、現在のウィンドウのレイアウトが開いている Issue に追加されます。',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
         '詳細図マーカーやワークシートマーカーの境界ペンを設定する、または要素IDを付ける',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
