@@ -178,6 +178,10 @@ member the combined result does not pass (a failure of its own, a check of its t
 failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
 variable `TEST_BUNDLE=false`, everything is tested alone again.
 
+**The oldest first.** After the combined build and the pull requests that fix a test blocker, the oldest pull request is
+tested first: what passes first is merged first, so the older ones do not get merge conflicts with newer ones. One whose
+previous commit failed is still tested ahead of them.
+
 **Main itself (the baseline).** Before the pull requests of each Archicad version, a pass tests the newest
 build of `main` with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
 posts the result on the issue `test_bundle.yml` keeps open for it (labelled `test-baseline`, opened by

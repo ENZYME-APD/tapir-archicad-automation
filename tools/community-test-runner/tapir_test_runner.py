@@ -3439,7 +3439,9 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
         blockers = gh.open_blockers()
     except (OSError, ValueError, KeyError, TypeError):
         blockers = {}
-    pulls = sorted(pulls, key=lambda p: (p["number"] not in bundles, not fixes_blocker(p, blockers)))
+    # Then the oldest: GitHub lists the newest first, and what is tested first is merged first, so the older ones
+    # were left behind and got merge conflicts with the newer.
+    pulls = sorted(pulls, key=lambda p: (p["number"] not in bundles, not fixes_blocker(p, blockers), p["number"]))
     members_wait = bool(bundles) and not numbers and not every_open
     states = {n: gh.build_state(b["sha"])["state"] for n, b in bundles.items()} if members_wait else {}
     if not as_brief:
