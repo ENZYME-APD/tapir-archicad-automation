@@ -23486,7 +23486,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "linePenIndex": {
                 "type": "integer",
@@ -23718,7 +23718,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "origin": {
                 "$ref": "#/Coordinate2D"
@@ -23879,7 +23879,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "position": {
                 "$ref": "#/Coordinate2D"
@@ -23938,7 +23938,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "coordinates": {
                 "type": "array",
@@ -24057,7 +24057,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "coordinates": {
                 "type": "array",
@@ -29215,7 +29215,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
+                "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "pen": {
                 "type": "integer",
@@ -31036,7 +31036,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
+                "description": "Optional layer attribute index. If omitted, the Text tool default layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             }
         },
         "additionalProperties": false,
@@ -52377,7 +52377,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "origin": {
                 "$ref": "#/Coordinate2D"
@@ -52618,7 +52618,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
+                "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created."
             },
             "begCoordinate": {
                 "$ref": "#/Coordinate2D"
