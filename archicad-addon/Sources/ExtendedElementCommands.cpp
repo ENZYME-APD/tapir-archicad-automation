@@ -8,6 +8,7 @@
 #include "ExtendedElementCommands.hpp"
 #include "ElementGDLParameterCommands.hpp"
 #include "LibraryPartEditing.hpp"
+#include "LibraryPartParameters.hpp"
 
 #include "MigrationHelper.hpp"
 #include "MissingIndices.hpp"
@@ -17512,6 +17513,49 @@ GS::ObjectState CreateDoorsCommand::Execute (const GS::ObjectState& parameters, 
 // per element, which leaves the old one as it was when a step fails.
 // ============================================================================
 
+// Archicad 30 turns ac_revealAnchorPos, the side of the wall the reveal is measured from, around when it
+// creates a window from the parameters of a placed one: 2 becomes 1, and 1 becomes 2 (tested 27/12/2026, #4064).
+// Written to the new window afterwards, the old value stays. An element without the parameter, or one that has
+// kept it, is not changed. A value Archicad sets itself in the new wall stays Archicad's: written by hand it is
+// not kept either.
+static GSErrCode CarryOverRevealAnchor (const API_Guid& oldGuid, const API_Guid& newGuid)
+{
+    static const char* const RevealAnchorName = "ac_revealAnchorPos";
+
+    API_ElementMemo oldMemo = {};
+    API_ElementMemo newMemo = {};
+    const GS::OnExit memoGuard ([&] () {
+        ACAPI_DisposeElemMemoHdls (&oldMemo);
+        ACAPI_DisposeElemMemoHdls (&newMemo);
+    });
+    GSErrCode err = ACAPI_Element_GetMemo (oldGuid, &oldMemo, APIMemoMask_AddPars);
+    if (err == NoError) {
+        err = ACAPI_Element_GetMemo (newGuid, &newMemo, APIMemoMask_AddPars);
+    }
+    if (err != NoError) {
+        return err;
+    }
+
+    double oldValue = 0.0;
+    double newValue = 0.0;
+    if (!GetNumericParameter (oldMemo.params, RevealAnchorName, oldValue) ||
+        !GetNumericParameter (newMemo.params, RevealAnchorName, newValue) || oldValue == newValue ||
+        !SetNumericParameter (newMemo.params, RevealAnchorName, oldValue)) {
+        return NoError;
+    }
+
+    // Only the parameters change: the cleared mask leaves the element's own fields alone.
+    API_Element element = {};
+    element.header.guid = newGuid;
+    err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    return ACAPI_Element_Change (&element, &mask, &newMemo, APIMemoMask_AddPars, true);
+}
+
 // The shared body of RecreateWindows and RecreateDoors, as CreateWindowsOrDoors is the one of
 // CreateWindows and CreateDoors: typeID is API_WindowID or API_DoorID, arrayKey the input array,
 // typeName and noun the element in the messages ("Window", "window"). Both write through
@@ -17685,6 +17729,12 @@ static GS::ObjectState RecreateWindowsOrDoors (const GS::ObjectState& parameters
                 return stepErr;
             }
             newGuid = element.header.guid;
+
+            stepErr = CarryOverRevealAnchor (oldGuid, newGuid);
+            if (stepErr != NoError) {
+                stepError = CreateErrorResponse (stepErr, "Failed to carry the side of the reveal over to the new " + noun + ". Nothing was changed.");
+                return stepErr;
+            }
 
             stepError = CarryOverAndDeleteOld (data, newGuid, noun, stepErr);
             return stepError.HasValue () ? (stepErr != NoError ? stepErr : APIERR_GENERAL) : NoError;
