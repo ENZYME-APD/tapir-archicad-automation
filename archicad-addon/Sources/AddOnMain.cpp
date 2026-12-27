@@ -4005,6 +4005,7 @@ GSErrCode FreeData (void)
     TapirPalette::StopAutomaticUpdateOnQuit ();
     // The version lookup may still wait for GitHub when Archicad quits right after starting.
     VersionChecker::StopOnQuit ();
+    AddElementNotificationClientCommand::StopSendingOnQuit ();
     // Must run here, not left to the static GS::Ref's destructor at DLL/dylib unload time - see
     // ScriptUIPalette::Release for why (real macOS crash on quit, EXC_BAD_ACCESS tearing down the
     // browser control after Archicad's own environment had already begun shutting down).
