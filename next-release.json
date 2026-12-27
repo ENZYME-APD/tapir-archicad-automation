@@ -134,7 +134,10 @@
   "Create commands say again that a layerIndex can be passed when a tool default's layer is missing from the project.",
   "SetViewSettings says which view settings Archicad did not keep instead of answering success.",
   "The Escape Travel Distances script measures the one-way distance out of a dead end instead of giving 0, so dead ends over your limit are flagged.",
-  "The Property Value Importer script writes text values that differ only as text, such as 007 and 7, instead of skipping them."
+  "The Property Value Importer script writes text values that differ only as text, such as 007 and 7, instead of skipping them.",
+  "CreateMorphs no longer reports success when Archicad did not keep the showContour or showFill it was given, such as showOnHome false; it names them and creates no morph, as ModifyMorphs does.",
+  "CreateMorphs and ModifyMorphs turn a Morph the way its xAxis, yAxis and zAxis say instead of the opposite way, and GetDetailsOfElements reports those axes as the directions of the Morph's own axes; scripts that sent the inverse rotation to work around it need to send the real one now.",
+  "Grasshopper: the Morphs component turns a Morph the way its Plane says and draws the Morphs it reads at their real rotation."
  ],
  "newScripts": [
   "Pen Mapping"
