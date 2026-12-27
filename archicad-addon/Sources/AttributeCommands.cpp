@@ -7390,14 +7390,24 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::SetTypeSpecificParameters (
 
     GS::ObjectState textureObj;
     if (parameters.Get ("texture", textureObj)) {
-        attribute.material.texture.status |= APITxtr_LinkMat;
         GS::UniString textureName;
-        if (textureObj.Get ("name", textureName)) {
+        const bool hasName = textureObj.Get ("name", textureName);
+        if (hasName) {
             // An overwritten surface was read by ACAPI_Attribute_Get, so fileLoc still points to the old
             // picture, which Archicad uses instead of texName (#4463). Release it, so the name is looked up.
             DisposeAttribute (attribute);
             attribute.material.texture.fileLoc = nullptr;
-            SetUCharProperty (&textureObj, "name", attribute.material.texture.texName);
+        }
+        if (hasName && textureName.IsEmpty ()) {
+            // An empty name removes the texture: with only texName emptied, Archicad kept the old picture
+            // through the link flag and its internal texture index (#4463). A surface without a texture has
+            // its whole texture record zeroed, as a new one has.
+            attribute.material.texture = {};
+        } else {
+            attribute.material.texture.status |= APITxtr_LinkMat;
+            if (hasName) {
+                SetUCharProperty (&textureObj, "name", attribute.material.texture.texName);
+            }
         }
 
         double rotationAngle;
