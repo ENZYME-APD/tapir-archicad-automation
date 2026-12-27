@@ -83,7 +83,12 @@
   },
   {
    "key": "scripts",
-   "lines": [],
+   "lines": [
+    {
+     "text": "The marketplace script Stories to STL for 3D printing is now offered for Archicad 25 to 30, not only Archicad 28.",
+     "highlight": false
+    }
+   ],
    "count": 1
   },
   {
@@ -127,7 +132,9 @@
   "The Tapir palette shows its Script Manager button and resize grip again after an update from Tapir 2.x, instead of opening cut off on the right.",
   "In the Script Manager, a script that was moved, renamed or removed while selected no longer leaves the first script of the list selected after Refresh, so Run cannot start a different script.",
   "Create commands say again that a layerIndex can be passed when a tool default's layer is missing from the project.",
-  "SetViewSettings says which view settings Archicad did not keep instead of answering success."
+  "SetViewSettings says which view settings Archicad did not keep instead of answering success.",
+  "The Escape Travel Distances script measures the one-way distance out of a dead end instead of giving 0, so dead ends over your limit are flagged.",
+  "The Property Value Importer script writes text values that differ only as text, such as 007 and 7, instead of skipping them."
  ],
  "newScripts": [
   "Pen Mapping"

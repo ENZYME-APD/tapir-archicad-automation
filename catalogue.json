@@ -763,6 +763,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "The one-way distance (dead end) is measured to where the routes to two exits really part. It was 0 in most dead ends, so they were not flagged: check again any plan you checked with this limit.",
+          "commit": "b96f2a2538d7fba438df20d21b0a89f56aad56f0",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@b96f2a2538d7fba438df20d21b0a89f56aad56f0/marketplace/escape-travel-distances/EscapeTravelDistances.py",
+          "sha256": "bf2c4e3789edcf7f580d02e258d7ba7f9f7227ed90403ae0f11839cf96cbe169",
+          "date": "2026-12-27",
+          "time": "2026-12-27T07:58:14Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -1359,6 +1377,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "A text value that differs only as text, such as 007 and 7 or 1.0 and 1, is now listed and written; it was taken for the same number and skipped.",
+          "commit": "380414ac74cad54084bc1c8d69f2737dc9d5828a",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@380414ac74cad54084bc1c8d69f2737dc9d5828a/marketplace/property-value-importer/PropertyValueImporter.py",
+          "sha256": "21e1f1496370acced76785782d3895f5467ab89fa85aede0753b3a4208ea43f1",
+          "date": "2026-12-27",
+          "time": "2026-12-27T07:58:15Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -1859,6 +1895,24 @@
         "02-print-beds.jpg"
       ],
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.6.0",
+          "changelog": "Offered for every Archicad version Tapir supports (25 to 30), not only Archicad 28: the Tapir commands it uses work the same in all of them.",
+          "commit": "994ac98a0cce5c8fe1a42a544d1ea8ec940638d1",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@994ac98a0cce5c8fe1a42a544d1ea8ec940638d1/marketplace/stories-to-stl/stories_to_stl.py",
+          "sha256": "963cf1d3fe6cd915ab4cf30de13ba736439e38362dcc2829de768d89ef460ef2",
+          "date": "2026-12-27",
+          "time": "2026-12-27T07:48:56Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
