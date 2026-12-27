@@ -189,16 +189,16 @@ namespace TapirGrasshopperPlugin.Components.DesignToolsComponents
                 }
 
                 // Maps the morph's local coordinates to world coordinates.
-                // Its rows are the xAxis, yAxis and zAxis of CreateMorphs
-                // (the rows of the morph's tranmat), its last column the
-                // base point.
+                // Its first three columns are the xAxis, yAxis and zAxis of
+                // CreateMorphs (the columns of the morph's tranmat), its last
+                // column the base point.
                 var toWorld = Transform.PlaneToPlane(Plane.WorldXY, plane);
                 var item = new JObject
                 {
                     ["basePoint"] = Coordinate(plane.Origin.X, plane.Origin.Y, plane.Origin.Z),
-                    ["xAxis"] = Coordinate(toWorld.M00, toWorld.M01, toWorld.M02),
-                    ["yAxis"] = Coordinate(toWorld.M10, toWorld.M11, toWorld.M12),
-                    ["zAxis"] = Coordinate(toWorld.M20, toWorld.M21, toWorld.M22)
+                    ["xAxis"] = Coordinate(toWorld.M00, toWorld.M10, toWorld.M20),
+                    ["yAxis"] = Coordinate(toWorld.M01, toWorld.M11, toWorld.M21),
+                    ["zAxis"] = Coordinate(toWorld.M02, toWorld.M12, toWorld.M22)
                 };
 
                 if (sizes.Count > 0)
@@ -323,8 +323,8 @@ namespace TapirGrasshopperPlugin.Components.DesignToolsComponents
         }
 
         // The morph's local-to-world transform from GetDetailsOfElements:
-        // origin is the translation, xAxis, yAxis and zAxis the rows of the
-        // rotation part of its tranmat.
+        // origin is the translation, xAxis, yAxis and zAxis the columns of
+        // the rotation part of its tranmat.
         private static Transform? TransformOf(
             JObject details)
         {
@@ -338,15 +338,15 @@ namespace TapirGrasshopperPlugin.Components.DesignToolsComponents
 
             var transform = Transform.Identity;
             transform.M00 = (double) xAxis["x"];
-            transform.M01 = (double) xAxis["y"];
-            transform.M02 = (double) xAxis["z"];
+            transform.M10 = (double) xAxis["y"];
+            transform.M20 = (double) xAxis["z"];
             transform.M03 = (double) origin["x"];
-            transform.M10 = (double) yAxis["x"];
+            transform.M01 = (double) yAxis["x"];
             transform.M11 = (double) yAxis["y"];
-            transform.M12 = (double) yAxis["z"];
+            transform.M21 = (double) yAxis["z"];
             transform.M13 = (double) origin["y"];
-            transform.M20 = (double) zAxis["x"];
-            transform.M21 = (double) zAxis["y"];
+            transform.M02 = (double) zAxis["x"];
+            transform.M12 = (double) zAxis["y"];
             transform.M22 = (double) zAxis["z"];
             transform.M23 = (double) origin["z"];
             return transform;

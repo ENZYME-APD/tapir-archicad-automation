@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import sys
+import time
 import urllib.parse
 import zipfile
 from pathlib import Path
@@ -461,6 +462,47 @@ def start_hidden(args: list[str]) -> int:
     kernel32.CloseHandle(ctypes.c_void_p(process.hProcess))
     kernel32.CloseHandle(ctypes.c_void_p(process.hThread))
     return process.dwProcessId
+
+
+def put_in_column(pid: int, column: int, columns: int) -> bool:
+    """Puts an Archicad's main window in one of the equal columns of the main screen, so several tests can be
+    watched side by side. True when it had to be moved."""
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    area = wintypes.RECT()
+    user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(area), 0)  # SPI_GETWORKAREA: without the taskbar
+    width = (area.right - area.left) // columns
+    wanted = (area.left + column * width, area.top, area.left + (column + 1) * width, area.bottom)
+    moved = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def visit(hwnd, _):
+        owner, kind, rect = wintypes.DWORD(), ctypes.create_unicode_buffer(128), wintypes.RECT()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value != pid or not user32.IsWindowVisible(hwnd):
+            return True
+        user32.GetClassNameW(hwnd, kind, 128)
+        user32.GetWindowRect(hwnd, ctypes.byref(rect))
+        if kind.value == "DGFrameWindow" and (rect.left, rect.top, rect.right, rect.bottom) != wanted:
+            user32.ShowWindow(hwnd, 4)  # SW_SHOWNOACTIVATE: not maximized any more, and the focus stays where it is
+            # SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS: never waits for an Archicad that is busy
+            user32.SetWindowPos(hwnd, None, wanted[0], wanted[1], width, wanted[3] - wanted[1], 0x4014)
+            moved.append(hwnd)
+        return True
+    user32.EnumWindows(visit, 0)
+    return bool(moved)
+
+
+def keep_in_column(pid: int, column: int, columns: int, seconds: float = 60) -> None:
+    """put_in_column now and again for a while, as Archicad still opens its windows after it answers. Only for the
+    eye: nothing that goes wrong here may end a test."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        try:
+            put_in_column(pid, column, columns)
+        except (OSError, AttributeError):
+            return
+        time.sleep(5)
 
 
 def show_desktop(python: str) -> bool:
