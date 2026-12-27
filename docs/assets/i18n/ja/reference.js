@@ -33,8 +33,8 @@
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / API coverage': '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / API カバレッジ',
     'Archicad API <em>coverage.</em>': 'Archicad API <em>カバレッジ。</em>',
     'What Tapir covers of Graphisoft\'s Archicad API, item by item.': 'Tapir が Graphisoft の Archicad API の何をカバーしているかを、項目ごとに示します。',
-    'Which parts of the Archicad API (<span id="archicad-range">every supported Archicad version</span>: C functions with their older names and command ids, and the C++ API) the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> uses, updated within minutes of every issue and push to main, and within the hour of every pull request. See also the <a href="../archicad-addon/">command reference</a>.':
-        '<a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir アドオン</a>が Archicad API（<span id="archicad-range">サポートするすべての Archicad バージョン</span>：旧名称とコマンド ID を含む C 関数、および C++ API）のどの部分を使っているか。issue と main への push のたびに数分以内、pull request のたびに 1 時間以内に更新されます。<a href="../archicad-addon/">コマンドリファレンス</a>もご覧ください。',
+    'Which parts of the Archicad API (<span id="archicad-range">every supported Archicad version</span>: C functions with their older names and command ids, and the C++ API) the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> uses, updated several times a day and on every release. See also the <a href="../archicad-addon/">command reference</a>.':
+        '<a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir アドオン</a>が Archicad API（<span id="archicad-range">サポートするすべての Archicad バージョン</span>：旧名称とコマンド ID を含む C 関数、および C++ API）のどの部分を使っているか。1 日に数回と、リリースのたびに更新されます。<a href="../archicad-addon/">コマンドリファレンス</a>もご覧ください。',
     'By part of the API': 'API の部分別',
 
     // The Grasshopper coverage (gh-coverage/)
@@ -45,8 +45,8 @@
     'Grasshopper <em>coverage.</em>': 'Grasshopper <em>カバレッジ。</em>',
     'Which Tapir commands the Grasshopper components call, and the parameters they still miss.':
         'Grasshopper コンポーネントがどの Tapir コマンドを呼び出し、どのパラメーターがまだ足りないか。',
-    'Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command\'s parameters, updated within minutes of every issue and push to main, and within the hour of every pull request. This is a static check of the plugin\'s code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
-        'Tapir Grasshopper プラグインのコンポーネントが <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir アドオン</a>のどの JSON コマンドを呼び出し、そのコンポーネントがコマンドのパラメーターをカバーしているか。issue と main への push のたびに数分以内、pull request のたびに 1 時間以内に更新されます。これはプラグインのコードの静的チェックです。コンポーネントがどのパラメーターを指定しているかを示すもので、それぞれが動作することを示すものではありません。<a href="../archicad-addon/">コマンドリファレンス</a>と <a href="../api-coverage/">Archicad API カバレッジ</a>もご覧ください。',
+    'Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command\'s parameters, updated several times a day and on every release. This is a static check of the plugin\'s code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
+        'Tapir Grasshopper プラグインのコンポーネントが <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir アドオン</a>のどの JSON コマンドを呼び出し、そのコンポーネントがコマンドのパラメーターをカバーしているか。1 日に数回と、リリースのたびに更新されます。これはプラグインのコードの静的チェックです。コンポーネントがどのパラメーターを指定しているかを示すもので、それぞれが動作することを示すものではありません。<a href="../archicad-addon/">コマンドリファレンス</a>と <a href="../api-coverage/">Archicad API カバレッジ</a>もご覧ください。',
     'Parameters of the used commands': '使用中のコマンドのパラメーター',
 
     // The field coverage (field-coverage/), and its block on the API coverage page
@@ -67,5 +67,14 @@
     'Element settings':
         '要素の設定',
     'A call such as <code>ACAPI_Element_Change</code> counts as one used item above, though a command may write only some of an element\'s settings with it. The <a href="../field-coverage/">field coverage</a> lists every setting of every element type, and whether a command has a key of its own for it.':
-        '<code>ACAPI_Element_Change</code> のような呼び出しは上では使用済みの 1 項目として数えられますが、コマンドはそれで要素の設定の一部しか書き込まないことがあります。<a href="../field-coverage/">フィールドカバレッジ</a>には、各要素タイプのすべての設定と、コマンドに専用のキーがあるかどうかが載っています。'
+        '<code>ACAPI_Element_Change</code> のような呼び出しは上では使用済みの 1 項目として数えられますが、コマンドはそれで要素の設定の一部しか書き込まないことがあります。<a href="../field-coverage/">フィールドカバレッジ</a>には、各要素タイプのすべての設定と、コマンドに専用のキーがあるかどうかが載っています。',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to add a command yourself? <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and what a new command needs.':
+        '自分でコマンドを追加しますか？<a href="../dev/#add">Tapir の仕組み</a>では、アドオンのコードの場所と、新しいコマンドに必要なものを紹介しています。',
+    'An item no command uses yet is work you can take on: <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and how a command is added.':
+        'まだどのコマンドも使っていない項目は、あなたが引き受けられる作業です。<a href="../dev/#add">Tapir の仕組み</a>では、アドオンのコードの場所とコマンドの追加方法を紹介しています。',
+    'A field without a key of its own is work you can take on: <a href="../dev/#find-addon">How Tapir works</a> shows where the add-on\'s code lives and how to build it.':
+        '専用のキーがないフィールドは、あなたが引き受けられる作業です。<a href="../dev/#find-addon">Tapir の仕組み</a>では、アドオンのコードの場所とビルド方法を紹介しています。',
+    'A command without a component is work you can take on: <a href="../dev/#find-grasshopper">How Tapir works</a> shows where the plugin\'s code lives.':
+        'コンポーネントのないコマンドは、あなたが引き受けられる作業です。<a href="../dev/#find-grasshopper">Tapir の仕組み</a>では、プラグインのコードの場所を紹介しています。',
 });

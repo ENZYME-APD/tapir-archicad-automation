@@ -127,6 +127,7 @@
     // 5. Count-up for figures: animates the first number in the text node, keeps the rest (sup, %, +).
     function countUp (strong) {
         if (!strong || strong.dataset.mCounted) return; strong.dataset.mCounted = '1';
+        if (strong.dataset.countFrom) { rollWords (strong); return; }
         var node = null; strong.childNodes.forEach (function (n) { if (!node && n.nodeType === 3 && /\d/.test (n.nodeValue)) node = n; });
         if (!node) return;
         var m = /([\d,.]+)/.exec (node.nodeValue); if (!m) return;
@@ -138,6 +139,39 @@
         function fmt (v) { v = Math.round (v); return comma ? v.toLocaleString ('en-US') : String (v); }
         function step (t) { if (!t0) t0 = t; var p = Math.min (1, (t - t0) / dur); p = 1 - Math.pow (1 - p, 3); node.nodeValue = before + fmt (target * p) + after; if (p < 1) requestAnimationFrame (step); }
         requestAnimationFrame (step);
+    }
+
+    // 5b. A figure in words counts down to itself from longer spans: data-count-from="Yearly|...|Biweekly"
+    //     (translated like any attribute) rolls through them to the word itself while the numbers next
+    //     to it count up, starting when its own figure starts to appear. Every word is drawn at one size,
+    //     the largest at which each of them fits the figure's width and the height the word itself had,
+    //     so neither the text size nor anything below the figure changes while it rolls.
+    function rollWords (strong) {
+        var last = strong.textContent, words = strong.dataset.countFrom.split ('|').filter (Boolean).concat ([last]);
+        var box = strong.parentElement, cs = getComputedStyle (box), i = 0;
+        var room = box.clientWidth - parseFloat (cs.paddingLeft) - parseFloat (cs.paddingRight);
+        var natural = parseFloat (getComputedStyle (strong).fontSize);
+        var height = strong.getBoundingClientRect ().height;
+        strong.style.height = height + 'px';
+        strong.style.maxWidth = room + 'px';
+        // The largest size, at most the figure's own, at which a word fits the width and the height.
+        function fits (word, size) {
+            strong.textContent = word; strong.style.fontSize = size + 'px'; strong.style.height = 'auto';
+            var r = strong.getBoundingClientRect (), ok = strong.scrollWidth <= room + 0.5 && r.height <= height + 0.5;
+            strong.style.height = height + 'px';
+            return ok;
+        }
+        var size = natural;
+        words.forEach (function (word) { while (size > 10 && !fits (word, size)) size = Math.floor (size * 0.96 * 10) / 10; });
+        strong.style.fontSize = size < natural ? size + 'px' : '';
+        strong.textContent = words[0];
+        function next () {
+            i++;
+            strong.textContent = words[i];
+            strong.classList.remove ('m-roll'); void strong.offsetWidth; strong.classList.add ('m-roll');
+            if (i < words.length - 1) setTimeout (next, 300);
+        }
+        setTimeout (next, (parseFloat (cs.transitionDelay) || 0) * 1000 + 300);
     }
 
     // 7. Terminal: wrap each code line and reveal them one by one, with a caret at the end.
@@ -166,40 +200,12 @@
         }) ();
     }
 
-    // 6. Timeline, Legacy look only: each step is a card, and its segment runs from 12px below its
-    //    number to 12px above the bottom of the card's text (measured from the layout, so transforms of
-    //    the reveal do not move it) and fills as the reading line, 60% down the window, passes it.
-    //    The Standard look has none.
-    var steps = [].slice.call (document.querySelectorAll ('.timeline > li'));
-    function placeSteps () {
-        if (root.getAttribute ('data-style') !== 'legacy') return;
-        var reading = innerHeight * 0.6;
-        steps.forEach (function (li) {
-            var n = li.querySelector (':scope > .n');
-            if (!n) return;
-            // In li's padding box, where the segment is positioned (li and the timeline are positioned).
-            var top = n.offsetTop + n.offsetHeight + 12;
-            var end = li.clientHeight - (parseFloat (getComputedStyle (li).paddingBottom) || 0) - 12;
-            var h = Math.max (0, end - top);
-            var p = h ? Math.max (0, Math.min (1, (reading - (li.getBoundingClientRect ().top + li.clientTop + top)) / h)) : 0;
-            li.style.setProperty ('--seg-top', top + 'px');
-            li.style.setProperty ('--seg-h', h + 'px');
-            li.style.setProperty ('--prog', (p * 100).toFixed (1) + '%');
-        });
-    }
     // 8. Header shadow.
     var header = document.querySelector ('.site-header');
     function onScroll () {
         if (header) header.classList.toggle ('m-scrolled', scrollY > 8);
-        if (steps.length) placeSteps ();
     }
     addEventListener ('scroll', onScroll, { passive: true }); onScroll ();
-    if (steps.length) {
-        addEventListener ('resize', placeSteps);
-        document.addEventListener ('tapir-display-change', placeSteps);
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then (placeSteps);
-        if ('ResizeObserver' in window) { var ro = new ResizeObserver (placeSteps); steps.forEach (function (li) { ro.observe (li); }); }
-    }
 
     // Safety net: an element still hidden on screen 1.5 s after the last scroll (or after load, for
     // content a script fills or moves later) is shown, whatever the observer missed (#2508).

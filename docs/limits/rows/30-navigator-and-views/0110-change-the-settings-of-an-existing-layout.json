@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Change the settings of an existing Layout Book subset (prefix, numbering style, start at, ...)",
+    "de": "Die Einstellungen eines bestehenden Teilsets im Planbuch ändern (Präfix, Nummerierungsstil, Beginnen mit, ...)",
+    "es": "Cambiar los ajustes de un subconjunto existente del Layout Book (prefijo, estilo de numeración, empezar en, ...)",
+    "fr": "Modifier les paramètres d’un sous-ensemble existant du Layout Book (préfixe, style de numérotation, début, ...)",
+    "hi": "किसी मौजूदा Layout Book subset की settings बदलना (prefix, numbering style, start at, ...)",
+    "it": "Cambiare le impostazioni di un sottoinsieme esistente del Layout Book (prefisso, stile di numerazione, inizia da, ...)",
+    "ja": "既存の Layout Book のサブセットの設定（接頭辞、番号スタイル、開始番号、...）を変更する",
+    "zh": "更改 Layout Book 中现有子集的设置（前缀、编号样式、起始值、...）"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Read the subset with <a href=\"../archicad-addon/#GetLayoutSubsetSettings\">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href=\"../archicad-addon/#CreateLayoutSubset\">CreateLayoutSubset</a> and move the layouts into it with <a href=\"../archicad-addon/#MoveNavigatorItem\">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.",
+    "de": "Lesen Sie das Teilset mit <a href=\"../archicad-addon/#GetLayoutSubsetSettings\">GetLayoutSubsetSettings</a> aus, legen Sie mit <a href=\"../archicad-addon/#CreateLayoutSubset\">CreateLayoutSubset</a> ein Teilset mit den neuen Einstellungen an und verschieben Sie die Layouts mit <a href=\"../archicad-addon/#MoveNavigatorItem\">MoveNavigatorItem</a> hinein. Das alte, leere Teilset löschen Sie in Archicad.",
+    "es": "Lea el subconjunto con <a href=\"../archicad-addon/#GetLayoutSubsetSettings\">GetLayoutSubsetSettings</a>, cree un subconjunto con los nuevos ajustes con <a href=\"../archicad-addon/#CreateLayoutSubset\">CreateLayoutSubset</a> y mueva a él los layouts con <a href=\"../archicad-addon/#MoveNavigatorItem\">MoveNavigatorItem</a>. El subconjunto antiguo, ya vacío, se borra en Archicad.",
+    "fr": "Lisez le sous-ensemble avec <a href=\"../archicad-addon/#GetLayoutSubsetSettings\">GetLayoutSubsetSettings</a>, créez un sous-ensemble avec les nouveaux paramètres avec <a href=\"../archicad-addon/#CreateLayoutSubset\">CreateLayoutSubset</a> et déplacez-y les layouts avec <a href=\"../archicad-addon/#MoveNavigatorItem\">MoveNavigatorItem</a>. L’ancien sous-ensemble, désormais vide, se supprime dans Archicad.",
+    "hi": "<a href=\"../archicad-addon/#GetLayoutSubsetSettings\">GetLayoutSubsetSettings</a> से subset पढ़ें, <a href=\"../archicad-addon/#CreateLayoutSubset\">CreateLayoutSubset</a> से नई settings वाला subset बनाएँ और <a href=\"../archicad-addon/#MoveNavigatorItem\">MoveNavigatorItem</a> से layouts उसमें ले जाएँ। पुराना, खाली subset Archicad में delete किया जाता है।",
+    "it": "Leggete il sottoinsieme con <a href=\"../archicad-addon/#GetLayoutSubsetSettings\">GetLayoutSubsetSettings</a>, create un sottoinsieme con le nuove impostazioni con <a href=\"../archicad-addon/#CreateLayoutSubset\">CreateLayoutSubset</a> e spostateci i layout con <a href=\"../archicad-addon/#MoveNavigatorItem\">MoveNavigatorItem</a>. Il vecchio sottoinsieme, ormai vuoto, si elimina in Archicad.",
+    "ja": "<a href=\"../archicad-addon/#GetLayoutSubsetSettings\">GetLayoutSubsetSettings</a> でサブセットを読み取り、<a href=\"../archicad-addon/#CreateLayoutSubset\">CreateLayoutSubset</a> で新しい設定のサブセットを作成して、<a href=\"../archicad-addon/#MoveNavigatorItem\">MoveNavigatorItem</a> でレイアウトをそこに移動してください。古い空のサブセットは Archicad で削除します。",
+    "zh": "用 <a href=\"../archicad-addon/#GetLayoutSubsetSettings\">GetLayoutSubsetSettings</a> 读取子集，用 <a href=\"../archicad-addon/#CreateLayoutSubset\">CreateLayoutSubset</a> 按新设置创建子集，再用 <a href=\"../archicad-addon/#MoveNavigatorItem\">MoveNavigatorItem</a> 把布图移入其中。旧的空子集需在 Archicad 中删除。"
+  },
+  "evidence": "<code>ACAPI_Database.h</code> has only <code>ACAPI_Navigator_GetSubSetDefault</code>, <code>ACAPI_Navigator_CreateSubSet</code> and <code>ACAPI_Navigator_GetSubSet</code> for <code>API_SubSet</code> (AC27&ndash;AC30; <code>APIDb_GetSubSetDefaultID</code>, <code>APIDb_CreateSubSetID</code> and <code>APIDb_GetSubSetID</code> in AC25&ndash;AC26). No function changes the settings of an existing subset.",
+  "issues": [
+    2702
+  ]
+}

@@ -907,9 +907,42 @@ GS::ObjectState ChangeWindowCommand::Execute (const GS::ObjectState& parameters,
                 err = ACAPI_Window_ChangeWindow (&windowInfo);
             }
         }
-        return err == NoError
-            ? CreateSuccessfulExecutionResult ()
-            : CreateErrorResponse (err, "Failed to activate the view");
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to activate the view");
+        }
+
+        // The rotation a View Map view is saved with (SetViewRotation, SetViewSettings) is part
+        // of its saved zoom, but opening the view left the floor plan window unrotated (#4317).
+        // When the opened 2D window does not show the saved rotation, the view's zoom and
+        // rotation are applied to it, and read back.
+        API_NavigatorItem viewItem = navigatorItem;
+        viewItem.mapId = API_PublicViewMap;
+        API_NavigatorView navigatorView = {};
+        if (ACAPI_Navigator_GetNavigatorView (&viewItem, &navigatorView) == NoError) {
+            const GS::OnExit freeView ([&navigatorView] () { FreeNavigatorView (navigatorView); });
+            const auto sameRotation = [] (const API_Tranmat& a, const API_Tranmat& b) {
+                const double tolerance = 1e-6;
+                return std::fabs (a.tmx[0] - b.tmx[0]) < tolerance && std::fabs (a.tmx[1] - b.tmx[1]) < tolerance &&
+                       std::fabs (a.tmx[4] - b.tmx[4]) < tolerance && std::fabs (a.tmx[5] - b.tmx[5]) < tolerance;
+            };
+            API_Box     windowZoom = {};
+            API_Tranmat windowTranmat = {};
+            // ACAPI_View_GetZoom fails in the 3D window, which has no 2D rotation to apply.
+            if (navigatorView.saveZoom && ACAPI_View_GetZoom (&windowZoom, &windowTranmat) == NoError &&
+                !sameRotation (windowTranmat, navigatorView.tr)) {
+                API_Box     savedZoom = navigatorView.zoom;
+                API_Tranmat savedTranmat = navigatorView.tr;
+                err = ACAPI_View_SetZoom (&savedZoom, &savedTranmat);
+                if (err == NoError) {
+                    err = ACAPI_View_GetZoom (&windowZoom, &windowTranmat);
+                }
+                if (err != NoError || !sameRotation (windowTranmat, navigatorView.tr)) {
+                    return CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL,
+                        "The view was opened, but Archicad did not apply the rotation it is saved with to its window.");
+                }
+            }
+        }
+        return CreateSuccessfulExecutionResult ();
 #else
         return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "navigatorItemId requires Archicad 27 or later; use databaseId instead.");
 #endif
@@ -1209,6 +1242,16 @@ GS::ObjectState CloseWindowsCommand::Execute (const GS::ObjectState& parameters,
         GSErrCode err = ACAPI_Window_GetDatabaseInfo (&windowInfo);
         if (err != NoError) {
             executionResults (CreateFailedExecutionResult (err, "Failed to resolve the database."));
+            continue;
+        }
+
+        // ACAPI_Window_CloseWindow only closes the text and drawing windows an add-on
+        // opened itself with ACAPI_Window_NewWindow; any other window it refuses with
+        // APIERR_REFUSEDPAR, and the Archicad API has no other function that closes one (#3845).
+        if (windowInfo.typeID != APIWind_MyTextID && windowInfo.typeID != APIWind_MyDrawID) {
+            executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR,
+                GS::UniString ("The Archicad API cannot close this window (") + ConvertWindowTypeToString (windowInfo.typeID) +
+                "): it only closes the text and drawing windows an add-on opened itself. Close the tab in Archicad, or switch to another window with ChangeWindow."));
             continue;
         }
 
@@ -2543,6 +2586,27 @@ GSErrCode Set3DCutawayEnabled (bool enabled)
     return result.IsErr () ? result.UnwrapErr ().kind : NoError;
 #elif !defined (ServerMainVers_2800)
     return ACAPI_CuttingPlane_Set3DCutawayStatus (&enabled);
+#else
+    UNUSED_PARAMETER (enabled);
+    return APIERR_NOTSUPPORTED;
+#endif
+}
+
+GSErrCode Get3DCutawayEnabled (bool& enabled)
+{
+#ifdef TAPIR_HAS_CUTTING_PLANE
+    auto cuttingPlane = ACAPI::Cutaway::GetCuttingPlane ();
+    if (cuttingPlane.IsErr ()) {
+        return cuttingPlane.UnwrapErr ().kind;
+    }
+    auto result = cuttingPlane->Is3DCutawayEnabled ();
+    if (result.IsErr ()) {
+        return result.UnwrapErr ().kind;
+    }
+    enabled = *result;
+    return NoError;
+#elif !defined (ServerMainVers_2800)
+    return ACAPI_CuttingPlane_Is3DCutawayEnabled (&enabled);
 #else
     UNUSED_PARAMETER (enabled);
     return APIERR_NOTSUPPORTED;
@@ -4447,27 +4511,7 @@ GS::Optional<GS::UniString> ConvertImagesCommand::GetInputParametersSchema () co
                 "type": "array",
                 "description": "The images to convert.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "image": {
-                            "type": "string",
-                            "description": "The base64 encoded image, for example a previewImage returned by GetElementPreviewImage."
-                        },
-                        "inputFormat": {
-                            "type": "string",
-                            "description": "The format of the image: Bitmap, GIF, TIFF, JPEG or PNG, or the MIME type of another format Archicad can read (for example image/x-targa)."
-                        },
-                        "outputFormat": {
-                            "type": "string",
-                            "description": "The format to convert the image to: Bitmap, GIF, TIFF, JPEG or PNG, or the MIME type of another format Archicad can write."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "image",
-                        "inputFormat",
-                        "outputFormat"
-                    ]
+                    "$ref": "#/ImageConversionInput"
                 }
             }
         },
@@ -4489,17 +4533,7 @@ GS::Optional<GS::UniString> ConvertImagesCommand::GetRawResponseSchema () const
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "image": {
-                                    "type": "string",
-                                    "description": "The base64 encoded converted image."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "image"
-                            ]
+                            "$ref": "#/ConvertedImage"
                         },
                         {
                             "$ref": "#/ErrorItem"

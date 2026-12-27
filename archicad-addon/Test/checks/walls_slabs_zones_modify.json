@@ -238,9 +238,45 @@
         { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.1 },
         { "path": "detailsOfElements[0].details.floorThickness", "approx": 0.05 },
         { "path": "detailsOfElements[0].details.isManual", "eq": true, "name": "still a manual zone" },
-        { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "polygon kept" },
-        { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": 744.0, "name": "polygon corner kept (x)" },
-        { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 703.0, "name": "polygon corner kept (y)" }
+        { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "polygon kept" }
+      ],
+      "expectAny": [
+        {
+          "name": "polygon corner (740, 700) kept (at any of the first four points: the outline may start at any corner, either direction; #3799)",
+          "cases": [
+            [ { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": 740.0 }, { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": 700.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": 740.0 }, { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": 700.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": 740.0 }, { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 700.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": 740.0 }, { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": 700.0 } ]
+          ]
+        },
+        {
+          "name": "polygon corner (744, 700) kept (at any of the first four points: the outline may start at any corner, either direction; #3799)",
+          "cases": [
+            [ { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": 744.0 }, { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": 700.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": 744.0 }, { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": 700.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": 744.0 }, { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 700.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": 744.0 }, { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": 700.0 } ]
+          ]
+        },
+        {
+          "name": "polygon corner (744, 703) kept (at any of the first four points: the outline may start at any corner, either direction; #3799)",
+          "cases": [
+            [ { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": 744.0 }, { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": 703.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": 744.0 }, { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": 703.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": 744.0 }, { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 703.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": 744.0 }, { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": 703.0 } ]
+          ]
+        },
+        {
+          "name": "polygon corner (740, 703) kept (at any of the first four points: the outline may start at any corner, either direction; #3799)",
+          "cases": [
+            [ { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": 740.0 }, { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": 703.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": 740.0 }, { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": 703.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": 740.0 }, { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 703.0 } ],
+            [ { "path": "detailsOfElements[0].details.polygonOutline[3].x", "approx": 740.0 }, { "path": "detailsOfElements[0].details.polygonOutline[3].y", "approx": 703.0 } ]
+          ]
+        }
       ]
     },
     {

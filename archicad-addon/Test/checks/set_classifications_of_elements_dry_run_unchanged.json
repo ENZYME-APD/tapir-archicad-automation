@@ -1,0 +1,121 @@
+{
+  "title": "SetClassificationsOfElements dryRun: no wouldChange when the element already has the classification (#3460)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "create a system",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": { "name": "Tapir check system 3460", "description": "", "source": "", "version": "1", "date": "2026-01-01" },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": { "sys": "classificationSystemIds[0].classificationSystemId.guid" },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "system created" }
+      ]
+    },
+    {
+      "id": "create T1 and T2",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "params": {
+        "newClassificationItems": [
+          { "classificationSystemId": { "guid": "${sys}" }, "classificationItemDetails": { "id": "T1", "name": "Tapir check item 3460 T1", "description": "" } },
+          { "classificationSystemId": { "guid": "${sys}" }, "classificationItemDetails": { "id": "T2", "name": "Tapir check item 3460 T2", "description": "" } }
+        ]
+      },
+      "save": {
+        "t1": "classificationItemIds[0].classificationItemId.guid",
+        "t2": "classificationItemIds[1].classificationItemId.guid"
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "T1 created" },
+        { "path": "executionResults[1].success", "eq": true, "name": "T2 created" }
+      ]
+    },
+    {
+      "id": "a wall away from the origin",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [ { "begCoordinate": { "x": 740, "y": 740 }, "endCoordinate": { "x": 743, "y": 740 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 } ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "dry run: unclassify the unclassified wall",
+      "command": "SetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elementClassifications": [
+          { "elementId": { "guid": "${wall}" }, "classificationId": { "classificationSystemId": { "guid": "${sys}" } } }
+        ],
+        "dryRun": true
+      },
+      "expect": [
+        { "path": "dryRun", "eq": true, "name": "it is a dry run" },
+        { "path": "executionResults[0].success", "eq": true, "name": "success" },
+        { "path": "executionResults[0].wouldChange", "exists": false, "name": "no wouldChange: it is unclassified already" }
+      ]
+    },
+    {
+      "id": "classify the wall T1",
+      "command": "SetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elementClassifications": [
+          { "elementId": { "guid": "${wall}" }, "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${t1}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall classified T1" }
+      ]
+    },
+    {
+      "id": "dry run: T1 again and T2",
+      "command": "SetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elementClassifications": [
+          { "elementId": { "guid": "${wall}" }, "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${t1}" } } },
+          { "elementId": { "guid": "${wall}" }, "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${t2}" } } },
+          { "elementId": { "guid": "${wall}" }, "classificationId": { "classificationSystemId": { "guid": "${sys}" } } }
+        ],
+        "dryRun": true
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3, "name": "one result per item" },
+        { "path": "executionResults[0].success", "eq": true, "name": "T1 again: success" },
+        { "path": "executionResults[0].wouldChange", "exists": false, "name": "T1 again: no wouldChange, the wall has T1 already" },
+        { "path": "executionResults[1].success", "eq": true, "name": "T2: success" },
+        { "path": "executionResults[1].wouldChange.oldValue.classificationItemId.guid", "eq": "${t1}", "name": "T2: oldValue is T1" },
+        { "path": "executionResults[1].wouldChange.newValue.classificationItemId.guid", "eq": "${t2}", "name": "T2: newValue is T2" },
+        { "path": "executionResults[2].success", "eq": true, "name": "unclassify: success" },
+        { "path": "executionResults[2].wouldChange.oldValue.classificationItemId.guid", "eq": "${t1}", "name": "unclassify: oldValue is T1" },
+        { "path": "executionResults[2].wouldChange.newValue.classificationItemId", "exists": false, "name": "unclassify: newValue has no item" }
+      ]
+    },
+    {
+      "id": "the dry run changed nothing",
+      "command": "GetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ],
+        "classificationSystemIds": [ { "classificationSystemId": { "guid": "${sys}" } } ]
+      },
+      "expect": [
+        { "path": "elementClassifications[0].classificationIds[0].classificationItemId.guid", "eq": "${t1}", "name": "still T1" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteClassificationSystems", "params": { "classificationSystemIds": [ { "classificationSystemId": { "guid": "${sys}" } } ] } }
+  ]
+}

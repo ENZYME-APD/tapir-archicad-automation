@@ -1,0 +1,98 @@
+{
+  "title": "Element modify commands that open their undo step through the shared CallUndoableCommand helper (#1820, part 2) still change, move and refuse as before when run on their own",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1840.0, "y": 1840.0 }, "endCoordinate": { "x": 1844.0, "y": 1840.0 }, "floorIndex": 0, "zCoordinate": 0.0, "height": 2.8, "thickness": 0.3 }
+        ]
+      },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "a polyline",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "coordinates": [ { "x": 1840.0, "y": 1850.0 }, { "x": 1843.0, "y": 1853.0 }, { "x": 1846.0, "y": 1850.0 } ], "linePenIndex": 1 }
+        ]
+      },
+      "save": { "p": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "ModifyWalls, through the shared modify loop",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": {
+        "wallsWithDetails": [
+          { "elementId": { "guid": "${w}" }, "height": 3.3 },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "height": 3.3 }
+        ]
+      },
+      "expect": [
+        { "path": "error", "exists": false, "name": "no error for an undo step Archicad started" },
+        { "path": "executionResults", "len": 2, "name": "one result per item, so the body of the undo step ran" },
+        { "path": "executionResults[0].success", "eq": true, "name": "wall changed" },
+        { "path": "executionResults[1].success", "eq": false, "name": "a nonexistent element refused" }
+      ]
+    },
+    {
+      "id": "ModifyPolylines, through the modify-in-database helper",
+      "command": "ModifyPolylines",
+      "creates": false,
+      "params": {
+        "polylinesWithDetails": [
+          { "elementId": { "guid": "${p}" }, "linePenIndex": 5 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "polyline changed" }
+      ]
+    },
+    {
+      "id": "MoveElements, through the shared edit loop",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [
+          { "elementId": { "guid": "${w}" }, "moveVector": { "x": 0.0, "y": 2.0, "z": 0.0 } },
+          { "elementId": { "guid": "${p}" }, "moveVector": { "x": 1.0, "y": 0.0, "z": 0.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per item" },
+        { "path": "executionResults[0].success", "eq": true, "name": "wall moved" },
+        { "path": "executionResults[1].success", "eq": true, "name": "polyline moved" }
+      ]
+    },
+    {
+      "id": "the changes are in the project",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } }, { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.height", "approx": 3.3, "tol": 0.0001, "name": "wall height changed" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1840.0, "name": "wall kept its x" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1842.0, "name": "wall moved in y" },
+        { "path": "detailsOfElements[1].details.linePenIndex", "eq": 5, "name": "polyline pen changed" },
+        { "path": "detailsOfElements[1].details.coordinates[0].x", "approx": 1841.0, "name": "polyline moved in x" },
+        { "path": "detailsOfElements[1].details.coordinates[0].y", "approx": 1850.0, "name": "polyline kept its y" }
+      ]
+    }
+  ]
+}

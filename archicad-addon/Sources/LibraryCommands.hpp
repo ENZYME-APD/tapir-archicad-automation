@@ -2,6 +2,13 @@
 
 #include "CommandBase.hpp"
 
+// The name of a library part type ("Door", "Object", ...), "Unknown" for the others.
+GS::UniString LibPartTypeIdToString (Int32 typeID);
+
+// The type of the library part: its typeID, or for the parts Archicad reports as Objects the
+// type of the tool that places it (a door part is reported as an Object, #2633).
+API_LibTypeID GetLibPartTypeId (const API_LibPart& libPart);
+
 class AddFilesToEmbeddedLibraryCommand : public CommandBase
 {
 public:
@@ -371,6 +378,7 @@ class GetLastValidEmbeddedLibraryPartNameCommand : public CommandBase
 public:
     GetLastValidEmbeddedLibraryPartNameCommand ();
     virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };

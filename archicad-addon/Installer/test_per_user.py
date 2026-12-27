@@ -256,6 +256,93 @@ class WindowsListTests (PerUserTestBase):
         self.assertEqual (self.Lists (30)[0], [tapir_installer.to_url (self.otherAddOnPath), self.UserAddOnUrl (30)])
         self.assertEqual (self.startedAsAdministrator, [])
 
+    def PatchReleaseAndDownloads (self, installation, tagName = '9.9.9'):
+        # The release, the downloads made and the version the installed
+        # Tapir carries (the test file carries none, as an add-on before
+        # 1.7.0, so the test sets it).
+        self.Patch (tapir_installer, 'DetectArchicadInstallations', lambda mockRootPath = None : [installation])
+        self.releaseInfo = { 'tag_name' : tagName, 'assets' : [{ 'name' : 'TapirAddOn_AC30_Win.apx',
+            'browser_download_url' : pathlib.Path (self.downloadedFilePath).as_uri (), 'size' : os.path.getsize (self.downloadedFilePath) }] }
+        self.Patch (tapir_installer, 'GetLatestReleaseInfo', lambda : self.releaseInfo)
+        self.downloads = []
+        realDownloadAsset = tapir_installer.DownloadAsset
+        def DownloadAsset (asset, targetFolderPath, progressCallback = None):
+            self.downloads.append (asset['name'])
+            return realDownloadAsset (asset, targetFolderPath, progressCallback)
+        self.Patch (tapir_installer, 'DownloadAsset', DownloadAsset)
+        self.installedVersion = None
+        self.Patch (tapir_installer, 'ReadAddOnVersion', lambda addOnPath : self.installedVersion if os.path.lexists (addOnPath) else None)
+
+    def testConsoleInstallForMeDownloadsNothingWhenUpToDate (self):
+        # A scheduled run of the installer fetches no file until a new
+        # release is out: every fetch counts as a download of Tapir.
+        installation = self.CreateInstallation (30)
+        self.PatchReleaseAndDownloads (installation)
+        exitCode, stdout, stderr = self.RunMain (['--console', '--versions', '30'])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (self.downloads, ['TapirAddOn_AC30_Win.apx'])
+        self.installedVersion = '9.9.9'
+        # Taken off the add-on list since, it is put on it again.
+        self.registry.write (ManagerKey (30) + '\\Include', tapir_installer.numbered ('Include', [tapir_installer.to_url (self.otherAddOnPath)]))
+        exitCode, stdout, stderr = self.RunMain (['--console', '--versions', '30'])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (len (self.downloads), 1)
+        self.assertIn ('Tapir 9.9.9 for Archicad 30 is up to date in {0}: nothing downloaded'.format (tapir_installer.GetPerUserAddOnPath (30)), stdout)
+        self.assertNotIn ('Restart Archicad', stdout)
+        self.assertEqual (self.Lists (30)[0], [tapir_installer.to_url (self.otherAddOnPath), self.UserAddOnUrl (30)])
+        # A dry run downloads nothing either, and writes nothing.
+        before = self.registry.Dump ()
+        self.registry.write (ManagerKey (30) + '\\Include', tapir_installer.numbered ('Include', [tapir_installer.to_url (self.otherAddOnPath)]))
+        dryRunBefore = self.registry.Dump ()
+        exitCode, stdout, stderr = self.RunMain (['--console', '--versions', '30', '--dryRun'])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (len (self.downloads), 1)
+        self.assertIn ('is up to date', stdout)
+        self.assertEqual (self.registry.Dump (), dryRunBefore)
+        self.registry.keys = json.loads (before)
+        # --reinstall downloads it again, and so does a new release.
+        exitCode, stdout, stderr = self.RunMain (['--console', '--versions', '30', '--reinstall'])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (len (self.downloads), 2)
+        self.assertIn ('Restart Archicad', stdout)
+        self.releaseInfo['tag_name'] = '9.10.0'
+        exitCode, stdout, stderr = self.RunMain (['--console', '--versions', '30'])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (len (self.downloads), 3)
+        # A release whose version is not known ('latest') is downloaded.
+        self.installedVersion = '9.10.0'
+        self.releaseInfo['tag_name'] = 'latest'
+        self.RunMain (['--console', '--versions', '30'])
+        self.assertEqual (len (self.downloads), 4)
+
+    def testConsoleInstallForAllUsersDownloadsNothingWhenUpToDate (self):
+        self.isElevated = True
+        installation = self.CreateInstallation (30, withAllUsersTapir = True)
+        tapirFolderPath = os.path.join (installation.addOnsFolderPath, 'Tapir')
+        self.PatchReleaseAndDownloads (installation)
+        self.installedVersion = '9.9.9'
+        exitCode, stdout, stderr = self.RunMain (['--console', '--allUsers', '--versions', '30'])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (self.downloads, [])
+        self.assertIn ('Tapir 9.9.9 for Archicad 30 is up to date in {0}: nothing downloaded'.format (tapirFolderPath), stdout)
+        with open (os.path.join (tapirFolderPath, 'TapirAddOn_AC30_Win.apx')) as addOnFile:
+            self.assertEqual (addOnFile.read (), 'MZ all users')
+        # A copy of an earlier manual install beside it, which installing
+        # removes, has it installed again.
+        strayPath = os.path.join (installation.addOnsFolderPath, 'TapirAddOn_AC30_Win.apx')
+        with open (strayPath, 'w') as strayFile:
+            strayFile.write ('MZ manual')
+        exitCode, stdout, stderr = self.RunMain (['--console', '--allUsers', '--versions', '30'])
+        self.assertEqual (exitCode, 0, stderr)
+        self.assertEqual (self.downloads, ['TapirAddOn_AC30_Win.apx'])
+        self.assertFalse (os.path.lexists (strayPath))
+        with open (os.path.join (tapirFolderPath, 'TapirAddOn_AC30_Win.apx')) as addOnFile:
+            self.assertEqual (addOnFile.read (), 'MZ new')
+        # An older Tapir is updated.
+        self.installedVersion = '9.9.8'
+        self.RunMain (['--console', '--allUsers', '--versions', '30'])
+        self.assertEqual (len (self.downloads), 2)
+
     def testAllUsersTapirUpToArchicad29IsNotOverridden (self):
         for version in [28, 29]:
             with self.subTest (version = version):
@@ -514,6 +601,15 @@ class TwinTests (unittest.TestCase):
                 self.assertEqual (tapir_installer.to_url_mac (path), self.rm.to_url (path))
                 self.assertEqual (tapir_installer.from_url_mac (self.rm.to_url (path)), self.rm.from_url (self.rm.to_url (path)))
                 self.assertEqual (tapir_installer.from_url_mac ('lan.flat:///x/y'), self.rm.from_url ('lan.flat:///x/y'))
+
+    def testUrlsKeepNonAsciiCharacters (self):
+        # Archicad 25 on Windows does not find an add-on whose path has UTF-8 percent codes.
+        path = 'C:\\Users\\Ünal Öz\\Tapir #1\\TapirAddOn_AC25_Win.apx'
+        url = 'lan.flat:///C:/Users/Ünal%20Öz/Tapir%20%231/TapirAddOn_AC25_Win.apx'
+        self.assertEqual (tapir_installer.to_url (path), url)
+        self.assertEqual (tapir_installer.from_url (url).as_posix (), 'C:/Users/Ünal Öz/Tapir #1/TapirAddOn_AC25_Win.apx')
+        # The form that earlier installers wrote is still read.
+        self.assertEqual (tapir_installer.from_url ('lan.flat:///C:/Users/%C3%9Cnal/a.apx').as_posix (), 'C:/Users/Ünal/a.apx')
 
     def testIsTapir (self):
         for name in ['TapirAddOn_AC26_Win.apx', 'TapirAddOn_AC26_Win.apx.bak', 'tapiraddon.BUNDLE', 'Other.apx', 'TapirAddOn_AC29_Mac.bundle.old']:

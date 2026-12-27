@@ -2,15 +2,43 @@
    The videos themselves are in English; the page says so. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Archicad automation tutorials | Tapir': 'Archicad 自動化チュートリアル | Tapir',
-    'Videos that show Tapir at work in Archicad and Grasshopper: installing it, selecting elements, columns, Grasshopper, spreadsheet sync and filtering.':
-        'Archicad と Grasshopper で Tapir が動く様子を紹介する動画：インストール、要素の選択、柱、Grasshopper、スプレッドシートとの同期、フィルタリング。',
-    '<a href="../">Tapir</a> / <a href="../community/">Community</a> / Tutorials':
-        '<a href="../">Tapir</a> / <a href="../community/">コミュニティ</a> / チュートリアル',
-    'Learn by <em>watching.</em>': '<em>見て</em>学ぶ。',
-    'Short videos that show Tapir at work in Archicad and Grasshopper, all in one playlist on YouTube.':
-        'Archicad と Grasshopper で Tapir が動く様子を紹介する短い動画（英語）。すべて YouTube の 1 つの再生リストにまとめています。',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Tutorials': '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / チュートリアル',
+
+    'Tutorials for automating Archicad with Tapir, found by task: export properties to Excel, rename views, number doors and windows, connect Grasshopper, write a first Python script, with videos on YouTube.':
+        'Tapir で Archicad を自動化するチュートリアル。タスクから探せます：プロパティを Excel に書き出す、ビューの名前変更、ドアと窓の番号付け、Grasshopper の接続、最初の Python スクリプト。YouTube の動画もあります。',
+    'Learn by <em>doing.</em>': 'やって<em>学ぶ。</em>',
+    'Written tutorials that take one task in Archicad from start to finish, and short videos of Tapir at work. Start from what you want to do.':
+        'Archicad の作業を最初から最後まで進める文章のチュートリアルと、Tapir が動く短い動画。やりたいことから始めましょう。',
+
+    // Find one by task
+    'Find one by <em>task.</em>': 'タスクから<em>探す。</em>',
+    'What you want to do in Archicad, what you use for it, and the tutorial and video that show it.':
+        'Archicad でやりたいこと、そのために使うもの、それを示すチュートリアルと動画。',
+    'Tutorials by task': 'タスク別のチュートリアル',
+    'You want to': 'やりたいこと',
+    'You use': '使うもの',
+    'Read': '読む',
+    'Watch': '見る',
+    'Install Tapir and run a first script': 'Tapir をインストールして最初のスクリプトを実行する',
+    'The Tapir palette': 'Tapir Palette',
+    'Export properties to Excel and bring the edits back': 'プロパティを Excel に書き出し、編集内容を戻す',
+    'A script that comes with Tapir, no code': 'Tapir 付属のスクリプト、コード不要',
+    'Export properties to Excel': 'プロパティを Excel に書き出す',
+    'Rename many views at once': '多くのビューの名前を一度に変更する',
+    'Batch rename views': 'ビューを一括で名前変更する',
+    'Number doors and windows by room': '部屋ごとにドアと窓に番号を付ける',
+    'Number doors and windows': 'ドアと窓に番号を付ける',
+    'Write a script of your own': '自分のスクリプトを書く',
+    'Select and filter elements': '要素を選択して絞り込む',
+    'Python or Grasshopper': 'Python または Grasshopper',
+    'Connect Grasshopper and change an element': 'Grasshopper を接続して要素を変更する',
+    'Place columns from Grasshopper': 'Grasshopper から柱を配置する',
+    'Let an AI assistant read and change the model': 'AI アシスタントにモデルを読ませ、変更させる',
+    'An AI assistant': 'AI アシスタント',
 
     // Written tutorials
+    'Written tutorials': '文章のチュートリアル',
+    'No code': 'コード不要',
     'Written <em>tutorials.</em>': '<em>読んで</em>学ぶ。',
     'Step by step, for questions people ask about automating Archicad, each answered with what Tapir already has.':
         'Archicad の自動化についてよくある質問に、Tapir にすでにある機能を使って、順を追ってお答えします。',
@@ -22,7 +50,6 @@
     'Install the tapir package, read a wall and change its height.': 'tapir パッケージをインストールし、壁を読み取って高さを変更します。',
     'Batch rename views in Archicad': 'Archicad でビューの名前を一括変更する',
     'Find and replace, a prefix or a counter in the names of the views.': 'ビュー名の検索と置換、接頭辞、連番。',
-    'Elements': '要素',
     'Number doors and windows by room in Archicad': 'Archicad でドアと窓を部屋ごとに番号付けする',
     'Element IDs such as 1.04-D1, from the zone each door or window opens into.': '各ドアや窓が開く側のゾーンから、1.04-D1 のような要素 ID を付けます。',
     'Your first Archicad Python script': 'はじめての Archicad Python スクリプト',
@@ -30,6 +57,9 @@
 
     // The videos
     'Videos': '動画',
+    'Watch it <em>done.</em>': '動くところを<em>見る。</em>',
+    'Short videos of Tapir at work in Archicad and Grasshopper, in English, all in one playlist on YouTube.':
+        'Archicad と Grasshopper で Tapir が動く短い動画（英語）。すべて YouTube の 1 つの再生リストにあります。',
     'Getting started': 'はじめに',
     'Download and install': 'ダウンロードとインストール',
     'Setting up the Tapir add-on in Archicad and running your first automation.':
@@ -54,25 +84,6 @@
     'Isolating elements by classification, layer combination and nested properties.':
         '分類、レイヤーセット、入れ子のプロパティで要素を絞り込みます。',
     'The whole playlist on YouTube': 'YouTube の再生リスト全体',
-
-    // By topic
-    'By topic, with the written guides': 'トピック別（文章のガイド付き）',
-    'Topics': 'トピック',
-    'Topic': 'トピック',
-    'Installing Tapir': 'Tapir のインストール',
-    'Install the Add-On with the Tapir Installer, load it in Archicad and open the Tapir palette.':
-        'Tapir Installer でアドオンをインストールし、Archicad で読み込んで Tapir パレットを開きます。',
-    'Written guide: Get started': 'ガイド：はじめる',
-    'Scripts from the palette': 'パレットのスクリプト',
-    'Run the scripts that come with Tapir, and add your own, from the Tapir palette without writing code.':
-        'Tapir 付属のスクリプトを実行し、自分のスクリプトも追加します。Tapir パレットから、コードを書かずに。',
-    'Written guide: Scripts': 'ガイド：スクリプト',
-    'Send Tapir commands from a Python script, read the answers and change elements.':
-        'Python スクリプトから Tapir コマンドを送り、応答を読み取り、要素を変更します。',
-    'Written guide: the command reference': 'ガイド：コマンドリファレンス',
-    'Connect Grasshopper to Archicad, read elements and create them from Rhino geometry.':
-        'Grasshopper を Archicad につなぎ、要素を読み取り、Rhino の形状から要素を作成します。',
-    'Written guide: Grasshopper': 'ガイド：Grasshopper',
 
     // Next step
     'Next step': '次のステップ',

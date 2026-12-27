@@ -13,8 +13,9 @@ namespace TapirGrasshopperPlugin.Components.ProjectComponents
         public GetAllAutoTextKeysComponent()
             : base(
                 "GetAllAutoTextKeys",
-                "Gets every autotext key Archicad knows (not only the property based ones of GetAutoTextKeys) " +
-                "with its current value, resolved without an element context.",
+                "Gets the autotext keys Archicad resolves without a context (Project Info, date and similar), " +
+                "each with its current value. Property based keys and those that need a layout, drawing or " +
+                "revision context are left out; GetAutoTextKeys lists every key.",
                 GroupNames.Project)
         {
         }

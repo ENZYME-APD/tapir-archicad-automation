@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Export an Interactive Schedule",
+    "de": "Eine Interactive Schedule exportieren",
+    "es": "Exportar un Interactive Schedule",
+    "fr": "Exporter un Interactive Schedule",
+    "hi": "किसी Interactive Schedule को export करना",
+    "it": "Esportare un Interactive Schedule",
+    "ja": "Interactive Schedule を書き出す",
+    "zh": "导出 Interactive Schedule"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Put the schedule in a publisher set in Archicad once, then publish that set with <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "de": "Legen Sie die Liste einmal in Archicad in ein Publisher Set und veröffentlichen Sie dieses Set dann mit <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "es": "Ponga una vez el listado en un publisher set en Archicad y luego publique ese set con <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "fr": "Placez une fois le tableau dans un publisher set dans Archicad, puis publiez ce set avec <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "hi": "Archicad में schedule को एक बार किसी publisher set में डालें, फिर उस set को <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> से publish करें।",
+    "it": "Mettete una volta l’abaco in un publisher set in Archicad, poi pubblicate quel set con <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>.",
+    "ja": "Archicad で一度だけ一覧表をパブリッシャーセットに入れておき、そのセットを <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> でパブリッシュします。",
+    "zh": "先在 Archicad 中把该清单放进一个发布集（只需一次），然后用 <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> 发布该集。"
+  },
+  "evidence": "No schedule export function (AC25&ndash;AC30); <code>ACAPI_ProjectOperation_Publish</code> (<code>APIDo_PublishID</code> in AC25&ndash;AC26) publishes a whole publisher set.",
+  "issues": []
+}

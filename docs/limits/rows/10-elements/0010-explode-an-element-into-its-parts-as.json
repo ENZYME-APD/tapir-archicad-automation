@@ -1,0 +1,18 @@
+{
+  "want": {
+    "en": "Explode an element into its parts, as Edit &gt; Reshape &gt; Explode into Current View does",
+    "de": "Ein Element in seine Teile auflösen, wie es Edit &gt; Reshape &gt; Explode into Current View tut",
+    "es": "Descomponer un elemento en sus partes, como hace Edit &gt; Reshape &gt; Explode into Current View",
+    "fr": "Décomposer un élément en ses parties, comme le fait Edit &gt; Reshape &gt; Explode into Current View",
+    "hi": "किसी element को उसके हिस्सों में तोड़ना, जैसे Edit &gt; Reshape &gt; Explode into Current View करता है",
+    "it": "Esplodere un elemento nelle sue parti, come fa Edit &gt; Reshape &gt; Explode into Current View",
+    "ja": "Edit &gt; Reshape &gt; Explode into Current View のように要素を部品に分解する",
+    "zh": "像 Edit &gt; Reshape &gt; Explode into Current View 那样把元素分解为各个部分"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing yet"
+  },
+  "evidence": "No explode function in <code>ACAPinc.h</code>, the <code>ACAPI_*.h</code> headers or the <code>ACAPI::</code> modules (AC25&ndash;AC30). <code>APIAttrCreationMethod_Explode</code> (<code>APIdefs_Attributes.h</code>) only tells how an attribute was created.",
+  "issues": []
+}

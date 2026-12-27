@@ -3,19 +3,22 @@
    GitHub's API):
        {"version": 1, "scripts": [{slug, name, summary, category, tags, author, license, entry,
                                    versions: [{version, archicadVersions, minTapirVersion, changelog,
-                                               commit, url, sha256, date}, ...]}, ...]}
+                                               commit, url, sha256, date, time}, ...]}, ...]}
    The listing fields are those of marketplace/<slug>/listing.json (see marketplace/README.md), where
    versions are listed newest first. The page does not rely on that order: it sorts the versions by
    their number (x.y.z), and the highest one is the script's current version. A version's date
-   (YYYY-MM-DD) is the day it came out; the schedule shows the current version, that day and the oldest Tapir it needs.
+   (YYYY-MM-DD) is the day it came out and its time (YYYY-MM-DDTHH:MM:SSZ) the moment; the schedule shows the current
+   version, that day and the oldest Tapir it needs.
    Optional fields it also shows when present: "changes" ("model", "read-only" or "files", from the
    script's # /// tapir header, on the script or on its newest version) and "screenshots" (file
-   names in the script's screenshots/ folder).
+   names in the script's screenshots/ folder) and "downloads" (how often the script was downloaded,
+   from jsDelivr's public statistics, tools/generate_script_downloads.py).
 
    A script's ID in the schedule is its category's code (data-code in the page's category list) and
    its place in that category, by name: QA-01, QA-02, ... The schedule is in that order, or, chosen in
-   its Sort menu, by name, by author or by the day the current version came out (newest first; a
-   script without a date comes after the others).
+   its Sort menu, by name, by author, by the moment the current version came out (newest first, by
+   its day when the catalogue gives no time; a script without a date comes after the others) or by
+   downloads (most first), which is the order the page opens in when the catalogue has download counts.
 
    A script's README, screenshots and code are read at the commit its newest version names. Anything
    that is missing or does not look right is left out rather than shown wrong; when the catalogue
@@ -37,6 +40,7 @@
     var ENTRY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_-]*\.py$/;
     var COMMIT_PATTERN = /^[0-9a-f]{7,40}$/;
     var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+    var TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
     var SHA256_PATTERN = /^[0-9a-f]{64}$/;
     var VERSION_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
     var GITHUB_LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -75,12 +79,17 @@
         }
     }
 
-    function fetchResponse (url) {
+    // A file read as 'json', 'text' or 'arrayBuffer', through site.js's reader (TapirData), which turns
+    // to jsDelivr's copy when GitHub's raw files are slow.
+    function readFile (url, type) {
+        if (window.TapirData) {
+            return window.TapirData.read (url, type);
+        }
         return fetch (url, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
                 throw new Error (String (response.status));
             }
-            return response;
+            return response[type] ();
         });
     }
 
@@ -131,6 +140,7 @@
             commit: matches (COMMIT_PATTERN, version.commit) ? version.commit : null,
             sha256: typeof version.sha256 === 'string' && SHA256_PATTERN.test (version.sha256.toLowerCase ()) ? version.sha256.toLowerCase () : null,
             date: matches (DATE_PATTERN, version.date) ? version.date : null,
+            time: matches (TIME_PATTERN, version.time) ? version.time : null,
             changes: version.changes
         };
     }
@@ -184,7 +194,8 @@
             versions: versions,
             newest: newest,
             changes: changes,
-            screenshots: screenshots
+            screenshots: screenshots,
+            downloads: typeof script.downloads === 'number' && script.downloads >= 0 && script.downloads % 1 === 0 ? script.downloads : null
         };
     }
 
@@ -301,6 +312,13 @@
                 updated.textContent = format (versionCell.getAttribute ('data-updated'), { date: formatDate (script.newest.date) });
                 versionCell.appendChild (updated);
             }
+            if (script.downloads !== null) {
+                var downloaded = document.createElement ('div');
+                downloaded.className = 'ds';
+                downloaded.textContent = format (versionCell.getAttribute (script.downloads === 1 ? 'data-download' : 'data-downloads'),
+                    { count: script.downloads.toLocaleString (document.documentElement.lang || 'en') });
+                versionCell.appendChild (downloaded);
+            }
             var haystack = [script.name, script.summary, script.author.name, script.id, categories[script.category].name].concat (script.tags).join (' ').toLowerCase ();
             return { script: script, element: row, haystack: haystack };
         });
@@ -320,20 +338,38 @@
                 return a.script.author.name.localeCompare (b.script.author.name, 'en', { sensitivity: 'base' }) ||
                     compareNames (a, b) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
             }),
-            // Newest first by the day the current version came out; scripts without a date last.
+            // Newest first by the moment the current version came out (its day when the catalogue has
+            // no time), so the scripts of one day are newest first too; scripts without a date last.
             updated: rows.slice ().sort (function (a, b) {
-                var da = a.script.newest.date || '';
-                var db = b.script.newest.date || '';
+                var da = a.script.newest.time || a.script.newest.date || '';
+                var db = b.script.newest.time || b.script.newest.date || '';
                 return (da < db ? 1 : da > db ? -1 : 0) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
+            }),
+            // Most downloaded first; scripts without a count last.
+            downloads: rows.slice ().sort (function (a, b) {
+                var na = a.script.downloads === null ? -1 : a.script.downloads;
+                var nb = b.script.downloads === null ? -1 : b.script.downloads;
+                return nb - na || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
             })
         };
+        // The page opens most downloaded first once the catalogue has counts; without them that
+        // order means nothing, so it is not offered.
+        var counted = scripts.some (function (script) { return script.downloads !== null; });
+        if (!counted) {
+            delete orders.downloads;
+            var downloadsOption = byId ('script-sort').querySelector ('option[value="downloads"]');
+            if (downloadsOption) {
+                downloadsOption.remove ();
+            }
+        }
         var sort = byId ('script-sort');
         var caption = byId ('script-caption');
 
         // The filters and the order are kept in the address (q, category, archicad, sort), so a
         // filtered list can be shared.
         var params = new URLSearchParams (window.location.search);
-        sort.value = Object.prototype.hasOwnProperty.call (orders, params.get ('sort')) ? params.get ('sort') : 'category';
+        var defaultOrder = counted ? 'downloads' : 'category';
+        sort.value = Object.prototype.hasOwnProperty.call (orders, params.get ('sort')) ? params.get ('sort') : defaultOrder;
         var wantedCategory = params.get ('category') && usedCategories[params.get ('category')] ? params.get ('category') : '';
         var wantedVersion = params.get ('archicad') && usedVersions[params.get ('archicad')] ? Number (params.get ('archicad')) : null;
         search.value = params.get ('q') || '';
@@ -417,7 +453,7 @@
             if (wantedVersion !== null) {
                 query.set ('archicad', String (wantedVersion));
             }
-            if (order !== 'category') {
+            if (order !== defaultOrder) {
                 query.set ('sort', order);
             }
             var address = window.location.pathname + (query.toString () ? '?' + query.toString () : '');
@@ -432,7 +468,7 @@
 
         update ();
         byId ('builtin-scripts').hidden = true;
-        byId ('scripts-opening').hidden = true;
+        byId ('script-index').hidden = true;
         byId ('scripts-browser').hidden = false;
     }
 
@@ -623,10 +659,17 @@
                     list = document.createElement (tag);
                     container.appendChild (list);
                 }
-                var li = document.createElement ('li');
-                appendInline (li, item[3], links);
-                list.appendChild (li);
+                // The item's continuation lines join its text first, so *italic* or a link may wrap.
+                var text = item[3];
                 i++;
+                while (i < lines.length && /^\s{2,}\S/.test (lines[i]) && !/^\s*(?:[-*+]|\d+[.)])\s+/.test (lines[i]) &&
+                       !/^\s*(```|~~~|\|)/.test (lines[i])) {
+                    text += ' ' + lines[i].trim ();
+                    i++;
+                }
+                var li = document.createElement ('li');
+                appendInline (li, text, links);
+                list.appendChild (li);
                 continue;
             }
             if (/^\s*\|.*\|\s*$/.test (line)) {
@@ -765,7 +808,9 @@
 
     function showScript (script, categories) {
         var newest = script.newest;
-        document.title = script.name + ' - ' + document.title;
+        // The title says what the page is in the words people search with: the script, Archicad, free.
+        document.title = window.TapirI18n ? window.TapirI18n.t ('{name} – free Archicad script | Tapir').replace ('{name}', script.name)
+                                          : script.name + ' – free Archicad script | Tapir';
         setScriptHead (script);
 
         // The name in the page head, with its last word in italics.
@@ -840,9 +885,7 @@
         source.href = GITHUB_BASE + 'tree/' + newest.commit + '/' + folder;
         source.hidden = false;
 
-        fetchResponse (rawFolder + 'README.md').then (function (response) {
-            return response.text ();
-        }).then (function (markdown) {
+        readFile (rawFolder + 'README.md', 'text').then (function (markdown) {
             var readme = byId ('detail-readme');
             // The README's own title is the script's name, which the page head already shows.
             markdown = markdown.replace (/^\uFEFF?\s*#\s[^\n]*\n/, '');
@@ -878,9 +921,7 @@
 
         // The code is shown, and offered for download, only when it matches the catalogue's SHA-256
         // (when the catalogue has one and the browser can check it).
-        fetchResponse (rawFolder + encodeURIComponent (script.entry)).then (function (response) {
-            return response.arrayBuffer ();
-        }).then (function (buffer) {
+        readFile (rawFolder + encodeURIComponent (script.entry), 'arrayBuffer').then (function (buffer) {
             var check = newest.sha256 && window.crypto && window.crypto.subtle ?
                 window.crypto.subtle.digest ('SHA-256', buffer).then (bytesToHex) : Promise.resolve (null);
             return check.then (function (hash) {
@@ -920,9 +961,7 @@
         }
         var wanted = new URLSearchParams (window.location.search).get ('s');
         var categories = categoriesFromPage ();
-        fetchResponse (CATALOGUE_URL).then (function (response) {
-            return response.json ();
-        }).then (function (catalogue) {
+        readFile (CATALOGUE_URL, 'json').then (function (catalogue) {
             var scripts = [];
             var seen = {};
             if (catalogue && catalogue.version === 1 && Array.isArray (catalogue.scripts)) {

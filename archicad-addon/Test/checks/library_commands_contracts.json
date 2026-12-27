@@ -1,6 +1,6 @@
 {
  "title": "AddLibraries skips a library that is already loaded, ModifyLibraryList answers one result for each library to add or remove and changes nothing when none can be found, and OpenLibraryPartInEditor refuses a library part that is not loaded before it opens any window",
- "minTapir": "2.0.0",
+ "minTapir": "2.1.0",
  "minArchicad": "28",
  "steps": [
   {
@@ -190,7 +190,7 @@
    ]
   },
   {
-   "id": "a library to remove with neither name nor path: the item is refused, the call is not",
+   "id": "a library to remove with neither name nor path: refused by the schema (LibraryToRemove needs a name or a path) before the command runs",
    "command": "ModifyLibraryList",
    "creates": false,
    "params": {
@@ -200,19 +200,9 @@
    },
    "expect": [
     {
-     "path": "removeResults",
-     "len": 1,
-     "name": "one result for the one item"
-    },
-    {
-     "path": "removeResults[0].success",
-     "eq": false,
-     "name": "the item is refused"
-    },
-    {
-     "path": "removeResults[0].error.message",
-     "contains": "Missing 'name' or 'path'",
-     "name": "with the reason"
+     "path": "__envelopeError__",
+     "exists": true,
+     "name": "refused by the schema"
     }
    ],
    "allowEnvelopeError": true

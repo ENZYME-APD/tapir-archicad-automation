@@ -15,6 +15,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -114,6 +115,71 @@ class ReplaceRegexInFileTest (unittest.TestCase):
         self.write ('before version = 1.2.3 after\nsecond line\n')
         self.assertTrue (update_version.ReplaceRegexInFile (str (self.path), r'1\.2\.3', '2.0.0'))
         self.assertEqual (self.read (), 'before version = 2.0.0 after\nsecond line\n')
+
+
+def Registrations (*commands):
+    """AddOnMain.cpp's registrations, as written there: (class, version) pairs."""
+    return ''.join ('        err |= RegisterCommand<{}> (\n            elementCommands, "{}",\n            "Does it."\n        );\n'.format (c, v)
+                    for c, v in commands)
+
+
+class IntroducedVersionTest (unittest.TestCase):
+    """The version a release gives the commands it is the first to contain."""
+
+    def test_a_minor_release_renames_the_skipped_version (self):
+        # main carried 2.1.1; a minor release ships it as 2.2.0.
+        previous = Registrations (('Old', '2.1.0'))
+        source = Registrations (('Old', '2.1.0'), ('New', '2.1.1'))
+        result, changed = update_version.SetIntroducedVersions (source, previous, '2.2.0')
+        self.assertEqual (result, Registrations (('Old', '2.1.0'), ('New', '2.2.0')))
+        self.assertEqual (changed, [('New', '2.1.1')])
+
+    def test_a_command_merged_after_a_skipped_version_gets_the_next_release (self):
+        # Written while main carried 2.1.1, merged after 2.1.1 shipped as 2.2.0: the next release,
+        # 2.2.1, is the first that contains it.
+        previous = Registrations (('Old', '2.1.0'), ('New', '2.2.0'))
+        source = Registrations (('Old', '2.1.0'), ('New', '2.2.0'), ('Late', '2.1.1'))
+        result, changed = update_version.SetIntroducedVersions (source, previous, '2.2.1')
+        self.assertEqual (result, Registrations (('Old', '2.1.0'), ('New', '2.2.0'), ('Late', '2.2.1')))
+        self.assertEqual (changed, [('Late', '2.1.1')])
+
+    def test_a_patch_release_with_new_commands_already_right_changes_nothing (self):
+        previous = Registrations (('Old', '2.1.0'))
+        source = Registrations (('Old', '2.1.0'), ('New', '2.1.1'))
+        self.assertEqual (update_version.SetIntroducedVersions (source, previous, '2.1.1'), (source, []))
+
+    def test_commands_of_earlier_releases_keep_their_version (self):
+        # Even one registered with a version that never shipped: it shipped in another release, which
+        # is a fact of that release (the 0.1.x commands came from the original add-on).
+        previous = Registrations (('Ancient', '0.1.0'), ('Old', '1.1.9'))
+        source = Registrations (('Ancient', '0.1.0'), ('Old', '1.1.9'))
+        self.assertEqual (update_version.SetIntroducedVersions (source, previous, '3.0.0'), (source, []))
+
+    def test_the_registration_forms_of_AddOnMain_are_all_read (self):
+        # One registration is written without the space after |= ; all of them must be found.
+        source = (REPO_ROOT / 'archicad-addon' / 'Sources' / 'AddOnMain.cpp').read_text (encoding = 'utf-8')
+        self.assertEqual (len (update_version.REGISTRATION.findall (source)), source.count ('RegisterCommand<'))
+
+    def test_every_shipped_command_says_a_release_that_exists (self):
+        # The data this rule keeps right from now on: a version no release carries is shown as
+        # "introduced in" a release that does not exist. Only commands the newest release already
+        # contains: a command merged since may still carry a skipped version, which the next release
+        # sets. Earlier than 1.0.7, the first release of this repository, are the versions of the
+        # original add-on (tlorantfy/archicad-additional-json-commands).
+        key = lambda v: tuple (int (part) for part in v.split ('.'))
+        git = lambda *args: subprocess.run (['git', '-C', str (REPO_ROOT)] + list (args), capture_output = True,
+                                            text = True, encoding = 'utf-8').stdout
+        tags = [t for t in git ('tag').split ()
+                if re.fullmatch (update_version.VERSION_PATTERN, t)]
+        if not tags:
+            self.skipTest ('no release tags in this clone')
+        newest = max (tags, key = key)
+        shipped = git ('show', newest + ':' + update_version.ADDON_MAIN)
+        shippedClasses = {m.group (2) for m in update_version.REGISTRATION.finditer (shipped)}
+        source = (REPO_ROOT / update_version.ADDON_MAIN).read_text (encoding = 'utf-8')
+        unknown = sorted ({'{} {}'.format (m.group (2), m.group (3)) for m in update_version.REGISTRATION.finditer (source)
+                           if m.group (2) in shippedClasses and m.group (3) not in tags and key (m.group (3)) >= (1, 0, 7)})
+        self.assertEqual (unknown, [], 'shipped commands registered with a version no release carries')
 
 
 class ImportTest (unittest.TestCase):

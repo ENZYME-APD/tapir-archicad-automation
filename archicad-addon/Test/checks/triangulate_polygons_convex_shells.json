@@ -1,0 +1,101 @@
+{
+  "title": "TriangulatePolygonsOfElements with convex: true gives every face of a shell's 3D model, its curved faces included, and lists any face it leaves out (#4254)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "extruded vault and revolved dome",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": { "origin": { "x": 1313.0, "y": 1300.0, "z": 0.0 } },
+            "profile": {
+              "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ],
+              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966 } ]
+            },
+            "extrusionVector": { "x": 0.0, "y": 6.0, "z": 0.0 }
+          },
+          {
+            "shellClass": "Revolved",
+            "floorIndex": 0,
+            "thickness": 0.15,
+            "structureType": "Basic",
+            "basePlane": { "origin": { "x": 1322.0, "y": 1303.0, "z": 0.0 } },
+            "profile": {
+              "coordinates": [ { "x": 3.0, "y": 0.0 }, { "x": 0.0, "y": 3.0 } ],
+              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": 1.5707963267948966 } ]
+            },
+            "segmentsByCircle": 24
+          }
+        ]
+      },
+      "save": {
+        "vault": "elements[0].elementId.guid",
+        "dome": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "vault created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "dome created" }
+      ]
+    },
+    {
+      "id": "control: the faces of both shells' 3D models",
+      "command": "Get3DGeometryOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${vault}" } }, { "elementId": { "guid": "${dome}" } } ] },
+      "save": {
+        "vaultFaces": "geometries3D[0].bodies[*].polygons[*]",
+        "domeFaces": "geometries3D[1].bodies[*].polygons[*]"
+      },
+      "expect": [
+        { "path": "geometries3D[0].bodies[0].polygons[5]", "exists": true, "name": "the vault's body has at least 6 faces" },
+        { "path": "geometries3D[1].bodies[0].polygons[5]", "exists": true, "name": "the dome's body has at least 6 faces" }
+      ]
+    },
+    {
+      "id": "convex: the vault (extruded shell)",
+      "command": "TriangulatePolygonsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${vault}" } } ], "convex": true },
+      "save": { "vaultConvex": "triangulations[0].convexPolygons[*]" },
+      "expect": [
+        { "path": "triangulations[0].error", "exists": false, "name": "no error item" },
+        { "path": "triangulations[0].leftOutFaces[0]", "exists": false, "name": "no face left out (else the first one left out, with its reason)" },
+        { "expr": "count(${vaultConvex}) - count(${vaultFaces})", "gt": -0.5, "name": "at least one convex polygon for every face Get3DGeometryOfElements reads, the barrel's included" }
+      ]
+    },
+    {
+      "id": "convex: the dome (revolved shell)",
+      "command": "TriangulatePolygonsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${dome}" } } ], "convex": true },
+      "save": { "domeConvex": "triangulations[0].convexPolygons[*]" },
+      "expect": [
+        { "path": "triangulations[0].error", "exists": false, "name": "no error item" },
+        { "path": "triangulations[0].leftOutFaces[0]", "exists": false, "name": "no face left out (else the first one left out, with its reason)" },
+        { "expr": "count(${domeConvex}) - count(${domeFaces})", "gt": -0.5, "name": "at least one convex polygon for every face Get3DGeometryOfElements reads, the dome surface's included" }
+      ]
+    },
+    {
+      "id": "convex: both shells together (the reported case)",
+      "command": "TriangulatePolygonsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${vault}" } }, { "elementId": { "guid": "${dome}" } } ], "convex": true },
+      "save": {
+        "vaultConvexBoth": "triangulations[0].convexPolygons[*]",
+        "domeConvexBoth": "triangulations[1].convexPolygons[*]"
+      },
+      "expect": [
+        { "path": "triangulations", "len": 2, "name": "one item per shell" },
+        { "path": "triangulations[0].leftOutFaces[0]", "exists": false, "name": "the vault: no face left out" },
+        { "path": "triangulations[1].leftOutFaces[0]", "exists": false, "name": "the dome: no face left out" },
+        { "expr": "count(${vaultConvexBoth}) - count(${vaultFaces})", "gt": -0.5, "name": "the vault: every face has a convex polygon" },
+        { "expr": "count(${domeConvexBoth}) - count(${domeFaces})", "gt": -0.5, "name": "the dome: every face has a convex polygon" }
+      ]
+    }
+  ]
+}

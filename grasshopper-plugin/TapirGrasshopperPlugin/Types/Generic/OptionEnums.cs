@@ -73,7 +73,10 @@ namespace TapirGrasshopperPlugin.Types.Generic
         BeamOrColumnRefLineEndPoints,
         BeamOrColumnBoundingBoxCorners,
         DoorWindowWallHoleCorners,
-        DoorWindowModelHotspots
+        DoorWindowModelHotspots,
+        SlabTopFace,
+        SlabBottomFace,
+        SlabOuterFaces
     }
 
     public enum MEPDomain

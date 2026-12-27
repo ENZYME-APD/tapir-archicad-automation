@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en" data-copy="Copy" data-copied="Copied" data-i18n-pages="dev">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n>How Tapir works: Archicad, the add-on, MCP, Python and Grasshopper | Tapir</title>
+<meta name="description" data-i18n-attrs="content" content="How the pieces of Tapir fit together: the add-on inside Archicad, the MCP server, the Python client multiconn_archicad and the Grasshopper plugin all use one JSON port. With a map of the repository, for developers.">
+<link rel="canonical" href="https://archicad-api.com/dev/">
+<!-- For AI assistants and search engines: the site as Markdown (tools/generate_llm_files.py) and what Tapir is. -->
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
+<!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": "How Tapir works", "item": "https://archicad-api.com/dev/" }
+    ]
+}
+</script>
+<!-- link-preview: the preview of a link to this page shared on Discord, WhatsApp and the like -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tapir">
+<meta property="og:title" content="How Tapir works: Archicad, the add-on, MCP, Python and Grasshopper | Tapir">
+<meta property="og:description" content="How the pieces of Tapir fit together: the add-on inside Archicad, the MCP server, the Python client multiconn_archicad and the Grasshopper plugin all use one JSON port. With a map of the repository, for developers.">
+<meta property="og:url" content="https://archicad-api.com/dev/">
+<meta property="og:image" content="https://archicad-api.com/assets/share/dev.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
+<!-- site-assets -->
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
+<script src="../assets/site.js" defer></script>
+<script src="dev.js" defer></script>
+<link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<!-- /site-assets -->
+<link rel="stylesheet" href="dev.css">
+</head>
+<body>
+<!-- site-header -->
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+    <div class="wrap nav">
+        <a class="brand" href="../"><img src="../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
+        <nav class="site-nav" aria-label="Site"><ul>
+            <li><a href="../start/">Get started</a></li>
+            <li><a href="../scripts/">Scripts</a></li>
+            <li><a href="../grasshopper/">Grasshopper</a></li>
+            <li><a href="../ai/">AI</a></li>
+            <li><a href="../docs/" aria-current="true">Docs</a></li>
+            <li><a href="../community/">Community</a></li>
+        </ul></nav>
+        <div class="right">
+            <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
+            <a class="btn btn-primary btn-sm" href="../start/#install">Download</a>
+        </div>
+    </div>
+</header>
+<!-- /site-header -->
+
+<main id="main">
+    <div class="page-head">
+        <div class="wrap">
+            <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../docs/">Docs</a> / How Tapir works</p>
+            <h1 data-i18n>How Tapir <em>works.</em></h1>
+            <p data-i18n>An AI assistant, a Python script and Grasshopper all send the same JSON message to Archicad on port 19723, where the Tapir Add-On answers more than 800 commands. This page shows how the pieces connect, where each one lives in the code, how to build your own and what happens to your pull request.</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section aria-labelledby="map">
+            <div class="sec-head">
+                <h2 id="map" data-i18n>Three ways in, <em>one door.</em></h2>
+                <p data-i18n>Each arrow carries a JSON request, and the answer comes back along the same arrow. Pick a box to find its code.</p>
+            </div>
+            <div class="map" role="group" data-i18n-attrs="aria-label" aria-label="An AI assistant through the Tapir MCP server, Grasshopper, and a Python script through multiconn_archicad all send JSON over HTTP to Archicad on port 19723. Archicad runs official commands on the open project itself, and hands Tapir commands to the Tapir Add-On, which reads and writes the project through Archicad's C++ API.">
+                <div class="senders">
+                    <div class="lane">
+                        <a class="box" href="#find-mcp" data-i18n><strong>AI assistant</strong><span>Claude, Codex, Cursor, a local model</span></a>
+                        <p class="wire" aria-hidden="true"><span>MCP</span></p>
+                        <a class="box helper" href="#find-mcp" data-i18n><strong>Tapir MCP server</strong><span>Started by the AI app with uvx, built on multiconn_archicad</span></a>
+                        <p class="wire long" aria-hidden="true"><span>HTTP</span></p>
+                    </div>
+                    <div class="lane">
+                        <a class="box" href="#find-grasshopper" data-i18n><strong>Grasshopper</strong><span>In Rhino, with the tapir plugin</span></a>
+                        <p class="wire long" aria-hidden="true"><span data-i18n>JSON over HTTP, from C#</span></p>
+                    </div>
+                    <div class="lane">
+                        <a class="box" href="#find-python" data-i18n><strong>Python script</strong><span>Yours, built-in or from the Script Manager</span></a>
+                        <p class="wire" aria-hidden="true"><span>import</span></p>
+                        <a class="box helper" href="#find-multiconn" data-i18n><strong>multiconn_<wbr>archicad</strong><span>The official Python client (or plain JSON)</span></a>
+                        <p class="wire long" aria-hidden="true"><span>HTTP</span></p>
+                    </div>
+                </div>
+                <div class="ac">
+                    <a class="port" href="#find-port"><strong>Archicad</strong><span>127.0.0.1:19723</span></a>
+                    <div class="ac-split">
+                        <div class="ac-col">
+                            <p class="wire" aria-hidden="true"><span>API.*</span></p>
+                            <a class="box" href="#find-port" data-i18n><strong>Official commands</strong><span>Built into Archicad by Graphisoft</span></a>
+                            <p class="wire long" aria-hidden="true"><span data-i18n>reads and writes</span></p>
+                        </div>
+                        <div class="ac-col">
+                            <p class="wire" aria-hidden="true"><span>API.Execute<wbr>AddOnCommand</span></p>
+                            <a class="box addon" href="#find-addon" data-i18n><strong>Tapir Add-On</strong><span>C++, 800+ commands in the namespace TapirCommand</span></a>
+                            <p class="wire" aria-hidden="true"><span data-i18n>calls</span></p>
+                            <a class="box helper" href="#find-devkit" data-i18n><strong>Archicad API</strong><span>The C++ DevKit</span></a>
+                            <p class="wire long" aria-hidden="true"><span data-i18n>reads and writes</span></p>
+                        </div>
+                    </div>
+                    <a class="box" href="#find-checks" data-i18n><strong>Your open project</strong><span>Walls, doors, properties, views, layouts</span></a>
+                </div>
+            </div>
+            <p class="lead-out" data-i18n>Archicad runs the official commands itself, and hands every <code>API.ExecuteAddOnCommand</code> request whose namespace is <code>TapirCommand</code> to the Tapir Add-On. The Tapir palette, which the add-on adds to Archicad, runs Python scripts with uv, and they reach Archicad through the same port.</p>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>The repository</span><i></i></div>
+        <section aria-labelledby="repo" class="finder">
+            <div class="sec-head">
+                <h2 id="repo" data-i18n>Where things <em>live.</em></h2>
+                <p data-i18n>Pick a piece to see its folders and files. A file opens at the line to read first, straight from <code>main</code> on GitHub.</p>
+            </div>
+            <div class="filters finder-chips" role="group" aria-label="Pieces of Tapir" data-i18n-attrs="aria-label">
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-addon" data-topic="addon" data-i18n>Tapir Add-On</button>
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-devkit" data-topic="devkit" data-i18n>Archicad API</button>
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-port" data-topic="port" data-i18n>JSON port</button>
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-grasshopper" data-topic="grasshopper" data-i18n>Grasshopper plugin</button>
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-python" data-topic="python" data-i18n>Python scripts</button>
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-multiconn" data-topic="multiconn">multiconn_archicad</button>
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-mcp" data-topic="mcp" data-i18n>Tapir MCP server</button>
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-checks" data-topic="checks" data-i18n>Tests</button>
+                <button class="chip" type="button" aria-pressed="false" aria-controls="find-site" data-topic="site" data-i18n>Website</button>
+            </div>
+            <div class="finder-panel" id="find-addon" role="region" aria-labelledby="find-addon-name">
+                <div class="two">
+                    <div>
+                        <h3 id="find-addon-name" data-i18n>Tapir Add-On</h3>
+                        <p data-i18n>Open it to fix a command or add one. The same C++ is built for every Archicad version.</p>
+                        <ul class="finder-list">
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Sources/AddOnMain.cpp" data-code-at="{ // Application Commands" data-code-lines="9"><code>archicad-addon/<wbr>Sources/<wbr>AddOnMain.cpp</code><span data-i18n>Every command is registered here, with the version it came in and its description.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Sources/ApplicationCommands.cpp" data-code-at="GetAddOnVersionCommand::GetAddOnVersionCommand () :" data-code-lines="33"><code>archicad-addon/<wbr>Sources/<wbr>ApplicationCommands.cpp</code><span data-i18n>The smallest command, from its name to its answer: read it first.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Sources/CommandBase.hpp" data-code-at="class CommandBase : public API_AddOnCommand" data-code-lines="24"><code>archicad-addon/<wbr>Sources/<wbr>CommandBase.hpp</code><span data-i18n>The base class of every command, and the helpers they share.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Sources/RFIX/Images/CommonSchemaDefinitions.json" data-code-lines="24"><code>archicad-addon/<wbr>Sources/<wbr>RFIX/<wbr>Images/<wbr>CommonSchemaDefinitions.json</code><span data-i18n>The shapes several commands share, which a schema refers to with <code>$ref</code>.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="tools/new_command.py" data-code-lines="16"><code>tools/<wbr>new_command.py</code><span data-i18n>Writes the repeated parts of a new command from a short spec.</span></button></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/archicad-addon/Sources"><code>archicad-addon/<wbr>Sources/<wbr></code><span data-i18n>One file per command group, such as <span class="mono">ElementCommands.cpp</span>.</span></a></li>
+                        </ul>
+                    </div>
+                    <div class="term lines finder-code">
+                        <div class="bar"><span class="finder-where"></span><a class="finder-open" href="https://github.com/ENZYME-APD/tapir-archicad-automation" data-i18n>Open on GitHub</a></div>
+                        <pre aria-live="polite"><code></code></pre>
+                        <p class="finder-missing" hidden data-i18n>This file could not be read just now. Open it on GitHub instead.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="finder-panel" id="find-devkit" role="region" aria-labelledby="find-devkit-name">
+                <div class="two">
+                    <div>
+                        <h3 id="find-devkit-name" data-i18n>Archicad API and versions</h3>
+                        <p data-i18n>Open it to see which Archicads Tapir is built for, and how the build finds Graphisoft's C++ API.</p>
+                        <ul class="finder-list">
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/devkits.json" data-code-at="&quot;devkits&quot;: [" data-code-lines="9"><code>archicad-addon/<wbr>devkits.json</code><span data-i18n>The Archicad versions Tapir is built for, with the DevKit release of each.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/CMakeLists.txt" data-code-lines="34"><code>archicad-addon/<wbr>CMakeLists.txt</code><span data-i18n>The build: one add-on for the Archicad version and DevKit it is given.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Tools/build_all_win.bat" data-code-lines="30"><code>archicad-addon/<wbr>Tools/<wbr>build_all_win.bat</code><span data-i18n>Downloads the DevKits and builds every version on Windows.</span></button></li>
+                            <li><a class="finder-item away" href="https://github.com/GRAPHISOFT/archicad-api-devkit"><code>GRAPHISOFT/<wbr>archicad-api-devkit</code><span data-i18n>Graphisoft's DevKits: the headers and examples of the C++ API.</span></a></li>
+                            <li><a class="finder-item page" href="../limits/"><strong data-i18n>What the API can't do</strong><span data-i18n>What no command can do, because Archicad's API has no way to.</span></a></li>
+                        </ul>
+                    </div>
+                    <div class="term lines finder-code">
+                        <div class="bar"><span class="finder-where"></span><a class="finder-open" href="https://github.com/ENZYME-APD/tapir-archicad-automation" data-i18n>Open on GitHub</a></div>
+                        <pre aria-live="polite"><code></code></pre>
+                        <p class="finder-missing" hidden data-i18n>This file could not be read just now. Open it on GitHub instead.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="finder-panel" id="find-port" role="region" aria-labelledby="find-port-name">
+                <div class="two">
+                    <div>
+                        <h3 id="find-port-name" data-i18n>The JSON port</h3>
+                        <p data-i18n>Open it to see the message itself: plain JSON over HTTP, which any language can send.</p>
+                        <ul class="finder-list">
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Examples/aclib/__init__.py" data-code-at="archicadPorts = range (19723, 19744)" data-code-lines="3"><code>archicad-addon/<wbr>Examples/<wbr>aclib/<wbr>__init__.py</code><span data-i18n>The ports Archicad listens on, one for each Archicad that is open.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Examples/aclib/__init__.py" data-code-at="def _TapirCommandRequest (command, parameters):" data-code-lines="8"><code>archicad-addon/<wbr>Examples/<wbr>aclib/<wbr>__init__.py</code><span data-i18n>How a Tapir command is wrapped in <code>API.ExecuteAddOnCommand</code>.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Examples/aclib/__init__.py" data-code-at="def _Send (command, parameters, toPort, requestTimeout):" data-code-lines="15"><code>archicad-addon/<wbr>Examples/<wbr>aclib/<wbr>__init__.py</code><span data-i18n>How the request is sent, with Python's standard library only.</span></button></li>
+                            <li><a class="finder-item away" href="https://pypi.org/project/archicad/"><code>archicad</code><span data-i18n>Graphisoft's own Python package for the official commands.</span></a></li>
+                        </ul>
+                    </div>
+                    <div class="term lines finder-code">
+                        <div class="bar"><span class="finder-where"></span><a class="finder-open" href="https://github.com/ENZYME-APD/tapir-archicad-automation" data-i18n>Open on GitHub</a></div>
+                        <pre aria-live="polite"><code></code></pre>
+                        <p class="finder-missing" hidden data-i18n>This file could not be read just now. Open it on GitHub instead.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="finder-panel" id="find-grasshopper" role="region" aria-labelledby="find-grasshopper-name">
+                <div class="two">
+                    <div>
+                        <h3 id="find-grasshopper-name" data-i18n>Grasshopper plugin</h3>
+                        <p data-i18n>Open it to fix a component or add one.</p>
+                        <ul class="finder-list">
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="grasshopper-plugin/TapirGrasshopperPlugin/Components/Component.cs" data-code-at="protected CommandResponse ToAddOn(" data-code-lines="20"><code>grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>Components/<wbr>Component.cs</code><span data-i18n>Every component sends its Tapir command through <code>ToAddOn</code>.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="grasshopper-plugin/TapirGrasshopperPlugin/Types/ArchiCad/ArchicadConnection.cs" data-code-at="private async Task&lt;CommandResponse&gt; SendAddOnCommandAsync(" data-code-lines="21"><code>grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>Types/<wbr>ArchiCad/<wbr>ArchicadConnection.cs</code><span data-i18n>Wraps the command in <code>API.ExecuteAddOnCommand</code> and posts it to the port.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="grasshopper-plugin/TapirGrasshopperPlugin/Components/SchemaCommand.cs" data-code-at="public class SchemaCommand" data-code-lines="20"><code>grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>Components/<wbr>SchemaCommand.cs</code><span data-i18n>Turns a command's schema into a component's inputs and outputs.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="tools/new_gh_component.py" data-code-lines="20"><code>tools/<wbr>new_gh_component.py</code><span data-i18n>Writes a component from a command's schemas.</span></button></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/grasshopper-plugin/TapirGrasshopperPlugin/Components"><code>grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>Components/<wbr></code><span data-i18n>The components, one folder per command group.</span></a></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/grasshopper-plugin/TapirGrasshopperPlugin/ToolSettings"><code>grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>ToolSettings/<wbr></code><span data-i18n>The labels of Archicad's settings dialogs, which components use as names.</span></a></li>
+                        </ul>
+                    </div>
+                    <div class="term lines finder-code">
+                        <div class="bar"><span class="finder-where"></span><a class="finder-open" href="https://github.com/ENZYME-APD/tapir-archicad-automation" data-i18n>Open on GitHub</a></div>
+                        <pre aria-live="polite"><code></code></pre>
+                        <p class="finder-missing" hidden data-i18n>This file could not be read just now. Open it on GitHub instead.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="finder-panel" id="find-python" role="region" aria-labelledby="find-python-name">
+                <div class="two">
+                    <div>
+                        <h3 id="find-python-name" data-i18n>Python scripts</h3>
+                        <p data-i18n>Open it to write a script, change a built-in one or share yours.</p>
+                        <ul class="finder-list">
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Examples/Application/GetAddOnVersion.py" data-code-lines="4"><code>archicad-addon/<wbr>Examples/<wbr>Application/<wbr>GetAddOnVersion.py</code><span data-i18n>One of the examples: every command has a short one.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Sources/TapirPalette.cpp" data-code-at="if (filePath.EndsWith (&quot;.py&quot;)) {" data-code-lines="18"><code>archicad-addon/<wbr>Sources/<wbr>TapirPalette.cpp</code><span data-i18n>How the palette starts a script with uv, and tells it the port.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="marketplace/README.md" data-code-lines="30"><code>marketplace/<wbr>README.md</code><span data-i18n>How a shared script is laid out, for the Scripts page and the Script Manager.</span></button></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts"><code>builtin-scripts/<wbr></code><span data-i18n>The palette's built-in scripts, packed into the add-on.</span></a></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/marketplace"><code>marketplace/<wbr></code><span data-i18n>The scripts people share, one folder each.</span></a></li>
+                            <li><a class="finder-item page" href="../tutorials/first-python-script/"><strong data-i18n>Your first Python script</strong><span data-i18n>A tutorial: a script with <span class="mono">multiconn_archicad</span>, run from the palette.</span></a></li>
+                        </ul>
+                    </div>
+                    <div class="term lines finder-code">
+                        <div class="bar"><span class="finder-where"></span><a class="finder-open" href="https://github.com/ENZYME-APD/tapir-archicad-automation" data-i18n>Open on GitHub</a></div>
+                        <pre aria-live="polite"><code></code></pre>
+                        <p class="finder-missing" hidden data-i18n>This file could not be read just now. Open it on GitHub instead.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="finder-panel no-code" id="find-multiconn" role="region" aria-labelledby="find-multiconn-name">
+                <div>
+                    <h3 id="find-multiconn-name">multiconn_archicad</h3>
+                    <p data-i18n>A project of its own, by SzamosiMate. What Python users need from Tapir goes there.</p>
+                    <ul class="finder-list">
+                        <li><a class="finder-item away" href="https://github.com/SzamosiMate/multiconn_archicad"><code>SzamosiMate/<wbr>multiconn_archicad</code><span data-i18n>Its repository: a method for every command, with typed answers.</span></a></li>
+                        <li><a class="finder-item away" href="https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/"><code>Quick start</code><span data-i18n>Its documentation starts with one Archicad and <code>UnifiedApi()</code>.</span></a></li>
+                        <li><a class="finder-item away" href="https://pypi.org/project/multiconn-archicad/"><code>multiconn-archicad</code><span data-i18n>The package on PyPI.</span></a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="finder-panel no-code" id="find-mcp" role="region" aria-labelledby="find-mcp-name">
+                <div>
+                    <h3 id="find-mcp-name" data-i18n>Tapir MCP server</h3>
+                    <p data-i18n>A project of its own, built on <span class="mono">multiconn_archicad</span>. Open it to change the tools an AI app sees.</p>
+                    <ul class="finder-list">
+                        <li><a class="finder-item away" href="https://github.com/SzamosiMate/tapir-archicad-MCP"><code>SzamosiMate/<wbr>tapir-archicad-MCP</code><span data-i18n>Its repository.</span></a></li>
+                        <li><a class="finder-item page" href="../mcp/"><strong data-i18n>The Tapir MCP server</strong><span data-i18n>How to set it up in Claude, Codex, Cursor and other AI apps.</span></a></li>
+                        <li><a class="finder-item" href="../llms.txt"><code>llms.txt</code><span data-i18n>This website for AI assistants, with every command in <span class="mono">commands.json</span>.</span></a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="finder-panel" id="find-checks" role="region" aria-labelledby="find-checks-name">
+                <div class="two">
+                    <div>
+                        <h3 id="find-checks-name" data-i18n>Tests in Archicad</h3>
+                        <p data-i18n>Open it to prove a change works: checks run in a real Archicad, on an empty project.</p>
+                        <ul class="finder-list">
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="archicad-addon/Test/checks/get_used_attributes.json" data-code-lines="30"><code>archicad-addon/<wbr>Test/<wbr>checks/<wbr>get_used_attributes.json</code><span data-i18n>A short check: it places a wall, then reads the answer and tests it.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="tools/community-test-runner/README.md" data-code-at="## Writing checks" data-code-lines="24"><code>tools/<wbr>community-test-runner/<wbr>README.md</code><span data-i18n>How to write a check.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="tools/check_contracts.py" data-code-lines="16"><code>tools/<wbr>check_contracts.py</code><span data-i18n>Checks every step against the schema of the command it calls, without Archicad.</span></button></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/archicad-addon/Test/checks"><code>archicad-addon/<wbr>Test/<wbr>checks/<wbr></code><span data-i18n>Every check: the requests, and the answers they must get.</span></a></li>
+                            <li><a class="finder-item page" href="../test/"><strong data-i18n>Help test</strong><span data-i18n>Test pull requests on your own Archicad with the test runner.</span></a></li>
+                        </ul>
+                    </div>
+                    <div class="term lines finder-code">
+                        <div class="bar"><span class="finder-where"></span><a class="finder-open" href="https://github.com/ENZYME-APD/tapir-archicad-automation" data-i18n>Open on GitHub</a></div>
+                        <pre aria-live="polite"><code></code></pre>
+                        <p class="finder-missing" hidden data-i18n>This file could not be read just now. Open it on GitHub instead.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="finder-panel" id="find-site" role="region" aria-labelledby="find-site-name">
+                <div class="two">
+                    <div>
+                        <h3 id="find-site-name" data-i18n>Website and automation</h3>
+                        <p data-i18n>Open it to change a page, or to see how a pull request is built, tested and released.</p>
+                        <ul class="finder-list">
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="branding/WEBSITE_STYLE.md" data-code-lines="20"><code>branding/<wbr>WEBSITE_STYLE.md</code><span data-i18n>The rules every page of this website follows.</span></button></li>
+                            <li><button class="finder-item" type="button" aria-pressed="false" data-code-file="CONTRIBUTING.md" data-code-lines="20"><code>CONTRIBUTING.md</code><span data-i18n>How to contribute, and what helps most.</span></button></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/docs"><code>docs/<wbr></code><span data-i18n>This website. The references are generated from the code every week.</span></a></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/tools"><code>tools/<wbr></code><span data-i18n>The generators, and the checks every pull request runs.</span></a></li>
+                            <li><a class="finder-item folder" href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/.github/workflows"><code>.github/<wbr>workflows/<wbr></code><span data-i18n>The builds, the tests, the bots and the Monday release.</span></a></li>
+                        </ul>
+                    </div>
+                    <div class="term lines finder-code">
+                        <div class="bar"><span class="finder-where"></span><a class="finder-open" href="https://github.com/ENZYME-APD/tapir-archicad-automation" data-i18n>Open on GitHub</a></div>
+                        <pre aria-live="polite"><code></code></pre>
+                        <p class="finder-missing" hidden data-i18n>This file could not be read just now. Open it on GitHub instead.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>The message</span><i></i></div>
+        <section aria-labelledby="message">
+            <div class="two">
+                <div>
+                    <h2 id="message" class="col-head" data-i18n>Every sender writes the same <em>message.</em></h2>
+                    <div class="prose">
+                        <p data-i18n>Archicad has a small web server built in. A Tapir command is wrapped in the official command <code>API.ExecuteAddOnCommand</code>, with the namespace <code>TapirCommand</code>; only <code>commandName</code> and <code>addOnCommandParameters</code> change from one command to the next.</p>
+                        <ul>
+                            <li data-i18n><strong>Port.</strong> The first Archicad you open listens on 19723, and the next ones on the next free ports, up to 19743. <span class="mono">multiconn_archicad</span> finds them all.</li>
+                            <li data-i18n><strong>Two kinds of command.</strong> Official commands such as <code>API.GetElementsByType</code> are built into Archicad. Tapir's, such as <a href="../archicad-addon/#GetDetailsOfElements"><code>GetDetailsOfElements</code></a> and <a href="../archicad-addon/#CreateWalls"><code>CreateWalls</code></a>, are there only while the add-on is loaded.</li>
+                            <li data-i18n><strong>On your computer.</strong> Every request goes to 127.0.0.1; an AI app sees only what the MCP server hands it.</li>
+                        </ul>
+                    </div>
+                    <p class="callout gap-top-sm" data-i18n><strong class="callout-label"><span aria-hidden="true">&#9432;</span> No Tapir loaded?</strong> Archicad still answers its official commands, but refuses Tapir's. Check that Tapir is listed in Options &gt; Add-On Manager.</p>
+                </div>
+                <div class="term">
+                    <div class="bar"><span data-i18n>What is sent, and what Archicad answers</span><span>POST 127.0.0.1:19723</span></div>
+<pre><code>{<span class="s">"command"</span>: <span class="s">"API.ExecuteAddOnCommand"</span>,
+ <span class="s">"parameters"</span>: {
+   <span class="s">"addOnCommandId"</span>: {
+     <span class="s">"commandNamespace"</span>: <span class="s">"TapirCommand"</span>,
+     <span class="s">"commandName"</span>: <span class="s">"GetAddOnVersion"</span>},
+   <span class="s">"addOnCommandParameters"</span>: {}}}
+
+{<span class="s">"succeeded"</span>: <span class="k">true</span>,
+ <span class="s">"result"</span>: {
+   <span class="s">"addOnCommandResponse"</span>: {
+     <span class="s">"version"</span>: <span class="s">"2.2.0"</span>}}}</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>The pieces</span><i></i></div>
+        <section aria-labelledby="pieces">
+            <div class="sec-head">
+                <h2 id="pieces" data-i18n>Who builds <em>what.</em></h2>
+                <p data-i18n>The MCP server and <span class="mono">multiconn_archicad</span> are projects of their own, published on PyPI; the rest is in Tapir's repository.</p>
+            </div>
+            <div class="schedule-wrap">
+                <table class="schedule">
+                    <thead><tr><th scope="col" data-i18n>Piece</th><th scope="col" data-i18n>What it does</th><th scope="col" data-i18n>Language</th><th scope="col" data-i18n>Where</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="cell-script" data-label="Piece" data-i18n-attrs="data-label"><div class="nm" data-i18n>Tapir Add-On</div></td>
+                            <td class="cell-wide" data-label="What it does" data-i18n data-i18n-attrs="data-label">Adds 800+ JSON commands to Archicad, and the Tapir menu, palette and updates.</td>
+                            <td data-label="Language" data-i18n-attrs="data-label">C++</td>
+                            <td data-label="Where" data-i18n-attrs="data-label"><code>archicad-addon/</code></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="Piece" data-i18n-attrs="data-label"><div class="nm" data-i18n>Grasshopper plugin</div></td>
+                            <td class="cell-wide" data-label="What it does" data-i18n data-i18n-attrs="data-label">Components in Rhino's Grasshopper that send Tapir and official commands.</td>
+                            <td data-label="Language" data-i18n-attrs="data-label">C#</td>
+                            <td data-label="Where" data-i18n-attrs="data-label"><code>grasshopper-plugin/</code></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="Piece" data-i18n-attrs="data-label"><div class="nm" data-i18n>Palette scripts</div></td>
+                            <td class="cell-wide" data-label="What it does" data-i18n data-i18n-attrs="data-label">The built-in scripts packed into the add-on, and the scripts people share for the Script Manager.</td>
+                            <td data-label="Language" data-i18n-attrs="data-label">Python</td>
+                            <td data-label="Where" data-i18n-attrs="data-label"><code>builtin-scripts/</code>, <code>marketplace/</code></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="Piece" data-i18n-attrs="data-label"><div class="nm" data-i18n>Tapir Installer</div></td>
+                            <td class="cell-wide" data-label="What it does" data-i18n data-i18n-attrs="data-label">Finds the Archicad versions on a computer and installs the add-on for each; it also runs the updates.</td>
+                            <td data-label="Language" data-i18n-attrs="data-label">Python</td>
+                            <td data-label="Where" data-i18n-attrs="data-label"><code>archicad-addon/Installer/</code></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="Piece" data-i18n-attrs="data-label"><div class="nm" data-i18n>This website</div></td>
+                            <td class="cell-wide" data-label="What it does" data-i18n data-i18n-attrs="data-label">The guides, and the references that are generated from the code every week.</td>
+                            <td data-label="Language" data-i18n-attrs="data-label">HTML</td>
+                            <td data-label="Where" data-i18n-attrs="data-label"><code>docs/</code></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="Piece" data-i18n-attrs="data-label"><div class="nm"><a href="https://szamosimate.github.io/multiconn_archicad/">multiconn_archicad</a></div></td>
+                            <td class="cell-wide" data-label="What it does" data-i18n data-i18n-attrs="data-label">The official Python client: a method for every command, parameters checked before they are sent, typed answers, one or many Archicads.</td>
+                            <td data-label="Language" data-i18n-attrs="data-label">Python</td>
+                            <td data-label="Where" data-i18n data-i18n-attrs="data-label">PyPI, its own repository</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="Piece" data-i18n-attrs="data-label"><div class="nm" data-i18n><a href="../mcp/">Tapir MCP server</a></div></td>
+                            <td class="cell-wide" data-label="What it does" data-i18n data-i18n-attrs="data-label">Lets an AI app use Tapir's commands as tools while you chat.</td>
+                            <td data-label="Language" data-i18n-attrs="data-label">Python</td>
+                            <td data-label="Where" data-i18n data-i18n-attrs="data-label">PyPI (<span class="mono">tapir-archicad-mcp</span>), its own repository</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="Piece" data-i18n-attrs="data-label"><div class="nm" data-i18n>Archicad's JSON API and DevKit</div></td>
+                            <td class="cell-wide" data-label="What it does" data-i18n data-i18n-attrs="data-label">Archicad's built-in JSON server, and the C++ API the add-on is compiled against, one DevKit per Archicad version.</td>
+                            <td data-label="Language" data-i18n-attrs="data-label">C++</td>
+                            <td data-label="Where" data-i18n data-i18n-attrs="data-label">Graphisoft; the build downloads it</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Which way in</span><i></i></div>
+        <section aria-labelledby="choose">
+            <div class="sec-head">
+                <h2 id="choose" data-i18n>Pick the way that <em>suits you.</em></h2>
+                <p data-i18n>All of them end at the same commands, so pick by how you like to work.</p>
+            </div>
+            <div class="ways four">
+                <article class="way">
+                    <span class="who" data-i18n>Chat</span>
+                    <h3><a href="../mcp/" data-i18n>The Tapir MCP server</a></h3>
+                    <p data-i18n>Ask Claude, Codex or Cursor in plain words. It takes about ten minutes to set up, and the AI asks before each change.</p>
+                    <a href="../mcp/#mcp-servers" data-i18n>Set it up</a>
+                </article>
+                <article class="way">
+                    <span class="who" data-i18n>Visual</span>
+                    <h3><a href="../grasshopper/" data-i18n>The Grasshopper plugin</a></h3>
+                    <p data-i18n>Install <span class="mono">tapir</span> from Rhino's Package Manager and connect components, with no code.</p>
+                    <a href="../grasshopper/" data-i18n>Read the guide</a>
+                </article>
+                <article class="way">
+                    <span class="who" data-i18n>Scripts</span>
+                    <h3><a href="../tutorials/first-python-script/" data-i18n>Python with multiconn_archicad</a></h3>
+                    <p data-i18n>For a task you repeat. Save the script in Documents/Tapir/custom-scripts and run it from the Tapir palette or a terminal. A quick test needs only Python's standard library and the message above.</p>
+                    <a href="../tutorials/first-python-script/" data-i18n>Write a first script</a>
+                </article>
+                <article class="way">
+                    <span class="who" data-i18n>Extend</span>
+                    <h3><a href="#add" data-i18n>A command of your own</a></h3>
+                    <p data-i18n>When no command does what you need: C++ in <span class="mono">archicad-addon/Sources/</span>, built for every Archicad version.</p>
+                    <a href="#add" data-i18n>See the steps</a>
+                </article>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>A round trip</span><i></i></div>
+        <section aria-labelledby="trip">
+            <div class="sec-head">
+                <h2 id="trip" data-i18n>From a question to an <em>answer.</em></h2>
+                <p data-i18n>You ask Claude which doors on the ground floor have no fire rating. This happens before the answer appears.</p>
+            </div>
+            <div class="flow flow-3 steps">
+                <div data-i18n><b aria-hidden="true">1</b><strong>Claude picks a tool</strong><span>It needs data from Archicad, so it picks a tool of the Tapir MCP server and asks you to allow it.</span></div>
+                <div data-i18n><b aria-hidden="true">2</b><strong>The server builds the command</strong><span>It turns the tool call into a Tapir command with <span class="mono">multiconn_archicad</span>, which checks the parameters against the command's schema.</span></div>
+                <div data-i18n><b aria-hidden="true">3</b><strong>The message goes to the port</strong><span>The JSON message is sent to 127.0.0.1:19723, on your own computer.</span></div>
+                <div data-i18n><b aria-hidden="true">4</b><strong>Archicad hands it to Tapir</strong><span>It sees <code>API.ExecuteAddOnCommand</code> with the namespace <code>TapirCommand</code> and passes it to the add-on.</span></div>
+                <div data-i18n><b aria-hidden="true">5</b><strong>Tapir reads the model</strong><span>The add-on's C++ code runs the command, such as <code>GetDetailsOfElements</code>, and reads the doors and their properties through Archicad's API.</span></div>
+                <div data-i18n><b aria-hidden="true">6</b><strong>The answer comes back</strong><span>The answer goes back the same way, and Claude writes the table. A change, once you allow it, makes the same trip with a command that writes.</span></div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Where to start</span><i></i></div>
+        <section aria-labelledby="start-here">
+            <div class="sec-head">
+                <h2 id="start-here" data-i18n>Something to <em>work on.</em></h2>
+                <p data-i18n>The bots try most issues within the hour, so the work that waits for a person is where they got stuck. Say in the issue or pull request that you are on it, so nobody does it twice.</p>
+            </div>
+            <ul class="uses-grid">
+                <li><h3 data-i18n>What fails on main</h3><p data-i18n>Issues labelled <span class="mono">test-blocker</span>: a check that fails in a real Archicad on <span class="mono">main</span> itself, with the failing rows. Fixing one unblocks every pull request that waits for it. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues?q=is%3Aissue+is%3Aopen+label%3Atest-blocker">See them</a>.</p></li>
+                <li><h3 data-i18n>Where a bot stopped</h3><p data-i18n>Bot pull requests labelled <span class="mono">needs-maintainer</span>, each with a comment that says why it stopped. Find the cause, then say what you found or fix it in a pull request of your own. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+is%3Aopen+label%3Aneeds-maintainer">See them</a>.</p></li>
+                <li><h3 data-i18n>What no command reaches</h3><p data-i18n>The <a href="../api-coverage/">API coverage</a>, <a href="../field-coverage/">field coverage</a> and <a href="../gh-coverage/">Grasshopper coverage</a> list what is still open. An item already in an issue or pull request is marked as claimed or in progress.</p></li>
+                <li><h3 data-i18n>Read this first</h3><p data-i18n><a href="../limits/">What the Archicad API can't do</a> lists what no command can do, with the headers that were checked, so nobody spends a week on one of them.</p></li>
+            </ul>
+            <p class="lead-out" data-i18n>Not sure where your idea fits? Ask on <a href="https://discord.gg/NAnSennmpY">Discord</a> before you start.</p>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Build it</span><i></i></div>
+        <section aria-labelledby="build">
+            <div class="sec-head">
+                <h2 id="build" data-i18n>Your own build, <em>in Archicad.</em></h2>
+                <p data-i18n>You need CMake 3.17 or newer, Python 3, and Visual Studio 2026 on Windows or Xcode on a Mac. The build downloads Graphisoft's DevKits itself; they are not in the repository.</p>
+            </div>
+            <ol class="timeline">
+                <li>
+                    <span class="n" aria-hidden="true">1</span>
+                    <div class="body">
+                        <h3 id="build-clone" data-i18n>Get the code</h3>
+                        <p data-i18n>Clone the repository, or your fork of it if you will open a pull request.</p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>Run once in a terminal</span><span>Git</span></div>
+<pre><code>git clone https://github.com/ENZYME-APD/tapir-archicad-automation.git
+cd tapir-archicad-automation</code></pre>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">2</span>
+                    <div class="body">
+                        <h3 id="build-build" data-i18n>Build the add-on</h3>
+                        <p data-i18n>On Windows, <span class="mono">build_all_win.bat</span> builds every Archicad version in <span class="mono">devkits.json</span>, which takes a while the first time.</p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>Run in the repository folder</span><span>Windows</span></div>
+<pre><code>cd archicad-addon\Tools
+build_all_win.bat</code></pre>
+                        </div>
+                        <p class="gap-top-sm" data-i18n>On a Mac, build one version. The first line prints the DevKit address of each Archicad version: put the one of Archicad 30 in the second line.</p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>Run in the repository folder</span><span>macOS, Archicad 30</span></div>
+<pre><code>python3 tools/devkits.py lines MAC
+python3 archicad-addon/Tools/download_and_unzip.py \
+    &lt;DevKit address&gt; archicad-addon/Build/DevKits/AC30
+cmake -B archicad-addon/Build/AC30 -G Xcode -DAC_VERSION=30 \
+    -DAC_API_DEVKIT_DIR="archicad-addon/Build/DevKits/AC30/Support" archicad-addon
+cmake --build archicad-addon/Build/AC30 --config RelWithDebInfo</code></pre>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">3</span>
+                    <div class="body">
+                        <h3 id="build-load" data-i18n>Load it in Archicad</h3>
+                        <p data-i18n>In Archicad, open <em>Options &gt; Add-On Manager</em>, choose <em>Edit List of Available Add-Ons</em>, then <em>Add</em>, and pick the file the build wrote: for Archicad 30, <span class="mono">archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx</span> on Windows or <span class="mono">TapirAddOn_AC30_Mac.bundle</span> in the same folder on a Mac. If the installer put Tapir in that Archicad too, turn that one off, so only yours loads.</p>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">4</span>
+                    <div class="body">
+                        <h3 id="build-check" data-i18n>Check that it is yours</h3>
+                        <p data-i18n>With a project open, run the example of <code>GetAddOnVersion</code>. Your build answers with the version <span class="mono">main</span> carries, one patch ahead of the latest release, so you can tell it from an installed Tapir.</p>
+                        <div class="term">
+                            <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>python archicad-addon/Examples/Application/GetAddOnVersion.py</code></pre>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <span class="n" aria-hidden="true">5</span>
+                    <div class="body">
+                        <h3 id="build-again" data-i18n>Change it, and build again</h3>
+                        <p data-i18n>Archicad loads the add-on when it starts, so quit Archicad before you build again, then start it and try your change: with a short script like the example, or with the change's check in the <a href="#test-it">test runner</a>.</p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Add a command</span><i></i></div>
+        <section aria-labelledby="add">
+            <div class="sec-head">
+                <h2 id="add" data-i18n>A new command, <em>in short.</em></h2>
+                <p data-i18n><span class="mono">tools/new_command.py</span> writes most of this from a short spec; the code that calls Archicad's API and a real test are yours.</p>
+            </div>
+            <div class="flow flow-3 steps">
+                <div data-i18n><b aria-hidden="true">1</b><strong>Write the class</strong><span>In the right <span class="mono">Sources/*Commands.cpp</span>, with its input and response schemas, reusing the helpers of <span class="mono">CommandBase</span> and the shared schema definitions.</span></div>
+                <div data-i18n><b aria-hidden="true">2</b><strong>Register it</strong><span>In <span class="mono">AddOnMain.cpp</span>, with the version Tapir is at and a clear description, which becomes its entry in the command reference.</span></div>
+                <div data-i18n><b aria-hidden="true">3</b><strong>Add an example</strong><span>A short script in <span class="mono">Examples/</span> that calls it, shown with the command.</span></div>
+                <div data-i18n><b aria-hidden="true">4</b><strong>Add a check</strong><span>A file in <span class="mono">Test/checks/</span> that makes its own elements and reads the result back, so it fails without your change.</span></div>
+                <div data-i18n><b aria-hidden="true">5</b><strong>Write a release note</strong><span>End the commit with a <span class="mono">Release-note:</span> line: one plain sentence for an architect.</span></div>
+                <div data-i18n><b aria-hidden="true">6</b><strong>Open a pull request</strong><span>It is built for every Archicad version, reviewed and tested in Archicad, then released on a Monday.</span></div>
+            </div>
+            <p class="lead-out" data-i18n>Building the add-on, the rules for checks and what helps most are in <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md">the contributing guide</a>. Testing pull requests on your own Archicad is on <a href="../test/">Help test</a>.</p>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Try it by hand</span><i></i></div>
+        <section aria-labelledby="try">
+            <div class="two">
+                <div>
+                    <h2 id="try" class="col-head" data-i18n>One command, <em>by hand.</em></h2>
+                    <div class="prose">
+                        <p data-i18n>The quickest loop while you write a command: run its example against your build and read the whole answer, before a script or Grasshopper is involved. <span class="mono">tools/new_command.py</span> writes a starter example for a new command, and with <code>debug = True</code> the <span class="mono">aclib</span> helper prints what it sends and what Archicad answers.</p>
+                        <ul>
+                            <li data-i18n><strong>Refused by Archicad.</strong> Archicad checks the parameters against the command's schema before your code runs, and <span class="mono">aclib</span> prints its error. When Tapir is not loaded at all, it says that instead.</li>
+                            <li data-i18n><strong>Failed as a whole.</strong> The command answers with an <code>error</code> that has a <code>code</code> and a <code>message</code>.</li>
+                            <li data-i18n><strong>Failed for one item.</strong> A command that works on a list answers with <code>executionResults</code>, one for each item, each with <code>success</code> and, when it failed, its <code>error</code>.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="prose">
+                    <div class="term">
+                        <div class="bar"><span data-i18n>An example, with debug on</span><span>GetProjectInfo.py</span></div>
+<pre><code><span class="s">"""Prints the name, path and Teamwork state of the open project with GetProjectInfo."""</span>
+import aclib
+
+aclib.RunTapirCommand ('GetProjectInfo', {}, debug = True)</code></pre>
+                    </div>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>python <span class="nowrap">archicad-addon/</span><wbr>Examples/<wbr>Project/<wbr>GetProjectInfo.py</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Test it</span><i></i></div>
+        <section aria-labelledby="test-it">
+            <div class="sec-head">
+                <h2 id="test-it" data-i18n>Test it <em>before you push.</em></h2>
+                <p data-i18n>The build checks run these too, but a failure there costs you a round trip. Run the quick ones after every change, and your check in Archicad before you open the pull request.</p>
+            </div>
+            <div class="two">
+                <div class="prose">
+                    <h3 data-i18n>Without Archicad, in a minute</h3>
+                    <p data-i18n>The first line writes the command reference from your code, so the next two see your command: one example for each command, and every check's steps against the schemas of the commands they call. The last line puts the reference back, as the Monday release writes it.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>python tools/generate_addon_docs.py
+python tools/check_examples.py
+python tools/check_contracts.py <span class="nowrap">--strict</span>
+python -m unittest discover tools/tests
+git checkout <span class="nowrap">-- docs/</span><wbr>archicad-addon</code></pre>
+                    </div>
+                </div>
+                <div class="prose">
+                    <h3 data-i18n>In Archicad, with your build</h3>
+                    <p data-i18n>Start Archicad with your build loaded and a new, empty project, then run your check with the test runner. It finds Archicad's port itself and needs no GitHub account.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>cd tools/community-test-runner
+python tapir_test_runner.py check <span class="nowrap">--brief</span> ../../<span class="nowrap">archicad-addon/</span><wbr>Test/checks/my_check.json</code></pre>
+                    </div>
+                    <p data-i18n>After <span class="mono">setup</span>, which asks a few questions once, <span class="mono">trial --ac 30 --build &lt;your add-on&gt;</span> runs the whole round for you: it loads your build, starts Archicad, runs the checks, quits and puts your own Tapir back. The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/README.md">runner's guide</a> has every command.</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>The other pieces</span><i></i></div>
+        <section aria-labelledby="others">
+            <div class="sec-head">
+                <h2 id="others" data-i18n>The plugin and the website, <em>too.</em></h2>
+                <p data-i18n>Each builds on its own, without the add-on.</p>
+            </div>
+            <div class="two">
+                <div class="prose">
+                    <h3 data-i18n>The Grasshopper plugin</h3>
+                    <p data-i18n>On Windows, with Visual Studio and its .NET desktop workload. Run it in the Developer Command Prompt that Visual Studio installs.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Windows</span></div>
+<pre><code>msbuild -restore -p:Configuration=Debug <span class="nowrap">grasshopper-plugin/</span><wbr>TapirGrasshopperPlugin.sln</code></pre>
+                    </div>
+                    <p data-i18n>In Rhino, run <span class="mono">GrasshopperDeveloperSettings</span>, add the build's folder, <span class="mono">grasshopper-plugin/<wbr>TapirGrasshopperPlugin/<wbr>bin/<wbr>Debug/<wbr>net48</span> for Rhino 7 or <span class="mono">net7.0</span> next to it for Rhino 8, and start Grasshopper. If the tapir package is installed from the Package Manager, uninstall it first, so only yours loads.</p>
+                </div>
+                <div class="prose">
+                    <h3 data-i18n>The website</h3>
+                    <p data-i18n>Plain HTML, CSS and JavaScript in <span class="mono">docs/</span>, with nothing to build. Serve the folder and open <span class="mono">http://localhost:8000/</span>; add <span class="mono">?lang=de</span> to a page's address to see it in German.</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in the repository folder</span><span>Python 3</span></div>
+<pre><code>cd docs
+python -m http.server 8000</code></pre>
+                    </div>
+                    <p data-i18n>Every page follows <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/branding/WEBSITE_STYLE.md">the style rules</a>, and every text it shows needs its seven translations in <span class="mono">docs/assets/i18n/</span>. Before you push, <span class="mono">tools/<wbr>check_site_lists.py</span> checks the links and the lists against the code.</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Before you open it</span><i></i></div>
+        <section aria-labelledby="before">
+            <div class="sec-head">
+                <h2 id="before" data-i18n>What every pull request <em>needs.</em></h2>
+                <p data-i18n>The build checks and the review look for these, so they are the quickest way to a merge.</p>
+            </div>
+            <ul class="uses-grid">
+                <li><h3 data-i18n>A check of its own</h3><p data-i18n>A file in <span class="mono">Test/checks/</span> that makes its own elements and reads the result back, so it fails without your change. <a href="#find-checks">See one</a>.</p></li>
+                <li><h3 data-i18n>Checks only get stricter</h3><p data-i18n>No removed row, wider tolerance or answer that accepts either outcome to make a check pass: the guardrails job fails it.</p></li>
+                <li><h3 data-i18n>Shared shapes, once</h3><p data-i18n>A shape two commands use is a definition in <span class="mono">CommonSchemaDefinitions.json</span>, which they refer to with <code>$ref</code>.</p></li>
+                <li><h3 data-i18n>No success for nothing</h3><p data-i18n>When Archicad refuses or ignores a change, the command reads back and returns an error that says so.</p></li>
+                <li><h3 data-i18n>Every Archicad version</h3><p data-i18n>Code that needs a newer API goes inside <code>#if ServerMainVers_…</code>, so the older versions still build.</p></li>
+                <li><h3 data-i18n>The version main carries</h3><p data-i18n>Register a new command with the version in <span class="mono">tools/package_info.json</span>; the release corrects it when it needs to.</p></li>
+                <li><h3 data-i18n>A line for the notes</h3><p data-i18n>End the commit with <span class="mono">Release-note:</span> or <span class="mono">Release-fix:</span> and one plain sentence for an architect.</p></li>
+                <li><h3 data-i18n>No generated files</h3><p data-i18n>The command reference and the copies for AI assistants are written by the Monday release: leave them out.</p></li>
+            </ul>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Your pull request</span><i></i></div>
+        <section aria-labelledby="pr">
+            <div class="sec-head">
+                <h2 id="pr" data-i18n>From pull request to <em>release.</em></h2>
+                <p data-i18n>Most of it runs by itself, and a person decides what a machine cannot.</p>
+            </div>
+            <div class="flow flow-3 steps">
+                <div data-i18n><b aria-hidden="true">1</b><strong>It is built</strong><span>For every Archicad version on Windows, and the oldest and newest on a Mac. A change only to docs, tests or examples skips the builds.</span></div>
+                <div data-i18n><b aria-hidden="true">2</b><strong>It is checked</strong><span>The examples, every check against the schemas of the commands it calls, the website's lists and the guardrails, all without Archicad.</span></div>
+                <div data-i18n><b aria-hidden="true">3</b><strong>Claude reviews it</strong><span>The review bot reads it against the repository's rules and sets the <span class="mono">claude-review</span> status. Answer a finding in a comment and it looks again.</span></div>
+                <div data-i18n><b aria-hidden="true">4</b><strong>Testers run it in Archicad</strong><span>With the <span class="mono">needs-test</span> label, which a maintainer sets, testers' runners install its build and run its checks and the existing checks it reaches.</span></div>
+                <div data-i18n><b aria-hidden="true">5</b><strong>It is merged</strong><span>Green builds, a passing review and a trusted tester's pass in the international Archicad: then auto-merge or a maintainer merges it.</span></div>
+                <div data-i18n><b aria-hidden="true">6</b><strong>It ships on Monday</strong><span>The weekly release puts your <span class="mono">Release-note:</span> line in its notes and thanks everyone whose pull request it carries.</span></div>
+            </div>
+            <p class="lead-out" data-i18n>The bots' comments are part of the process, not a verdict on you, and a person reads every pull request too. Ask in the pull request itself, or on <a href="https://discord.gg/NAnSennmpY">Discord</a>.</p>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Words to know</span><i></i></div>
+        <section aria-labelledby="words">
+            <div class="sec-head">
+                <h2 id="words" data-i18n>Words you will <em>meet.</em></h2>
+                <p data-i18n>The terms the code, the issues and this website use.</p>
+            </div>
+            <ul class="uses-grid">
+                <li><h3 data-i18n>Add-On</h3><p data-i18n>A plug-in compiled for one Archicad version: <span class="mono">.apx</span> on Windows, <span class="mono">.bundle</span> on macOS.</p></li>
+                <li><h3 data-i18n>DevKit</h3><p data-i18n>Graphisoft's C++ headers and libraries for add-ons, one per Archicad version.</p></li>
+                <li><h3 data-i18n>JSON command</h3><p data-i18n>A named request with JSON parameters and a JSON answer, sent to Archicad's port.</p></li>
+                <li><h3 data-i18n>Schema</h3><p data-i18n>What a command accepts and returns; the command reference and the Python client are built from it.</p></li>
+                <li><h3 data-i18n>Official command</h3><p data-i18n>Built into Archicad, named <span class="mono">API.…</span>, and there without Tapir.</p></li>
+                <li><h3 data-i18n>Tapir command</h3><p data-i18n>There only with the add-on, and sent through <span class="mono">API.ExecuteAddOnCommand</span>.</p></li>
+                <li><h3>MCP</h3><p data-i18n>The Model Context Protocol, through which an AI app uses tools. The Tapir MCP server makes Tapir's commands into tools.</p></li>
+                <li><h3>multiconn_archicad</h3><p data-i18n>Tapir's official Python client, which can also talk to several Archicads at once.</p></li>
+                <li><h3 data-i18n>uv and uvx</h3><p data-i18n>A Python launcher. The palette runs scripts with uv, and AI apps start the MCP server with uvx.</p></li>
+                <li><h3 data-i18n>Palette</h3><p data-i18n>Tapir's window in Archicad that lists scripts and runs them.</p></li>
+                <li><h3 data-i18n>Check</h3><p data-i18n>A test of a command, in <span class="mono">archicad-addon/Test/checks/</span>, played in a real Archicad.</p></li>
+                <li><h3 data-i18n>Test runner</h3><p data-i18n>A program testers run that installs a pull request's add-on in their Archicad and plays its checks.</p></li>
+            </ul>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next step</span><i></i></div>
+        <section aria-labelledby="how-next-step">
+            <div class="teaser dark">
+                <span class="tagline" data-i18n>Code</span>
+                <h3 id="how-next-step" data-i18n>Read the code</h3>
+                <p data-i18n>Start with AddOnMain.cpp and one of the command files, then pick an issue to work on.</p>
+                <div class="ctas">
+                    <a class="btn btn-primary btn-sm" href="https://github.com/ENZYME-APD/tapir-archicad-automation" data-i18n>Open the repository</a>
+                    <a class="btn btn-ghost btn-sm" href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/CONTRIBUTING.md" data-i18n>Read the contributing guide</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<!-- site-footer -->
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="tblock">
+            <div>
+                <span class="lab">Project</span>
+                <span class="proj">Tapir</span>
+                <p class="note">Open-source automation for Archicad. 100% free and open source (MIT). Maintained by Enzyme APD and the community.</p>
+                <p class="note">Contact: <span class="nowrap">tapir@weareenzyme.com</span></p>
+            </div>
+            <div>
+                <span class="lab">Product</span>
+                <ul>
+                    <li><a href="../start/">Get started</a></li>
+                    <li><a href="../help/">Troubleshooting</a></li>
+                    <li><a href="../scripts/">Scripts</a></li>
+                    <li><a href="../scripts/share/">Share a script</a></li>
+                    <li><a href="../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../grasshopper-components/">Grasshopper components</a></li>
+                    <li><a href="../ai/">Tapir and AI</a></li>
+                    <li><a href="../mcp/">Tapir Archicad MCP server</a></li>
+                </ul>
+            </div>
+            <div>
+                <span class="lab">Docs</span>
+                <ul>
+                    <li><a href="../docs/">All docs</a></li>
+                    <li><a href="../archicad-addon/">Commands</a></li>
+                    <li><a href="../tutorials/">Tutorials</a></li>
+                    <li><a href="../dev/">How Tapir works</a></li>
+                    <li><a href="../api-coverage/">API coverage</a></li>
+                    <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../field-coverage/">Field coverage</a></li>
+                    <li><a href="../limits/">API limits</a></li>
+                    <li><a href="../pager/">Pager</a></li>
+                </ul>
+            </div>
+            <div>
+                <span class="lab">Community</span>
+                <ul>
+                    <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
+                    <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
+                    <li><a href="../community/#bots">How fixes happen</a></li>
+                    <li><a href="../roadmap/">Roadmap</a></li>
+                    <li><a href="../test/">Help test</a></li>
+                    <li><a href="../downloads/">Downloads</a></li>
+                    <li><a href="../about/">About Tapir</a></li>
+                </ul>
+            </div>
+            <div>
+                <div class="rev" data-live="release" hidden>
+                    <span class="lab">Revision</span>
+                    <a class="val" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest" data-live-value="release"></a>
+                </div>
+                <span class="lab">Licence</span>
+                <a class="val" href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/LICENSE">MIT</a>
+            </div>
+        </div>
+        <p class="fine">Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.</p>
+    </div>
+</footer>
+<!-- /site-footer -->
+</body>
+</html>

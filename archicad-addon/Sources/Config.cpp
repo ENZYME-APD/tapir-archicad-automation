@@ -86,8 +86,11 @@ void Config::GetDefaults ()
     });
     localFolders.clear ();
     askUpdatingAddOnBeforeEachExecution = false;
+    askUpdatingAddOnAtStart = false;
+    autoUpdateAddOn = false;
     uvLocationStr = GS::EmptyUniString;
     pythonLocationStr = GS::EmptyUniString;
+    onlineChecksStr = "daily";
 }
 
 void Config::LoadFromFile (IO::File& file)
@@ -123,11 +126,33 @@ void Config::LoadFromFile (IO::File& file)
     }
 
     os.Get ("askUpdatingAddOnBeforeEachExecution", askUpdatingAddOnBeforeEachExecution);
+    // Optional: a config file written before this key existed does not ask at start.
+    askUpdatingAddOnAtStart = false;
+    os.Get ("askUpdatingAddOnAtStart", askUpdatingAddOnAtStart);
+    // Optional: with a config file written before this key existed Tapir does not update itself.
+    autoUpdateAddOn = false;
+    os.Get ("autoUpdateAddOn", autoUpdateAddOn);
     os.Get ("uvLocation", uvLocationStr);
     os.Get ("pythonLocation", pythonLocationStr);
     // Only read, never written: a config file without it uses the default catalogue.
     marketplaceCatalogueUrlStr = GS::EmptyUniString;
     os.Get ("marketplaceCatalogueUrl", marketplaceCatalogueUrlStr);
+    // Optional: a config file written before this key existed goes online once a day.
+    onlineChecksStr = GS::EmptyUniString;
+    os.Get ("onlineChecks", onlineChecksStr);
+    // Optional, written by Settings only when renamed (SaveToFile leaves them out, like marketplaceCatalogueUrl)
+    builtInScriptsDisplayNameStr = GS::EmptyUniString;
+    os.Get ("builtInScriptsDisplayName", builtInScriptsDisplayNameStr);
+    builtInScriptsDisplayNameStr.Trim ();
+    myScriptsDisplayNameStr = GS::EmptyUniString;
+    os.Get ("myScriptsDisplayName", myScriptsDisplayNameStr);
+    myScriptsDisplayNameStr.Trim ();
+}
+
+void Config::Reload ()
+{
+    configFilePtr->GetModificationTime (&configFileTimestamp);
+    LoadFromFile (*configFilePtr);
 }
 
 void Config::SaveToFile (IO::File& file) const
@@ -144,8 +169,11 @@ void Config::SaveToFile (IO::File& file) const
     }
 
     os.Add ("askUpdatingAddOnBeforeEachExecution", askUpdatingAddOnBeforeEachExecution);
+    os.Add ("askUpdatingAddOnAtStart", askUpdatingAddOnAtStart);
+    os.Add ("autoUpdateAddOn", autoUpdateAddOn);
     os.Add ("uvLocation", uvLocationStr);
     os.Add ("pythonLocation", pythonLocationStr);
+    os.Add ("onlineChecks", onlineChecksStr);
 
     constexpr bool prettyPrint = true;
     file.Open (IO::File::OpenMode::WriteEmptyMode);
@@ -191,3 +219,43 @@ bool Config::IsFileNewer (const IO::File& file, GSTime& timestamp)
     timestamp = newTimestamp;
     return true;
 }
+
+static bool ReadFileText (const IO::Location& fileLoc, std::string& text)
+{
+    IO::File file (fileLoc, IO::File::OnNotFound::Fail);
+    UInt64 length = 0;
+    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError ||
+        file.GetDataLength (&length) != NoError || length > 16ull * 1024 * 1024) {
+        return false;
+    }
+    text.assign (static_cast<size_t> (length), '\0');
+    USize read = 0;
+    if (length > 0 && (file.ReadBin (&text[0], static_cast<USize> (length), &read) != NoError || read != length)) {
+        return false;
+    }
+    return file.Close () == NoError;
+}
+
+static bool WriteFileText (const IO::Location& fileLoc, const std::string& text)
+{
+    IO::File file (fileLoc, IO::File::OnNotFound::Create);
+    if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
+        return false;
+    }
+    if (!text.empty () && file.WriteBin (text.data (), static_cast<USize> (text.size ())) != NoError) {
+        return false;
+    }
+    return file.Close () == NoError;
+}
+
+bool Config::EditFile (const std::function<bool (std::string& text)>& edit)
+{
+    const IO::Location configLoc = GetConfigFileLocation ();
+    std::string text;
+    if (!ReadFileText (configLoc, text) || !edit (text) || !WriteFileText (configLoc, text)) {
+        return false;
+    }
+    Reload ();
+    return true;
+}
+

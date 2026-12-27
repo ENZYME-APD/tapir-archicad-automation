@@ -163,7 +163,7 @@ Parameters:
 
 - `activeDesignOptionsInCombinations` (array of object, required)
   - `designOptionCombinationId` (DesignOptionCombinationId, required)
-  - `activeDesignOptions` (array of DesignOptionIdArrayItem, required): The list of active design options in the combination.
+  - `activeDesignOptions` (array of DesignOptionIdArrayItem, required): The list of active design options in the combination. A combination has one active design option per set, so at most one option of each set may be listed; two options of the same set give a failed execution result and the combination is not changed.
 
 Returns:
 
@@ -420,6 +420,8 @@ Returns:
 
 - `isMainModel` (boolean, required): True when new elements go to the Main Model, false when they go to designOption.
 - `designOption` (DesignOptionDetails): The default design option, which new elements go to. Only present when isMainModel is false.
+
+Grasshopper: `GetDefaultDesignOptionComponent`
 
 Example: [archicad-addon/Examples/DesignOptions/GetDefaultDesignOption.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/DesignOptions/GetDefaultDesignOption.py): Reads the default design option with GetDefaultDesignOption, before and after making a new option the default. Creates a design option set with one option, puts the default back as it was and deletes the set at the end. Requires Archicad 29 or later.
 
@@ -804,7 +806,7 @@ object
 
 object
 - `name` (string, required): The name of the design option combination.
-- `activeDesignOptions` (array of DesignOptionIdArrayItem, required): The list of active design options in the combination.
+- `activeDesignOptions` (array of DesignOptionIdArrayItem, required): The list of active design options in the combination. A combination has one active design option per set, so at most one option of each set may be listed; two options of the same set give an error and the combination is not created.
 
 ### ElementsOfDesignOption
 

@@ -54,6 +54,8 @@ class TestPullTest(unittest.TestCase):
         gh = mock.Mock()
         gh.already_reported.return_value = False
         gh.check_files.return_value = paths
+        gh.check_paths.return_value = [str(p) for p in paths]
+        gh.related.return_value = None
         return gh
 
     def test_all_skipped_by_min_archicad_starts_nothing(self):

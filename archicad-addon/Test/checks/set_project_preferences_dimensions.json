@@ -1,0 +1,56 @@
+{
+  "title": "SetProjectPreferences reads the Dimensions page back: a format Archicad keeps fails naming the field instead of answering success, the standard index alone still succeeds (#3428)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "read the dimensions page of the template",
+      "command": "GetProjectPreferences",
+      "creates": false,
+      "params": { "preferenceTypes": [ "Dimensions" ] },
+      "save": {
+        "index0": "dimensions.dimensionStandardIndex",
+        "decimals0": "dimensions.linear.decimals"
+      },
+      "expect": [
+        { "path": "dimensions.dimensionStandardIndex", "exists": true, "name": "standard index read" },
+        { "path": "dimensions.linear.decimals", "exists": true, "name": "linear decimals read" }
+      ]
+    },
+    {
+      "id": "set the standard index it already has",
+      "command": "SetProjectPreferences",
+      "creates": false,
+      "params": { "dimensions": { "dimensionStandardIndex": "${index0}" } },
+      "expect": [
+        { "path": "dimensions.success", "eq": true, "name": "a kept index is no failure" }
+      ]
+    },
+    {
+      "id": "[a linear format, which Archicad 29 keeps]",
+      "command": "SetProjectPreferences",
+      "creates": false,
+      "params": { "dimensions": { "linear": { "decimals": 4 } } },
+      "expect": [
+        { "path": "dimensions.success", "eq": false, "name": "no success when the format kept its value" },
+        { "path": "dimensions.error.message", "contains": "linear.decimals", "name": "the kept field is named" }
+      ]
+    },
+    {
+      "id": "the page as it was",
+      "command": "GetProjectPreferences",
+      "creates": false,
+      "params": { "preferenceTypes": [ "Dimensions" ] },
+      "expect": [
+        { "path": "dimensions.dimensionStandardIndex", "eq": "${index0}", "name": "standard index unchanged" },
+        { "path": "dimensions.linear.decimals", "eq": "${decimals0}", "name": "linear decimals unchanged" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetProjectPreferences",
+      "params": { "dimensions": { "dimensionStandardIndex": "${index0}", "linear": { "decimals": "${decimals0}" } } }
+    }
+  ]
+}

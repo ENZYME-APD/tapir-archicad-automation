@@ -1,11 +1,12 @@
-"""Registers the /triage slash command on the Tapir Discord server.
+"""Registers the bot's commands on the Tapir Discord server: the /triage slash
+command and "File as issue" in a message's Apps menu.
 
-Run once (and again whenever the command's options change):
+Run once (and again whenever a command or its options change):
 
     DISCORD_BOT_TOKEN=... python register_command.py --application-id <id> --guild-id <id>
 
-`--print` shows the command definition without calling Discord. A guild
-command appears at once; the command is hidden from everyone without the
+`--print` shows the command definitions without calling Discord. A guild
+command appears at once; both are hidden from everyone without the
 Manage Server permission by default (Discord's per-command permissions in
 Server Settings > Integrations can open it to a role), and the Worker checks
 the allowed roles and users itself in any case.
@@ -48,11 +49,29 @@ TRIAGE_COMMAND = {
 }
 
 
+# A message command: right-click a message (or its "..." menu) > Apps > File as
+# issue. It has no description or options; the Worker matches it by name.
+FILE_AS_ISSUE_COMMAND = {
+    'name': 'File as issue',
+    'type': 3,
+    'default_member_permissions': str(MANAGE_GUILD),
+    'dm_permission': False,
+}
+
+COMMANDS = [TRIAGE_COMMAND, FILE_AS_ISSUE_COMMAND]
+
+
+def command_label(command):
+    """/triage for a slash command, the plain name for a message command."""
+    return ('/' if command.get('type', 1) == 1 else '') + command['name']
+
+
 def register(application_id, guild_id, token, opener=urllib.request.urlopen):
-    """PUT the command list of the guild (this bot's only command) and return Discord's answer."""
+    """PUT the command list of the guild (it replaces every command of this bot
+    there) and return Discord's answer."""
     request = urllib.request.Request(
         f'https://discord.com/api/v10/applications/{application_id}/guilds/{guild_id}/commands',
-        data=json.dumps([TRIAGE_COMMAND]).encode(),
+        data=json.dumps(COMMANDS).encode(),
         method='PUT',
         headers={
             'Authorization': f'Bot {token}',
@@ -68,10 +87,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--application-id')
     parser.add_argument('--guild-id')
-    parser.add_argument('--print', action='store_true', help='print the command definition and exit')
+    parser.add_argument('--print', action='store_true', help='print the command definitions and exit')
     args = parser.parse_args(argv)
     if args.print:
-        print(json.dumps(TRIAGE_COMMAND, indent=2))
+        print(json.dumps(COMMANDS, indent=2))
         return 0
     token = os.environ.get('DISCORD_BOT_TOKEN', '')
     if not (args.application_id and args.guild_id and token):
@@ -81,7 +100,7 @@ def main(argv=None):
     except urllib.error.HTTPError as error:
         print(f'Discord answered {error.code}: {error.read().decode(errors="replace")[:300]}', file=sys.stderr)
         return 1
-    print('Registered:', ', '.join('/' + command['name'] for command in commands))
+    print('Registered:', ', '.join(command_label(command) for command in commands))
     return 0
 
 

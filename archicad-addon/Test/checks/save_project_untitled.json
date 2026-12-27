@@ -1,6 +1,6 @@
 {
   "title": "SaveProject in place on an untitled project fails with APIERR_READONLY and says why",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
   "steps": [
     {
@@ -21,7 +21,8 @@
         { "path": "success", "eq": false, "name": "an untitled project cannot be saved in place" },
         { "path": "error.code", "eq": -2130312310, "name": "the API's own code, APIERR_READONLY" },
         { "path": "error.message", "contains": "APIERR_READONLY", "name": "the message names the code" },
-        { "path": "error.message", "contains": "projectPath", "name": "and says how to save it" }
+        { "path": "error.message", "contains": "projectPath", "name": "and says how to save it" },
+        { "path": "error.message", "contains": "older Archicad version", "name": "and names the other cause of APIERR_READONLY, a cancelled alert of a project from an older version (#3811)" }
       ]
     },
     {

@@ -1,0 +1,54 @@
+{
+  "title": "A Create command that Archicad refuses names the index the project does not have: a mesh with line type 1 first, then one with line type 9999, which no project has (#3727)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "a mesh with line type 1 is created",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "floorIndex": 0,
+            "level": 0.0,
+            "lineTypeIndex": 1,
+            "polygonCoordinates": [
+              { "x": 1810.0, "y": 1810.0, "z": 0.0 },
+              { "x": 1814.0, "y": 1810.0, "z": 0.0 },
+              { "x": 1814.0, "y": 1814.0, "z": 0.0 },
+              { "x": 1810.0, "y": 1814.0, "z": 0.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error with an existing line type" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "mesh created" }
+      ]
+    },
+    {
+      "id": "reported case: a mesh with line type 9999 is refused, and the error names that line type",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "floorIndex": 0,
+            "level": 0.0,
+            "lineTypeIndex": 9999,
+            "polygonCoordinates": [
+              { "x": 1820.0, "y": 1810.0, "z": 0.0 },
+              { "x": 1824.0, "y": 1810.0, "z": 0.0 },
+              { "x": 1824.0, "y": 1814.0, "z": 0.0 },
+              { "x": 1820.0, "y": 1814.0, "z": 0.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": false, "name": "no mesh with a line type the project does not have" },
+        { "path": "elements[0].error.message", "contains": "line type 9999 (mesh.ltypeInd, from the request)", "name": "the error names line type 9999, its field and that it came from the request" },
+        { "path": "elements[0].error.message", "contains": "are not in this project", "name": "the error says the project does not have it" }
+      ]
+    }
+  ]
+}

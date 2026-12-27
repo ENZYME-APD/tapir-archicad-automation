@@ -1,6 +1,6 @@
 import aclib
 
-# List every autotext key Archicad knows (not only the PROPERTY- ones of GetAutoTextKeys) and
+# List the autotext keys Archicad resolves without a context (GetAutoTextKeys has every key) and
 # resolve autotexts to their values without creating test texts. The keys and values depend on
 # the project, the Archicad version and the UI language, so the script prints what it checked
 # rather than the raw lists.

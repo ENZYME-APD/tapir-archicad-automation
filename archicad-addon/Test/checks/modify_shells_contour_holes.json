@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements reads a shell's contour and holes, ModifyShells replaces them and keeps the shell (#2431)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.1.1",
   "requiresEmpty": [ "Shell" ],
   "steps": [
     {
@@ -95,10 +95,11 @@
         { "path": "detailsOfElements[0].details.contour.coordinates[2].x", "approx": 2.0 },
         { "path": "detailsOfElements[0].details.contour.coordinates[2].y", "approx": 7.0 },
         { "path": "detailsOfElements[0].details.holes", "len": 2, "name": "still two holes" },
-        { "path": "detailsOfElements[0].details.holes[0].depth", "approx": 10.0, "name": "first hole kept" },
-        { "path": "detailsOfElements[0].details.holes[0].coordinates[0].y", "approx": 2.0 },
-        { "path": "detailsOfElements[0].details.holes[1].depth", "approx": 5.0, "name": "second hole's new depth" },
-        { "path": "detailsOfElements[0].details.holes[1].plane.origin.z", "approx": 1.0, "name": "second hole's new plane" }
+        { "path": "detailsOfElements[0].details.holes[*].coordinates[0].y", "contains": 2.0, "name": "first hole kept (Archicad may reorder the holes)" },
+        { "path": "detailsOfElements[0].details.holes[*].coordinates[0].y", "contains": 5.0, "name": "second hole kept" },
+        { "path": "detailsOfElements[0].details.holes[*].depth", "contains": 10.0, "name": "first hole's depth kept" },
+        { "path": "detailsOfElements[0].details.holes[*].depth", "contains": 5.0, "name": "second hole's new depth" },
+        { "path": "detailsOfElements[0].details.holes[*].plane.origin.z", "contains": 1.0, "name": "second hole's new plane" }
       ]
     },
     {
@@ -127,7 +128,7 @@
       "expect": [
         { "path": "detailsOfElements[0].details.contour.coordinates[2].x", "approx": 2.5 },
         { "path": "detailsOfElements[0].details.holes", "len": 2 },
-        { "path": "detailsOfElements[0].details.holes[1].depth", "approx": 5.0 }
+        { "path": "detailsOfElements[0].details.holes[*].depth", "contains": 5.0, "name": "second hole's depth kept" }
       ]
     },
     {
@@ -167,7 +168,7 @@
       ]
     },
     {
-      "id": "remove the contour and every hole",
+      "id": "removeContour is refused: Archicad keeps a shell's contour",
       "command": "ModifyShells",
       "creates": false,
       "params": {
@@ -176,17 +177,74 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true }
+        { "path": "executionResults[0].success", "eq": false, "name": "removeContour refused, not answered with success" }
       ]
     },
     {
-      "id": "no contour and no holes left, still one shell",
+      "id": "the refused removal changed nothing",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.contour", "exists": false, "name": "contour removed" },
-        { "path": "detailsOfElements[0].details.holes", "len": 0, "name": "holes removed" },
+        { "path": "detailsOfElements[0].details.contour.coordinates[2].x", "approx": 2.5, "name": "contour kept" },
+        { "path": "detailsOfElements[0].details.holes", "len": 2, "name": "holes of the refused item kept" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2 }
+      ]
+    },
+    {
+      "id": "holes alone add a hole",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": { "guid": "${s1}" },
+            "holes": [
+              {
+                "coordinates": [ { "x": -1.0, "y": 3.5 }, { "x": 1.0, "y": 3.5 }, { "x": 1.0, "y": 4.5 }, { "x": -1.0, "y": 4.5 } ],
+                "depth": 7.0
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "holes alone accepted" }
+      ]
+    },
+    {
+      "id": "the hole given alone is read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.contour.coordinates[2].x", "approx": 2.5, "name": "contour kept" },
+        { "path": "detailsOfElements[0].details.holes", "len": 1, "name": "one hole written" },
+        { "path": "detailsOfElements[0].details.holes[0].depth", "approx": 7.0 },
+        { "path": "detailsOfElements[0].details.holes[0].coordinates[2].y", "approx": 4.5 }
+      ]
+    },
+    {
+      "id": "an empty holes array alone removes the hole",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "holes": [] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "empty holes accepted" }
+      ]
+    },
+    {
+      "id": "the hole is gone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.holes", "len": 0, "name": "hole removed by holes: []" },
+        { "path": "detailsOfElements[0].details.contour.coordinates[2].x", "approx": 2.5, "name": "contour kept by holes: []" },
         { "path": "detailsOfElements[0].details.thickness", "approx": 0.2 }
       ]
     },

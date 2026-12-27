@@ -1456,7 +1456,11 @@
     },
     "storyIndex": {
      "type": "integer",
-     "description": "The index of the story the element is assigned to in the IFC model."
+     "description": "The index of the story the element is assigned to in the IFC model: its home story, whose IfcBuildingStorey contains it."
+    },
+    "story": {
+     "$ref": "#/IFCObject",
+     "description": "The IfcBuildingStorey that contains the element in the IFC model."
     }
    },
    "additionalProperties": false,

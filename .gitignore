@@ -15,6 +15,8 @@ build/
 develop-eggs/
 dist/
 downloads/
+# ...but not the website's Downloads page.
+!docs/downloads/
 eggs/
 .eggs/
 lib/

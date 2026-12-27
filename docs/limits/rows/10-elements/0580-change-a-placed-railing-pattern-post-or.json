@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position",
+    "de": "Ein platziertes Geländermuster, einen Pfosten oder eine Baluster für sich ändern: Bibliothekselement, Rahmen, Verteilung oder Position",
+    "es": "Cambiar por sí solo un patrón, un poste o un balaustre colocado de una barandilla: su elemento de biblioteca, marco, distribución o posición",
+    "fr": "Modifier à part un motif, un poteau ou un balustre placé d’un garde-corps : son élément de bibliothèque, son cadre, sa répartition ou sa position",
+    "hi": "रेलिंग के रखे गए पैटर्न, पोस्ट या बालस्टर को अकेले बदलना: उसका लाइब्रेरी पार्ट, फ़्रेम, वितरण या स्थिति",
+    "it": "Modificare da solo un motivo, un montante o una balaustra posizionati di un parapetto: oggetto di libreria, telaio, distribuzione o posizione",
+    "ja": "配置済みの手すりのパターン、支柱、手すり子を単独で変更する: ライブラリパーツ、フレーム、配分、位置",
+    "zh": "单独更改栏杆中已放置的图案、立柱或栏杆柱：其库部件、框架、分布或位置"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Change the model Archicad makes them from with <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.",
+    "de": "Das Modell, aus dem Archicad sie erzeugt, mit <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> ändern: <code>segments[].pattern</code> (oder <code>defaultSegment.pattern</code>) für die Muster und Baluster eines Segments, <code>nodes[].post</code> für die Pfosten eines Knotens.",
+    "es": "Cambie el modelo a partir del cual Archicad los crea con <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a>: <code>segments[].pattern</code> (o <code>defaultSegment.pattern</code>) para los patrones y balaustres de un segmento, <code>nodes[].post</code> para los postes de un nodo.",
+    "fr": "Modifiez le modèle à partir duquel Archicad les crée avec <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> : <code>segments[].pattern</code> (ou <code>defaultSegment.pattern</code>) pour les motifs et balustres d’un segment, <code>nodes[].post</code> pour les poteaux d’un nœud.",
+    "hi": "Archicad जिस मॉडल से इन्हें बनाता है उसे <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> से बदलें: किसी सेगमेंट के पैटर्न और बालस्टर के लिए <code>segments[].pattern</code> (या <code>defaultSegment.pattern</code>), किसी नोड की पोस्ट के लिए <code>nodes[].post</code>।",
+    "it": "Modificare il modello da cui Archicad li genera con <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a>: <code>segments[].pattern</code> (o <code>defaultSegment.pattern</code>) per i motivi e le balaustre di un segmento, <code>nodes[].post</code> per i montanti di un nodo.",
+    "ja": "Archicad が生成元とするモデルを <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> で変更します: セグメントのパターンと手すり子は <code>segments[].pattern</code> (または <code>defaultSegment.pattern</code>)、ノードの支柱は <code>nodes[].post</code>。",
+    "zh": "用 <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> 更改 Archicad 生成它们所依据的模型：段的图案和栏杆柱用 <code>segments[].pattern</code>（或 <code>defaultSegment.pattern</code>），节点的立柱用 <code>nodes[].post</code>。"
+  },
+  "evidence": "<code>ACAPI_Element_Change</code> of an <code>API_RailingPatternType</code> (every field of <code>defPanel</code>, <code>defBalusterSet</code>, <code>defInnerPost</code> and <code>distribution</code>), of the <code>symbID</code> of an <code>API_RailingPostType</code> and of the <code>symbID</code> and <code>horizontalPosition</code> of an <code>API_RailingBalusterType</code>, with the field&rsquo;s mask bytes and those of the structs it is in (Tapir&rsquo;s SetElementFields), returns an error, and the old value reads back (Archicad 30 INT build 3001, checked in Archicad; the refused change of posts and balusters also on Archicad 29).",
+  "issues": [
+    2883
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "title": "The attribute reference scan reads and rewrites the custom surface of a profile edge without calling into Archicad per edge: GetUnusedAttributes answers, and DeleteAndReplaceAttributes finds and moves the edge's surface (#3543)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a surface",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": {"attributeType": "Surface"},
+      "save": {"s1": "attributes[0].attributeId.guid"},
+      "expect": [
+        {"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a surface"}
+      ]
+    },
+    {
+      "id": "a building material",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": {"attributeType": "BuildingMaterial"},
+      "save": {"bm": "attributes[0].attributeId.guid"}
+    },
+    {
+      "id": "surfaces A and B, used by nothing",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": {
+        "attributes": [
+          {"attributeId": {"guid": "${s1}"}, "newName": "TapirCheck 3543 edge surface A"},
+          {"attributeId": {"guid": "${s1}"}, "newName": "TapirCheck 3543 edge surface B"}
+        ]
+      },
+      "save": {"sA": "attributeIds[0].attributeId.guid", "sB": "attributeIds[1].attributeId.guid"},
+      "expect": [
+        {"path": "attributeIds", "len": 2},
+        {"path": "attributeIds[0].error", "exists": false, "name": "A made"},
+        {"path": "attributeIds[1].error", "exists": false, "name": "B made"}
+      ]
+    },
+    {
+      "id": "a profile whose bottom edge has surface A",
+      "command": "CreateProfiles",
+      "creates": false,
+      "params": {
+        "profileDataArray": [
+          {
+            "name": "TapirCheck Profile 3543 edge surface",
+            "wallType": true,
+            "newSkins": [
+              {
+                "contours": [{"polygonCoordinates": [{"x": 0.0, "y": 0.0}, {"x": 0.2, "y": 0.0}, {"x": 0.2, "y": 0.25}, {"x": 0.0, "y": 0.25}]}],
+                "buildingMaterialId": {"attributeId": {"guid": "${bm}"}},
+                "isCore": true,
+                "edgeOverrides": [
+                  {"edgeIndex": 1, "surfaceId": {"attributeId": {"guid": "${sA}"}}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "save": {"p1": "attributeIds[0].attributeId.guid"},
+      "expect": [
+        {"path": "attributeIds", "len": 1},
+        {"path": "attributeIds[0].error", "exists": false, "name": "no error"}
+      ]
+    },
+    {
+      "id": "unused surfaces and line types",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {"types": ["surface", "lineType"]},
+      "expect": [
+        {"path": "attributeTypes", "len": 2, "name": "both types answered"},
+        {"path": "attributeTypes[0].type", "eq": "surface"},
+        {"path": "attributeTypes[1].type", "eq": "lineType"},
+        {"path": "attributeTypes[0].usedCount", "gt": 0, "name": "some surface is used"}
+      ]
+    },
+    {
+      "id": "replace A by B, dry run",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface",
+        "dryRun": true,
+        "attributes": [{"attributeId": {"guid": "${sA}"}, "replacementAttributeId": {"guid": "${sB}"}}]
+      },
+      "expect": [
+        {"path": "attributes[0].error", "exists": false, "name": "no error"},
+        {"path": "attributes[0].attributes[*].name", "contains": "TapirCheck Profile 3543 edge surface", "name": "the profile's edge refers to A"}
+      ]
+    },
+    {
+      "id": "replace A by B",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface",
+        "attributes": [{"attributeId": {"guid": "${sA}"}, "replacementAttributeId": {"guid": "${sB}"}}]
+      },
+      "expect": [
+        {"path": "attributes[0].error", "exists": false, "name": "no error"},
+        {"path": "attributes[0].attributes[*].name", "contains": "TapirCheck Profile 3543 edge surface", "name": "the profile's edge rewritten"},
+        {"path": "attributes[0].warnings", "exists": false, "name": "no warnings"}
+      ]
+    },
+    {
+      "id": "the edge now refers to B",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface",
+        "dryRun": true,
+        "attributes": [{"attributeId": {"guid": "${sB}"}, "replacementAttributeId": {"guid": "${s1}"}}]
+      },
+      "expect": [
+        {"path": "attributes[0].error", "exists": false, "name": "no error"},
+        {"path": "attributes[0].attributes[*].name", "contains": "TapirCheck Profile 3543 edge surface", "name": "the profile's edge refers to B"}
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {"attributesToDelete": [{"attributeType": "Profile", "attributeId": {"attributeId": {"guid": "${p1}"}}}]}
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {"attributesToDelete": [{"attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${sB}"}}}]}
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {"attributesToDelete": [{"attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${sA}"}}}]}
+    }
+  ]
+}

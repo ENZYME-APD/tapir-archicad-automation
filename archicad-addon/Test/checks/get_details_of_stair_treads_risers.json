@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements reads the treads and risers of a stair",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "U stair with a half landing",
@@ -30,6 +30,7 @@
       "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
       "save": {
         "t": "subelements[0].stairTreads[0].elementId.guid",
+        "t2": "subelements[0].stairTreads[1].elementId.guid",
         "r": "subelements[0].stairRisers[0].elementId.guid"
       },
       "expect": [
@@ -42,7 +43,14 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${t}" } }, { "elementId": { "guid": "${r}" } } ] },
+      "save": { "tStep": "detailsOfElements[0].details.stepNumber", "tSub": "detailsOfElements[0].details.subelementId" },
       "expect": [
+        { "path": "detailsOfElements[0].details.libraryPartGuid", "ne": "00000000-0000-0000-0000-000000000000", "name": "the tread names the library part it is built from" },
+        { "path": "detailsOfElements[0].details.stepNumber", "exists": true, "name": "the tread's step number is read" },
+        { "path": "detailsOfElements[0].details.subelementId", "exists": true, "name": "the tread's subelement id is read" },
+        { "path": "detailsOfElements[1].details.libraryPartGuid", "ne": "00000000-0000-0000-0000-000000000000", "name": "the riser names the library part it is built from" },
+        { "path": "detailsOfElements[1].details.stepNumber", "exists": true, "name": "the riser's step number is read" },
+        { "path": "detailsOfElements[1].details.subelementId", "exists": true, "name": "the riser's subelement id is read" },
         { "path": "detailsOfElements[0].type", "eq": "Tread", "name": "the first is a tread" },
         { "path": "detailsOfElements[0].details.stairId.guid", "eq": "${s}", "name": "the tread names its stair" },
         { "path": "detailsOfElements[0].details.role", "exists": true, "name": "the tread's role (Run or Landing) is read" },
@@ -53,6 +61,17 @@
         { "path": "detailsOfElements[1].details.role", "exists": true, "name": "the riser's role (Run or Landing) is read" },
         { "path": "detailsOfElements[1].details.crossSection", "exists": true, "name": "the riser's cross section is read" },
         { "path": "detailsOfElements[1].details.riserPosition", "exists": true, "name": "the riser's position is read" }
+      ]
+    },
+    {
+      "id": "a second tread has its own step number and subelement id",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${t2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Tread", "name": "it is a tread" },
+        { "path": "detailsOfElements[0].details.stepNumber", "ne": "${tStep}", "name": "another step than the first tread" },
+        { "path": "detailsOfElements[0].details.subelementId", "ne": "${tSub}", "name": "another subelement id than the first tread" }
       ]
     }
   ]

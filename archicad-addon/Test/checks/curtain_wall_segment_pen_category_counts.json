@@ -1,0 +1,68 @@
+{
+  "title": "Curtain wall segments: GetDetailsOfElements reads a segment's pen, category, contourCount and patternCellCount, the values GetElementFields reads from API_CWSegmentType (#3772)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "create a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 982.0, "y": 990.0 },
+              { "x": 988.0, "y": 990.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "find a segment of the curtain wall",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "seg": "subelements[0].cWallSegments[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallSegments[0].elementId.guid", "exists": true, "name": "the curtain wall has a segment" }
+      ]
+    },
+    {
+      "id": "GetElementFields reads the segment's struct",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${seg}" } } ], "fields": [ "pen", "category", "contourNum", "patternCellNum" ] },
+      "save": {
+        "pen": "elementFields[0].fields.pen",
+        "category": "elementFields[0].fields.category",
+        "contours": "elementFields[0].fields.contourNum",
+        "cells": "elementFields[0].fields.patternCellNum"
+      },
+      "expect": [
+        { "path": "elementFields[0].structName", "eq": "API_CWSegmentType", "name": "read from the segment struct" },
+        { "path": "elementFields[0].fields.patternCellNum", "exists": true, "name": "patternCellNum read" },
+        { "path": "elementFields[0].fields.category", "eq": 0, "name": "a new curtain wall's segment is a system segment (APICWSeC_System)" }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the same values by name",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${seg}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWallSegment", "name": "it is a curtain wall segment" },
+        { "path": "detailsOfElements[0].details.pen", "eq": "${pen}", "name": "pen is the segment's pen" },
+        { "path": "detailsOfElements[0].details.category", "eq": "System", "name": "category is System, as GetElementFields reads 0" },
+        { "path": "detailsOfElements[0].details.contourCount", "eq": "${contours}", "name": "contourCount is contourNum" },
+        { "path": "detailsOfElements[0].details.patternCellCount", "eq": "${cells}", "name": "patternCellCount is patternCellNum" }
+      ]
+    }
+  ]
+}

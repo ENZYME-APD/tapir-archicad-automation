@@ -132,34 +132,7 @@ GS::Optional<GS::UniString> ModifyRevisionIssuesCommand::GetInputParametersSchem
             "revisionIssues": {
                 "type": "array",
                 "description": "The revision issues to modify. Only the given fields are changed.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "revisionIssueId": {
-                            "$ref": "#/RevisionIssueId"
-                        },
-                        "id": {
-                            "type": "string",
-                            "description": "The new ID of the revision issue.",
-                            "minLength": 1
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "The new short description of the revision issue."
-                        },
-                        "customSchemeData": {
-                            "type": "array",
-                            "description": "The custom scheme fields to set. A field is addressed by its key (as GetRevisionIssues returns it) or by its name; the fields not listed keep their values.",
-                            "items": {
-                                "$ref": "#/RevisionIssueCustomSchemeValue"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "revisionIssueId"
-                    ]
-                }
+                "items": { "$ref": "#/RevisionIssueModificationData" }
             }
         },
         "additionalProperties": false,
@@ -641,6 +614,19 @@ GS::ObjectState GetRevisionChangesOfElementsCommand::Execute (const GS::ObjectSt
     for (const API_Guid& elemId : elementIds) {
         GS::Array<GS::UniString> changeIds;
         GSErrCode err = ACAPI_Revision_GetRVMElemChangeIds (&elemId, &changeIds);
+
+        // ACAPI_Revision_GetRVMElemChangeIds does not report the Change a Change Marker is
+        // linked to (#3528), so the marker's own link is added.
+        API_Element element = {};
+        element.header.guid = elemId;
+        if (ACAPI_Element_Get (&element) == NoError && GetElemTypeId (element.header) == API_ChangeMarkerID) {
+            const GS::UniString markerChangeId (element.changeMarker.changeId);
+            if (!markerChangeId.IsEmpty () && !changeIds.Contains (markerChangeId)) {
+                changeIds.Push (markerChangeId);
+            }
+            err = NoError;
+        }
+
         if (err != NoError) {
             revisionChangesOfElements (CreateErrorResponse (err, "Failed to retrive changes of elements."));
             continue;
@@ -718,35 +704,6 @@ static bool RevisionChangeExists (const GS::UniString& changeId)
     }
     return false;
 }
-
-// The settings CreateChangeMarkers and ModifyChangeMarkers both take beside the geometry, written by
-// ApplyChangeMarkerSettings with the keys GetDetailsOfElements returns.
-static const char* ChangeMarkerSettingsSchemaProperties = R"(
-                        "markerComponent": {
-                            "$ref": "#/ChangeMarkerComponent",
-                            "description": "Which parts the marker shows. A new marker gets HeadAndCloud when it is left out."
-                        },
-                        "changeId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "The ID of the Change the marker is linked to. Without createChange it must be the ID of an existing Change (GetRevisionChanges). A new marker created without it is not linked to any Change."
-                        },
-                        "createChange": {
-                            "type": "boolean",
-                            "description": "True: Archicad creates a new Change with changeId and changeDescription, and links the marker to it. A Change with the same ID must not exist yet. Default: false."
-                        },
-                        "changeDescription": {
-                            "type": "string",
-                            "description": "The description (short name) of the new Change. Only with createChange: the description of an existing Change cannot be changed."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "The rotation angle of the marker head in radians (API_ChangeMarkerType::angle), as GetDetailsOfElements returns it. A new marker gets the angle of the Change Marker tool defaults when it is left out."
-                        },
-                        "horizontalMarker": {
-                            "type": "boolean",
-                            "description": "Whether the marker head is always horizontal (API_ChangeMarkerType::horizontalMarker), as GetDetailsOfElements returns it. A new marker gets the setting of the Change Marker tool defaults when it is left out."
-                        },)";
 
 // Writes the link to a Change (changeId, createChange, changeDescription and, for ModifyChangeMarkers,
 // linkType), markerComponent, angle and horizontalMarker given in data to element.changeMarker: for
@@ -860,42 +817,13 @@ GS::String CreateChangeMarkersCommand::GetName () const
 
 GS::Optional<GS::UniString> CreateChangeMarkersCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "changeMarkersData": {
                 "type": "array",
                 "description": "The Change Markers to create, in the database of the active window (the floor plan story, a section, a detail, a worksheet or a layout).",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "polygon": {
-                            "type": "array",
-                            "description": "The outline of the cloud: at least 3 points, straight edges only. A closing point that repeats the first one may be given. Needed for every marker component: a head-only marker keeps it as the area it marks, as Archicad's own example does.",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            },
-                            "minItems": 3
-                        },)") + ChangeMarkerSettingsSchemaProperties + R"(
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The point the Change Marker points to. Default: the centre of the polygon's bounding box."
-                        },
-                        "markerPosition": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The position of the marker head. Default: position."
-                        },
-                        "layerIndex": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "description": "Optional layer attribute index to place the marker on. It must be an existing, unlocked layer. When omitted the marker gets the layer of the Change Marker tool defaults."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "polygon"
-                    ]
-                }
+                "items": { "$ref": "#/ChangeMarkerCreationData" }
             }
         },
         "additionalProperties": false,
@@ -996,6 +924,10 @@ static GS::ObjectState CreateOneChangeMarker (const GS::ObjectState& data)
     if (layerError.HasValue ()) {
         return layerError.Get ();
     }
+    const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &data, true);
+    if (missingLayer.HasValue ()) {
+        return missingLayer.Get ();
+    }
 
     // A new marker is linked to no Change and shows its head and its cloud, unless the item says otherwise.
     element.changeMarker.changeId[0] = 0;
@@ -1043,6 +975,47 @@ static GS::ObjectState CreateOneChangeMarker (const GS::ObjectState& data)
     err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to create the Change Marker.");
+    }
+    // ACAPI_Element_CreateExt keeps no position for a marker with a cloud polygon (it reads 0, 0 in
+    // Archicad 26, 29 and 30, German and international), so the position (given, or the centre of the
+    // polygon's bounding box) is written again with ACAPI_Element_Change, as ModifyChangeMarkers writes
+    // it, or else with ACAPI_Element_ChangeParameters, and read back. A given position Archicad still
+    // does not keep fails the item, and the marker is deleted again.
+    const auto positionKept = [&] () {
+        API_Element stored = {};
+        stored.header.guid = element.header.guid;
+        return ACAPI_Element_Get (&stored) == NoError &&
+            std::abs (stored.changeMarker.pos.x - position.x) <= ChangeMarkerPointEps && std::abs (stored.changeMarker.pos.y - position.y) <= ChangeMarkerPointEps;
+    };
+    if (!positionKept ()) {
+        GSErrCode changeErr = APIERR_GENERAL;
+        GSErrCode parametersErr = APIERR_GENERAL;
+        API_Element positionElement = {};
+        positionElement.header.guid = element.header.guid;
+        if (ACAPI_Element_Get (&positionElement) == NoError) {
+            API_Element positionMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (positionMask);
+            ACAPI_ELEMENT_MASK_SET (positionMask, API_ChangeMarkerType, pos);
+            positionElement.changeMarker.pos = position;
+            changeErr = ACAPI_Element_Change (&positionElement, &positionMask, nullptr, 0, true);
+            if (!(changeErr == NoError && positionKept ())) {
+                parametersErr = ACAPI_Element_ChangeParameters ({ element.header.guid }, &positionElement, nullptr, &positionMask);
+            }
+        }
+        if (!positionKept () && data.Contains ("position")) {
+            GS::UniString changeNote;
+            GS::UniString changeId;
+            bool createChange = false;
+            data.Get ("createChange", createChange);
+            const GS::UniString deleted = DeleteUnfinishedElement (element.header.guid);
+            if (createChange && data.Get ("changeId", changeId)) {
+                changeNote = RevisionChangeExists (changeId)
+                    ? " The Change '" + changeId + "' the marker created stays in the project."
+                    : " The Change '" + changeId + "' it would have created is not in the project.";
+            }
+            return CreateErrorResponse (APIERR_REFUSEDPAR, GS::UniString::Printf ("Archicad did not keep the position of the Change Marker (written at creation, then with ACAPI_Element_Change: error %d, and ACAPI_Element_ChangeParameters: error %d), ",
+                static_cast<int> (changeErr), static_cast<int> (parametersErr)) + deleted + "." + changeNote);
+        }
     }
     return CreateElementIdObjectState (element.header.guid);
 }
@@ -1093,37 +1066,13 @@ GS::String ModifyChangeMarkersCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyChangeMarkersCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "changeMarkersWithDetails": {
                 "type": "array",
                 "description": "The Change Markers to change, in the database of the active window, each with the settings to change. Only the given settings are changed; the keys are those CreateChangeMarkers takes and GetDetailsOfElements returns. The cloud polygon cannot be changed: besides the settings, ACAPI_Element_Change only changes the position of a marker without a polygon, so delete the marker and create it again with CreateChangeMarkers for a new polygon.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },)") + ChangeMarkerSettingsSchemaProperties + R"(
-                        "linkType": {
-                            "type": "string",
-                            "enum": ["Linked", "Unlinked"],
-                            "description": "Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same."
-                        },
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new point the Change Marker points to. Only for a marker without a cloud polygon, the only case in which Archicad takes it (ACAPI_Element_Change); every marker CreateChangeMarkers makes has a polygon, so it is refused for those."
-                        },
-                        "markerPosition": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new position of the marker head, as CreateChangeMarkers takes it. Refused for a marker without a head (markerComponent CloudOnly)."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId"
-                    ]
-                }
+                "items": { "$ref": "#/ChangeMarkerModificationData" }
             }
         },
         "additionalProperties": false,

@@ -3,6 +3,17 @@
   "minTapir": "1.8.1",
   "steps": [
     {
+      "id": "the template's spline favorites",
+      "command": "GetFavoritesByType",
+      "creates": false,
+      "params": {
+        "elementType": "Spline"
+      },
+      "save": {
+        "templateSplines": "favorites"
+      }
+    },
+    {
       "id": "wall A (Outside, 0.2) and wall B (Inside, 0.3)",
       "command": "CreateWalls",
       "params": {
@@ -88,8 +99,7 @@
         "elementType": "Spline"
       },
       "expect": [
-        { "path": "favorites", "len": 1, "name": "only the new spline favorite (the templates have none)" },
-        { "path": "favorites[0]", "eq": "Tapir check spline favorite" }
+        { "path": "favorites[*]", "contains": "Tapir check spline favorite", "name": "the new spline favorite is listed (next to the template's own, e.g. Drafting Spline in INT)" }
       ]
     },
     {
@@ -285,7 +295,7 @@
         "elementType": "Spline"
       },
       "expect": [
-        { "path": "favorites", "len": 0 }
+        { "path": "favorites", "eq": "${templateSplines}", "name": "only the template's spline favorites are left" }
       ]
     }
   ],

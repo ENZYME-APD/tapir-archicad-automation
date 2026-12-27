@@ -1,6 +1,7 @@
 using Grasshopper.Kernel;
 using Newtonsoft.Json.Linq;
 using System;
+using TapirGrasshopperPlugin.Helps;
 
 namespace TapirGrasshopperPlugin.Components.LibraryComponents
 {
@@ -11,28 +12,41 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
         public GetLastValidEmbeddedLibraryPartNameComponent()
             : base(
                 "GetLastValidEmbeddedLibraryPartName",
-                "Gets the name and file path of the last valid library part of the embedded library.",
+                "Gets the file path of the last valid library part of the embedded library with the given name, " +
+                "or an error when the embedded library has none of that name.",
                 GroupNames.Library)
         {
+        }
+
+        protected override void AddInputs()
+        {
+            InText(
+                "Name",
+                "The name of the library part to look up in the embedded library, for example 'Chair 01'.");
         }
 
         protected override void AddOutputs()
         {
             OutText(
                 "Name",
-                "The name of the last valid library part of the embedded library.");
+                "The library part name that was looked up.");
 
             OutText(
                 "Path",
-                "The path of the file of that library part.");
+                "The path of the last valid embedded library part of that name.");
         }
 
         protected override void Solve(
             IGH_DataAccess da)
         {
+            if (!da.TryGet(0, out string name))
+            {
+                return;
+            }
+
             if (!TryGetCadResponse(
                     CommandName,
-                    new JObject(),
+                    new JObject { ["name"] = name },
                     ToAddOn,
                     out JObject response))
             {

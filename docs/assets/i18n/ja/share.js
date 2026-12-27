@@ -106,5 +106,12 @@
     'Post your script': 'スクリプトを投稿',
     'Share it in <code>#share-a-script</code> on Discord, and we take it from there.':
         'Discord の <code>#share-a-script</code> で共有してください。あとはこちらで進めます。',
-    'Browse scripts': 'スクリプトを見る'
+    'Browse scripts': 'スクリプトを見る',
+    // Drawings
+    'An example of what changes':
+        '変更の例',
+    '<strong>Your copy.</strong> Your story, your ID patterns and your own property, typed into the script.':
+        '<strong>あなたのコピー。</strong>あなたの階、ID のパターン、独自のプロパティがスクリプトに直接書かれています。',
+    '<strong>The shared copy.</strong> The same choices, as fields of its window, so every office picks its own.':
+        '<strong>共有されたコピー。</strong>同じ選択がウィンドウの項目になり、どの事務所も自分の値を選べます。'
 });

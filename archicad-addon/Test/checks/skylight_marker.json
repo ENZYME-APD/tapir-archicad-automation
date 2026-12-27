@@ -1,0 +1,175 @@
+{
+  "title": "SetMarkerLibraryPartOfElements, GetMarkerParametersOfElements and SetMarkerParametersOfElements take a skylight (#3579)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 2100, "y": 1000 },
+            "endCoordinate": { "x": 2106, "y": 1000 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "window with the tool's marker",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": { "guid": "${wall}" },
+            "centerOffset": 1.5,
+            "sillHeight": 0.9,
+            "width": 1.0,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "window": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "window created" }
+      ]
+    },
+    {
+      "id": "the window's marker library part",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${window}" } }
+        ]
+      },
+      "save": {
+        "windowMarker": "markerParametersOfElements[0].libPart.name"
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].libPart.name", "exists": true, "name": "the window's marker library part is read" }
+      ]
+    },
+    {
+      "id": "single-plane roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0,
+            "polygonCoordinates": [
+              { "x": 2100, "y": 1010 },
+              { "x": 2108, "y": 1010 },
+              { "x": 2108, "y": 1018 },
+              { "x": 2100, "y": 1018 }
+            ],
+            "pivotLine": {
+              "begCoordinate": { "x": 2100, "y": 1010 },
+              "endCoordinate": { "x": 2108, "y": 1010 }
+            },
+            "angle": 0.5
+          }
+        ]
+      },
+      "save": {
+        "roof": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "skylight with the tool defaults",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          {
+            "ownerId": { "guid": "${roof}" },
+            "anchorPosition": { "x": 2104, "y": 1013 },
+            "width": 0.9,
+            "height": 1.1
+          }
+        ]
+      },
+      "save": {
+        "skylight": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "skylight created" }
+      ]
+    },
+    {
+      "id": "[skylight, wall] get the window marker",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          {
+            "elementId": { "guid": "${skylight}" },
+            "libraryPartName": "${windowMarker}"
+          },
+          {
+            "elementId": { "guid": "${wall}" },
+            "libraryPartName": "${windowMarker}"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the skylight takes a window/door/skylight marker (before #3579: 'is not a window or a door')" },
+        { "path": "executionResults[1].success", "eq": false, "name": "a wall is still refused" },
+        { "path": "executionResults[1].error.message", "contains": "skylight", "name": "the refusal names skylights among the elements with a marker" }
+      ]
+    },
+    {
+      "id": "read the skylight's marker",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${skylight}" } }
+        ]
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].libPart.name", "eq": "${windowMarker}", "name": "the skylight's marker uses the library part set" },
+        { "path": "markerParametersOfElements[0].parameters[0].name", "eq": "A", "name": "the marker's parameters are read, A first" }
+      ]
+    },
+    {
+      "id": "set a marker parameter of the skylight",
+      "command": "SetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerParameters": [
+          {
+            "elementId": { "guid": "${skylight}" },
+            "markerParameters": [
+              { "name": "A", "value": 0.77 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the skylight's marker parameter is set" }
+      ]
+    },
+    {
+      "id": "read the changed marker parameter back",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${skylight}" } }
+        ]
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].parameters[0].name", "eq": "A", "name": "A is still first" },
+        { "path": "markerParametersOfElements[0].parameters[0].value", "approx": 0.77, "tol": 1e-6, "name": "A of the skylight's marker was changed" }
+      ]
+    }
+  ]
+}

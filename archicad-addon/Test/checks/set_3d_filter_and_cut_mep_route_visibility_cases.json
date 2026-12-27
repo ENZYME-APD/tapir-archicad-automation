@@ -1,0 +1,218 @@
+{
+  "title": "Which step of Set3DFilterAndCutSettings takes the MEP routes out of the 3D model: a rebuild alone, the change with no keys, or the change with the same values and rebuild, each read before and after RebuildView, with a wall as the control (#4066)",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "control wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 70.0, "y": 66.0 },
+            "endCoordinate": { "x": 74.0, "y": 66.0 },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.25
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" } ]
+    },
+    {
+      "id": "pipe and duct routes",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Piping",
+            "nodeCoordinates": [
+              { "x": 70.0, "y": 63.5, "z": 2.5 },
+              { "x": 74.0, "y": 63.5, "z": 2.5 }
+            ]
+          },
+          {
+            "domain": "Ventilation",
+            "crossSectionShape": "Rectangular",
+            "crossSectionWidth": 0.3,
+            "crossSectionHeight": 0.2,
+            "nodeCoordinates": [
+              { "x": 70.0, "y": 60.5, "z": 2.6 },
+              { "x": 74.0, "y": 60.5, "z": 2.6 },
+              { "x": 74.0, "y": 62.0, "z": 2.6 }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "pipe": "elements[0].elementId.guid",
+        "duct": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "pipe created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "duct created" }
+      ]
+    },
+    {
+      "id": "3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "3DModel" },
+      "expect": [ { "path": "success", "eq": true, "name": "3D window" } ]
+    },
+    {
+      "id": "case 1: in the 3D model before any change",
+      "command": "FilterElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${pipe}" } }, { "elementId": { "guid": "${duct}" } } ],
+        "filters": [ "IsVisibleIn3D" ]
+      },
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${wall}", "name": "wall in 3D" },
+        { "path": "elements[*].elementId.guid", "contains": "${pipe}", "name": "pipe in 3D" },
+        { "path": "elements[*].elementId.guid", "contains": "${duct}", "name": "duct in 3D" }
+      ]
+    },
+    {
+      "id": "case 2: rebuild the 3D window without a settings change",
+      "command": "RebuildView",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "rebuilt" } ]
+    },
+    {
+      "id": "case 2: in the 3D model after a rebuild alone",
+      "command": "FilterElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${pipe}" } }, { "elementId": { "guid": "${duct}" } } ],
+        "filters": [ "IsVisibleIn3D" ]
+      },
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${wall}", "name": "wall in 3D after a rebuild" },
+        { "path": "elements[*].elementId.guid", "contains": "${pipe}", "name": "pipe in 3D after a rebuild" },
+        { "path": "elements[*].elementId.guid", "contains": "${duct}", "name": "duct in 3D after a rebuild" }
+      ]
+    },
+    {
+      "id": "the settings before",
+      "command": "Get3DFilterAndCutSettings",
+      "creates": false,
+      "params": {},
+      "save": {
+        "allStories0": "settings.allStories",
+        "trim0": "settings.trimToStoryRange"
+      },
+      "expect": [ { "path": "settings.allStories", "exists": true, "name": "settings read" } ]
+    },
+    {
+      "id": "case 3: change with no keys and no rebuild flag",
+      "command": "Set3DFilterAndCutSettings",
+      "creates": false,
+      "params": { "settings": {} },
+      "expect": [
+        { "path": "settings.allStories", "eq": "${allStories0}", "name": "all stories kept" },
+        { "path": "settings.trimToStoryRange", "eq": "${trim0}", "name": "trim kept" }
+      ]
+    },
+    {
+      "id": "case 3: in the 3D model right after the change with no keys",
+      "command": "FilterElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${pipe}" } }, { "elementId": { "guid": "${duct}" } } ],
+        "filters": [ "IsVisibleIn3D" ]
+      },
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${wall}", "name": "wall in 3D after the change with no keys" },
+        { "path": "elements[*].elementId.guid", "contains": "${pipe}", "name": "pipe in 3D after the change with no keys" },
+        { "path": "elements[*].elementId.guid", "contains": "${duct}", "name": "duct in 3D after the change with no keys" }
+      ]
+    },
+    {
+      "id": "case 3: rebuild the 3D window after the change with no keys",
+      "command": "RebuildView",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "rebuilt" } ]
+    },
+    {
+      "id": "case 3: in the 3D model after the change with no keys and a rebuild",
+      "command": "FilterElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${pipe}" } }, { "elementId": { "guid": "${duct}" } } ],
+        "filters": [ "IsVisibleIn3D" ]
+      },
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${wall}", "name": "wall in 3D after the change with no keys and a rebuild" },
+        { "path": "elements[*].elementId.guid", "contains": "${pipe}", "name": "pipe in 3D after the change with no keys and a rebuild" },
+        { "path": "elements[*].elementId.guid", "contains": "${duct}", "name": "duct in 3D after the change with no keys and a rebuild" }
+      ]
+    },
+    {
+      "id": "case 4 (reported): the same values back with rebuild true",
+      "command": "Set3DFilterAndCutSettings",
+      "creates": false,
+      "params": {
+        "settings": { "allStories": "${allStories0}", "trimToStoryRange": "${trim0}" },
+        "rebuild": true
+      },
+      "expect": [
+        { "path": "settings.allStories", "eq": "${allStories0}", "name": "all stories kept" },
+        { "path": "settings.trimToStoryRange", "eq": "${trim0}", "name": "trim kept" }
+      ]
+    },
+    {
+      "id": "case 4: in the 3D model right after the same values with rebuild true",
+      "command": "FilterElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${pipe}" } }, { "elementId": { "guid": "${duct}" } } ],
+        "filters": [ "IsVisibleIn3D" ]
+      },
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${wall}", "name": "wall in 3D after the same values with rebuild" },
+        { "path": "elements[*].elementId.guid", "contains": "${pipe}", "name": "pipe in 3D after the same values with rebuild" },
+        { "path": "elements[*].elementId.guid", "contains": "${duct}", "name": "duct in 3D after the same values with rebuild" }
+      ]
+    },
+    {
+      "id": "case 4: rebuild the 3D window after the same values with rebuild true",
+      "command": "RebuildView",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "rebuilt" } ]
+    },
+    {
+      "id": "case 4: in the 3D model after the same values with rebuild true and a rebuild",
+      "command": "FilterElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${pipe}" } }, { "elementId": { "guid": "${duct}" } } ],
+        "filters": [ "IsVisibleIn3D" ]
+      },
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${wall}", "name": "wall in 3D after the same values with rebuild and a rebuild" },
+        { "path": "elements[*].elementId.guid", "contains": "${pipe}", "name": "pipe in 3D after the same values with rebuild and a rebuild" },
+        { "path": "elements[*].elementId.guid", "contains": "${duct}", "name": "duct in 3D after the same values with rebuild and a rebuild" }
+      ]
+    },
+    {
+      "id": "the element types the 3D filter holds afterwards",
+      "command": "Get3DFilterAndCutSettings",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "settings.elemTypeFilter", "exists": true, "name": "element type filter read (its entries are in the answer)" } ]
+    }
+  ]
+}

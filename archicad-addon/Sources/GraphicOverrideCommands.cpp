@@ -315,6 +315,80 @@ GS::Array<API_Guid> GetRuleGuidsFromArray (const GS::Array<GS::ObjectState>& rul
 
 }
 
+#else
+
+namespace {
+
+// Archicad 25 and 26 have the older override API (ACAPI_Override_*) without rule groups. A style
+// field there is an API_OverriddenAttribute: an attribute index, or a pen index for the pen
+// fields, with a flag that tells whether the rule overrides it. The functions below write the
+// same JSON as the Archicad 27 branch, so a caller reads the rules the same way on every version.
+
+GS::ObjectState CreateColorObjectState (const API_RGBColor& rgb)
+{
+    return GS::ObjectState ("red", rgb.f_red, "green", rgb.f_green, "blue", rgb.f_blue);
+}
+
+GS::ObjectState CreateFillTypesObjectState (const API_OverriddenFillType& fillType)
+{
+    return GS::ObjectState ("cutFill", fillType.overrideCutFill, "coverFill", fillType.overrideCoverFill, "draftingFill", fillType.overrideDraftingFill);
+}
+
+GS::ObjectState CreateSurfaceTypesObjectState (const API_OverriddenSurfaceType& surfaceType)
+{
+    return GS::ObjectState ("cutSurface", surfaceType.overrideCutSurface, "uncutSurface", surfaceType.overrideUncutSurface);
+}
+
+void AddAttributeIfOverridden (GS::ObjectState& os, const char* fieldName, API_AttrTypeID typeID, const API_OverriddenAttribute& attribute)
+{
+    if (attribute.overridden) {
+        os.Add (fieldName, CreateGuidObjectState (GetAttributeGuidFromIndex (typeID, attribute.attributeIndex)));
+    }
+}
+
+void AddPenIfOverridden (GS::ObjectState& os, const char* fieldName, const API_OverriddenAttribute& pen)
+{
+    if (pen.overridden) {
+        os.Add (fieldName, static_cast<Int32> (pen.attributeIndex));
+    }
+}
+
+GS::ObjectState CreateStyleObjectState (const API_OverrideRuleStyle& style)
+{
+    GS::ObjectState os;
+    AddAttributeIfOverridden (os, "lineType", API_LinetypeID, style.lineType);
+    AddPenIfOverridden (os, "lineMarkerTextPen", style.lineMarkerTextPen);
+    AddAttributeIfOverridden (os, "fillType", API_FilltypeID, style.fillOverride);
+    os.Add ("fillTypeAppliesTo", CreateFillTypesObjectState (style.fillType));
+    AddPenIfOverridden (os, "fillForegroundPen", style.fillForegroundPenOverride);
+    os.Add ("fillForegroundPenAppliesTo", CreateFillTypesObjectState (style.fillTypeForegroundPen));
+    if (style.fillBackgroundPenOverride.overridden) {
+        const auto& background = style.fillBackgroundPenOverride.attributeStyle;
+        if (background.Is<API_AttributeIndex> ()) {
+            os.Add ("fillBackgroundPen", static_cast<Int32> (background.Get<API_AttributeIndex> ()));
+        } else {
+            os.Add ("fillBackgroundColor", CreateColorObjectState (background.Get<API_RGBColor> ()));
+        }
+    }
+    os.Add ("fillBackgroundPenAppliesTo", CreateFillTypesObjectState (style.fillTypeBackgroundPen));
+    if (style.surfaceOverride.overridden) {
+        const auto& surface = style.surfaceOverride.attributeStyle;
+        if (surface.Is<API_AttributeIndex> ()) {
+            os.Add ("surface", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, surface.Get<API_AttributeIndex> ())));
+        } else {
+            os.Add ("surfaceColor", CreateColorObjectState (surface.Get<API_RGBColor> ()));
+        }
+    }
+    os.Add ("surfaceAppliesTo", CreateSurfaceTypesObjectState (style.surfaceType));
+    os.Add ("showSkinSeparators", style.showSkinSeparators);
+    os.Add ("overridePenColorAndThickness", style.overridePenColorAndThickness);
+    os.Add ("hiddenContours", CreateSurfaceTypesObjectState (style.hiddenContours));
+    os.Add ("overrideContours", style.overrideContours);
+    return os;
+}
+
+}
+
 #endif
 
 GetGraphicOverrideRulesCommand::GetGraphicOverrideRulesCommand () :
@@ -405,8 +479,33 @@ GS::ObjectState GetGraphicOverrideRulesCommand::Execute (const GS::ObjectState& 
 
     return response;
 #else
+    // The structured criterion is parsed by code that is built for Archicad 27 and newer only,
+    // so includeCriterion has no effect here: the rules carry their criterionXML only.
     UNUSED_PARAMETER (parameters);
-    return CreateErrorResponse (APIERR_NOTSUPPORTED, "This command requires Archicad 27 or newer.");
+
+    GS::Array<API_Guid> ruleIds;
+    const GSErrCode err = ACAPI_Override_GetOverrideRuleList (ruleIds);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the graphic override rules.");
+    }
+
+    GS::ObjectState response;
+    const auto& graphicOverrideRulesList = response.AddList<GS::ObjectState> ("graphicOverrideRules");
+    for (const API_Guid& ruleId : ruleIds) {
+        API_OverrideRule rule = {};
+        rule.guid = ruleId;
+        if (ACAPI_Override_GetOverrideRule (rule) != NoError) {
+            continue;
+        }
+        // Archicad 25 and 26 have no rule groups, so no rule names one.
+        graphicOverrideRulesList (GS::ObjectState (
+            "graphicOverrideRuleId", CreateGuidObjectState (rule.guid),
+            "name", rule.name,
+            "criterionXML", rule.criterionXML,
+            "style", CreateStyleObjectState (rule.style)));
+    }
+
+    return response;
 #endif
 }
 
@@ -535,23 +634,6 @@ GS::ObjectState GetGraphicOverrideRulesByNameCommand::Execute (const GS::ObjectS
 #endif
 }
 
-// Archicad throws an exception out of ACAPI_GraphicalOverride_CreateOverrideRule and
-// ACAPI_GraphicalOverride_ChangeOverrideRule for a criterion it cannot use, e.g. "is not" on a
-// multiple choice option set property (found on Archicad 29). Uncaught, it ended the undoable
-// command: the rules written before it were undone while the response still listed them, and the
-// rules after it got no result at all. Caught here, that one rule gets an error result.
-template <typename ApiCall>
-static GSErrCode CallCatchingArchicadException (const ApiCall& apiCall, bool& outThrown)
-{
-    outThrown = false;
-    try {
-        return apiCall ();
-    } catch (...) {
-        outThrown = true;
-        return APIERR_GENERAL;
-    }
-}
-
 CreateGraphicOverrideRulesCommand::CreateGraphicOverrideRulesCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -570,35 +652,7 @@ GS::Optional<GS::UniString> CreateGraphicOverrideRulesCommand::GetInputParameter
             "graphicOverrideRules": {
                 "type": "array",
                 "description": "The graphic override rules to create.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the rule, unique within the project."
-                        },
-                        "ruleGroupName": {
-                            "type": "string",
-                            "description": "The name of the rule group to put the rule in. Created when it does not exist."
-                        },
-                        "criterionXML": {
-                            "type": "string",
-                            "description": "The criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements. Left out together with 'criterion': Archicad's default criterion for new rules."
-                        },
-                        "criterion": {
-                            "$ref": "#/GraphicOverrideCriterion",
-                            "description": "The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
-                        },
-                        "style": {
-                            "$ref": "#/GraphicOverrideStyle"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "ruleGroupName"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideRuleCreationData" }
             }
         },
         "additionalProperties": false,
@@ -708,33 +762,7 @@ GS::Optional<GS::UniString> ModifyGraphicOverrideRulesCommand::GetInputParameter
             "graphicOverrideRules": {
                 "type": "array",
                 "description": "The graphic override rules to modify.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "graphicOverrideRuleId": {
-                            "$ref": "#/GraphicOverrideRuleId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the rule."
-                        },
-                        "criterionXML": {
-                            "type": "string",
-                            "description": "The new criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements."
-                        },
-                        "criterion": {
-                            "$ref": "#/GraphicOverrideCriterion",
-                            "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
-                        },
-                        "style": {
-                            "$ref": "#/GraphicOverrideStyle"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "graphicOverrideRuleId"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideRuleModificationData" }
             }
         },
         "additionalProperties": false,
@@ -926,28 +954,7 @@ GS::Optional<GS::UniString> GetGraphicOverrideCombinationsCommand::GetRawRespons
                 "type": "array",
                 "description": "The graphic override combinations of the project.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "graphicOverrideCombinationId": {
-                            "$ref": "#/GraphicOverrideCombinationId"
-                        },
-                        "name": {
-                            "type": "string"
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The rules of the combination, in priority order.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "graphicOverrideCombinationId",
-                        "name",
-                        "graphicOverrideRuleIds"
-                    ]
+                    "$ref": "#/GraphicOverrideCombinationDetails"
                 }
             }
         },
@@ -988,7 +995,32 @@ GS::ObjectState GetGraphicOverrideCombinationsCommand::Execute (const GS::Object
 
     return response;
 #else
-    return CreateErrorResponse (APIERR_NOTSUPPORTED, "This command requires Archicad 27 or newer.");
+    GS::Array<API_Guid> combinationIds;
+    const GSErrCode err = ACAPI_Override_GetOverrideCombinationList (combinationIds);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the graphic override combinations.");
+    }
+
+    GS::ObjectState response;
+    const auto& graphicOverrideCombinationsList = response.AddList<GS::ObjectState> ("graphicOverrideCombinations");
+    for (const API_Guid& combinationId : combinationIds) {
+        API_OverrideCombination combination = {};
+        combination.guid = combinationId;
+        GS::Array<API_Guid> ruleIds;
+        if (ACAPI_Override_GetOverrideCombination (combination, &ruleIds) != NoError) {
+            continue;
+        }
+        GS::ObjectState combinationOs (
+            "graphicOverrideCombinationId", CreateGuidObjectState (combination.guid),
+            "name", combination.name);
+        const auto& ruleIdsList = combinationOs.AddList<GS::ObjectState> ("graphicOverrideRuleIds");
+        for (const API_Guid& ruleId : ruleIds) {
+            ruleIdsList (GS::ObjectState ("graphicOverrideRuleId", CreateGuidObjectState (ruleId)));
+        }
+        graphicOverrideCombinationsList (combinationOs);
+    }
+
+    return response;
 #endif
 }
 
@@ -1010,27 +1042,7 @@ GS::Optional<GS::UniString> CreateGraphicOverrideCombinationsCommand::GetInputPa
             "graphicOverrideCombinations": {
                 "type": "array",
                 "description": "The graphic override combinations to create.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the combination, unique within the project."
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The rules of the combination, in priority order.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "graphicOverrideRuleIds"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideCombinationCreationData" }
             }
         },
         "additionalProperties": false,
@@ -1113,29 +1125,7 @@ GS::Optional<GS::UniString> ModifyGraphicOverrideCombinationsCommand::GetInputPa
             "graphicOverrideCombinations": {
                 "type": "array",
                 "description": "The graphic override combinations to modify.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "graphicOverrideCombinationId": {
-                            "$ref": "#/GraphicOverrideCombinationId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the combination, unique within the project. The current name is kept when omitted."
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The new rules of the combination, in priority order. They replace the current rules. The current rules are kept when omitted.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "graphicOverrideCombinationId"
-                    ]
-                }
+                "items": { "$ref": "#/GraphicOverrideCombinationModificationData" }
             }
         },
         "additionalProperties": false,
@@ -1383,25 +1373,7 @@ GS::Optional<GS::UniString> SetGraphicOverrideRuleOrderCommand::GetInputParamete
                 "type": "array",
                 "description": "The rule groups to reorder, in the shape GetGraphicOverrideRuleGroups returns them.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the rule group."
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The rules of the group in their new order. Each must be a rule of this group, listed once. The listed rules come first, in this order; the rules of the group that are not listed keep their order after them.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "graphicOverrideRuleIds"
-                    ]
+                    "$ref": "#/GraphicOverrideRuleOrder"
                 }
             }
         },

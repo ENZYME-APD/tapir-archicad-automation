@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import sys
+import time
 import urllib.parse
 import zipfile
 from pathlib import Path
@@ -68,41 +69,102 @@ def installed_programs() -> list[tuple[str, str]]:
     return programs
 
 
-def archicad_folders() -> list[tuple[str, Path]]:
-    """(version, folder) of every Archicad: from the installed programs, then <drive>:\\Program Files\\Graphisoft."""
+def language_in(name: str) -> str:
+    """The language code a program or folder name ends in ("Archicad 29 R1 INT" -> "INT"), or "". Archicad's
+    are three capitals (INT, GER, FRA, UKI, USA, ...); a release ("R1") or build number is not one."""
+    match = re.search(r"\s([A-Za-z]{3})\s*$", name)
+    return match.group(1).upper() if match and not re.fullmatch(r"R\d+", match.group(1), re.IGNORECASE) else ""
+
+
+def archicad_folders() -> list[tuple[str, Path, str]]:
+    """(version, folder, language or "") of every Archicad: from the installed programs, then
+    <drive>:\\Program Files\\Graphisoft."""
     folders = []
     for name, location in installed_programs():
         match = re.match(r"Archicad (\d+)\b", name, re.IGNORECASE)  # "Archicad 29 R1 INT", or "ARCHICAD 24 ..." before
         if match and location:
-            folders.append((match.group(1), Path(location)))
+            folders.append((match.group(1), Path(location), language_in(name)))
     for drive in (f"{letter}:\\" for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
         if os.path.exists(drive):
             folders += graphisoft_folder(Path(drive) / GRAPHISOFT_FOLDER)
     return folders
 
 
-def graphisoft_folder(root: Path) -> list[tuple[str, Path]]:
-    return [(match.group(1), folder) for folder in sorted(root.glob("Archicad *"))
-            if (match := re.fullmatch(r"Archicad (\d+)", folder.name))]
+def graphisoft_folder(root: Path) -> list[tuple[str, Path, str]]:
+    """The Archicads in a Graphisoft folder: "Archicad 30", and "Archicad 30 INT" next to "Archicad 30 GER"
+    when one version is installed in two languages (#4003)."""
+    return [(match.group(1), folder, (match.group(2) or "").upper()) for folder in sorted(root.glob("Archicad *"))
+            if (match := re.fullmatch(r"Archicad (\d+)(?: ([A-Za-z]{3}))?", folder.name))]
+
+
+# "Template" in the languages Archicad ships in: the defaults folder holds the stock template and special ones
+# (MEP, landscape, ...), and only the stock template's name says template in a German or French Archicad, where
+# "Template" never appears ("Vorlage", "Modèle"). Picking by name length alone gave a German Archicad 30 a special
+# template, whose defaults made nearly every element fail with APIERR_BADINDEX.
+TEMPLATE_WORDS = ("template", "vorlage", "modèle", "modele", "gabarit", "plantilla", "modello", "sjabloon",
+                  "šablona", "sablona", "szablon", "sablon", "шаблон", "テンプレート", "模板", "範本", "템플릿")
+
+
+def template_rank(path: Path) -> tuple:
+    """Stock template first: a name with the word template, then Graphisoft's own order (its names start with
+    "00", "01", ...), then the shortest name, as a special template adds to the stock one's name."""
+    name = path.stem.lower()
+    number = re.match(r"\d+", name)
+    return (not any(word in name for word in TEMPLATE_WORDS), int(number.group()) if number else 10 ** 6, len(name), name)
+
+
+def legacy_template(folder: Path) -> str:
+    """The template the runner picked before stock_template: what a configuration may hold without a person."""
+    templates = sorted(folder.glob("*/Archicad/*.tpl"), key=lambda p: ("template" not in p.name.lower(), len(str(p))))
+    return str(templates[0]) if templates else ""
+
+
+def stock_template(folder: Path) -> str:
+    """The stock template of an Archicad folder (in its localized defaults folder), or "" when it has none."""
+    templates = sorted(folder.glob("*/Archicad/*.tpl"), key=template_rank)
+    return str(templates[0]) if templates else ""
 
 
 def find_archicads(root: str | None = None) -> list[dict]:
     """Installed Archicads, newest first: version, executable and a stock template."""
     found, seen = [], set()
-    for version, folder in graphisoft_folder(Path(root)) if root else archicad_folders():
+    for version, folder, language in graphisoft_folder(Path(root)) if root else archicad_folders():
         exe = folder / "Archicad.exe"
-        if version in seen or not exe.exists():  # one per version: the installed programs list comes first
+        key = (version, os.path.normcase(os.path.abspath(exe)))
+        if key in seen or not exe.exists():  # the installed programs list comes first
             continue
-        seen.add(version)
+        seen.add(key)
         # The defaults folder is localized ("Defaults", "Grundeinstellungen", ...); the layout below it is not.
-        templates = sorted(folder.glob("*/Archicad/*.tpl"), key=lambda p: ("template" not in p.name.lower(), len(str(p))))
-        found.append({"version": version, "archicadExe": str(exe),
-                      "blankTemplate": str(templates[0]) if templates else ""})
-    return sorted(found, key=lambda a: -int(a["version"]))
+        found.append({"version": version, "archicadExe": str(exe), "blankTemplate": stock_template(folder),
+                      "language": language})
+    return one_per_version_and_language(found)
 
 
+def one_per_version_and_language(found: list[dict]) -> list[dict]:
+    """Newest first. A version installed once keeps no "language", as before. One installed in two languages
+    (Archicad 30 GER and Archicad 30 INT, #4003) keeps each, with its "language", when every one of them
+    names a different language; otherwise only the first, as nothing would tell them apart."""
+    by_version: dict[str, list[dict]] = {}
+    for ac in found:
+        by_version.setdefault(ac["version"], []).append(ac)
+    kept = []
+    for version, acs in by_version.items():
+        languages = [ac["language"] for ac in acs]
+        if len(acs) > 1 and all(languages) and len(set(languages)) == len(languages):
+            kept += sorted(acs, key=lambda a: (a["language"] != "INT", a["language"]))
+        else:
+            kept.append({k: v for k, v in acs[0].items() if k != "language"})
+    for ac in kept:
+        if not ac.get("language"):
+            ac.pop("language", None)
+    return sorted(kept, key=lambda a: -int(a["version"]))
+
+
+# Only ASCII characters are percent-encoded: Archicad 25 reads each %XX as one character, so it does not
+# find an add-on in a folder like "C:/Users/Ünal" when the Ü is written as the UTF-8 bytes %C3%9C.
 def to_url(path: Path | str) -> str:
-    return "lan.flat:///" + urllib.parse.quote(str(path).replace("\\", "/"), safe="/:")
+    path = str(path).replace("\\", "/")
+    return "lan.flat:///" + "".join(c if ord(c) > 127 else urllib.parse.quote(c, safe="/:") for c in path)
 
 
 def from_url(url: str) -> Path:
@@ -151,10 +213,14 @@ class Registry:
 REG_SZ = 1  # winreg.REG_SZ, also when winreg is missing
 
 
-def manager_key(registry: Registry, version: str) -> str | None:
-    """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several)."""
+def manager_key(registry: Registry, version: str, language: str = "") -> str | None:
+    """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several).
+    With a language ("GER"), only that language's ("ARCHICAD 30.0.0 GER R1"): one version installed in two
+    languages has a key for each, and the test build must go into the one of the Archicad that is started."""
     # Not by case: a key named "ARCHICAD 25.0.0 GER R1" is Archicad 25's too, and Windows reads it either way.
     names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.lower().startswith(f"archicad {version}.")]
+    if language:
+        names = [n for n in names if language.lower() in n.lower().split()]
     keys = [f"{ARCHICAD_KEY}\\{n}\\Add-On Manager" for n in names]
     keys = [k for k in keys if registry.read(k + "\\Include") or registry.read(k)]
     return max(keys, key=lambda k: len(registry.read(k + "\\Include")), default=None)
@@ -188,15 +254,16 @@ class AddOnList:
     The backup is a file, so a list left changed by a crash or a power cut is put back the next time
     the runner starts (`restore_pending`)."""
 
-    def __init__(self, version: str, registry: Registry | None = None, folder: Path | None = None):
+    def __init__(self, version: str, registry: Registry | None = None, folder: Path | None = None, language: str = ""):
         self.version = str(version)
+        self.language = str(language or "").upper()
         self.registry = registry or Registry()
-        self.backup_file = (folder or state_dir()) / f"addon-list-backup-AC{self.version}.json"
+        self.backup_file = (folder or state_dir()) / f"addon-list-backup-AC{self.version}{'-' + self.language if self.language else ''}.json"
 
     def key(self) -> str:
-        key = manager_key(self.registry, self.version)
+        key = manager_key(self.registry, self.version, self.language)
         if key is None:
-            raise RuntimeError(no_manager(self.version))
+            raise RuntimeError(no_manager(f"{self.version} {self.language}".strip()))
         return key
 
     def tapirs(self) -> list[Path]:
@@ -230,7 +297,8 @@ class AddOnList:
 
     def install(self, addon: Path) -> None:
         if self.backup_file.exists():
-            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; run 'restore' first")
+            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; "
+                               "click 'Put my add-on back' (on the command line: restore) first")
         swap = ", ".join(str(p) for p in self.swap_files())
         if swap:
             raise RuntimeError(
@@ -260,7 +328,7 @@ class AddOnList:
 
 
 def addon_list(ac: dict) -> AddOnList:
-    return AddOnList(str(ac["version"]))
+    return AddOnList(str(ac["version"]), language=str(ac.get("language") or ""))
 
 
 def kept_original(addon: Path, version: str) -> Path:
@@ -394,6 +462,47 @@ def start_hidden(args: list[str]) -> int:
     kernel32.CloseHandle(ctypes.c_void_p(process.hProcess))
     kernel32.CloseHandle(ctypes.c_void_p(process.hThread))
     return process.dwProcessId
+
+
+def put_in_column(pid: int, column: int, columns: int) -> bool:
+    """Puts an Archicad's main window in one of the equal columns of the main screen, so several tests can be
+    watched side by side. True when it had to be moved."""
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    area = wintypes.RECT()
+    user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(area), 0)  # SPI_GETWORKAREA: without the taskbar
+    width = (area.right - area.left) // columns
+    wanted = (area.left + column * width, area.top, area.left + (column + 1) * width, area.bottom)
+    moved = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def visit(hwnd, _):
+        owner, kind, rect = wintypes.DWORD(), ctypes.create_unicode_buffer(128), wintypes.RECT()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value != pid or not user32.IsWindowVisible(hwnd):
+            return True
+        user32.GetClassNameW(hwnd, kind, 128)
+        user32.GetWindowRect(hwnd, ctypes.byref(rect))
+        if kind.value == "DGFrameWindow" and (rect.left, rect.top, rect.right, rect.bottom) != wanted:
+            user32.ShowWindow(hwnd, 4)  # SW_SHOWNOACTIVATE: not maximized any more, and the focus stays where it is
+            # SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS: never waits for an Archicad that is busy
+            user32.SetWindowPos(hwnd, None, wanted[0], wanted[1], width, wanted[3] - wanted[1], 0x4014)
+            moved.append(hwnd)
+        return True
+    user32.EnumWindows(visit, 0)
+    return bool(moved)
+
+
+def keep_in_column(pid: int, column: int, columns: int, seconds: float = 60) -> None:
+    """put_in_column now and again for a while, as Archicad still opens its windows after it answers. Only for the
+    eye: nothing that goes wrong here may end a test."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        try:
+            put_in_column(pid, column, columns)
+        except (OSError, AttributeError):
+            return
+        time.sleep(5)
 
 
 def show_desktop(python: str) -> bool:

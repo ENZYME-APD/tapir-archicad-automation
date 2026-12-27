@@ -198,6 +198,7 @@ class InstallationTest(unittest.TestCase):
                         unittest.mock.patch.object(r, "archicad_running", return_value=False),
                         unittest.mock.patch.object(r, "archicad_pids", return_value={1}),
                         unittest.mock.patch.object(r.subprocess, "Popen"),
+                        unittest.mock.patch.object(r, "without_tapir", return_value=None),  # Archicad not answering yet
                         unittest.mock.patch.object(r.time, "sleep")]
         for p in self.patches:
             p.start()
@@ -223,15 +224,15 @@ class InstallationTest(unittest.TestCase):
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Archicad-Umgebung"]) as dialogs, \
                 self.assertRaisesRegex(RuntimeError, "Archicad-Umgebung.*1150"):
             r.Installation(self.ac).start()
-        self.assertEqual(dialogs.call_count, 3)  # three polls in a row, not the whole startTimeout
+        self.assertEqual(dialogs.call_count, 4)  # three polls in a row, not the whole startTimeout, then its text
 
-    def test_hidden_starts_on_the_runners_desktop_and_says_where_a_dialog_is(self):
+    def test_hidden_starts_on_the_runners_desktop_and_closes_it_at_a_dialog(self):
         # hidden() itself, not os.name: an os.name of "nt" makes every Path a WindowsPath elsewhere.
         with unittest.mock.patch.object(r, "find_port", return_value=None), \
                 unittest.mock.patch.object(r.Installation, "hidden", return_value=True), \
                 unittest.mock.patch.object(rw, "start_hidden") as start_hidden, \
                 unittest.mock.patch.object(rw, "dialogs", return_value=["Lizenz"]), \
-                self.assertRaisesRegex(RuntimeError, "click 'Show Archicad' in the runner's window"):
+                self.assertRaisesRegex(RuntimeError, "'Lizenz'.*The runner closed it and puts your own Tapir back"):
             r.Installation(dict(self.ac, hidden=True)).start()
         start_hidden.assert_called_once_with(["Archicad.exe", "t.tpl"])
         r.subprocess.Popen.assert_not_called()
@@ -260,6 +261,7 @@ class InstallationTest(unittest.TestCase):
                 unittest.mock.patch.object(r, "addon_version", return_value="2.0.3"), \
                 unittest.mock.patch.object(r, "archicad_running", side_effect=[True, False]), \
                 unittest.mock.patch.object(r, "archicad_label", return_value="26 INT"), \
+                unittest.mock.patch.object(r, "remember_language"), \
                 unittest.mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
                 unittest.mock.patch.object(r, "processes", return_value={}):
             r.run_installed(self.ac, Path("build.apx"), [], r.Control(reports.append))
@@ -350,6 +352,24 @@ class OutputTest(unittest.TestCase):
         self.assertIn("someone's fork", result["text"])
         self.assertEqual(r.fork_owner(cfg, {"head": {"repo": None}}), "deleted fork")
         self.assertIsNone(r.fork_owner(cfg, {"head": {"repo": {"full_name": cfg["repo"]}}}))
+
+    def test_a_maintainers_own_fork_is_trusted(self):
+        cfg = dict(r.DEFAULTS)
+
+        def pull(author: str, association: str, fork: str = "Maint/tapir-fork") -> dict:
+            return {"number": 1, "user": {"login": author}, "author_association": association,
+                    "head": {"sha": "abc", "repo": {"full_name": fork}}}
+
+        for association in ("OWNER", "MEMBER", "COLLABORATOR"):
+            self.assertTrue(r.fork_trusted(cfg, pull("maint", association)), association)
+        # Anyone else's fork, or a maintainer's pull request from someone else's fork, still needs trustedForks.
+        self.assertFalse(r.fork_trusted(cfg, pull("maint", "CONTRIBUTOR")))
+        self.assertFalse(r.fork_trusted(cfg, pull("maint", "NONE")))
+        self.assertFalse(r.fork_trusted(cfg, pull("maint", "MEMBER", fork="someone/tapir")))
+        self.assertFalse(r.fork_trusted(cfg, {"number": 1, "author_association": "MEMBER", "head": {"repo": None}}))
+        self.assertTrue(r.fork_trusted(dict(cfg, trustedForks=["someone"]), pull("x", "NONE", fork="someone/tapir")))
+        self.assertTrue(r.fork_trusted(dict(cfg, allowForks=True), pull("x", "NONE", fork="someone/tapir")))
+        self.assertTrue(r.fork_trusted(cfg, {"number": 1, "head": {"repo": {"full_name": cfg["repo"]}}}))
 
 
 if __name__ == "__main__":

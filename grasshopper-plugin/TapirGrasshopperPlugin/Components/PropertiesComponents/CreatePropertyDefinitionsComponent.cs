@@ -43,7 +43,7 @@ namespace TapirGrasshopperPlugin.Components.PropertiesComponents
 
             InBooleans(
                 "IsEditable",
-                "The property value is editable. Input only 1 to use the same value for all definitions.");
+                "The property value is editable. Archicad keeps custom properties editable, so False gives an error. Input only 1 to use the same value for all definitions.");
 
             inManager.AddGenericParameter(
                 "AvailabilityGuids",

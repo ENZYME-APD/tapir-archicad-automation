@@ -110,7 +110,7 @@ Example: [archicad-addon/Examples/Teamwork/GetReservationStatusOfElements.py](ht
 
 ### GrantElements
 
-Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Available from Archicad 27.
+Hands over the reservation of elements to another Teamwork user, given by user id, without a dialog. Fails in a project that is not a Teamwork project. Available from Archicad 27.
 
 Group: Teamwork Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#GrantElements
 
@@ -228,7 +228,7 @@ Example: [archicad-addon/Examples/Teamwork/GetTeamworkStatus.py](https://github.
 
 ### GetTeamworkOwnersOfDatabases
 
-Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user id is 0 when nobody owns the database.
+Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout or a view database. The user id is 0 when nobody owns the database, as for every database of a solo project.
 
 Group: Teamwork Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetTeamworkOwnersOfDatabases
 
@@ -286,7 +286,7 @@ Example: [archicad-addon/Examples/Teamwork/RemoveLibrariesFromBIMcloud.py](https
 
 ### GetTeamworkRightsOfObjects
 
-Returns for each given object, for example an element, whether the current Teamwork user has the right to create objects of its kind and to delete or modify it.
+Returns for each given object, for example an element, whether the current Teamwork user has the right to create objects of its kind and to delete or modify it. In a solo project both are true.
 
 Group: Teamwork Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetTeamworkRightsOfObjects
 

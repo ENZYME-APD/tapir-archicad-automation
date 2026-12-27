@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the contour line weight of a hatch",
+    "de": "Die Konturlinienstärke einer Schraffur setzen",
+    "es": "Definir el grosor de la línea de contorno de un sombreado",
+    "fr": "Définir l’épaisseur de la ligne de contour d’une hachure",
+    "hi": "Hatch की contour line की मोटाई सेट करना",
+    "it": "Impostare lo spessore della linea di contorno di un tratteggio",
+    "ja": "ハッチングの輪郭線の太さを設定する",
+    "zh": "设置填充的轮廓线粗细"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Give the contour a pen with the weight you need with contourPenIndex in <a href=\"../archicad-addon/#CreateHatches\">CreateHatches</a> or <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a>. Both fail an item with contourPenWeight and name it; ModifyHatches puts the hatch back.",
+    "de": "Geben Sie der Kontur mit contourPenIndex in <a href=\"../archicad-addon/#CreateHatches\">CreateHatches</a> oder <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> einen Stift mit der gewünschten Stärke. Beide lassen ein Element mit contourPenWeight scheitern und nennen es; ModifyHatches stellt die Schraffur wieder her.",
+    "es": "Dé al contorno una pluma con el grosor que necesita con contourPenIndex en <a href=\"../archicad-addon/#CreateHatches\">CreateHatches</a> o <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a>. Ambos hacen fallar un elemento con contourPenWeight y lo nombran; ModifyHatches deja el sombreado como estaba.",
+    "fr": "Donnez au contour un stylo de l’épaisseur voulue avec contourPenIndex dans <a href=\"../archicad-addon/#CreateHatches\">CreateHatches</a> ou <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a>. Les deux font échouer un élément avec contourPenWeight et le nomment ; ModifyHatches remet la hachure en l’état.",
+    "hi": "<a href=\"../archicad-addon/#CreateHatches\">CreateHatches</a> या <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> में contourPenIndex से contour को ज़रूरी मोटाई वाला pen दें। दोनों contourPenWeight वाले item को fail करते हैं और उसका नाम बताते हैं; ModifyHatches hatch को पहले जैसा कर देता है।",
+    "it": "Date al contorno una penna con lo spessore che vi serve con contourPenIndex in <a href=\"../archicad-addon/#CreateHatches\">CreateHatches</a> o <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a>. Entrambi fanno fallire un elemento con contourPenWeight e lo nominano; ModifyHatches rimette il tratteggio com’era.",
+    "ja": "<a href=\"../archicad-addon/#CreateHatches\">CreateHatches</a> または <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> の contourPenIndex で、必要な太さのペンを輪郭に指定してください。両方とも contourPenWeight を含む項目を失敗とし、それを示します。ModifyHatches はハッチングを元に戻します。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateHatches\">CreateHatches</a> 或 <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> 中的 contourPenIndex 给轮廓指定一支所需粗细的画笔。两者都会让带 contourPenWeight 的条目失败并指出它；ModifyHatches 会把填充恢复原状。"
+  },
+  "evidence": "<code>API_HatchType::penWeight</code>, the pen weight of the contour that overrides the weight of <code>contPen</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30). In Archicad 30 INT 3001 a placed hatch read back its old weight (0.15) after <code>ACAPI_Element_Change</code> with the mask bit, after <code>ACAPI_Element_ChangeParameters</code> and after <code>ACAPI_Element_Change</code> with every mask bit set; <code>ACAPI_Element_Create</code> held 0.5 at the end of the create, and the hatch read back 0.15 once the undoable command ended. SetElementFields measured the same on placed hatches.",
+  "issues": [
+    3693
+  ]
+}

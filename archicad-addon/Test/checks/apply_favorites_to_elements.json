@@ -240,6 +240,86 @@
       ]
     },
     {
+      "id": "source wall 3.00 m high, target walls 4.20 m high (#3455)",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1580.0, "y": 1500.0 }, "endCoordinate": { "x": 1584.0, "y": 1500.0 }, "height": 3.0 },
+          { "begCoordinate": { "x": 1580.0, "y": 1505.0 }, "endCoordinate": { "x": 1584.0, "y": 1505.0 }, "height": 4.2 },
+          { "begCoordinate": { "x": 1580.0, "y": 1510.0 }, "endCoordinate": { "x": 1584.0, "y": 1510.0 }, "height": 4.2 }
+        ]
+      },
+      "save": {
+        "sourceWall3455": "elements[0].elementId.guid",
+        "changedWall3455": "elements[1].elementId.guid",
+        "keptWall3455": "elements[2].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 3 }
+      ]
+    },
+    {
+      "id": "favorite from the 3.00 m wall",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${sourceWall3455}" }, "favorite": "Tapir check 3455 wall favorite" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall favorite created" }
+      ]
+    },
+    {
+      "id": "wall favorite without keepFields",
+      "command": "ApplyFavoritesToElements",
+      "creates": false,
+      "params": {
+        "favorite": "Tapir check 3455 wall favorite",
+        "elements": [ { "elementId": { "guid": "${changedWall3455}" } } ],
+        "applyProperties": false,
+        "applyClassifications": false,
+        "applyCategories": false
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "wall favorite keeping the height and top link",
+      "command": "ApplyFavoritesToElements",
+      "creates": false,
+      "params": {
+        "favorite": "Tapir check 3455 wall favorite",
+        "elements": [ { "elementId": { "guid": "${keptWall3455}" } } ],
+        "keepFields": [ "height", "relativeTopStory", "topOffset" ],
+        "applyProperties": false,
+        "applyClassifications": false,
+        "applyCategories": false
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the height is the favorite's unless kept, as the description says, and no wall moved",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${changedWall3455}" } },
+          { "elementId": { "guid": "${keptWall3455}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "wall took the favorite's height" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1505.0, "name": "wall not moved" },
+        { "path": "detailsOfElements[1].details.height", "approx": 4.2, "name": "wall kept its height" },
+        { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 1510.0, "name": "kept wall not moved" }
+      ]
+    },
+    {
       "id": "settingGroups: source column 0.24 x 0.32, target column 0.35 x 0.42 (#2802)",
       "command": "CreateColumns",
       "params": {
@@ -469,7 +549,8 @@
       "command": "DeleteFavorites",
       "params": {
         "favorites": [ "Tapir check 2553 column favorite", "Tapir check 2553 beam favorite", "Tapir check stair favorite 2528",
-                       "Tapir check 2802 column favorite", "Tapir check 2802 beam favorite", "Tapir check 2802 wall favorite" ]
+                       "Tapir check 2802 column favorite", "Tapir check 2802 beam favorite", "Tapir check 2802 wall favorite",
+                       "Tapir check 3455 wall favorite" ]
       }
     }
   ]

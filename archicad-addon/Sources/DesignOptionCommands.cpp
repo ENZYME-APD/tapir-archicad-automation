@@ -248,6 +248,46 @@ static GS::Guid CollectDesignOptionsByGuid (const GS::Array<GS::ObjectState>& ac
     return optionPtr == nullptr ? optionGuid : GS::Guid ();
 }
 
+#ifdef ServerMainVers_2900
+// Archicad keeps one active design option per set in a combination, so
+// SetActiveOptionsInCombination silently keeps only the first listed option of
+// a set (#3448). Returns the message naming the options of designOptions that
+// share a set; no value when every option is of a different set, or when the
+// sets cannot be read.
+static GS::Optional<GS::UniString> CheckOneDesignOptionPerSet (const DesignOptionManager& manager, const std::vector<DesignOption>& designOptions)
+{
+    if (designOptions.size () < 2) {
+        return GS::NoValue;
+    }
+    const auto sets = manager.GetDesignOptionSets ();
+    if (sets.IsErr ()) {
+        return GS::NoValue;
+    }
+    for (const DesignOptionSet& set : sets.Unwrap ()) {
+        const auto optionsOfSet = manager.GetDesignOptionsOfSet (set);
+        if (optionsOfSet.IsErr ()) {
+            continue;
+        }
+        const DesignOption* firstOfSet = nullptr;
+        for (const DesignOption& option : designOptions) {
+            if (FindDesignOptionItemByGuid (optionsOfSet.Unwrap (), option.GetGuid ()) == nullptr) {
+                continue;
+            }
+            if (firstOfSet == nullptr) {
+                firstOfSet = &option;
+                continue;
+            }
+            if (firstOfSet->GetGuid () == option.GetGuid ()) {
+                continue;
+            }
+            return GS::UniString ("Design options '") + firstOfSet->GetName () + "' (" + firstOfSet->GetGuid ().ToUniString () + ") and '" + option.GetName () + "' (" + option.GetGuid ().ToUniString () + ") are both in design option set '" + set.GetName () + "'. "
+                "A combination has one active design option per set; list only one of them.";
+        }
+    }
+    return GS::NoValue;
+}
+#endif
+
 // Deleting a design option that still holds elements makes Archicad open its
 // modal "Design Option Missing" dialog inside the command, which blocks every
 // further JSON call until someone presses OK (#2621); the DevKit has no
@@ -1025,12 +1065,21 @@ GS::ObjectState CreateDesignOptionCombinationsCommand::Execute (const GS::Object
                     designOptionCombinationIdsOrErrors (CreateErrorResponse (APIERR_BADPARS, "Not found design option with the given 'designOptionId' " + notFoundOptionGuid.ToUniString ()));
                     continue;
                 }
+                const GS::Optional<GS::UniString> sameSetError = CheckOneDesignOptionPerSet (manager, designOptions);
+                if (sameSetError.HasValue ()) {
+                    designOptionCombinationIdsOrErrors (CreateErrorResponse (APIERR_BADPARS, "Not created: " + *sameSetError));
+                    continue;
+                }
                 auto creationResult = manager.CreateDesignOptionCombination (name);
                 if (creationResult.IsErr ()) {
                     designOptionCombinationIdsOrErrors (CreateErrorResponse (creationResult.UnwrapErr ().kind, "Unable to create design option combination."));
                     continue;
                 }
                 auto result = manager.SetActiveOptionsInCombination (*creationResult, designOptions);
+                if (result.IsErr ()) {
+                    designOptionCombinationIdsOrErrors (CreateErrorResponse (result.UnwrapErr ().kind, "The design option combination " + creationResult->GetGuid ().ToUniString () + " was created, but its active design options could not be set."));
+                    continue;
+                }
                 designOptionCombinationIdsOrErrors (CreateIdObjectState ("designOptionCombinationId", GSGuid2APIGuid (creationResult->GetGuid ())));
             }
             return NoError;
@@ -1169,7 +1218,7 @@ GS::Optional<GS::UniString> SetActiveDesignOptionsInCombinationsCommand::GetInpu
                             "items": {
                                 "$ref": "#/DesignOptionIdArrayItem"
                             },
-                            "description": "The list of active design options in the combination."
+                            "description": "The list of active design options in the combination. A combination has one active design option per set, so at most one option of each set may be listed; two options of the same set give a failed execution result and the combination is not changed."
                         }
                     },
                     "additionalProperties": false,
@@ -1244,7 +1293,16 @@ GS::ObjectState SetActiveDesignOptionsInCombinationsCommand::Execute (const GS::
                     executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Not found design option with the given 'designOptionId' " + notFoundOptionGuid.ToUniString ()));
                     continue;
                 }
+                const GS::Optional<GS::UniString> sameSetError = CheckOneDesignOptionPerSet (manager, designOptions);
+                if (sameSetError.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Not changed: " + *sameSetError));
+                    continue;
+                }
                 auto result = manager.SetActiveOptionsInCombination (*combinationPtr, designOptions);
+                if (result.IsErr ()) {
+                    executionResults (CreateFailedExecutionResult (result.UnwrapErr ().kind, "Failed to set the active design options of the combination."));
+                    continue;
+                }
                 executionResults (CreateSuccessfulExecutionResult ());
             }
             return NoError;
@@ -1597,18 +1655,20 @@ GS::ObjectState MoveDesignOptionsToAnotherSetCommand::Execute (const GS::ObjectS
 
         ACAPI_CallUndoableCommand ("Move Design Options to Another Set", [&]() -> GSErrCode {
             for (const GS::ObjectState& designOptionAndSetPair : designOptionAndSetPairs) {
-                DesignOption* optionPtr = nullptr;
-                GS::Guid designOptionGuid = APIGuid2GSGuid (GetGuidFromArrayItem ("designOptionId", designOptionAndSetPair));
-                if (!designOptionGuid.IsNull ()) {
-                    optionPtr = FindDesignOptionItemByGuid (*designOptions, designOptionGuid);
-                    if (optionPtr == nullptr) {
-                        executionResults (CreateFailedExecutionResult (APIERR_BADID, "Not found design option with the given 'designOptionId' parameter"));
-                        continue;
-                    }
+                const GS::Guid designOptionGuid = APIGuid2GSGuid (GetGuidFromArrayItem ("designOptionId", designOptionAndSetPair));
+                if (designOptionGuid.IsNull ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Missing or invalid 'designOptionId' parameter"));
+                    continue;
+                }
+                DesignOption* optionPtr = FindDesignOptionItemByGuid (*designOptions, designOptionGuid);
+                if (optionPtr == nullptr) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADID, "Not found design option with the given 'designOptionId' parameter"));
+                    continue;
                 }
                 GS::UniString setName;
                 if (!designOptionAndSetPair.Get ("setName", setName)) {
-                    executionResults (CreateFailedExecutionResult (APIERR_BADID, "Missing or invalid 'setName' parameter"));
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Missing or invalid 'setName' parameter"));
+                    continue;
                 }
                 DesignOptionSet* setPtr = nullptr;
                 for (auto&& set : *sets) {
@@ -2488,7 +2548,6 @@ GS::String GetHotlinkDesignOptionTablesCommand::GetName () const
     return "GetHotlinkDesignOptionTables";
 }
 
-// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> GetHotlinkDesignOptionTablesCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -2500,28 +2559,8 @@ GS::Optional<GS::UniString> GetHotlinkDesignOptionTablesCommand::GetInputParamet
                 "items": {
                     "type": "object",
                     "oneOf": [
-                        {
-                            "properties": {
-                                "hotlinkNodeId": {
-                                    "$ref": "#/HotlinkNodeId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "hotlinkNodeId"
-                            ]
-                        },
-                        {
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId"
-                            ]
-                        }
+                        { "$ref": "#/HotlinkDesignOptionsByNode" },
+                        { "$ref": "#/HotlinkDesignOptionsByElement" }
                     ]
                 }
             }

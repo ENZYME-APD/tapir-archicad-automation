@@ -1,5 +1,5 @@
 {
-  "title": "ReindexLayers moves a layer with its element to a free index, keeps its name, changes nothing with dryRun and fails for an index in use",
+  "title": "ReindexLayers moves a layer with its element to a free index in a new project (whose views were never generated, #3527), keeps its name, changes nothing with dryRun and fails for an index in use",
   "minTapir": "1.8.1",
   "minArchicad": "27",
   "steps": [

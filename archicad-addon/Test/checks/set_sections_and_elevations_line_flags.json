@@ -1,0 +1,94 @@
+{
+  "title": "SetSectionsAndElevationsDetails reads showLineAtBeginning, showLineAtMiddle and showLineAtEnd back and fails the item for a flag Archicad did not keep, instead of reporting success (#3484)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1484.0, "y": 1484.0 }, "endCoordinate": { "x": 1484.0, "y": 1492.0 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "an elevation",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          { "startCoordinate": { "x": 1500.0, "y": 1484.0 }, "endCoordinate": { "x": 1508.0, "y": 1484.0 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "e1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "the three line flags of the new section and elevation, as the issue found them",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } }, { "elementId": { "guid": "${e1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].showLineAtBeginning", "eq": true, "name": "section: line at beginning on" },
+        { "path": "detailsOfElements[0].showLineAtMiddle", "eq": true, "name": "section: line at middle on" },
+        { "path": "detailsOfElements[0].showLineAtEnd", "eq": true, "name": "section: line at end on" },
+        { "path": "detailsOfElements[1].showLineAtBeginning", "eq": true, "name": "elevation: line at beginning on" }
+      ]
+    },
+    {
+      "id": "turning the three flags off: no success when Archicad keeps them on",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "showLineAtBeginning": false, "showLineAtMiddle": false, "showLineAtEnd": false } },
+          { "elementId": { "guid": "${e1}" }, "details": { "showLineAtBeginning": false } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "section item fails" },
+        { "path": "executionResults[0].error.message", "contains": "showLineAtBeginning", "name": "names showLineAtBeginning" },
+        { "path": "executionResults[0].error.message", "contains": "showLineAtMiddle", "name": "names showLineAtMiddle" },
+        { "path": "executionResults[0].error.message", "contains": "showLineAtEnd", "name": "names showLineAtEnd" },
+        { "path": "executionResults[1].success", "eq": false, "name": "elevation item fails" },
+        { "path": "executionResults[1].error.message", "contains": "showLineAtBeginning", "name": "elevation names showLineAtBeginning" }
+      ]
+    },
+    {
+      "id": "the same values as stored, with a pen, still succeed",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "showLineAtBeginning": true, "showLineAtMiddle": true, "showLineAtEnd": true, "linePenIndex": 7 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "kept values succeed" }
+      ]
+    },
+    {
+      "id": "the pen was written",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].linePenIndex", "eq": 7, "name": "pen kept" }
+      ]
+    }
+  ]
+}

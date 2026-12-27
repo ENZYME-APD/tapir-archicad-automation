@@ -33,8 +33,8 @@
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / API coverage': '<a href="../">Tapir</a> / <a href="../docs/">Doku</a> / API-Abdeckung',
     'Archicad API <em>coverage.</em>': 'Abdeckung der <em>Archicad-API.</em>',
     'What Tapir covers of Graphisoft\'s Archicad API, item by item.': 'Was Tapir von der Archicad-API von Graphisoft abdeckt, Punkt für Punkt.',
-    'Which parts of the Archicad API (<span id="archicad-range">every supported Archicad version</span>: C functions with their older names and command ids, and the C++ API) the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> uses, updated within minutes of every issue and push to main, and within the hour of every pull request. See also the <a href="../archicad-addon/">command reference</a>.':
-        'Welche Teile der Archicad-API (<span id="archicad-range">jede unterstützte Archicad-Version</span>: C-Funktionen mit ihren älteren Namen und Befehls-IDs, und die C++-API) das <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> nutzt, aktualisiert wenige Minuten nach jedem Issue und Push auf main und innerhalb einer Stunde nach jedem Pull Request. Siehe auch die <a href="../archicad-addon/">Befehlsreferenz</a>.',
+    'Which parts of the Archicad API (<span id="archicad-range">every supported Archicad version</span>: C functions with their older names and command ids, and the C++ API) the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> uses, updated several times a day and on every release. See also the <a href="../archicad-addon/">command reference</a>.':
+        'Welche Teile der Archicad-API (<span id="archicad-range">jede unterstützte Archicad-Version</span>: C-Funktionen mit ihren älteren Namen und Befehls-IDs, und die C++-API) das <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> nutzt, mehrmals täglich und bei jedem Release aktualisiert. Siehe auch die <a href="../archicad-addon/">Befehlsreferenz</a>.',
     'By part of the API': 'Nach Teil der API',
 
     // The Grasshopper coverage (gh-coverage/)
@@ -45,8 +45,8 @@
     'Grasshopper <em>coverage.</em>': 'Grasshopper-<em>Abdeckung.</em>',
     'Which Tapir commands the Grasshopper components call, and the parameters they still miss.':
         'Welche Tapir-Befehle die Grasshopper-Komponenten aufrufen und welche Parameter ihnen noch fehlen.',
-    'Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command\'s parameters, updated within minutes of every issue and push to main, and within the hour of every pull request. This is a static check of the plugin\'s code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
-        'Welche JSON-Befehle des <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-Ons</a> eine Komponente des Tapir-Grasshopper-Plugins aufruft und ob seine Komponenten die Parameter des Befehls abdecken, aktualisiert wenige Minuten nach jedem Issue und Push auf main und innerhalb einer Stunde nach jedem Pull Request. Dies ist eine statische Prüfung des Plugin-Codes: Sie zeigt, welche Parameter die Komponenten nennen, nicht, dass jeder funktioniert. Siehe auch die <a href="../archicad-addon/">Befehlsreferenz</a> und die <a href="../api-coverage/">Abdeckung der Archicad-API</a>.',
+    'Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command\'s parameters, updated several times a day and on every release. This is a static check of the plugin\'s code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
+        'Welche JSON-Befehle des <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-Ons</a> eine Komponente des Tapir-Grasshopper-Plugins aufruft und ob seine Komponenten die Parameter des Befehls abdecken, mehrmals täglich und bei jedem Release aktualisiert. Dies ist eine statische Prüfung des Plugin-Codes: Sie zeigt, welche Parameter die Komponenten nennen, nicht, dass jeder funktioniert. Siehe auch die <a href="../archicad-addon/">Befehlsreferenz</a> und die <a href="../api-coverage/">Abdeckung der Archicad-API</a>.',
     'Parameters of the used commands': 'Parameter der genutzten Befehle',
 
     // The field coverage (field-coverage/), and its block on the API coverage page
@@ -67,5 +67,14 @@
     'Element settings':
         'Elementeinstellungen',
     'A call such as <code>ACAPI_Element_Change</code> counts as one used item above, though a command may write only some of an element\'s settings with it. The <a href="../field-coverage/">field coverage</a> lists every setting of every element type, and whether a command has a key of its own for it.':
-        'Ein Aufruf wie <code>ACAPI_Element_Change</code> zählt oben als ein genutzter Eintrag, obwohl ein Befehl damit vielleicht nur einige Einstellungen eines Elements schreibt. Die <a href="../field-coverage/">Feldabdeckung</a> listet jede Einstellung jedes Elementtyps und ob ein Befehl einen eigenen Schlüssel dafür hat.'
+        'Ein Aufruf wie <code>ACAPI_Element_Change</code> zählt oben als ein genutzter Eintrag, obwohl ein Befehl damit vielleicht nur einige Einstellungen eines Elements schreibt. Die <a href="../field-coverage/">Feldabdeckung</a> listet jede Einstellung jedes Elementtyps und ob ein Befehl einen eigenen Schlüssel dafür hat.',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to add a command yourself? <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and what a new command needs.':
+        'Möchten Sie selbst einen Befehl hinzufügen? <a href="../dev/#add">So funktioniert Tapir</a> zeigt, wo der Code des Add-Ons liegt und was ein neuer Befehl braucht.',
+    'An item no command uses yet is work you can take on: <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and how a command is added.':
+        'Ein Eintrag, den noch kein Befehl nutzt, ist Arbeit, die Sie übernehmen können: <a href="../dev/#add">So funktioniert Tapir</a> zeigt, wo der Code des Add-Ons liegt und wie ein Befehl hinzukommt.',
+    'A field without a key of its own is work you can take on: <a href="../dev/#find-addon">How Tapir works</a> shows where the add-on\'s code lives and how to build it.':
+        'Ein Feld ohne eigenen Schlüssel ist Arbeit, die Sie übernehmen können: <a href="../dev/#find-addon">So funktioniert Tapir</a> zeigt, wo der Code des Add-Ons liegt und wie Sie es bauen.',
+    'A command without a component is work you can take on: <a href="../dev/#find-grasshopper">How Tapir works</a> shows where the plugin\'s code lives.':
+        'Ein Befehl ohne Komponente ist Arbeit, die Sie übernehmen können: <a href="../dev/#find-grasshopper">So funktioniert Tapir</a> zeigt, wo der Code des Plugins liegt.',
 });

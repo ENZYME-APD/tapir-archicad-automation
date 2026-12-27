@@ -39,6 +39,12 @@ namespace TapirGrasshopperPlugin.Components.ProjectComponents
         {
             OutErrorMessages(
                 "Error message of each node (empty when it was repointed successfully).");
+
+            // After ErrorMessages, so saved definitions keep their wires.
+            OutGenerics(
+                "HotlinkNodeIds",
+                "Identifier each node has afterwards (null for failed items). Archicad may " +
+                "give a relinked node a new identifier; pass this one to UpdateHotlinks.");
         }
 
         protected override void Solve(
@@ -84,11 +90,18 @@ namespace TapirGrasshopperPlugin.Components.ProjectComponents
                     });
             }
 
-            SetCadValuesWithErrorMessages(
-                CommandName,
-                new JObject { ["hotlinkNodes"] = nodes },
-                ToAddOn,
-                da);
+            if (!TryGetCadResponse(
+                    CommandName,
+                    new JObject { ["hotlinkNodes"] = nodes },
+                    ToAddOn,
+                    out JObject response))
+            {
+                return;
+            }
+
+            UpdateHotlinksComponent.SetErrorMessagesAndNodeIds(
+                da,
+                response);
         }
 
         // Shares the Hotlinks icon until a badged one is drawn for it.

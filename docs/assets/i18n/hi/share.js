@@ -106,5 +106,12 @@
     'Post your script': 'अपनी script post करें',
     'Share it in <code>#share-a-script</code> on Discord, and we take it from there.':
         'उसे Discord पर <code>#share-a-script</code> में शेयर करें, आगे का काम हम सँभाल लेंगे।',
-    'Browse scripts': 'Scripts देखें'
+    'Browse scripts': 'Scripts देखें',
+    // Drawings
+    'An example of what changes':
+        'बदलाव का एक उदाहरण',
+    '<strong>Your copy.</strong> Your story, your ID patterns and your own property, typed into the script.':
+        '<strong>आपकी प्रति।</strong> आपकी मंज़िल, आपके ID पैटर्न और आपकी अपनी property, स्क्रिप्ट में सीधे लिखे हुए।',
+    '<strong>The shared copy.</strong> The same choices, as fields of its window, so every office picks its own.':
+        '<strong>साझा प्रति।</strong> वही विकल्प, उसकी विंडो के फ़ील्ड बनकर, ताकि हर दफ़्तर अपने चुन सके।'
 });

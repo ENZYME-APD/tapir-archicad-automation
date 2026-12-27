@@ -1,0 +1,147 @@
+{
+  "title": "ConvertRevealOffsets: core -> side -> core and side -> core -> side give back the input on a composite wall, and both offsets are equal on a basic wall (#3467)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a building material",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "BuildingMaterial" },
+      "save": { "bm": "attributes[0].attributeId.guid" }
+    },
+    {
+      "id": "a line type",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Line" },
+      "save": { "lt": "attributes[0].attributeId.guid" }
+    },
+    {
+      "id": "composite: 0.05 finish, 0.20 core, 0.05 finish",
+      "command": "CreateComposites",
+      "creates": false,
+      "params": {
+        "compositeDataArray": [
+          {
+            "name": "TapirCheck reveal offsets 3467",
+            "useWith": [ "Wall" ],
+            "skins": [
+              { "type": "Finish", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.05 },
+              { "type": "Core", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.2 },
+              { "type": "Finish", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.05 }
+            ],
+            "separators": [
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 }
+            ]
+          }
+        ]
+      },
+      "save": { "comp": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 1, "name": "one composite" },
+        { "path": "attributeIds[0].error", "exists": false, "name": "composite created" }
+      ]
+    },
+    {
+      "id": "a composite wall and a basic wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 960, "y": 960 }, "endCoordinate": { "x": 966, "y": 960 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "structureType": "Composite", "compositeId": { "guid": "${comp}" } },
+          { "begCoordinate": { "x": 960, "y": 970 }, "endCoordinate": { "x": 966, "y": 970 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.3, "structureType": "Basic" }
+        ]
+      },
+      "save": { "wComposite": "elements[0].elementId.guid", "wBasic": "elements[1].elementId.guid" }
+    },
+    {
+      "id": "a window in each wall",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          { "ownerWallId": { "guid": "${wComposite}" }, "centerOffset": 3.0, "sillHeight": 0.9, "width": 1.0, "height": 1.2 },
+          { "ownerWallId": { "guid": "${wBasic}" }, "centerOffset": 3.0, "sillHeight": 0.9, "width": 1.0, "height": 1.2 }
+        ]
+      },
+      "save": { "winComposite": "elements[0].elementId.guid", "winBasic": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "window in the composite wall created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "window in the basic wall created" }
+      ]
+    },
+    {
+      "id": "side -> core: side offsets 0 and 0.1",
+      "command": "ConvertRevealOffsets",
+      "creates": false,
+      "params": {
+        "openings": [
+          { "elementId": { "guid": "${winComposite}" }, "sideOffset": 0.0 },
+          { "elementId": { "guid": "${winComposite}" }, "sideOffset": 0.1 },
+          { "elementId": { "guid": "${winBasic}" }, "sideOffset": 0.1 }
+        ]
+      },
+      "save": { "core0": "revealOffsets[0].coreOffset", "core1": "revealOffsets[1].coreOffset" },
+      "expect": [
+        { "path": "revealOffsets", "len": 3, "name": "one result per opening" },
+        { "path": "revealOffsets[0].sideOffset", "approx": 0.0, "tol": 0.0001, "name": "the given side offset is returned" },
+        { "path": "revealOffsets[1].sideOffset", "approx": 0.1, "tol": 0.0001, "name": "the given side offset is returned" },
+        { "path": "revealOffsets[2].coreOffset", "approx": 0.1, "tol": 0.0001, "name": "basic wall: core offset equals the side offset" }
+      ]
+    },
+    {
+      "id": "core -> side: the core offsets just returned give back the side offsets",
+      "command": "ConvertRevealOffsets",
+      "creates": false,
+      "params": {
+        "openings": [
+          { "elementId": { "guid": "${winComposite}" }, "coreOffset": "${core0}" },
+          { "elementId": { "guid": "${winComposite}" }, "coreOffset": "${core1}" },
+          { "elementId": { "guid": "${winBasic}" }, "coreOffset": 0.1 }
+        ]
+      },
+      "expect": [
+        { "path": "revealOffsets", "len": 3, "name": "one result per opening" },
+        { "path": "revealOffsets[0].sideOffset", "approx": 0.0, "tol": 0.0001, "name": "composite wall: side 0 -> core -> side gives 0 (it gave twice the core distance before #3467)" },
+        { "path": "revealOffsets[1].sideOffset", "approx": 0.1, "tol": 0.0001, "name": "composite wall: side 0.1 -> core -> side gives 0.1" },
+        { "path": "revealOffsets[2].sideOffset", "approx": 0.1, "tol": 0.0001, "name": "basic wall: side offset equals the core offset" }
+      ]
+    },
+    {
+      "id": "core -> side from core offset 0",
+      "command": "ConvertRevealOffsets",
+      "creates": false,
+      "params": {
+        "openings": [
+          { "elementId": { "guid": "${winComposite}" }, "coreOffset": 0.0 }
+        ]
+      },
+      "save": { "side0": "revealOffsets[0].sideOffset" },
+      "expect": [
+        { "path": "revealOffsets[0].coreOffset", "approx": 0.0, "tol": 0.0001, "name": "the given core offset is returned" }
+      ]
+    },
+    {
+      "id": "side -> core: the side offset just returned gives back core offset 0",
+      "command": "ConvertRevealOffsets",
+      "creates": false,
+      "params": {
+        "openings": [
+          { "elementId": { "guid": "${winComposite}" }, "sideOffset": "${side0}" }
+        ]
+      },
+      "expect": [
+        { "path": "revealOffsets[0].coreOffset", "approx": 0.0, "tol": 0.0001, "name": "composite wall: core 0 -> side -> core gives 0" },
+        { "expr": "${core1} - ${core0}", "approx": 0.1, "tol": 0.0001, "name": "composite wall: core offsets move with the side offset" },
+        { "expr": "${side0} * ${side0}", "gt": 0.0016, "name": "composite wall: the side offset of core 0 is the 0.05 finish away, not 0" },
+        { "expr": "${side0} + ${core0}", "approx": 0.0, "tol": 0.0001, "name": "composite wall: core 0 <-> side s and side 0 <-> core -s" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteAttributes", "params": { "attributesToDelete": [
+      { "attributeType": "Composite", "attributeId": { "attributeId": { "guid": "${comp}" } } } ] } }
+  ]
+}

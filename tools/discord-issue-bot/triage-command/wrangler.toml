@@ -3,12 +3,19 @@ name = "tapir-discord-triage"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 
+# Every hour at minute 41 (UTC): start Site Data's count of the release downloads
+# (worker.js, scheduled), which GitHub's own schedule drops or delays when busy.
+[triggers]
+crons = ["41 * * * *"]
+
 [vars]
 # Role and user IDs allowed to run /triage; nobody is allowed while both are empty.
 ALLOWED_ROLE_IDS = ""
 ALLOWED_USER_IDS = ""
 # The Tapir server's ID; the command is refused anywhere else.
 DISCORD_GUILD_ID = ""
+# The workflow the hourly trigger starts; "" turns the hourly count off.
+SITE_DATA_WORKFLOW = "site_data.yml"
 
 # Secrets (wrangler secret put <name>), never written here:
 #   DISCORD_PUBLIC_KEY   the Discord application's public key

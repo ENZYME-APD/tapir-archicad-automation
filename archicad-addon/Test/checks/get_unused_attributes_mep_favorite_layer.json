@@ -1,0 +1,190 @@
+{
+  "title": "GetUnusedAttributes counts the layer of a Pipe (MEP route) Favorite as used, as it does for a Wall Favorite, and DeleteAndReplaceAttributes names that Favorite (#3746)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a layer for a Wall Favorite and one for a Pipe Favorite",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "TapirCheck 3746 layer of a Wall favorite only", "isHidden": false, "isLocked": false },
+          { "name": "TapirCheck 3746 layer of a Pipe favorite only", "isHidden": false, "isLocked": false }
+        ]
+      },
+      "save": { "layerWall": "attributeIds[0].attributeId.guid", "layerPipe": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "wall layer created" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "pipe layer created" }
+      ]
+    },
+    {
+      "id": "indices of the two layers",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layerWall}" } }, { "attributeId": { "guid": "${layerPipe}" } } ],
+        "fields": [ "isLocked" ]
+      },
+      "save": { "indexWall": "layers[0].index", "indexPipe": "layers[1].index" }
+    },
+    {
+      "id": "unused layers before any Favorite",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": { "types": [ "layer" ] },
+      "save": { "used0": "attributeTypes[0].usedCount" },
+      "expect": [
+        { "path": "attributeTypes[0].type", "eq": "layer" },
+        { "path": "attributeTypes[0].unusedAttributes[*].index", "contains": "${indexWall}", "name": "the wall layer is unused" },
+        { "path": "attributeTypes[0].unusedAttributes[*].index", "contains": "${indexPipe}", "name": "the pipe layer is unused" }
+      ]
+    },
+    {
+      "id": "case wall: a wall",
+      "command": "CreateWalls",
+      "creates": false,
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 970, "y": -970 }, "endCoordinate": { "x": 974, "y": -970 }, "height": 2.5, "thickness": 0.2, "floorIndex": 0 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "case wall: the wall onto its layer",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${wall}" }, "details": { "layerIndex": "${indexWall}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "success" }
+      ]
+    },
+    {
+      "id": "case wall: a Favorite from the wall",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [ { "elementId": { "guid": "${wall}" }, "favorite": "TapirCheck 3746 Wall favorite on its own layer" } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Favorite created" }
+      ]
+    },
+    {
+      "id": "case wall: the wall deleted, so only the Favorite uses its layer",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall deleted" }
+      ]
+    },
+    {
+      "id": "case wall: unused layers with the Wall Favorite",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": { "types": [ "layer" ] },
+      "save": { "used1": "attributeTypes[0].usedCount" },
+      "expect": [
+        { "expr": "${used1} - ${used0}", "eq": 1, "name": "the Wall Favorite's layer counts as used" },
+        { "path": "attributeTypes[0].unusedAttributes[*].index", "contains": "${indexPipe}", "name": "the pipe layer is still unused" }
+      ]
+    },
+    {
+      "id": "case pipe: a Piping route on the pipe layer",
+      "command": "CreateMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Piping",
+            "layerIndex": "${indexPipe}",
+            "nodeCoordinates": [ { "x": 970.0, "y": -975.0, "z": 1.0 }, { "x": 972.0, "y": -975.0, "z": 1.0 } ]
+          }
+        ]
+      },
+      "save": { "route": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "route created" },
+        { "path": "elements[0].error", "exists": false, "name": "no error" }
+      ]
+    },
+    {
+      "id": "case pipe: a Favorite from the route",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [ { "elementId": { "guid": "${route}" }, "favorite": "TapirCheck 3746 Pipe favorite on its own layer" } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Favorite created" }
+      ]
+    },
+    {
+      "id": "case pipe: the route deleted, so only the Favorite uses its layer",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${route}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "route deleted" }
+      ]
+    },
+    {
+      "id": "case pipe (the report): unused layers with the Pipe Favorite",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": { "types": [ "layer" ] },
+      "save": { "used2": "attributeTypes[0].usedCount" },
+      "expect": [
+        { "expr": "${used2} - ${used1}", "eq": 1, "name": "the Pipe Favorite's layer counts as used (it was listed as unused)" }
+      ]
+    },
+    {
+      "id": "case pipe: replacing the pipe layer, dry run, names the Pipe Favorite",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Layer",
+        "dryRun": true,
+        "attributes": [ { "attributeId": { "guid": "${layerPipe}" }, "replacementAttributeId": { "guid": "${layerWall}" } } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].favorites[*]", "contains": "TapirCheck 3746 Pipe favorite on its own layer", "name": "the Pipe Favorite would be moved" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteElements",
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${route}" } } ] }
+    },
+    {
+      "command": "DeleteFavorites",
+      "params": { "favorites": [ "TapirCheck 3746 Wall favorite on its own layer", "TapirCheck 3746 Pipe favorite on its own layer" ] }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layerPipe}" } } } ] }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layerWall}" } } } ] }
+    }
+  ]
+}

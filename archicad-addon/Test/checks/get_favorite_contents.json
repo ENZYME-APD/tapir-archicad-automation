@@ -1,0 +1,121 @@
+{
+  "title": "GetFavoriteContents: folderPath leaves the root folder out, as the folder commands take it, so it can be passed back to them (#3546)",
+  "minTapir": "2.1.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1350.0, "y": 1350.0 }, "endCoordinate": { "x": 1355.0, "y": 1350.0 },
+            "zCoordinate": 0, "height": 2.5, "structureType": "Basic", "thickness": 0.2 }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "folder in the root",
+      "command": "CreateFavoriteFolder",
+      "creates": false,
+      "params": {
+        "parentPath": [],
+        "name": "Tapir check contents folder"
+      },
+      "expect": [
+        { "path": "folder.path", "eq": [ "Tapir check contents folder" ] }
+      ]
+    },
+    {
+      "id": "a subfolder in the folder",
+      "command": "CreateFavoriteFolder",
+      "creates": false,
+      "params": {
+        "parentPath": [ "Tapir check contents folder" ],
+        "name": "Tapir check contents sub"
+      },
+      "expect": [
+        { "path": "folder.path", "eq": [ "Tapir check contents folder", "Tapir check contents sub" ] }
+      ]
+    },
+    {
+      "id": "a favorite into the folder, one into the subfolder",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${wall}" }, "favorite": "Tapir check contents favorite 1", "folder": [ "Tapir check contents folder" ] },
+          { "elementId": { "guid": "${wall}" }, "favorite": "Tapir check contents favorite 2", "folder": [ "Tapir check contents folder", "Tapir check contents sub" ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true },
+        { "path": "executionResults[1].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the folder and its subfolder",
+      "command": "GetFavoriteContents",
+      "creates": false,
+      "params": {
+        "folderPath": [ "Tapir check contents folder" ]
+      },
+      "expect": [
+        { "path": "favorites", "len": 2, "name": "the favorite of the folder and the one of the subfolder" },
+        { "path": "favorites[0].name", "eq": "Tapir check contents favorite 1" },
+        { "path": "favorites[0].folderPath", "eq": [ "Tapir check contents folder" ], "name": "no root folder name in front" },
+        { "path": "favorites[1].name", "eq": "Tapir check contents favorite 2" },
+        { "path": "favorites[1].folderPath", "eq": [ "Tapir check contents folder", "Tapir check contents sub" ], "name": "no root folder name in front" }
+      ]
+    },
+    {
+      "id": "the folderPath read above, passed back",
+      "command": "GetFavoriteContents",
+      "creates": false,
+      "params": {
+        "folderPath": [ "Tapir check contents folder", "Tapir check contents sub" ]
+      },
+      "expect": [
+        { "path": "favorites", "len": 1 },
+        { "path": "favorites[0].name", "eq": "Tapir check contents favorite 2" },
+        { "path": "favorites[0].folderPath", "eq": [ "Tapir check contents folder", "Tapir check contents sub" ] }
+      ]
+    },
+    {
+      "id": "the subfolder moved to the root",
+      "command": "MoveFavoriteFolder",
+      "creates": false,
+      "params": {
+        "folder": [ "Tapir check contents folder", "Tapir check contents sub" ],
+        "targetFolder": []
+      },
+      "expect": [
+        { "path": "folder", "eq": [ "Tapir check contents sub" ] }
+      ]
+    },
+    {
+      "id": "the moved folder, by the path MoveFavoriteFolder gave",
+      "command": "GetFavoriteContents",
+      "creates": false,
+      "params": {
+        "folderPath": [ "Tapir check contents sub" ]
+      },
+      "expect": [
+        { "path": "favorites[0].name", "eq": "Tapir check contents favorite 2" },
+        { "path": "favorites[0].folderPath", "eq": [ "Tapir check contents sub" ], "name": "the same form as MoveFavoriteFolder's path" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteFavoriteFolder", "params": { "path": [ "Tapir check contents folder" ], "recursive": true } },
+    { "command": "DeleteFavoriteFolder", "params": { "path": [ "Tapir check contents sub" ], "recursive": true } },
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [ "Tapir check contents favorite 1", "Tapir check contents favorite 2" ]
+      }
+    }
+  ]
+}

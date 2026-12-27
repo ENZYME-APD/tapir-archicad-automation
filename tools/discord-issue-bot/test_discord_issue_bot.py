@@ -375,7 +375,8 @@ class ConfigTests(NoSleepTestCase):
         self._env = dict(os.environ)
         for name in ("LOOKBACK_MINUTES", "MAX_ISSUES_PER_RUN",
                      "MAX_ISSUES_PER_DAY", "MIN_CONFIDENCE",
-                     "MIN_MESSAGE_LENGTH", "DRY_RUN", "CLEANUP_SEEN_MARKS"):
+                     "MIN_MESSAGE_LENGTH", "DRY_RUN", "CLEANUP_SEEN_MARKS",
+                     "PICKED_CHANNEL_ID", "PICKED_MESSAGE_ID", "PICKED_BY"):
             os.environ.pop(name, None)
         os.environ.update(self.FULL_ENV)
 
@@ -401,6 +402,20 @@ class ConfigTests(NoSleepTestCase):
         with self.assertRaises(SystemExit) as raised:
             bot.Config.from_env()
         self.assertEqual(raised.exception.code, 1)
+
+    def test_picked_ids_are_read_from_the_environment(self):
+        os.environ.update({"PICKED_CHANNEL_ID": " 1035110189935894530 ",
+                           "PICKED_MESSAGE_ID": "1579771331170537485", "PICKED_BY": "anna"})
+        config, _ = bot.Config.from_env()
+        self.assertEqual(config.picked_channel_id, "1035110189935894530")
+        self.assertEqual(config.picked_message_id, "1579771331170537485")
+        self.assertEqual(config.picked_by, "anna")
+
+    def test_ids_that_are_not_discord_ids_stop_the_run(self):
+        for channel_id, message_id in (("1035110189935894530", ""), ("abc", "1579771331170537485"),
+                                       ("1035110189935894530", "1/../2")):
+            os.environ.update({"PICKED_CHANNEL_ID": channel_id, "PICKED_MESSAGE_ID": message_id})
+            self.assertEqual(bot.main(), 1, (channel_id, message_id))
 
 
 class GroupingTests(NoSleepTestCase):
@@ -447,6 +462,9 @@ class FakeDiscord:
         self.replies = []
 
     def get_channel(self, channel_id):
+        channels = getattr(self, "channels", {})
+        if channel_id in channels:
+            return channels[channel_id]
         return {"name": self.channel_name, "guild_id": "g"}
 
     def download_attachment(self, url, max_bytes):
@@ -454,6 +472,9 @@ class FakeDiscord:
 
     def recent_messages(self, channel_id, since, max_pages=20):
         return self.messages
+
+    def get_message(self, channel_id, message_id):
+        return next((m for m in self.messages if m["id"] == message_id), None)
 
     has_mark = bot.DiscordClient.has_mark
 
@@ -493,7 +514,8 @@ class FakeClassifier:
             if verdict == "fail":
                 continue
             result[candidate["id"]] = {
-                "actionable": verdict == "bug", "type": "bug" if verdict == "bug" else None,
+                "actionable": verdict in ("bug", "feature"),
+                "type": verdict if verdict in ("bug", "feature") else None,
                 "confidence": 0.9, "title": "t", "summary": "s"}
         return result
 
@@ -783,10 +805,53 @@ class ShareChannelTests(CheckpointTests):
         self.assertIn("> (no text)", github.created[0])
 
     def test_chat_in_the_share_channel_files_nothing_and_is_checked(self):
-        discord, _, github = self.share(
+        discord, classifier, github = self.share(
             [self.message("1", content="Thanks, will try this at the office")], {})
+        self.assertEqual(classifier.classified, ["1"])
         self.assertEqual(github.created, [])
         self.assertEqual(discord.seen(), ["1"])
+
+    def test_a_script_request_in_the_share_channel_is_filed_as_a_feature(self):
+        message = self.message("1", content="Could the bot make a script that fixes all "
+                                            "drawing titles at once?")
+        discord, classifier, github = self.share([message], {}, verdicts={"1": "feature"})
+        self.assertEqual(classifier.classified, ["1"])
+        self.assertEqual(github.labels, [["enhancement", "discord"]])
+        self.assertEqual(github.ensured, [])
+        self.assertIn(("reply", "1"), discord.calls)
+        self.assertNotIn("MIT", discord.replies[0])
+        self.assertEqual(discord.seen(), ["1"])
+
+    def test_scripts_and_requests_in_the_share_channel_are_both_filed(self):
+        request = self.message("2", author="u2", content="Please make a script that "
+                                                         "lists my railings")
+        discord, classifier, github = self.share(
+            [self.script_message("1"), request], {"https://cdn/1": self.SCRIPT.encode()},
+            verdicts={"2": "feature"})
+        self.assertEqual(classifier.classified, ["2"])
+        self.assertEqual(github.labels, [["script-share", "discord"], ["enhancement", "discord"]])
+        self.assertEqual(discord.seen(), ["2"])
+
+    def test_an_image_without_text_in_the_share_channel_is_not_classified(self):
+        message = self.message("1")
+        message["content"] = ""
+        message["attachments"] = [{"id": "x1", "filename": "screen.png", "size": 40,
+                                   "url": "https://cdn/1"}]
+        discord, classifier, github = self.share([message], {})
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+        self.assertEqual(discord.seen(), ["1"])
+
+    def test_the_classifier_is_told_a_script_request_is_a_feature(self):
+        self.assertIn("a request for a new script for the Tapir Palette",
+                      " ".join(bot.CLASSIFIER_INSTRUCTIONS.split()))
+
+    def test_a_request_the_classifier_cannot_answer_is_not_retried_as_a_download(self):
+        messages = [self.message("1", author="u1", content="Could the bot make a script for me"),
+                    self.message("2", author="u2", content="A script that counts my stairs please")]
+        discord, _, github = self.share(messages, {}, verdicts={"1": "fail", "2": "feature"})
+        self.assertEqual(github.labels, [["enhancement", "discord"]])
+        self.assertEqual(discord.seen(), ["2"])
 
     def test_another_channel_is_not_a_share_channel(self):
         _, classifier, github = self.share(
@@ -866,6 +931,32 @@ class ShareChannelTests(CheckpointTests):
             [self.script_message("1")], {"https://cdn/1": self.SCRIPT.encode()},
             github=FakeGitHub(search={"number": 9}))
         self.assertEqual(github.created, [])
+
+
+class DiscordAuthorTests(unittest.TestCase):
+    """The issue names who asked, so the issue bot can credit them as a script's author."""
+
+    def test_display_name_and_user_name(self):
+        message = {"author": {"username": "jane_doe", "global_name": "Jane Doe"}}
+        self.assertEqual(bot.discord_author(message), "`Jane Doe` (Discord user name `jane_doe`)")
+
+    def test_a_user_name_alone_is_named_once(self):
+        self.assertEqual(bot.discord_author({"author": {"username": "jane_doe"}}), "`jane_doe`")
+        message = {"author": {"username": "jane", "global_name": "jane"}}
+        self.assertEqual(bot.discord_author(message), "`jane`")
+
+    def test_names_cannot_break_out_of_their_code_spans(self):
+        message = {"author": {"username": "x`[y](z)", "global_name": "a`b"}}
+        self.assertNotIn("`[", bot.discord_author(message))
+        self.assertEqual(bot.discord_author(message).count("`"), 4)
+
+    def test_both_issue_bodies_name_the_user_name(self):
+        message = {"id": "1", "channel_id": "c", "type": 0, "content": "Please make a script",
+                   "author": {"username": "jane_doe", "global_name": "Jane Doe"}}
+        report = bot.build_issue_body(message, {"name": "share-a-script"}, {"summary": "s"})
+        self.assertIn("**Original report** by `Jane Doe` (Discord user name `jane_doe`) in", report)
+        share = bot.build_share_issue_body(message, {"name": "share-a-script"}, [("a.py", "x = 1")])
+        self.assertIn("shared on Discord by `Jane Doe` (Discord user name `jane_doe`) in", share)
 
 
 class ShareHelperTests(unittest.TestCase):
@@ -991,6 +1082,171 @@ class DownloadTests(unittest.TestCase):
     def test_a_network_error_returns_none(self):
         self.assertIsNone(self.download(None, error=requests.ConnectionError("down")))
 
+
+class PickedMessageTests(NoSleepTestCase):
+    """"File as issue" in Discord's Apps menu: one message a person picked."""
+
+    NOW = CheckpointTests.NOW
+    message = CheckpointTests.message
+
+    class Config(CheckpointTests.Config):
+        min_message_length = 25
+        channel_ids = ["c"]
+        picked_channel_id = "c"
+        picked_message_id = "2"
+        picked_by = "maintainer"
+
+    def pick(self, messages, verdicts=None, github=None, config=None, channel_name="general",
+             files=None, channels=None):
+        discord = FakeDiscord(messages, channel_name=channel_name, files=files)
+        discord.channels = channels or {}
+        classifier = FakeClassifier(verdicts or {})
+        github = github or FakeGitHub()
+        self.state = {"created": 0, "created_numbers": [], "unreadable_channels": 0,
+                      "github_failures": 0, "human_messages": 0, "messages_with_signal": 0,
+                      "borderline": []}
+        handled = bot.process_picked_message(config or self.Config, discord, github,
+                                             classifier, self.state)
+        return handled, discord, classifier, github
+
+    def test_chat_is_filed_because_a_person_picked_it(self):
+        messages = [self.message("1", seen=True), self.message("2", "b")]
+        handled, discord, classifier, github = self.pick(messages, {"2": "chat"})
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, ["2"])
+        self.assertEqual(github.labels, [["bug", "discord"]])
+        self.assertTrue(github.created[0].startswith(
+            "_Picked in Discord with **File as issue** by `maintainer`._"))
+        self.assertIn("{} 2`".format(bot.ISSUE_MARKER_PREFIX), github.created[0])
+        self.assertEqual(self.state["created_numbers"], [1])
+        self.assertTrue(discord.has_mark(messages[1], bot.PROCESSED_MARK))
+        self.assertEqual(discord.replies and discord.calls[-1], ("reply", "2"))
+        # The checkpoint of the scheduled scan stays where it was.
+        self.assertEqual(discord.seen(), ["1"])
+
+    def test_a_short_message_is_filed(self):
+        handled, _, _, github = self.pick([self.message("2", content="Crash!")], {"2": "bug"})
+        self.assertTrue(handled)
+        self.assertEqual(len(github.created), 1)
+
+    def test_the_picker_name_cannot_break_out_or_mention(self):
+        class Config(self.Config):
+            picked_by = "x`[y](z)` @everyone"
+        _, _, _, github = self.pick([self.message("2")], {"2": "bug"}, config=Config)
+        first_line = github.created[0].splitlines()[0]
+        self.assertNotIn("x`", first_line)
+        self.assertNotIn("@everyone", first_line)
+
+    def test_a_bot_message_is_not_filed(self):
+        message = self.message("2")
+        message["author"]["bot"] = True
+        handled, _, classifier, github = self.pick([message])
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+
+    def test_a_message_filed_before_is_not_filed_again(self):
+        message = self.message("2")
+        message["reactions"] = [{"emoji": {"name": bot.PROCESSED_MARK}, "me": True}]
+        handled, _, classifier, github = self.pick([message])
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+
+    def test_an_existing_issue_is_marked_not_duplicated(self):
+        handled, discord, _, github = self.pick(
+            [self.message("2")], {"2": "bug"}, github=FakeGitHub(search={"number": 7}))
+        self.assertTrue(handled)
+        self.assertEqual(github.created, [])
+        self.assertIn(("add", "2", bot.PROCESSED_MARK), discord.calls)
+
+    def test_a_failed_duplicate_search_fails_the_run(self):
+        handled, _, _, github = self.pick(
+            [self.message("2")], {"2": "bug"}, github=FakeGitHub(search=bot.SEARCH_FAILED))
+        self.assertFalse(handled)
+        self.assertEqual(github.created, [])
+
+    def test_a_message_that_cannot_be_read_fails_the_run(self):
+        handled, _, classifier, github = self.pick([self.message("1")])
+        self.assertFalse(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+
+    def test_no_answer_from_the_classifier_fails_the_run(self):
+        handled, _, _, github = self.pick([self.message("2")], {"2": "fail"})
+        self.assertFalse(handled)
+        self.assertEqual(github.created, [])
+
+    def test_a_dry_run_files_nothing(self):
+        class Config(self.Config):
+            dry_run = True
+        handled, discord, _, github = self.pick([self.message("2")], {"2": "bug"}, config=Config)
+        self.assertTrue(handled)
+        self.assertEqual(github.created, [])
+        self.assertEqual(discord.calls, [])
+
+    def test_a_channel_the_bot_does_not_watch_is_refused(self):
+        class Config(self.Config):
+            channel_ids = ["other"]
+        handled, discord, classifier, github = self.pick([self.message("2")], {"2": "bug"},
+                                                         config=Config)
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+        self.assertEqual(discord.calls, [])
+
+    def test_a_public_thread_of_a_watched_channel_is_filed(self):
+        class Config(self.Config):
+            channel_ids = ["parent"]
+        thread = {"name": "my report", "guild_id": "g", "type": 11, "parent_id": "parent"}
+        handled, _, _, github = self.pick([self.message("2")], {"2": "bug"}, config=Config,
+                                          channels={"c": thread})
+        self.assertTrue(handled)
+        self.assertEqual(github.labels, [["bug", "discord"]])
+
+    def test_a_private_thread_is_refused_even_in_a_watched_channel(self):
+        class Config(self.Config):
+            channel_ids = ["parent"]
+        thread = {"name": "staff", "guild_id": "g", "type": 12, "parent_id": "parent"}
+        handled, _, classifier, github = self.pick([self.message("2")], {"2": "bug"},
+                                                   config=Config, channels={"c": thread})
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+
+    def test_a_thread_of_the_share_channel_files_scripts(self):
+        class Config(self.Config):
+            channel_ids = ["share"]
+        message = self.message("2", content="Counts walls")
+        message["attachments"] = [{"id": "x", "filename": "walls.py", "size": 20,
+                                   "url": "https://cdn/2"}]
+        channels = {"c": {"name": "walls script", "guild_id": "g", "type": 11, "parent_id": "share"},
+                    "share": {"name": "share-a-script", "guild_id": "g"}}
+        handled, _, classifier, github = self.pick(
+            [message], config=Config, channels=channels,
+            files={"https://cdn/2": b"print('walls')\n"})
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.labels, [["script-share", "discord"]])
+
+    def test_a_script_in_the_share_channel_is_filed_as_a_share(self):
+        message = self.message("2", content="Counts walls")
+        message["attachments"] = [{"id": "x", "filename": "walls.py", "size": 20,
+                                   "url": "https://cdn/2"}]
+        handled, _, classifier, github = self.pick(
+            [message], channel_name="share-a-script",
+            files={"https://cdn/2": b"print('walls')\n"})
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.labels, [["script-share", "discord"]])
+
+    def test_a_message_without_a_script_in_the_share_channel_is_filed_as_picked(self):
+        handled, _, classifier, github = self.pick(
+            [self.message("2", content="Could the bot make a script that lists my railings?")],
+            {"2": "feature"}, channel_name="share-a-script")
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, ["2"])
+        self.assertEqual(github.labels, [["enhancement", "discord"]])
 
 if __name__ == "__main__":
     unittest.main()

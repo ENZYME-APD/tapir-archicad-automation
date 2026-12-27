@@ -220,6 +220,7 @@ inline GSErrCode ACAPI_ModelAccess_GetTextureCoord (API_TexCoordPars* texCoordPa
 #define ACAPI_View_Change3DProjectionSets(par1, par2) ACAPI_Environment (APIEnv_Change3DProjectionSetsID, (void*) par1, (void*) par2)
 #define ACAPI_View_GetDocumentFrom3DDefaults(par1) ACAPI_Environment (APIEnv_GetDocumentFrom3DDefaultsID, par1)
 #define ACAPI_View_ChangeDocumentFrom3DDefaults(par1) ACAPI_Environment (APIEnv_ChangeDocumentFrom3DDefaultsID, par1)
+#define ACAPI_View_Get3DImageSets(par1) ACAPI_Environment (APIEnv_Get3DImageSetsID, par1)
 #define ACAPI_View_Get3DWindowSets(par1) ACAPI_Environment (APIEnv_Get3DWindowSetsID, par1)
 #define ACAPI_View_Change3DWindowSets(par1) ACAPI_Environment (APIEnv_Change3DWindowSetsID, par1)
 #define ACAPI_View_GetDocumentFrom3DSettings(par1, par2) ACAPI_Environment (APIEnv_GetDocumentFrom3DSettingsID, par1, par2)
@@ -1614,6 +1615,23 @@ inline void SetOverriddenAttribute (API_OverriddenAttribute& target, const API_A
     target.attributeIndex = index;
     target.overridden = true;
 #endif
+}
+
+// The attribute of an API_OverriddenAttribute, when it is overridden (the reverse of SetOverriddenAttribute).
+inline bool GetOverriddenAttribute (const API_OverriddenAttribute& source, API_AttributeIndex& index)
+{
+#ifdef ServerMainVers_2700
+    if (!source.hasValue) {
+        return false;
+    }
+    index = source.value;
+#else
+    if (!source.overridden) {
+        return false;
+    }
+    index = source.attributeIndex;
+#endif
+    return true;
 }
 
 inline Int32 GetAttributeIndex (const API_AttributeIndex& index)

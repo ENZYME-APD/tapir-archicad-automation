@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Read the rows of an Interactive Schedule",
+    "de": "Die Zeilen einer Interactive Schedule lesen",
+    "es": "Leer las filas de un Interactive Schedule",
+    "fr": "Lire les lignes d’un Interactive Schedule",
+    "hi": "किसी Interactive Schedule की rows पढ़ना",
+    "it": "Leggere le righe di un Interactive Schedule",
+    "ja": "Interactive Schedule の行を読み取る",
+    "zh": "读取 Interactive Schedule 的行"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Build the list yourself: find the elements with <a href=\"../archicad-addon/#GetElementsByType\">GetElementsByType</a> and read their values with <a href=\"../archicad-addon/#GetPropertyValuesOfElements\">GetPropertyValuesOfElements</a> or <a href=\"../archicad-addon/#GetQuantitiesOfElements\">GetQuantitiesOfElements</a>. The <a href=\"../scripts/\">built-in scripts</a> Room Finishes Schedule and Material Take-Off build such lists.",
+    "de": "Erstellen Sie die Liste selbst: Finden Sie die Elemente mit <a href=\"../archicad-addon/#GetElementsByType\">GetElementsByType</a> und lesen Sie ihre Werte mit <a href=\"../archicad-addon/#GetPropertyValuesOfElements\">GetPropertyValuesOfElements</a> oder <a href=\"../archicad-addon/#GetQuantitiesOfElements\">GetQuantitiesOfElements</a>. Die <a href=\"../scripts/\">mitgelieferten Skripte</a> Room Finishes Schedule und Material Take-Off erstellen solche Listen.",
+    "es": "Construya la lista usted mismo: encuentre los elementos con <a href=\"../archicad-addon/#GetElementsByType\">GetElementsByType</a> y lea sus valores con <a href=\"../archicad-addon/#GetPropertyValuesOfElements\">GetPropertyValuesOfElements</a> o <a href=\"../archicad-addon/#GetQuantitiesOfElements\">GetQuantitiesOfElements</a>. Los <a href=\"../scripts/\">scripts incluidos</a> Room Finishes Schedule y Material Take-Off construyen listas así.",
+    "fr": "Construisez la liste vous-même : trouvez les éléments avec <a href=\"../archicad-addon/#GetElementsByType\">GetElementsByType</a> et lisez leurs valeurs avec <a href=\"../archicad-addon/#GetPropertyValuesOfElements\">GetPropertyValuesOfElements</a> ou <a href=\"../archicad-addon/#GetQuantitiesOfElements\">GetQuantitiesOfElements</a>. Les <a href=\"../scripts/\">scripts intégrés</a> Room Finishes Schedule et Material Take-Off construisent de telles listes.",
+    "hi": "सूची ख़ुद बनाएँ: <a href=\"../archicad-addon/#GetElementsByType\">GetElementsByType</a> से elements ढूँढें और उनकी values <a href=\"../archicad-addon/#GetPropertyValuesOfElements\">GetPropertyValuesOfElements</a> या <a href=\"../archicad-addon/#GetQuantitiesOfElements\">GetQuantitiesOfElements</a> से पढ़ें। <a href=\"../scripts/\">Built-in scripts</a> Room Finishes Schedule और Material Take-Off ऐसी सूचियाँ बनाते हैं।",
+    "it": "Costruite l’elenco da soli: trovate gli elementi con <a href=\"../archicad-addon/#GetElementsByType\">GetElementsByType</a> e leggetene i valori con <a href=\"../archicad-addon/#GetPropertyValuesOfElements\">GetPropertyValuesOfElements</a> o <a href=\"../archicad-addon/#GetQuantitiesOfElements\">GetQuantitiesOfElements</a>. Gli <a href=\"../scripts/\">script inclusi</a> Room Finishes Schedule e Material Take-Off costruiscono elenchi di questo tipo.",
+    "ja": "一覧を自分で作ります。<a href=\"../archicad-addon/#GetElementsByType\">GetElementsByType</a> で要素を探し、<a href=\"../archicad-addon/#GetPropertyValuesOfElements\">GetPropertyValuesOfElements</a> または <a href=\"../archicad-addon/#GetQuantitiesOfElements\">GetQuantitiesOfElements</a> で値を読み取ります。<a href=\"../scripts/\">組み込みスクリプト</a>の Room Finishes Schedule と Material Take-Off はこのような一覧を作ります。",
+    "zh": "自己生成清单：用 <a href=\"../archicad-addon/#GetElementsByType\">GetElementsByType</a> 查找元素，再用 <a href=\"../archicad-addon/#GetPropertyValuesOfElements\">GetPropertyValuesOfElements</a> 或 <a href=\"../archicad-addon/#GetQuantitiesOfElements\">GetQuantitiesOfElements</a> 读取它们的值。<a href=\"../scripts/\">内置脚本</a> Room Finishes Schedule 和 Material Take-Off 就会生成这样的清单。"
+  },
+  "evidence": "A schedule appears only as a Project Map item (<code>API_ScheduleNavItem</code>, <code>APIdefs_Navigator.h</code>), a view node (<code>API_ViewNodeSchedule</code>) and a window type (<code>APIWind_IESCommonDrawingID</code>, <code>APIdefs_Database.h</code>). No function returns its rows (AC25&ndash;AC30).",
+  "issues": []
+}

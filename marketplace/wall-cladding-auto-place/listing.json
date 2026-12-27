@@ -1,0 +1,30 @@
+{
+    "slug": "wall-cladding-auto-place",
+    "name": "Wall Cladding Auto-Place",
+    "summary": "Places a cladding object along the outer face of the selected walls, with mitred or butt-jointed corners and the cladding opened around windows and doors.",
+    "category": "modeling-geometry",
+    "tags": ["walls", "cladding", "facade", "objects", "curved-walls", "openings"],
+    "author": { "name": "AhnHG", "github": "Archi-AHG", "discord": "godfather03905" },
+    "license": "MIT",
+    "entry": "WallCladdingAutoPlace.py",
+    "versions": [
+        {
+            "version": "1.1.0",
+            "archicadVersions": [30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "Choose the cladding object by selecting a placed one (Use selected, or select it with the walls) instead of typing its name; the pieces can take its settings. The name field keeps the last names used. Walls joined end to end are clad on one side all along, and curved walls get enough pieces to follow the curve within 10 mm."
+        },
+        {
+            "version": "1.0.1",
+            "archicadVersions": [30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "A Help button that explains the fields, corners, openings and how to place again or remove."
+        },
+        {
+            "version": "1.0.0",
+            "archicadVersions": [30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "First version."
+        }
+    ]
+}

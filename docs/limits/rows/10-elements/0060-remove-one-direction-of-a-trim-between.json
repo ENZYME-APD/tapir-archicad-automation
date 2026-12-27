@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Remove one direction of a trim between two roofs or shells that trim each other",
+    "de": "Eine Richtung eines Trimms zwischen zwei Dächern oder Schalen entfernen, die sich gegenseitig trimmen",
+    "es": "Quitar una sola dirección de un recorte entre dos cubiertas o láminas que se recortan mutuamente",
+    "fr": "Supprimer une seule direction d'un ajustement entre deux toits ou coques qui s'ajustent l'un l'autre",
+    "hi": "एक-दूसरे को trim करने वाली दो roofs या shells के बीच trim की केवल एक दिशा हटाना",
+    "it": "Rimuovere una sola direzione di un taglio tra due coperture o gusci che si tagliano a vicenda",
+    "ja": "互いにトリムし合う 2 つの屋根またはシェルの間のトリムを、片方向だけ削除する",
+    "zh": "只删除两个相互修剪的屋顶或壳体之间修剪的一个方向"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Remove the trim with <a href=\"../archicad-addon/#RemoveElementTrims\">RemoveElementTrims</a>, which removes both directions, then trim the other direction again with <a href=\"../archicad-addon/#TrimElements\">TrimElements</a>.",
+    "de": "Entfernen Sie den Trimm mit <a href=\"../archicad-addon/#RemoveElementTrims\">RemoveElementTrims</a>, das beide Richtungen entfernt, und trimmen Sie die andere Richtung danach erneut mit <a href=\"../archicad-addon/#TrimElements\">TrimElements</a>.",
+    "es": "Quite el recorte con <a href=\"../archicad-addon/#RemoveElementTrims\">RemoveElementTrims</a>, que quita ambas direcciones, y luego vuelva a recortar la otra dirección con <a href=\"../archicad-addon/#TrimElements\">TrimElements</a>.",
+    "fr": "Supprimez l'ajustement avec <a href=\"../archicad-addon/#RemoveElementTrims\">RemoveElementTrims</a>, qui supprime les deux directions, puis ajustez à nouveau l'autre direction avec <a href=\"../archicad-addon/#TrimElements\">TrimElements</a>.",
+    "hi": "<a href=\"../archicad-addon/#RemoveElementTrims\">RemoveElementTrims</a> से trim हटाएँ, जो दोनों दिशाएँ हटाता है, फिर दूसरी दिशा को <a href=\"../archicad-addon/#TrimElements\">TrimElements</a> से दोबारा trim करें।",
+    "it": "Rimuovete il taglio con <a href=\"../archicad-addon/#RemoveElementTrims\">RemoveElementTrims</a>, che rimuove entrambe le direzioni, poi tagliate di nuovo l'altra direzione con <a href=\"../archicad-addon/#TrimElements\">TrimElements</a>.",
+    "ja": "<a href=\"../archicad-addon/#RemoveElementTrims\">RemoveElementTrims</a> でトリムを削除し（両方向が削除されます）、もう一方の方向を <a href=\"../archicad-addon/#TrimElements\">TrimElements</a> で再びトリムしてください。",
+    "zh": "用 <a href=\"../archicad-addon/#RemoveElementTrims\">RemoveElementTrims</a> 删除修剪（会删除两个方向），然后用 <a href=\"../archicad-addon/#TrimElements\">TrimElements</a> 重新修剪另一个方向。"
+  },
+  "evidence": "The only removal function, <code>ACAPI_Element_Trim_Remove (guid_Element1, guid_Element2)</code> (<code>ACAPinc.h</code>, AC25&ndash;AC30), &ldquo;removes trimming connection between the elements&rdquo; and takes no direction or trim type.",
+  "issues": [
+    2365
+  ]
+}

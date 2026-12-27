@@ -1,4 +1,5 @@
 #include "SchemaDefinitions.hpp"
+#include "SchemaCompaction.hpp"
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "RS.hpp"
@@ -16,7 +17,9 @@ static GS::UniString GetResourceFileContent (short resId)
     if (gsHandle == nullptr) {
         return {};
     }
-    GS::UniString fileContent (*gsHandle, BMGetHandleSize (gsHandle));
+    // The file is UTF-8 ("m², m³" in the description of PropertyCriterion's value): read with the system's code page,
+    // GenerateDocumentation wrote them as other characters (#3832).
+    GS::UniString fileContent (*gsHandle, BMGetHandleSize (gsHandle), CC_UTF8);
     BMKillHandle (&gsHandle);
     return fileContent;
 }
@@ -357,4 +360,14 @@ GS::UniString ToArchicadSchemaReferences (const GS::UniString& schema)
         pos = valuePos + 3 + definitionsPrefix.size ();
     }
     return changed ? GS::UniString (text.c_str (), CC_UTF8) : schema;
+}
+
+GS::UniString ToArchicadSchema (const GS::UniString& schema)
+{
+    const std::string text (schema.ToCStr (0, MaxUSize, CC_UTF8).Get ());
+    std::string compact;
+    if (CompactSchemaForArchicad (text, compact)) {
+        return GS::UniString (compact.c_str (), CC_UTF8);
+    }
+    return ToArchicadSchemaReferences (schema);
 }

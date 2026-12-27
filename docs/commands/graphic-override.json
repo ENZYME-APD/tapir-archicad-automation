@@ -109,30 +109,7 @@
      "rules": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "ruleId": {
-         "$ref": "#/GuidId"
-        },
-        "name": {
-         "type": "string"
-        },
-        "ruleGroupName": {
-         "type": "string",
-         "description": "Name of the rule group the rule belongs to."
-        },
-        "criterionXML": {
-         "type": "string",
-         "description": "The criterion in Archicad's own XML format. Change its values and pass it to CreateGraphicalOverrideRule to make similar rules."
-        }
-       },
-       "required": [
-        "ruleId",
-        "name",
-        "ruleGroupName",
-        "criterionXML"
-       ],
-       "additionalProperties": false
+       "$ref": "#/GraphicalOverrideRuleDetails"
       }
      }
     },
@@ -228,70 +205,7 @@
       "items": {
        "oneOf": [
         {
-         "type": "object",
-         "properties": {
-          "lineType": {
-           "$ref": "#/OverriddenValue"
-          },
-          "lineMarkerTextPen": {
-           "$ref": "#/OverriddenValue"
-          },
-          "overrideLinePenThickness": {
-           "type": "boolean"
-          },
-          "cutFillType": {
-           "$ref": "#/OverriddenValue"
-          },
-          "cutFillForegroundPen": {
-           "$ref": "#/OverriddenValue"
-          },
-          "cutFillBackgroundPen": {
-           "$ref": "#/OverriddenValue"
-          },
-          "overrideCutFillForegroundThickness": {
-           "type": "boolean"
-          },
-          "coverFillType": {
-           "$ref": "#/OverriddenValue"
-          },
-          "coverFillForegroundPen": {
-           "$ref": "#/OverriddenValue"
-          },
-          "coverFillBackgroundPen": {
-           "$ref": "#/OverriddenValue"
-          },
-          "overrideCoverFillForegroundThickness": {
-           "type": "boolean"
-          },
-          "draftFillType": {
-           "$ref": "#/OverriddenValue"
-          },
-          "draftFillForegroundPen": {
-           "$ref": "#/OverriddenValue"
-          },
-          "draftFillBackgroundPen": {
-           "$ref": "#/OverriddenValue"
-          },
-          "overrideDraftFillForegroundThickness": {
-           "type": "boolean"
-          },
-          "cutSurface": {
-           "$ref": "#/OverriddenValue"
-          },
-          "uncutSurface": {
-           "$ref": "#/OverriddenValue"
-          },
-          "showSkinSeparators": {
-           "type": "boolean"
-          },
-          "hideCutContours": {
-           "type": "boolean"
-          },
-          "hideUncutContours": {
-           "type": "boolean"
-          }
-         },
-         "additionalProperties": false
+         "$ref": "#/GraphicalOverrideStyle"
         },
         {
          "$ref": "#/ErrorItem"
@@ -376,6 +290,100 @@
     "guid"
    ]
   },
+  "GraphicalOverrideRuleDetails": {
+   "type": "object",
+   "properties": {
+    "ruleId": {
+     "$ref": "#/GuidId"
+    },
+    "name": {
+     "type": "string"
+    },
+    "ruleGroupName": {
+     "type": "string",
+     "description": "Name of the rule group the rule belongs to."
+    },
+    "criterionXML": {
+     "type": "string",
+     "description": "The criterion in Archicad's own XML format. Change its values and pass it to CreateGraphicalOverrideRule to make similar rules."
+    }
+   },
+   "required": [
+    "ruleId",
+    "name",
+    "ruleGroupName",
+    "criterionXML"
+   ],
+   "additionalProperties": false,
+   "description": "The identifier and name of a graphical override rule."
+  },
+  "GraphicalOverrideStyle": {
+   "type": "object",
+   "properties": {
+    "lineType": {
+     "$ref": "#/OverriddenValue"
+    },
+    "lineMarkerTextPen": {
+     "$ref": "#/OverriddenValue"
+    },
+    "overrideLinePenThickness": {
+     "type": "boolean"
+    },
+    "cutFillType": {
+     "$ref": "#/OverriddenValue"
+    },
+    "cutFillForegroundPen": {
+     "$ref": "#/OverriddenValue"
+    },
+    "cutFillBackgroundPen": {
+     "$ref": "#/OverriddenValue"
+    },
+    "overrideCutFillForegroundThickness": {
+     "type": "boolean"
+    },
+    "coverFillType": {
+     "$ref": "#/OverriddenValue"
+    },
+    "coverFillForegroundPen": {
+     "$ref": "#/OverriddenValue"
+    },
+    "coverFillBackgroundPen": {
+     "$ref": "#/OverriddenValue"
+    },
+    "overrideCoverFillForegroundThickness": {
+     "type": "boolean"
+    },
+    "draftFillType": {
+     "$ref": "#/OverriddenValue"
+    },
+    "draftFillForegroundPen": {
+     "$ref": "#/OverriddenValue"
+    },
+    "draftFillBackgroundPen": {
+     "$ref": "#/OverriddenValue"
+    },
+    "overrideDraftFillForegroundThickness": {
+     "type": "boolean"
+    },
+    "cutSurface": {
+     "$ref": "#/OverriddenValue"
+    },
+    "uncutSurface": {
+     "$ref": "#/OverriddenValue"
+    },
+    "showSkinSeparators": {
+     "type": "boolean"
+    },
+    "hideCutContours": {
+     "type": "boolean"
+    },
+    "hideUncutContours": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "description": "The graphical override style returned for one element."
+  },
   "Guid": {
    "type": "string",
    "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
@@ -388,15 +396,21 @@
    "properties": {
     "red": {
      "type": "number",
-     "description": "Red value between 0.0 and 1.0"
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "green": {
      "type": "number",
-     "description": "Green value between 0.0 and 1.0"
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "blue": {
      "type": "number",
-     "description": "Blue value between 0.0 and 1.0"
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     }
    },
    "additionalProperties": false,
