@@ -8644,7 +8644,7 @@
         "properties": {
             "name": {
                 "type": "string",
-                "description": "The filename of the texture in the library (without extension)."
+                "description": "The filename of the texture in the library (without extension). An overwritten Surface takes the picture of this name, and an empty name removes its texture. A flag given as false is switched off, a flag left out is kept."
             },
             "rotationAngle": {
                 "type": "number",
