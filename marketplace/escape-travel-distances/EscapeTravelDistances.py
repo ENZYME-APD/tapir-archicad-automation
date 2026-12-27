@@ -33,8 +33,9 @@ How it measures:
   floor (exact shortest paths, solved with Dijkstra), and each zone is sampled on a
   grid and at its corners for the point whose route is longest;
 - the one-way distance (dead end), when asked for, is how far a person walks from
-  that point before the routes to the two nearest different exits part; with only
-  one exit within reach it is the whole route.
+  that point before the routes to the two nearest different exits part: until they
+  head 45 degrees or more apart or a wall comes between them; with only one exit
+  within reach it is the whole route.
 
 "Draw routes" draws each route as a polyline with its length on a layer of its own,
 after deleting the polylines and texts already on that layer of that story, so that
@@ -78,6 +79,10 @@ VISIBILITY_TOLERANCE = 1e-4
 OPENING_OVERLAP = 0.03
 # the spacing of the points on the outline of an exit where a route may end
 EXIT_SAMPLE_STEP = 0.3
+# two routes part where they head this far apart (the 45 degrees many fire codes ask of alternative directions),
+# checked at least every this many metres
+PARTING_ANGLE = math.radians(45.0)
+PARTING_STEP = 0.25
 # the grid on which each zone is searched for its farthest point, and the most points per zone
 GRID_STEP = 0.5
 MAX_POINTS_PER_ZONE = 600
@@ -434,8 +439,8 @@ class Router:
         return self.route(point, self.per_exit[exit_index])
 
     def one_way(self, point, best) -> float:
-        """ How far the route from the point runs before the routes to the two nearest different exits part: the
-        whole route when no second exit is in reach. """
+        """ How far the route from the point runs before the routes to the two nearest different exits part (see
+        parting_distance): the whole route when no second exit is in reach. """
         length, exit_index, path = best
         second = None
         for other in self.reached_exits:
@@ -446,13 +451,40 @@ class Router:
                 second = found
         if second is None:
             return length
-        shared = 0.0
-        other_path = second[2]
-        for i in range(1, min(len(path), len(other_path))):
-            if math.dist(path[i], other_path[i]) > 1e-3:
-                break
-            shared += math.dist(path[i - 1], path[i])
-        return shared
+        return min(length, parting_distance(path, second[2], self._sees))
+
+    def _sees(self, a, b) -> bool:
+        return math.dist(a, b) < EPSILON or bool(shapely.covers(self.check, shapely.linestrings([a, b])))
+
+
+def parting_distance(first, second, sees) -> float:
+    """ How far two routes from the same point run together, measured along the first. Shortest routes out of a dead
+    end lean towards opposite corners of its mouth from the first step, so they hardly ever share their points: they
+    count as together until they head PARTING_ANGLE or more apart, or a wall comes between two people walking them
+    side by side. Routes that meet again (around a column, at a door) are together up to there. """
+    start, other_start = max((i, j) for i, p in enumerate(first) for j, q in enumerate(second)
+                             if math.dist(p, q) <= 1e-3)
+    shared = sum(math.dist(p, q) for p, q in zip(first[:start], first[1:start + 1]))
+    first, second = first[start:], second[other_start:]
+    walked, i, j = 0.0, 0, 0
+    a, b = first[0], second[0]
+    while i + 1 < len(first) and j + 1 < len(second):
+        left, other_left = math.dist(a, first[i + 1]), math.dist(b, second[j + 1])
+        if left < EPSILON:
+            i += 1
+            continue
+        if other_left < EPSILON:
+            j += 1
+            continue
+        u = ((first[i + 1][0] - a[0]) / left, (first[i + 1][1] - a[1]) / left)
+        v = ((second[j + 1][0] - b[0]) / other_left, (second[j + 1][1] - b[1]) / other_left)
+        if u[0] * v[0] + u[1] * v[1] <= math.cos(PARTING_ANGLE) + EPSILON or not sees(a, b):
+            break
+        step = min(left, other_left, PARTING_STEP)
+        a = (a[0] + u[0] * step, a[1] + u[1] * step)
+        b = (b[0] + v[0] * step, b[1] + v[1] * step)
+        walked += step
+    return shared + walked
 
 
 def search_points(region, free) -> list[tuple[float, float]]:

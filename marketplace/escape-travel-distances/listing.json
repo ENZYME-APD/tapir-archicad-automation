@@ -9,6 +9,12 @@
     "entry": "EscapeTravelDistances.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "The one-way distance (dead end) is measured to where the routes to two exits really part. It was 0 in most dead ends, so they were not flagged: check again any plan you checked with this limit."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

@@ -369,9 +369,12 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     const GS::UniString elemTypeName = GetElementTypeNonLocalizedName (elemTypeID);
     const Stories stories = GetStories ();
     // Whether the items of this command take a layerIndex, so the error for a missing default layer
-    // can tell to pass one (CreateRailings and CreateCurtainWalls have none).
-    const GS::Optional<GS::UniString> inputSchema = GetInputParametersSchema ();
-    const bool takesLayerIndex = inputSchema.HasValue () && inputSchema.Get ().Contains ("\"layerIndex\"");
+    // can tell to pass one (CreateRailings and CreateCurtainWalls have none). The schema names the record of an item
+    // ("$ref": "#/SlabCreationData"), so its fields are in the common definitions the command uses.
+    const auto hasLayerIndex = [] (const GS::Optional<GS::UniString>& schema) {
+        return schema.HasValue () && schema.Get ().Contains ("\"layerIndex\"");
+    };
+    const bool takesLayerIndex = hasLayerIndex (GetInputParametersSchema ()) || hasLayerIndex (GetSchemaDefinitions ());
 
     // Optional top-level "databaseId" of the 2D Create* commands (#1602) and of CreateObjects
     // and CreateLamps (#2018, e.g. a legend of symbols in a worksheet): the elements are
@@ -765,6 +768,19 @@ GS::Optional<GS::ObjectState> ApplyLayerIndexFromParameters (const GS::ObjectSta
     }
     element.header.layer = layerAttr.header.index;
     return GS::NoValue;
+}
+
+// For the commands whose layerIndex takes effect only when it is positive (a 0 or negative index keeps
+// the layer of the tool defaults): a positive layerIndex is checked as ApplyLayerIndexFromParameters
+// checks it. CreateTexts put a text on a locked layer given by layerIndex, which DeleteElements then
+// could not delete, while CreateMeshes refused the same layer (#4465).
+GS::Optional<GS::ObjectState> ApplyPositiveLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element)
+{
+    Int32 layerIndex = 0;
+    if (!parameters.Get ("layerIndex", layerIndex) || layerIndex <= 0) {
+        return GS::NoValue;
+    }
+    return ApplyLayerIndexFromParameters (parameters, element);
 }
 
 GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () const
@@ -2786,9 +2802,9 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     const GS::Optional<GS::ObjectState> settingsError = ApplyPolylineSettings (parameters, element, nullptr);
@@ -3193,9 +3209,9 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState begCoordinate;
@@ -3259,9 +3275,9 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState origin;
@@ -3337,9 +3353,9 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState origin;
@@ -3395,9 +3411,9 @@ GS::Optional<GS::ObjectState> CreateHotspotsCommand::SetTypeSpecificParameters (
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState position;
@@ -3951,9 +3967,9 @@ GS::Optional<GS::ObjectState> CreateHatchesCommand::SetTypeSpecificParameters (A
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::Array<GS::ObjectState> coordinates;
@@ -4515,9 +4531,9 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::Array<GS::ObjectState> coordinates;
@@ -5985,7 +6001,9 @@ static bool IsSameLabelPoint (const API_Coord& c1, const API_Coord& c2)
     return std::fabs (c1.x - c2.x) <= 1e-5 && std::fabs (c1.y - c2.y) <= 1e-5;
 }
 
-// Sets the begin and mid points of a label with a leader line, nothing else.
+// Sets the begin and mid points of a label with a leader line, nothing else. The three points are
+// written together, the end point as read: a change of midC masked alone closed Archicad 26 (#4539),
+// while the same label took all three points masked together.
 static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coord& begC, const API_Coord& midC)
 {
     API_Element element = {};
@@ -5994,30 +6012,27 @@ static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coo
     if (err != NoError) {
         return err;
     }
-    API_Element mask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (mask);
-    bool changed = false;
-    if (!IsSameLabelPoint (element.label.begC, begC)) {
-        element.label.begC = begC;
-        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
-        changed = true;
-    }
-    if (!IsSameLabelPoint (element.label.midC, midC)) {
-        element.label.midC = midC;
-        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
-        changed = true;
-    }
-    if (!changed) {
+    if (IsSameLabelPoint (element.label.begC, begC) && IsSameLabelPoint (element.label.midC, midC)) {
         return NoError;
     }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.label.begC = begC;
+    element.label.midC = midC;
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
 // Whether the given points of a label with a leader line move it as a whole: all three moved by the
-// offset of endCoordinate (where the text or symbol sits), or only midCoordinate given. Such a move is
-// a drag, as MoveElements does (see MoveLabelToCoordinates); any other combination re-points the
-// leader line (begCoordinate alone, endCoordinate alone moving the text, points moved by different
-// offsets), the points not given staying where they are, and is written as given (RepointLeaderLabel).
+// offset of endCoordinate (where the text or symbol sits). Such a move is a drag, as MoveElements does
+// (see MoveLabelToCoordinates); any other combination re-points the leader line (begCoordinate alone,
+// midCoordinate alone moving the break point, endCoordinate alone moving the text, points moved by
+// different offsets), the points not given staying where they are, and is written as given
+// (RepointLeaderLabel). midCoordinate alone was a drag of nothing with midC then masked alone, which
+// closed Archicad 26 in a section window (#4539); RepointLeaderLabel writes all three points together,
+// as an item with all three given did on the same label.
 static bool IsWholeLeaderLabelMove (const API_LabelType& label, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS)
 {
     double dx = 0.0;
@@ -6036,7 +6051,7 @@ static bool IsWholeLeaderLabelMove (const API_LabelType& label, const GS::Object
     draggedMidC.y += dy;
     const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
     const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
-    return IsSameLabelPoint (wantedBegC, draggedBegC) && (!dragged || IsSameLabelPoint (wantedMidC, draggedMidC));
+    return dragged && IsSameLabelPoint (wantedBegC, draggedBegC) && IsSameLabelPoint (wantedMidC, draggedMidC);
 }
 
 // Re-points a label with a leader line as it was done before #3593: the given begC, midC and endC are
@@ -6889,7 +6904,8 @@ CreateRailingsCommand::CreateRailingsCommand () :
 // of the request. A call whose items all stay on the active story runs exactly as before.
 GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
-    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl);
+    std::vector<short> itemStories;
+    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl, itemStories);
 
     // No success when nothing was created (#3206): ACAPI_Element_Create answered NoError for a
     // railing of a favorite whose posts, rails and panels were not loaded, and the project then
@@ -6899,9 +6915,13 @@ GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameter
     if (!response.Get ("elements", elements)) {
         return response;
     }
+    GS::Array<GS::ObjectState> railingsData;
+    parameters.Get (arrayFieldName, railingsData);
+    const Stories stories = GetStories ();
     GS::ObjectState checkedResponse;
     const auto& checkedElements = checkedResponse.AddList<GS::ObjectState> ("elements");
-    for (const GS::ObjectState& item : elements) {
+    for (UIndex itemIndex = 0; itemIndex < elements.GetSize (); ++itemIndex) {
+        const GS::ObjectState& item = elements[itemIndex];
         const GS::ObjectState* elementId = item.Get ("elementId");
         if (elementId == nullptr) {
             checkedElements (item);
@@ -6909,7 +6929,32 @@ GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameter
         }
         const API_Guid railingGuid = GetGuidFromObjectState (*elementId);
         if (IsRailingInProject (railingGuid)) {
-            checkedElements (item);
+            // Its home story and bottom, read back (#4518): a railing Archicad put on the active story
+            // instead of its own is moved there, and one that cannot be moved is deleted and its item fails.
+            GS::UniString notPlaced;
+            if (itemIndex < itemStories.size () && itemIndex < railingsData.GetSize ()) {
+                API_Element railing = {};
+                railing.header.guid = railingGuid;
+                if (ACAPI_Element_Get (&railing) == NoError) {
+                    const short story = itemStories[itemIndex];
+                    const GS::Optional<double> requestedBottom = GetRequestedBottom (railingsData[itemIndex], story, stories);
+                    const double bottom = requestedBottom.HasValue ()
+                        ? requestedBottom.Get ()
+                        : GetZPos (railing.header.floorInd, railing.railing.bottomOffset, stories);
+                    notPlaced = PlaceRailingOnStory (railingGuid, story, bottom, stories);
+                }
+            }
+            if (notPlaced.IsEmpty ()) {
+                checkedElements (item);
+                continue;
+            }
+            GS::UniString deleted;
+            ACAPI_CallUndoableCommand ("Create Railing", [&] () -> GSErrCode {
+                deleted = DeleteUnfinishedElement (railingGuid);
+                return NoError;
+            });
+            checkedElements (CreateErrorResponse (APIERR_GENERAL,
+                "Archicad did not put the new Railing on its story at its height: " + notPlaced + ". The Railing was not finished, " + deleted + "."));
             continue;
         }
 
@@ -6940,11 +6985,66 @@ bool IsRailingInProject (const API_Guid& railingGuid)
     return ACAPI_Element_Get (&element) == NoError;
 }
 
-GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+GS::UniString PlaceRailingOnStory (const API_Guid& railingGuid, short floorInd, double absoluteBottom, const Stories& stories)
+{
+    const double tolerance = 1e-4;
+    const int maxChanges = 2;
+    GS::UniString notKept;
+    for (int changes = 0; ; ++changes) {
+        API_Element railing = {};
+        railing.header.guid = railingGuid;
+        if (ACAPI_Element_Get (&railing) != NoError) {
+            return "the railing could not be read back";
+        }
+        const double bottom = GetZPos (railing.header.floorInd, railing.railing.bottomOffset, stories);
+        if (railing.header.floorInd == floorInd && std::abs (bottom - absoluteBottom) <= tolerance) {
+            return {};
+        }
+        notKept = GS::UniString::Printf ("its home story is %d instead of %d and its bottom is at %.4f instead of %.4f (bottomOffset %.4f)",
+            static_cast<int> (railing.header.floorInd), static_cast<int> (floorInd), bottom, absoluteBottom, railing.railing.bottomOffset);
+        if (changes >= maxChanges) {
+            return notKept;
+        }
+
+        // A railing on another story gets the requested one with the bottomOffset of the requested bottom on it;
+        // one on the requested story whose bottom is elsewhere gets its bottomOffset corrected by the difference,
+        // as a person corrects it by hand (#4518).
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        if (railing.header.floorInd != floorInd) {
+            railing.header.floorInd = floorInd;
+            ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
+            railing.railing.bottomOffset = absoluteBottom - GetZPos (floorInd, 0.0, stories);
+        } else {
+            railing.railing.bottomOffset += absoluteBottom - bottom;
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, bottomOffset);
+        GSErrCode changeErr = NoError;
+        const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Place Railing", [&] () -> GSErrCode {
+            changeErr = ACAPI_Element_Change (&railing, &mask, nullptr, 0, true);
+            return NoError;
+        });
+        if (undoErr != NoError || changeErr != NoError) {
+            return notKept + ", and Archicad refused to move it";
+        }
+    }
+}
+
+GS::Optional<double> CreateRailingsCommand::GetRequestedBottom (const GS::ObjectState& data, short story, const Stories& stories) const
+{
+    double bottomOffset = 0.0;
+    if (data.Get ("bottomOffset", bottomOffset)) {
+        return GetZPos (story, bottomOffset, stories);
+    }
+    return GS::NoValue;
+}
+
+GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl, std::vector<short>& itemStories) const
 {
     GS::Array<GS::ObjectState> railingsData;
     parameters.Get (arrayFieldName, railingsData);
 
+    itemStories.clear ();
     API_StoryInfo storyInfo = {};
     const GSErrCode storyErr = ACAPI_ProjectSetting_GetStorySettings (&storyInfo);
     BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
@@ -6953,7 +7053,6 @@ GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectSta
     }
     const short originalActStory = storyInfo.actStory;
 
-    std::vector<short> itemStories;
     std::vector<short> storiesInOrder;
     itemStories.reserve (railingsData.GetSize ());
     for (const GS::ObjectState& data : railingsData) {
@@ -10238,9 +10337,9 @@ GS::Optional<GS::ObjectState> CreateTextsCommand::SetTypeSpecificParameters (API
         element.header.floorInd = floorIndexAndOffset.first;
     }
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     element.text.loc.x = apiCoordinate.x;
@@ -10806,9 +10905,9 @@ GS::Optional<GS::ObjectState> CreateLevelDimensionsCommand::SetTypeSpecificParam
         element.header.floorInd = static_cast<short> (floorIndex);
     }
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     // ACAPI_Element_Create reads the custom texts after this returns, so they are kept in the command.

@@ -1,0 +1,90 @@
+{
+  "title": "CreateMorphs reads back the story visibility it wrote and fails an item whose showContour or showFill showOnHome false Archicad did not keep, leaving no morph behind (#4535)",
+  "minTapir": "3.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a morph shown on its home story and one story up is kept",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 960.0, "y": 960.0, "z": 0.0 },
+            "size": { "x": 1.0, "y": 1.0, "z": 1.0 },
+            "isAutoOnStoryVisibility": false,
+            "showContour": { "showOnHome": true, "showAllAbove": false, "showAllBelow": false, "showRelAbove": 1, "showRelBelow": 0 },
+            "showFill": { "showOnHome": true, "showAllAbove": false, "showAllBelow": false, "showRelAbove": 1, "showRelBelow": 0 }
+          }
+        ]
+      },
+      "save": {
+        "keptMorph": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "morph created" }
+      ]
+    },
+    {
+      "id": "the kept morph reads back what it was given",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${keptMorph}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isAutoOnStoryVisibility", "eq": false, "name": "automatic story visibility off" },
+        { "path": "detailsOfElements[0].details.showContour.showOnHome", "eq": true, "name": "contour on its home story" },
+        { "path": "detailsOfElements[0].details.showContour.showRelAbove", "eq": 1, "name": "contour one story up" },
+        { "path": "detailsOfElements[0].details.showFill.showOnHome", "eq": true, "name": "fill on its home story" },
+        { "path": "detailsOfElements[0].details.showFill.showRelAbove", "eq": 1, "name": "fill one story up" }
+      ]
+    },
+    {
+      "id": "the morphs before the reported case",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Morph" },
+      "save": {
+        "morphsBefore": "elements[*].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${keptMorph}", "name": "the kept morph is there" }
+      ]
+    },
+    {
+      "id": "reported case: showOnHome false in showContour and showFill with everything else off",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 960.0, "y": 965.0, "z": 0.0 },
+            "size": { "x": 1.0, "y": 1.0, "z": 1.0 },
+            "isAutoOnStoryVisibility": false,
+            "showContour": { "showOnHome": false, "showAllAbove": false, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 0 },
+            "showFill": { "showOnHome": false, "showAllAbove": false, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 0 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item" },
+        { "path": "elements[0].elementId", "exists": false, "name": "no success for a morph that does not keep showOnHome false" },
+        { "path": "elements[0].error.message", "contains": "showContour.showOnHome", "name": "the error names showContour.showOnHome" },
+        { "path": "elements[0].error.message", "contains": "showFill.showOnHome", "name": "the error names showFill.showOnHome" }
+      ]
+    },
+    {
+      "id": "no morph is left behind by the reported case",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Morph" },
+      "expect": [
+        { "path": "elements", "len": "count(${morphsBefore})", "name": "as many morphs as before" }
+      ]
+    }
+  ]
+}

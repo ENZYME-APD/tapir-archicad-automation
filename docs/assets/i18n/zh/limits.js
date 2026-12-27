@@ -154,6 +154,9 @@
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
         '要得到静态标注，请在 <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> 中以坐标作为标注点；要得到关联标注，请给出构件。多层构件选项请在 Archicad 中所选标注的标注设置里更改。',
     'Give the texts of a level or radial dimension a leader line': '为标高标注或半径标注的文字添加引线',
+    'Read the text height, text pen and font of a Dimension favorite': '读取标注收藏夹的文字高度、文字画笔和字体',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        '请在 Archicad 中用该收藏夹放置一个标注，再用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取其文字设置。<a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> 返回收藏夹的线条画笔、标记和文字位置。',
     'Set the position or the offset of a stair\'s walking line': '设置楼梯行走线的位置或偏移',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
         '读取或设置轴网元素在剖面、立面和室内立面中的显示方式：其竖向范围以及顶部和底部的标记',
@@ -386,6 +389,10 @@
     'Add elements to a revision Change, or remove them from it': '向修订 Change 添加元素，或从中移除元素',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         '请在 Archicad 的 Change Manager 中添加；<a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> 可以读取元素属于哪些 Change。',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        '创建修订 Issue（transmittal set），发布或重新打开它，或向其中添加布图',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        '请在 Archicad 的 Issue Manager 中创建、发布和重新打开 Issue。<a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> 可以更改打开的 Issue 的 ID、说明和自定义字段，<a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> 配合“Add to Current Transmittal Set”可以把当前窗口的布图添加到打开的 Issue 中。',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID': '设置详图或工作表标记的边界笔，或给它一个元素 ID',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
         '请在 Archicad 的详图或工作表设置中设置笔。<a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> 设置标记符号的笔（<code>markerPenIndex</code>）和参照 ID（<code>id</code>）。',

@@ -608,6 +608,11 @@ public:
 // returns, with the keys ModifyAssociativeDimensions takes.
 void AddDimensionDetails (GS::ObjectState& details, const API_Element& element);
 
+// Adds the line pen, marker and text placement of a linear dimension's settings with the keys of
+// AddDimensionDetails; it reads nothing but the element, so it also reads a Favorite. Not the text
+// height, pen, frame and font (defNote), which a Dimension Favorite does not give (#4461).
+void AddDimensionLineSettings (GS::ObjectState& details, const API_Element& element);
+
 // Adds the stored data and settings of a radial dimension (API_RadialDimensionID) to the details
 // GetDetailsOfElements returns (#2660).
 void AddRadialDimensionDetails (GS::ObjectState& details, const API_Element& element);

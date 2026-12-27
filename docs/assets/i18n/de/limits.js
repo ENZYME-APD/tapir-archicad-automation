@@ -168,6 +168,10 @@
         'Geben Sie für eine statische Bemaßung in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> Koordinaten als Bemaßungspunkte an, für eine assoziative Bauteile. Ändern Sie die Optionen für mehrschichtige Bauteile in Archicad, in den Bemaßungseinstellungen der ausgewählten Bemaßungen.',
     'Give the texts of a level or radial dimension a leader line':
         'Den Texten einer Höhenkote oder Radiusbemaßung eine Hinweislinie geben',
+    'Read the text height, text pen and font of a Dimension favorite':
+        'Texthöhe, Textstift und Schrift eines Bemaßungsfavoriten auslesen',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Platzieren Sie in Archicad eine Bemaßung mit dem Favoriten und lesen Sie ihre Texteinstellungen mit <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> aus. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> gibt Linienstift, Markierung und Textplatzierung des Favoriten zurück.',
     'Set the position or the offset of a stair\'s walking line':
         'Die Lage oder den Versatz der Lauflinie einer Treppe festlegen',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
@@ -417,6 +421,10 @@
         'Elemente zu einem Change der Revision hinzufügen oder aus ihm entfernen',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Fügen Sie sie im Change Manager von Archicad hinzu; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> liest aus, zu welchen Changes ein Element gehört.',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        'Ein Issue der Revision (Transmittal Set) anlegen, ausgeben oder wieder öffnen, oder Layouts hinzufügen',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        'Legen Sie Issues im Issue Manager von Archicad an, geben Sie sie dort aus und öffnen Sie sie dort wieder. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> ändert die ID, die Beschreibung und die benutzerdefinierten Felder eines offenen Issue, und <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> mit „Add to Current Transmittal Set“ fügt das Layout des aktuellen Fensters dem offenen Issue hinzu.',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
         'Den Begrenzungsstift einer Detail- oder Arbeitsblattmarke setzen oder ihr eine Element-ID geben',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':

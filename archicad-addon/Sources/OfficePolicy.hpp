@@ -49,7 +49,7 @@ namespace OfficePolicy {
 
 // What Tapir does about its own updates (the "addOn.updates" key).
 enum class AddOnUpdates {
-    Offer,       // as without a policy: looks as onlineChecks says and offers what it finds
+    Offer,       // as without a policy: looks as onlineChecks says, and installs (autoUpdateAddOn) or offers what it finds
     OnRequest,   // looks only when the person chooses Check for Updates
     Office       // never looks, never offers: the office installs it
 };

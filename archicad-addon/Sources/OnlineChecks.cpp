@@ -64,17 +64,17 @@ static GS::ObjectState LoadState ()
     return os;
 }
 
-static double GetSeconds (const GS::ObjectState& os, const char* key)
+static double GetNumber (const GS::ObjectState& os, const char* key)
 {
-    double seconds = 0;
+    double number = 0;
     try {
         if (os.Contains (key)) {
-            os.Get (key, seconds);
+            os.Get (key, number);
         }
     } catch (...) {
-        seconds = 0;
+        number = 0;
     }
-    return seconds;
+    return number;
 }
 
 static GS::UniString GetString (const GS::ObjectState& os, const char* key)
@@ -94,6 +94,8 @@ static GS::UniString GetString (const GS::ObjectState& os, const char* key)
 struct UpdateCheck {
     double                   checkedAt = 0;
     VersionChecker::Release  release;
+    GS::UniString            automaticVersion;        // the release the installer was last started for automatically
+    Int32                    automaticAttempts = 0;   // ... and how often
 };
 
 struct State {
@@ -109,11 +111,13 @@ static GS::UInt16 ThisArchicadVersion ()
 static UpdateCheck ReadUpdateCheck (const GS::ObjectState& os)
 {
     UpdateCheck check;
-    check.checkedAt = GetSeconds (os, CheckedAtKey);
+    check.checkedAt = GetNumber (os, CheckedAtKey);
     check.release.latestVersion = GetString (os, "latestVersion");
     check.release.latestVersionName = GetString (os, "latestVersionName");
     check.release.latestVersionDownloadUrl = GetString (os, "latestVersionDownloadUrl");
     check.release.latestInstallerDownloadUrl = GetString (os, "latestInstallerDownloadUrl");
+    check.automaticVersion = GetString (os, "automaticVersion");
+    check.automaticAttempts = static_cast<Int32> (GetNumber (os, "automaticAttempts"));
     return check;
 }
 
@@ -121,7 +125,7 @@ static State ReadState ()
 {
     const GS::ObjectState os = LoadState ();
     State state;
-    state.scriptDownloadedAt = GetSeconds (os, ScriptDownloadedAtKey);
+    state.scriptDownloadedAt = GetNumber (os, ScriptDownloadedAtKey);
     try {
         const GS::ObjectState* updateChecksOs = os.Get (UpdateChecksKey);
         if (updateChecksOs != nullptr) {
@@ -152,6 +156,8 @@ static void WriteState (const State& state)
             checkOs.Add ("latestVersionName", check.release.latestVersionName);
             checkOs.Add ("latestVersionDownloadUrl", check.release.latestVersionDownloadUrl);
             checkOs.Add ("latestInstallerDownloadUrl", check.release.latestInstallerDownloadUrl);
+            checkOs.Add ("automaticVersion", check.automaticVersion);
+            checkOs.Add ("automaticAttempts", static_cast<double> (check.automaticAttempts));
             updateChecksOs.Add (std::to_string (static_cast<unsigned> (entry.first)).c_str (), checkOs);
         }
         GS::ObjectState os;
@@ -224,6 +230,22 @@ bool LastUpdateCheck (VersionChecker::Release& release)
     }
     release = found->second.release;
     return true;
+}
+
+int AutomaticUpdateAttempts (const GS::UniString& version)
+{
+    const State state = ReadState ();
+    const auto found = state.updateChecks.find (ThisArchicadVersion ());
+    return found != state.updateChecks.end () && found->second.automaticVersion == version ? found->second.automaticAttempts : 0;
+}
+
+void SetAutomaticUpdateAttempts (const GS::UniString& version, int attempts)
+{
+    State state = ReadState ();
+    UpdateCheck& check = state.updateChecks[ThisArchicadVersion ()];
+    check.automaticVersion = version;
+    check.automaticAttempts = attempts;
+    WriteState (state);
 }
 
 StartDecisions& AtStart ()
