@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-27 06:30 UTC",
+ "generatedAt": "2026-12-27 13:56 UTC",
  "versions": [
   25,
   26,
@@ -4062,6 +4062,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4544,
+     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
+    },
+    {
      "number": 4525,
      "title": "Put railings on their story at their height in CreateRailings and SetDetailsOfElements (#4518)"
     },
@@ -4811,6 +4815,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4544,
+     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -4930,6 +4938,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4544,
+     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
+    },
     {
      "number": 4393,
      "title": "Preview what a Recreate command would carry over and lose with dryRun"
@@ -7348,10 +7360,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4538,
-     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
-    },
     {
      "number": 4526,
      "title": "ModifyCurtainWalls: keep each frame's type and contour on a height or pattern change (#4519)"
@@ -20206,6 +20214,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4544,
+     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
+    },
+    {
      "number": 4339,
      "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
     }
@@ -20303,6 +20315,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4544,
+     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
+    },
+    {
      "number": 4504,
      "title": "ChangeSelectionOfElements: error for an element the 3D window does not show"
     },
@@ -20334,6 +20350,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4544,
+     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
+    },
     {
      "number": 4207,
      "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
@@ -20758,6 +20778,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4544,
+     "title": "CreateDrawings: switch the layout outside the undo step and put the window back; delete an open layout safely"
+    },
     {
      "number": 4377,
      "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
@@ -25594,10 +25618,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4538,
-     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
-    },
     {
      "number": 4524,
      "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
@@ -31291,10 +31311,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4538,
-     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
-    },
     {
      "number": 4524,
      "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
@@ -37949,10 +37965,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4538,
-     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
-    },
     {
      "number": 4530,
      "title": "SetElementNotificationClient: clientId, and no more waiting for a client that is gone"
@@ -44843,10 +44855,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4538,
-     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
-    },
-    {
      "number": 4524,
      "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
     },
@@ -48056,10 +48064,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4538,
-     "title": "CreateMorphs: fail an item whose showContour/showFill Archicad did not keep (showOnHome false)"
-    },
     {
      "number": 4524,
      "title": "ScaleElements scales morphs, also in height with factorZ (#4522)"
