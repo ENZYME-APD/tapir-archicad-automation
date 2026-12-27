@@ -24871,8 +24871,12 @@ GS::Optional<GS::UniString> ApplyCurtainWallPanelClassFields (const GS::ObjectSt
         if (hasLibraryPart) {
             return GS::UniString ("a Generic panel class takes no library part.");
         }
+        // The library part of the class it was copied from (or had) goes too: with its libInd and
+        // symbolID left, Archicad keeps the class a library part panel class (#4546).
         panelClass.objectType = APICWPaObjectType_Generic;
         panelClass.hasSymbol = false;
+        panelClass.libInd = 0;
+        panelClass.symbolID = APINULLGuid;
         hasValue = true;
         return {};
     }
