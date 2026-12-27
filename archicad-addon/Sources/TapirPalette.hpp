@@ -112,6 +112,9 @@ public:
     // The timer's: turns the ring between commands, and ends the spinner a moment after the last.
     static void TickProgress ();
 
+    // Archicad gave the palette another frame (docked elsewhere, floating): makes it fit what is in it again.
+    static void FitToFrame ();
+
     static constexpr short ScriptShortcutSlotCount = 6;
     // The folder that takes every script placed in no folder, made when one needs it
     static constexpr const char* DefaultScriptFolderName = "Scripts";
@@ -457,6 +460,7 @@ private:
 
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
     virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
+    virtual void PanelMoved (const DG::PanelMoveEvent& ev) override;       // in TapirPaletteResize.cpp
     virtual void PanelResized (const DG::PanelResizeEvent& ev) override;   // in TapirPaletteResize.cpp
     virtual void PanelIdle (const DG::PanelIdleEvent& ev) override;        // in TapirPaletteResize.cpp
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;

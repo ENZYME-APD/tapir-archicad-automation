@@ -30,6 +30,7 @@ constexpr short MaxWidth = 1000;
 
 #if defined (WINDOWS)
 constexpr double EndMargin = 4.0;     // what stays free after the grip while docked
+constexpr double ArchicadsMargin = 18.0;   // what Archicad itself leaves there when it docks a palette
 
 // Where the grip is in the docked palette, from the windows themselves: Archicad docks the palette in a window of its
 // own, and DG::Palette::IsDocked does not tell.
@@ -40,6 +41,7 @@ struct DockedGrip {
     LONG   archicadsEnd = 0;
     double scale = 1.0;         // pixels of the screen for one of DG's
 
+    DockedGrip () = default;
     DockedGrip (short paletteId, const DG::UserItem& grip)
     {
         const HWND paletteWindow = static_cast<HWND> (DGGetDialogWindow (paletteId));
@@ -60,9 +62,45 @@ struct DockedGrip {
         isDocked = true;
     }
 
+    // Between the grip and the end of the palette's frame; less than nothing when the frame cuts the grip off.
+    double Spare () const { return (paletteEnd - gripEnd) / scale; }
     double ToArchicadsEnd () const { return (archicadsEnd - gripEnd) / scale - EndMargin; }
-    double MissingMargin () const { return EndMargin - (paletteEnd - gripEnd) / scale; }
+    double MissingMargin () const { return EndMargin - Spare (); }
+    bool   HasSameEnds (const DockedGrip& other) const
+    {
+        return isDocked == other.isDocked && gripEnd == other.gripEnd && paletteEnd == other.paletteEnd && archicadsEnd == other.archicadsEnd;
+    }
 };
+
+// Archicad changes the frame in several steps, and while the user still holds the palette: looked at once it rests.
+constexpr UINT FrameRest = 250;   // milliseconds
+UINT_PTR frameTimer = 0;
+
+VOID CALLBACK FrameTimerProc (HWND, UINT, UINT_PTR, DWORD)
+{
+    if (::GetAsyncKeyState (::GetSystemMetrics (SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON) < 0) {
+        return;   // still held: at the next tick
+    }
+    ::KillTimer (nullptr, frameTimer);
+    frameTimer = 0;
+    TapirPalette::FitToFrame ();
+}
+
+void StopFrameTimer ()
+{
+    if (frameTimer != 0) {
+        ::KillTimer (nullptr, frameTimer);
+        frameTimer = 0;
+    }
+}
+
+void FitWhenTheFrameRests ()
+{
+    StopFrameTimer ();
+    frameTimer = ::SetTimer (nullptr, 0, FrameRest, FrameTimerProc);
+}
+
+DockedGrip lastSeen;   // where the ends were at the last idle event (PanelIdle)
 #endif
 
 }
@@ -156,6 +194,9 @@ void TapirPalette::AttachResizeHandle ()
 
 void TapirPalette::DetachResizeHandle ()
 {
+#if defined (WINDOWS)
+    StopFrameTimer ();
+#endif
     if (resizeHandle != nullptr) {
         resizeHandleItem.Detach (*resizeHandle);
         delete resizeHandle;
@@ -194,7 +235,15 @@ void TapirPalette::FitPaletteToItems ()
     if (changingWidth) {
         return;
     }
-    const short missing = static_cast<short> (GetPaletteWidth () - GetClientWidth ());
+    short missing = static_cast<short> (GetPaletteWidth () - GetClientWidth ());
+#if defined (WINDOWS)
+    // Docked, the client width has Archicad's margin in it and looked wide enough while the grip was cut off: there the
+    // frame itself is measured.
+    const DockedGrip docked (GetId (), resizeHandleItem);
+    if (docked.isDocked) {
+        missing = docked.MissingMargin () > 0.0 ? static_cast<short> (std::ceil (docked.MissingMargin ())) : 0;
+    }
+#endif
     if (missing > 0) {
         changingWidth = true;
         Resize (missing, 0);
@@ -210,7 +259,48 @@ void TapirPalette::FitPaletteToItemsForAWhile ()
 
 void TapirPalette::PanelResized (const DG::PanelResizeEvent&)
 {
+#if defined (WINDOWS)
+    if (!changingWidth) {
+        FitWhenTheFrameRests ();
+    }
+#else
     FitPaletteToItems ();
+#endif
+}
+
+void TapirPalette::PanelMoved (const DG::PanelMoveEvent&)
+{
+#if defined (WINDOWS)
+    FitWhenTheFrameRests ();
+#endif
+}
+
+// Archicad docks a palette again, or lets it float, in the size its resource has, whatever Resize gave it: a palette
+// the user had made wider then lost its right half, the Run button and the grip with it, until Archicad was started
+// again. A narrower one got an empty end. The width the user chose stays saved, also where it does not fit.
+void TapirPalette::FitToFrame ()
+{
+    if (!HasInstance () || !instance->IsVisible () || instance->changingWidth) {
+        return;
+    }
+    TapirPalette& palette = *instance;
+    // The width the user chose, or what fits in Archicad's window where the palette is now.
+    palette.SetPaletteWidth (palette.paletteState.Width () > 0 ? palette.paletteState.Width () : DefaultWidth);
+    palette.FitPaletteToItems ();
+
+    // An empty end is taken away.
+    short spare = static_cast<short> (palette.GetClientWidth () - palette.GetPaletteWidth ());
+#if defined (WINDOWS)
+    const DockedGrip docked (palette.GetId (), palette.resizeHandleItem);
+    if (docked.isDocked) {
+        spare = docked.Spare () > 2.0 * ArchicadsMargin ? static_cast<short> (std::lround (docked.Spare () - ArchicadsMargin)) : 0;
+    }
+#endif
+    if (spare > 0) {
+        palette.changingWidth = true;
+        palette.Resize (static_cast<short> (-spare), 0);
+        palette.changingWidth = false;
+    }
 }
 
 void TapirPalette::PanelIdle (const DG::PanelIdleEvent&)
@@ -218,6 +308,16 @@ void TapirPalette::PanelIdle (const DG::PanelIdleEvent&)
     if (std::chrono::steady_clock::now () < fitUntil) {
         FitPaletteToItems ();
     }
+#if defined (WINDOWS)
+    // Nothing tells the palette that Archicad's window became narrower or wider, or that it was docked only after it
+    // was opened: the saved width then ended past Archicad's window, the Run button and the grip with it. Only a
+    // change is looked at, so a size Archicad does not give is asked for once and not again and again.
+    const DockedGrip docked (GetId (), resizeHandleItem);
+    if (!docked.HasSameEnds (lastSeen)) {
+        lastSeen = docked;
+        FitWhenTheFrameRests ();
+    }
+#endif
 }
 
 void TapirPalette::SetPaletteWidth (short width)
