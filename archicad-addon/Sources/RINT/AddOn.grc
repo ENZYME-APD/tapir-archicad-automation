@@ -152,6 +152,13 @@
 /* [ 17] */ "Office policy: Tapir does not look for a new Tapir and offers none (addOn.updates \"office\"); your office installs Tapir updates."
 /* [ 18] */ "Your office updates Tapir itself, so Tapir does not look for a new version."
 /* [ 19] */ "This is Tapir %T."
+/* [ 20] */ "Office policy: an entry of \"shortcuts\" in %T is ignored: it needs a slot from 1 to 6, a source and a script."
+/* [ 21] */ "Office policy: shortcut slot %d is set more than once in %T, so only its first entry applies."
+/* [ 22] */ "Office policy: shortcut slot %d stays empty, as the policy has no source named \"%T\"."
+/* [ 23] */ "Office policy: shortcut slot %d stays empty: %T is not in the folder of the source \"%T\" (%T). The folder may not be reachable, or the script was removed."
+/* [ 24] */ "Office policy: shortcut slot %d stays empty: %T is not a built-in script of this Tapir."
+/* [ 25] */ "Office policy: shortcut slot %d stays empty: the marketplace script %T is not installed, or the office policy does not offer it."
+/* [ 26] */ "Set by your office policy"
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
