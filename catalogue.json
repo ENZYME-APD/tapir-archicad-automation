@@ -233,6 +233,24 @@
       "changes": "files",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "The counts no longer include parts of railings and curtain walls that Archicad keeps but that are not in the project: with one wall, stair, railing and curtain wall it counted 184 classified elements in a project of 178. The classified and the unclassified elements now add up to all the elements of the project. The README says which elements are counted.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/classification-overview/ClassificationOverview.py",
+          "sha256": "5c4adc5ee5082acdd8e7dee951628c6f02a8547a96c6ec8c77ccd7f859de4c81",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -369,6 +387,24 @@
       "entry": "CurtainWallPanelNumbering.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "Current story now takes only the curtain walls whose home story it is: before, a curtain wall of the story below that reaches up to the current story was numbered with them.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/curtain-wall-panel-numbering/CurtainWallPanelNumbering.py",
+          "sha256": "d7024c3c65a6dc9338e38a7070e6cded82fcdf1e2a98892a041358075017c68c",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
@@ -535,6 +571,24 @@
       "entry": "DistributionBoardSchedule.py",
       "changes": "files",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Takes the voltage drop out of the list and the saved schedule: the value Archicad 30 gives add-ons does not depend on the load or the voltage (it is the cable length times the wire's cross-section, so a thicker wire showed a larger drop) and must not be used. Current story now takes the symbols that stand on the story, not those of other stories that its floor plan also shows, which added their load. Circuits and boards are now in counting order (2 before 10). With a worksheet, section or layout in front the script found no boards; it now asks for the floor plan.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/distribution-board-schedule/DistributionBoardSchedule.py",
+          "sha256": "2a00ded89cdac4416077dfc7dfe0b3d0159c80706d4f91d413b62e2fb36fba0d",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
@@ -986,6 +1040,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Evacuation times of earlier runs were too short, or there was no result at all: run them again. An exit door let people through about twice as fast as a real door, because they were taken away in the doorway itself: 100 people left a room by a 1 m door in 43 s where the hand estimate is 77 s; it now takes 80 s. Queues at doors of 0.8 to 1 m could block for ever; people now turn sideways and get through. Buildings turned on the plan and exit zones that are not a plain rectangle often stopped with an error, stairs did not count as exits although ticked, and round rooms were left out; all of these work now. People could walk through a window where two zones meet inside the wall. The number of people from an area per person is rounded up: a 9 m² office at 10 m² per person holds one person, not nobody. Draw density always failed with an error and works again. The generalized centrifugal force and social force models now get people out of a door, and the window says what to watch for with them.",
+          "commit": "2af40148556cb30a38ea3ead6dc8dd2e4f766659",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@2af40148556cb30a38ea3ead6dc8dd2e4f766659/marketplace/evacuation-simulation/EvacuationSimulation.py",
+          "sha256": "f50325423f49d1817143a0c9977ae4d609f22341183ada9e18264c4071c2d0f8",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:28Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -1305,6 +1377,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.2",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Current story now takes the elements whose home story it is. Before, it went by what the floor plan shows: it also listed, and with Replace changed, objects of another story that are shown on all stories, and left out objects that are hidden on their own story.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/missing-library-parts/MissingLibraryParts.py",
+          "sha256": "99828b0e6e52c0861e38b8047c546ed747a4927c209057908c4548f6b826eac6",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
+        {
           "version": "1.0.1",
           "archicadVersions": [
             25,
@@ -1366,6 +1456,24 @@
       "entry": "ObjectCounter.py",
       "changes": "files",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Fixes elements counted under (no zone) or in the wrong zone: objects on the edge of a zone, as a socket or a WC against the wall, everything in rooms with curved walls (a round room had no elements at all), and doors and windows in curved walls. Zones with the same number and name were added up in one row and counted as one zone; each now has its own row. Current story now counts the elements that stand on the story; it left out elements not shown on its floor plan and added those of other stories that are shown there. With a worksheet, section or layout in front it counted 0 elements; it now asks for the floor plan.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/object-counter/ObjectCounter.py",
+          "sha256": "766eac731d233daa4a75a725db72239df4911c9748bf09963418e1fb5936ca58",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
@@ -1892,6 +2000,21 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "More surfaces get the right material and area, so many reverberation times change; calculate your rooms again. A door that stands on the floor, or a window at the end of the wall, was taken off the wall twice, and the difference counted as an open side that swallows all sound. Columns counted as open sides too; they are now surfaces with their own material. Where two zones touch with nothing between them, one of the two rooms saw a glass wall there; now both have an open side. Curtain walls counted as fabric curtains, and their glass as open; now they count as the glass and metal of their panels. In the material table, Ceiling - Tile of the Archicad template counted as ceramic tiles, corrugated sheet as carpet and fiberglass as glass, and lino and floorboards were not found. If you saved your own table, press Reset to defaults or add these words. The air absorption had the values for 10 °C and 70 % humidity instead of 20 °C and 50 %. The simulation of a room without a ceiling now lets the sound out there. Round rooms, which were left out without a word, are calculated, and the floor area of rooms with curved walls is right.",
+          "commit": "2af40148556cb30a38ea3ead6dc8dd2e4f766659",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@2af40148556cb30a38ea3ead6dc8dd2e4f766659/marketplace/room-acoustics/RoomAcoustics.py",
+          "sha256": "d607b3a44ea353feb6f262dc804139cad893e73c28d66d4f78c7d62c84f21397",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:28Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             28,
@@ -2042,6 +2165,23 @@
       "changes": "files",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "The wall area of a zone is now split over the surfaces by the real height of each wall. Before, the height of the zone was used for all of them, so in a room with a low wall that wall got too much and the others too little: 14.45 m² instead of 6.60 m² for a wall 1.2 m high and 6 m long. The Height column shows the height that was used. The total of each zone was right and stays the same.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/room-finishes-schedule/RoomFinishesSchedule.py",
+          "sha256": "5e922a3bbeaa4d7efbb1b20ed6196979bc9e121d0afb54a27ad7951cacab949e",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             26,
@@ -2182,6 +2322,24 @@
       "changes": "files",
       "versions": [
         {
+          "version": "1.0.2",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Fixes the length of ellipses and elliptical arcs, which was wrong (an ellipse of 4 by 8 m was measured as 9.69 m instead of 19.38 m), and of mirrored arcs, which were measured as the rest of their circle (10.47 m instead of 2.09 m). With one story chosen, the electrical circuits of the whole project were still listed and totalled; like flexible segments they are now only counted with All stories, and the script says so. With a worksheet, section or layout in front it measured only a part of the project; it now asks for the floor plan. Lines on the Archicad Layer are listed under that name instead of an unreadable one.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/run-lengths/RunLengths.py",
+          "sha256": "2322c8bcc3f2651582f58e9a1bce48d9a66eae1c43ced6f8235e6b61a2662d5b",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
+        {
           "version": "1.0.1",
           "archicadVersions": [
             25,
@@ -2239,6 +2397,24 @@
       "entry": "SheetIndexExport.py",
       "changes": "files",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Changes marked on a layout that is not issued yet were missing: the revision columns stayed empty. They are listed now, with the status Actual. The paper sizes A6, B5 and B6 were listed without their name, only with their size in millimetres: they are named now, like the other ISO sizes.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/sheet-index-export/SheetIndexExport.py",
+          "sha256": "44f5a042b955d2cb31bc1bdef3828c4c5824ca517631ce76faaf7995bb37c6ae",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
@@ -2505,6 +2681,22 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Fixes legends in which symbols lay on top of each other: a tall symbol, such as a bath, covered the symbol or the title above it, and its name stood below it instead of beside it. Lamps were missing from every legend, as Archicad does not place lamps in a worksheet; their floor plan symbol is now drawn there with lines and arcs. Find symbols pressed with the legend's worksheet in front counted the symbols of the legend itself; it now asks for the floor plan. Current story counts the symbols that stand on the story; it left out symbols not shown there and added symbols of other stories that its floor plan shows. Two stories with the same name can now be told apart.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/symbol-legend/SymbolLegend.py",
+          "sha256": "000b210c02cde3204045c767820d71c20fa3289b40e040c2a97babf3fe71fc6e",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             27,
@@ -2546,6 +2738,24 @@
       "entry": "SymbolNumbering.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Fixes numbers reported as written that Archicad had not kept: Archicad 30 does not change the Element ID of an electrical device, so the script now reads every number back and says which were not written (a GDL parameter works). A symbol on the edge of a zone, as a socket on the wall, is now in that zone instead of outside every zone. With Whole project, symbols of different stories are no longer mixed in one row but numbered story by story, and a symbol exactly at the row tolerance joins the row. Current story now takes the symbols that stand on the story; it left out symbols not shown on its floor plan and added those of other stories that are shown there. With a worksheet, section or layout in front it now asks for the floor plan instead of finding no symbols.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/symbol-numbering-by-circuit-and-zone/SymbolNumbering.py",
+          "sha256": "46d655a8e35e70c229d1db47e154ef1174f653df944830532864dd20666ab8b2",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
@@ -2775,6 +2985,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Draw isovist failed in every room and now draws. The analysis was wrong in some plans, so run it again there: it saw through windows and closed doors where the zones meet inside the wall, took curved walls and curved zone edges as straight and round columns and objects as too small, and let a curtain wall lower than the eye block the view. Some fills of the colour map were missing. It needs about a sixth of the memory. When old fills on the layer cannot be deleted, the window says so.",
+          "commit": "2af40148556cb30a38ea3ead6dc8dd2e4f766659",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@2af40148556cb30a38ea3ead6dc8dd2e4f766659/marketplace/visibility-graph-analysis/VisibilityGraphAnalysis.py",
+          "sha256": "6d04b08038704960fdcc80399290533a5e41bc44effdfd4a8cea2fe728f8645e",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:28Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -2894,6 +3122,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.2",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Current story now takes only the doors, windows and objects whose home story it is: before, a door or window of another story in a wall several stories high was checked with them, and Apply could move it.",
+          "commit": "a350278af0cc2d085c1f12538ce83617d5da4cb4",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/wall-clearance/WallClearance.py",
+          "sha256": "ec84342a76538b88bbba78317967c4e54fd98946560c8a92bfe31f3adc2b5320",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:40Z"
+        },
+        {
           "version": "1.0.1",
           "archicadVersions": [
             25,
@@ -2955,6 +3201,23 @@
       "entry": "WheelchairTurningCircle.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "A column or a wall that the zone's outline runs through, as in a zone drawn by hand, now blocks the circle; before, the circle was drawn right over it, so a room could show as fitting that does not. A circle that fits exactly beside a corner or a column no longer shows as not fitting because of a rounding of up to 1.4 mm. A round room is now checked; it was reported as having no outline.",
+          "commit": "2af40148556cb30a38ea3ead6dc8dd2e4f766659",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@2af40148556cb30a38ea3ead6dc8dd2e4f766659/marketplace/wheelchair-turning-circle/WheelchairTurningCircle.py",
+          "sha256": "ecc503d43f2d389f47512d0c2fff7f7abd8b9b6ecf76f797dff846b6f40ef37b",
+          "date": "2026-12-28",
+          "time": "2026-12-28T14:30:28Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
