@@ -174,6 +174,9 @@ inline GSErrCode ACAPI_HierarchicalEditing_GetHierarchicalElementOwner (const AP
 }
 
 #define ACAPI_AddOnAddOnCommunication_Call ACAPI_Command_Call
+#define ACAPI_AddOnAddOnCommunication_CallFromEventLoop ACAPI_Command_CallFromEventLoop
+#define ACAPI_AddOnAddOnCommunication_RegisterSupportedService ACAPI_Register_SupportedService
+#define ACAPI_AddOnIntegration_InstallModulCommandHandler ACAPI_Install_ModulCommandHandler
 
 #define ACAPI_GraphicalOverride_GetVisualOverriddenImage ACAPI_Element_GetVisualOverriddenImage
 #define ACAPI_Element_InstallElementObserver ACAPI_Notify_InstallElementObserver
@@ -406,9 +409,9 @@ inline GSErrCode ACAPI_ProjectOperation_GetMiscPlotterInfo (API_MiscPlotterInfo*
     return ACAPI_Environment (APIEnv_GetMiscPlotterInfoID, miscPlotterInfo);
 }
 
-inline GSErrCode ACAPI_View_Zoom ()
+inline GSErrCode ACAPI_View_Zoom (API_Box* zoomBox = nullptr, API_Rect* zoomRect = nullptr, API_Tranmat* tranmat = nullptr)
 {
-    return ACAPI_Automate (APIDo_ZoomID);
+    return ACAPI_Automate (APIDo_ZoomID, (void*) zoomBox, (void*) zoomRect, (void*) tranmat);
 }
 
 // The rendering scene calls of AC27+ (ACAPI_Rendering.h), on the pre-27 dispatchers:

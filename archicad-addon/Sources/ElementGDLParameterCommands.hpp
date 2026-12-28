@@ -2,6 +2,9 @@
 
 #include "CommandBase.hpp"
 
+// The unique ID of the built-in Wall End subtype, the ancestor of every wall end library part.
+GS::UniString GetWallEndSubtypeUnID ();
+
 #ifdef ServerMainVers_2800
 // Declared in GDLParamInterface.hpp, included only where the parameters are used, as the
 // order of the GDL headers and ACAPinc.h matters (see ExtendedElementCommands.cpp).

@@ -28,6 +28,7 @@ public:
 
     static constexpr std::chrono::milliseconds HoldTime { 1500 };
     static constexpr std::chrono::milliseconds LongCommand { 500 };
+    static constexpr std::chrono::milliseconds BusyCommand { 3000 };
 
     // Each returns whether the shown text changed.
     bool Begin (const std::string& commandName, TimePoint now);
@@ -37,6 +38,10 @@ public:
 
     // The palette shows nothing any more: the next command is named at once.
     void Reset ();
+
+    // How long the running command took the last time, when that was BusyCommand or more; else zero. Archicad paints
+    // nothing meanwhile, so the palette's ring would stand still as if Archicad had stopped: it says this instead.
+    std::chrono::milliseconds BusyFor () const;
 
     bool               IsWaiting () const { return !waiting.name.empty (); }   // a text still waits for its turn
     const std::string& ShownName () const { return shown.name; }
@@ -57,5 +62,5 @@ private:
     Entry     waiting;
     TimePoint shownSince;
     TimePoint began;
-    std::map<std::string, bool> tookLong;   // by command name, the last time it ran
+    std::map<std::string, std::chrono::milliseconds> took;   // by command name, the last time it ran
 };
