@@ -31,6 +31,8 @@ Germany, DIN/TS 12831-1:2020-04), taken from the zones of the model:
   suggested defaults; the heat loss to the ground follows the EN ISO 13370 equations.
 - Ventilation: 0.34 Wh/(m3 K) times the air flow (the larger of infiltration and the minimum air
   change, or both with a heat recovery ventilation) times the temperature difference to outside.
+  The building's infiltration, n50 x share x its volume, is shared out to its rooms by their area to
+  outside air and the ground, so a room with no such boundary gets none.
 - Heating-up: the room area times the heating-up allowance (0 when the heating is not set back).
 
 Nothing of the model is read until you press "Read model". Every input says where it came from: the
@@ -174,6 +176,10 @@ PARAMETERS = [
      "kind": "derived", "ref": "n50/20 rule of thumb (Kronvall; Persily): infiltration about 1/20 of n50"},
     {"key": "nMin", "label": "Minimum air change n_min (default of the rooms)", "unit": "1/h", "default": 0.5,
      "kind": "suggested", "ref": "commonly published hygienic minimum for living rooms"},
+    {"key": "nUnheated", "label": "Air change of unheated rooms n_u (default of the rooms)", "unit": "1/h",
+     "default": 0.5, "kind": "suggested",
+     "ref": "EN ISO 13789 air changes of unheated spaces: joints sealed, no ventilation openings (1 with small "
+            "openings, 3 when not airtight)"},
     {"key": "eta", "label": "Heat recovery efficiency η (ventilation system only)", "unit": "–", "default": 0.0,
      "kind": "suggested", "ref": "no heat recovery"},
     {"key": "fRH", "label": "Heating-up allowance f_RH (default of the rooms)", "unit": "W/m²", "default": 0.0,
@@ -205,6 +211,8 @@ PARAMETER_TIPS = {
     "infiltration": "The share of n50 that leaks in under normal conditions: about 1/20 (rule of thumb after Kronvall "
                     "and Persily).",
     "nMin": "The hygienic minimum air change of a room, for every room that has no value of its own (Rooms tab).",
+    "nUnheated": "The air change of an unheated room with outside, for its heat balance, for every unheated room that "
+                 "has no value of its own (Rooms tab). More with ventilation openings (EN ISO 13789).",
     "eta": "Only with a ventilation system: the share of the heat that its heat recovery gives back (0.8 for 80 %).",
     "fRH": "Extra power per m² to heat up after a setback, for every room that has no value of its own. 0 when the "
            "heating runs continuously.",
@@ -358,6 +366,24 @@ def ground_wall_u(depth: float, wall_thickness: float, floor_thickness: float, l
             * math.log(z / wall_thickness + 1.0))
 
 
+def envelope_area(boundaries: list[dict]) -> float:
+    """ A_env of a room: the area of its boundaries to outside air and to the ground. """
+    return sum(b["area"] for b in boundaries if b["use"] in ("outside", "ground"))
+
+
+def share_infiltration(rooms: dict[str, tuple[float, float, int]], n_infiltration: float) -> dict[str, float]:
+    """ The infiltration air flow q_inf (m3/h) of every room: per building, n_infiltration times the volume of
+    its rooms, shared out by each room's envelope area A_env,i / ΣA_env (EN 12831-1 ties the leakage of a room
+    to its envelope). rooms holds (volume, A_env, building) per room; a room with no envelope gets none. """
+    volumes: dict[int, float] = {}
+    areas: dict[int, float] = {}
+    for volume, area, building in rooms.values():
+        volumes[building] = volumes.get(building, 0.0) + volume
+        areas[building] = areas.get(building, 0.0) + area
+    return {g: n_infiltration * volumes[building] * area / areas[building] if areas[building] > EPSILON else 0.0
+            for g, (_volume, area, building) in rooms.items()}
+
+
 def characteristic_dimension(footprint) -> float | None:
     """ B' = A / (0.5 P) of a floor slab on the ground: its area over half its exposed perimeter, the outer
     outline and the outline of every courtyard (a hole of at least MIN_HOLE). """
@@ -372,12 +398,11 @@ def characteristic_dimension(footprint) -> float | None:
     return area / (0.5 * perimeter) if perimeter > EPSILON and area > EPSILON else None
 
 
-def ventilation_loss(volume: float, n_min: float, n_infiltration: float, theta_i: float, theta_e: float,
+def ventilation_loss(volume: float, n_min: float, q_inf: float, theta_i: float, theta_e: float,
                      mechanical: bool, eta: float) -> float:
-    """ The ventilation heat loss in W: natural ventilation takes the larger of infiltration and the minimum
-    air change; a ventilation system supplies the minimum air change, warmed to θe + η (θi - θe), on top of
-    the infiltration. """
-    q_inf = n_infiltration * volume
+    """ The ventilation heat loss in W: natural ventilation takes the larger of the room's infiltration q_inf
+    (m3/h) and the minimum air change; a ventilation system supplies the minimum air change, warmed to
+    θe + η (θi - θe), on top of the infiltration. """
     q_min = n_min * volume
     if mechanical:
         return RHO_CP * (theta_i - theta_e) * (q_inf + q_min * (1.0 - eta))
@@ -1861,7 +1886,8 @@ class RoomHeatLoad:
                      "Calculate.",
             "thetaSource": "Where θint comes from: your entry, the model (stored in the zone), the room category, a "
                            "suggestion or the heat balance.",
-            "nMin": "The minimum air change of the room. Without an entry: the project input n_min.",
+            "nMin": "The minimum air change of the room, for an unheated room its air change with outside. Without an "
+                    "entry: the project input n_min, for an unheated room n_u.",
             "fRH": "The heating-up allowance of the room. Without an entry: the project input f_RH.",
             "area": "The area of the zone outline.",
             "volume": "The volume of the zone: Archicad's (cut by roofs and solid operations) after Calculate, else "
@@ -2820,6 +2846,9 @@ class RoomHeatLoad:
                 return stored, "model", _("stored in the zone's property {name}",
                                           name=" / ".join(ROOM_INPUT_PROPERTIES["theta"][:2]))
             return self._theta_suggestion(guid)
+        if key == "nMin" and self._room_type(guid)[0] == "unheated":
+            value, source, ref = self._parameter("nUnheated")
+            return value, source, _("project default for unheated rooms")
         value, source, ref = self._parameter("nMin" if key == "nMin" else "fRH")
         return value, source, _("project default")
 
@@ -3567,8 +3596,9 @@ class RoomHeatLoad:
             for g in estimates:
                 if fixed[g] is not None:
                     continue
-                n_min = self._room_value(g, "nMin")[0] or 0.0
-                total_h = RHO_CP * max(n_min, n_inf) * zones[g]["volume"]
+                # an unheated room's own air change with outside, not the heated rooms' minimum or infiltration
+                n_u = self._room_value(g, "nMin")[0] or 0.0
+                total_h = RHO_CP * n_u * zones[g]["volume"]
                 total = total_h * p["thetaE"]
                 for b in boundaries[g]:
                     if b.get("same"):
@@ -3588,6 +3618,11 @@ class RoomHeatLoad:
         scope = set(boundaries)
         if self.scope.get() == "selection":
             scope = set(self.data["scope"].get("guids") or []) & scope
+        heated_rooms = [g for g in scope if types[g] == "heated"]
+        buildings = self._buildings(heated_rooms)
+        envelopes = {g: envelope_area(boundaries[g]) for g in heated_rooms}
+        infiltration = share_infiltration({g: (zones[g]["volume"], envelopes[g], buildings[g])
+                                           for g in heated_rooms}, n_inf)
         self.results, self.lines = [], []
         missing_u = set()
         for g in sorted(scope, key=lambda g: (-zones[g]["floor"], zones[g]["number"], zones[g]["name"])):
@@ -3617,7 +3652,9 @@ class RoomHeatLoad:
             n_min = self._room_value(g, "nMin")[0] or 0.0
             f_rh = self._room_value(g, "fRH")[0] or 0.0
             row["phiT"] = sum(row[c] for c in CATEGORIES)
-            row["phiV"] = ventilation_loss(zone["volume"], n_min, n_inf, theta, p["thetaE"], p["mechanical"], p["eta"])
+            row["aEnv"], row["qInf"] = envelopes[g], infiltration[g]
+            row["phiV"] = ventilation_loss(zone["volume"], n_min, infiltration[g], theta, p["thetaE"], p["mechanical"],
+                                           p["eta"])
             row["phiRH"] = zone["area"] * f_rh
             row["phiHL"] = row["phiT"] + row["phiV"] + row["phiRH"]
             row["specific"] = row["phiHL"] / zone["area"] if zone["area"] > EPSILON else None
@@ -3659,6 +3696,22 @@ class RoomHeatLoad:
         if problems:
             text += " " + _("{count} model problem(s): see the Model problems tab. ", count=problems)
         self.window.set_status(text, "warning" if warning or problems else "ok")
+
+    def _buildings(self, guids: list[str]) -> dict[str, int]:
+        """ The building each room belongs to: the pieces the rooms' outlines form in plan, over every storey,
+        closed over the walls between them. """
+        zones = self.model.zones
+        if not guids:
+            return {}
+        parts = polygons_of(unary_union([zones[g]["polygon"].buffer(0.35, join_style="mitre") for g in guids]))
+        result = {}
+        for g in guids:
+            point = zones[g]["polygon"].representative_point()
+            index = next((i for i, part in enumerate(parts) if part.covers(point)), None)
+            if index is None:
+                index = min(range(len(parts)), key=lambda i: parts[i].distance(point), default=0)
+            result[g] = index
+        return result
 
     @staticmethod
     def _category(line: dict) -> str:
@@ -3764,11 +3817,12 @@ class RoomHeatLoad:
         p = self.parameters_used
         headers = [_("Storey"), _("No."), _("Name"), "θint °C", _("Source"), "A m²", "V m³"] + \
             [f"{_(CATEGORY_LABELS[c])} W" for c in CATEGORIES] + \
-            ["Φ_T W", "n_min 1/h", "Φ_V W", "f_RH W/m²", "Φ_RH W", "Φ_HL W", "W/m²", _("Ground level m"),
-             _("Source of the ground level"), _("Notes"), "GUID"]
+            ["Φ_T W", "n_min 1/h", "A_env m²", "q_inf m³/h", "Φ_V W", "f_RH W/m²", "Φ_RH W", "Φ_HL W", "W/m²",
+             _("Ground level m"), _("Source of the ground level"), _("Notes"), "GUID"]
         rows = [[r["story"], r["number"], r["name"], round(r["theta"], 1), _(SOURCES[r["thetaSource"]]),
                  round(r["area"], 2), round(r["volume"], 2), *[round(r[c]) for c in CATEGORIES], round(r["phiT"]),
-                 r["nMin"], round(r["phiV"]), r["fRH"], round(r["phiRH"]), round(r["phiHL"]),
+                 r["nMin"], round(r["aEnv"], 2), round(r["qInf"], 2), round(r["phiV"]), r["fRH"], round(r["phiRH"]),
+                 round(r["phiHL"]),
                  round(r["specific"], 1) if r["specific"] is not None else "", round(r["groundLevel"], 2),
                  _(SOURCES[r["groundSource"]]), "; ".join(r["notes"]), r["guid"]]
                 for r in self.results]
@@ -3858,6 +3912,9 @@ class RoomHeatLoad:
         report += [["", reason] for reason in reasons]
         report += [[_("Note"), _(DISCLAIMER)],
                    [_("Note"), _("Rooms outside the calculated ones count as neighbours with their own temperatures.")],
+                   [_("Note"), _("Infiltration: n50 × share × the volume of a building's calculated rooms, shared out "
+                                 "by each room's area to outside air and the ground (A_env); a room without any gets "
+                                 "none.")],
                    [_("Note"), _("The building total is the sum of the rooms, not the building heat load of the "
                                  "norm.")]]
         try:
@@ -4147,6 +4204,16 @@ GERMAN = {
     "n50/20 rule of thumb (Kronvall; Persily): infiltration about 1/20 of n50":
         "Faustregel n50/20 (Kronvall; Persily): Infiltration etwa 1/20 von n50",
     "commonly published hygienic minimum for living rooms": "üblich veröffentlichter hygienischer Mindestwert für Wohnräume",
+    "Air change of unheated rooms n_u (default of the rooms)": "Luftwechsel unbeheizter Räume n_u (Vorgabe der Räume)",
+    "EN ISO 13789 air changes of unheated spaces: joints sealed, no ventilation openings (1 with small openings, 3 "
+    "when not airtight)":
+        "DIN EN ISO 13789, Luftwechsel unbeheizter Räume: Fugen dicht, keine Lüftungsöffnungen (1 mit kleinen "
+        "Öffnungen, 3 wenn nicht luftdicht)",
+    "project default for unheated rooms": "Projektvorgabe für unbeheizte Räume",
+    "Infiltration: n50 × share × the volume of a building's calculated rooms, shared out by each room's area to "
+    "outside air and the ground (A_env); a room without any gets none.":
+        "Infiltration: n50 × Anteil × Volumen der berechneten Räume eines Gebäudes, aufgeteilt nach der Fläche jedes "
+        "Raums an Außenluft und Erdreich (A_env); ein Raum ohne solche Fläche erhält keine.",
     "no heat recovery": "keine Wärmerückgewinnung",
     "no setback: the heating runs continuously": "keine Absenkung: durchgehender Heizbetrieb",
     "EN 12831-1, commonly published value": "DIN EN 12831-1, üblich veröffentlichter Wert",
@@ -4598,6 +4665,10 @@ GERMAN = {
         "Persily).",
     "The hygienic minimum air change of a room, for every room that has no value of its own (Rooms tab).":
         "Der hygienische Mindestluftwechsel eines Raums, für jeden Raum ohne eigenen Wert (Registerkarte Räume).",
+    "The air change of an unheated room with outside, for its heat balance, for every unheated room that has no value "
+    "of its own (Rooms tab). More with ventilation openings (EN ISO 13789).":
+        "Der Luftwechsel eines unbeheizten Raums mit außen, für seine Wärmebilanz, für jeden unbeheizten Raum ohne "
+        "eigenen Wert (Registerkarte Räume). Mehr bei Lüftungsöffnungen (DIN EN ISO 13789).",
     "Only with a ventilation system: the share of the heat that its heat recovery gives back (0.8 for 80 %).":
         "Nur mit Lüftungsanlage: der Anteil der Wärme, den ihre Wärmerückgewinnung zurückgibt (0,8 für 80 %).",
     "Extra power per m² to heat up after a setback, for every room that has no value of its own. 0 when the heating "
@@ -4700,8 +4771,10 @@ GERMAN = {
     "balance.":
         "Woher θint kommt: Ihre Eingabe, das Modell (im Raum gespeichert), die Raumkategorie, ein Vorschlag oder die "
         "Wärmebilanz.",
-    "The minimum air change of the room. Without an entry: the project input n_min.":
-        "Der Mindestluftwechsel des Raums. Ohne Eingabe: die Projekteingabe n_min.",
+    "The minimum air change of the room, for an unheated room its air change with outside. Without an entry: the "
+    "project input n_min, for an unheated room n_u.":
+        "Der Mindestluftwechsel des Raums, bei einem unbeheizten Raum sein Luftwechsel mit außen. Ohne Eingabe: die "
+        "Projekteingabe n_min, bei einem unbeheizten Raum n_u.",
     "The heating-up allowance of the room. Without an entry: the project input f_RH.":
         "Der Aufheizzuschlag des Raums. Ohne Eingabe: die Projekteingabe f_RH.",
     "The area of the zone outline.": "Die Fläche des Raumpolygons.",
