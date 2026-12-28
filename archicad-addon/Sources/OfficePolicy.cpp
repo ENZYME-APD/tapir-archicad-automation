@@ -19,6 +19,11 @@ static GS::UniString PolicyText (Int32 index)
     return RSGetIndString (ID_OFFICE_POLICY_STRINGS, index, ACAPI_GetOwnResModule ());
 }
 
+GS::UniString TurnedOffText ()
+{
+    return PolicyText (ID_OFFICE_POLICY_STRINGS_TURNED_OFF);
+}
+
 static GS::UniString LowerCased (const GS::UniString& text)
 {
     GS::UniString lower = text;
@@ -267,7 +272,7 @@ static bool ReadLastCopy (const GS::UniString& source, GS::ObjectState& policyOS
 // The Report window names each key of the policy this Tapir does not know, as it does nothing.
 static void ReportUnknownKeys (const GS::ObjectState& os, const GS::UniString& path)
 {
-    static const char* const knownKeys[] = { "sources", "personalScripts", "updates", "addOn", "policyPath", "policyVersion" };
+    static const char* const knownKeys[] = { "sources", "personalScripts", "updates", "addOn", "authoring", "policyPath", "policyVersion" };
     os.EnumerateFields ([&] (const GS::String& key) {
         for (const char* knownKey : knownKeys) {
             if (key == knownKey) {
@@ -350,6 +355,72 @@ static void ApplyAddOn (const GS::ObjectState& os, Policy& policy)
     }
 }
 
+// The "authoring" keys (#4420), each true when left out. A value that is not true or false narrows rather than widens.
+struct AuthoringKey {
+    const char* key;
+    bool Policy::* field;
+};
+
+static const AuthoringKey authoringKeys[] = {
+    { "allowEdit", &Policy::allowEdit },
+    { "allowMakeOwnCopy", &Policy::allowMakeOwnCopy },
+    { "allowNewScript", &Policy::allowNewScript },
+    { "allowAddScripts", &Policy::allowAddScripts },
+    { "allowShare", &Policy::allowShare }
+};
+
+static void TurnOffAuthoring (Policy& policy)
+{
+    for (const AuthoringKey& key : authoringKeys) {
+        policy.*key.field = false;
+    }
+}
+
+static void ApplyAuthoring (const GS::ObjectState& os, const GS::UniString& path, Policy& policy)
+{
+    if (!os.Contains ("authoring")) {
+        return;
+    }
+    const GS::ObjectState* authoringOS = os.Get ("authoring");
+    if (authoringOS == nullptr) {
+        // Not an object: all five off, as for a value that is not true or false.
+        TurnOffAuthoring (policy);
+        return;
+    }
+    authoringOS->EnumerateFields ([&] (const GS::String& name) {
+        for (const AuthoringKey& key : authoringKeys) {
+            if (name == key.key) {
+                return;
+            }
+        }
+        const GS::UniString fullName = GS::UniString ("authoring.") + GS::UniString (name.ToCStr ());
+        ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_UNKNOWN_KEY), false, fullName.ToPrintf (), path.ToPrintf ());
+    });
+    for (const AuthoringKey& key : authoringKeys) {
+        if (authoringOS->Contains (key.key)) {
+            bool value = false;
+            policy.*key.field = authoringOS->Get (key.key, value) && value;
+        }
+    }
+}
+
+// The Report window names the "authoring" keys that turn something off.
+static void ReportAuthoring (const Policy& policy)
+{
+    GS::UniString off;
+    for (const AuthoringKey& key : authoringKeys) {
+        if (!(policy.*key.field)) {
+            if (!off.IsEmpty ()) {
+                off += GS::UniString (", ");
+            }
+            off += GS::UniString (key.key);
+        }
+    }
+    if (!off.IsEmpty ()) {
+        ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_AUTHORING_OFF), false, off.ToPrintf ());
+    }
+}
+
 static void ApplyKeys (const GS::ObjectState& os, const GS::UniString& path, Policy& policy)
 {
     ReportUnknownKeys (os, path);
@@ -372,10 +443,11 @@ static void ApplyKeys (const GS::ObjectState& os, const GS::UniString& path, Pol
     policy.manualUpdates = !updates.IsEmpty () && LowerCased (updates) != "auto";
 
     ApplyAddOn (os, policy);
+    ApplyAuthoring (os, path, policy);
 }
 
 // The policy that applies when there is one but it cannot be read: {"sources": [{"builtIn": true}],
-// "personalScripts": false}, the built-in scripts only and no marketplace.
+// "personalScripts": false}, the built-in scripts only and no marketplace, and every "authoring" key false.
 static void ApplyStrictest (Policy& policy)
 {
     policy.source = Source::Unreadable;
@@ -388,9 +460,10 @@ static void ApplyStrictest (Policy& policy)
     policy.allowedScripts.clear ();
     policy.personalScripts = false;
     policy.manualUpdates = true;
+    TurnOffAuthoring (policy);
 }
 
-static Policy Read ()
+static Policy ReadFiles ()
 {
     Policy policy;
     IO::Location found;
@@ -438,6 +511,13 @@ static Policy Read ()
         ApplyStrictest (policy);
         ACAPI_WriteReport (PolicyText (ID_OFFICE_POLICY_STRINGS_REPORT_NO_COPY), false, policy.sharedPath.ToPrintf ());
     }
+    return policy;
+}
+
+static Policy Read ()
+{
+    Policy policy = ReadFiles ();
+    ReportAuthoring (policy);
     return policy;
 }
 

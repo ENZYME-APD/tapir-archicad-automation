@@ -45,6 +45,18 @@
 // narrows config.json's onlineChecks, never widens it. "updates": "offer" (default) is as without a policy; "onRequest"
 // looks for a new release only with Check for Updates; "office" never looks and offers nothing (the office installs
 // Tapir itself).
+//
+// "authoring" (#4420) turns off, one by one, the ways Tapir offers to write, add or share a script; each key defaults to
+// true, and a value that is not true or false counts as false:
+//     {"authoring": {"allowEdit": false,          the palette's </> button, Edit in the Script Manager (also opening a
+//                                                  new script or a new copy in the editor)
+//                    "allowMakeOwnCopy": false,   Make my own copy
+//                    "allowNewScript": false,     New script...
+//                    "allowAddScripts": false,    Add scripts... (a script file added to the list)
+//                    "allowShare": false}}        Tapir > Share a Script... and Share in the Script Manager; My Shared
+//                                                  Scripts... stays
+// The controls stay where they are, greyed out, their tooltip saying the office policy turned them off. The strictest
+// policy turns all five off. Like the rest of the policy it is a guardrail: a text editor still opens a .py file.
 namespace OfficePolicy {
 
 // What Tapir does about its own updates (the "addOn.updates" key).
@@ -88,6 +100,19 @@ struct Policy {
 
     AddOnUpdates  addOnUpdates = AddOnUpdates::Offer;
 
+    // The "authoring" keys (#4420).
+    bool          allowEdit = true;
+    bool          allowMakeOwnCopy = true;
+    bool          allowNewScript = true;
+    bool          allowAddScripts = true;
+    bool          allowShare = true;
+
+    // What Tapir offers to make a script with: "personalScripts": false turns off all three, as what they make would
+    // be held back at once.
+    bool AllowsMakeOwnCopy () const { return personalScripts && allowMakeOwnCopy; }
+    bool AllowsNewScript () const { return personalScripts && allowNewScript; }
+    bool AllowsAddScripts () const { return personalScripts && allowAddScripts; }
+
     // Tapir looks for a new release by itself at start (and then only as onlineChecks says).
     bool LooksForAddOnUpdateByItself () const { return addOnUpdates == AddOnUpdates::Offer; }
 
@@ -105,6 +130,9 @@ const Policy& Current ();
 // Reads the policy files again (the palette lists its scripts again, Reload scripts...), and reports in the Report
 // window what it read. Only on the main thread.
 const Policy& Reload ();
+
+// "Turned off by your office policy": the tooltip of a control an "authoring" key turned off.
+GS::UniString TurnedOffText ();
 
 // Whether text is a path or a file:// address rather than a web address: a UNC path (\\server\share), an absolute path
 // (/Volumes/..., C:\...) or file://...

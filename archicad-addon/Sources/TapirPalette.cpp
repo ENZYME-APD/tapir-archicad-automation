@@ -927,9 +927,13 @@ static std::wstring FindVSCode ()
 // Opens a script in an editor, for the palette's Edit button and the Script Manager's Edit: VS Code when it is
 // installed (its Python extension then completes the multiconn_archicad commands and their parameters), else
 // Windows: the file type's "edit" verb, else Notepad, never "open", which runs a .py file; macOS: the default
-// text editor (open -t). The path is quoted for the command line in both.
+// text editor (open -t). The path is quoted for the command line in both. Never while the office policy's
+// "authoring": {"allowEdit": false} is in force (#4420): also not a new script or a new copy of one.
 static void OpenFileInEditor (const IO::Location& file)
 {
+    if (!OfficePolicy::Current ().allowEdit) {
+        return;
+    }
     GS::UniString path;
     file.ToPath (&path);
     if (path.IsEmpty ()) {
@@ -1040,11 +1044,12 @@ void TapirPalette::SetFavouriteButtonIcon ()
 
 // A repository's script is replaced when it updates, so only the user's own scripts (custom-scripts, added files,
 // configured local folders) can be edited, as in the Script Manager. Not one of an office policy's folder source
-// (#3040): that file is the office's, on a shared folder, so one person's edit would change it for everyone.
+// (#3040): that file is the office's, on a shared folder, so one person's edit would change it for everyone. Not at all
+// while the policy's "authoring": {"allowEdit": false} is in force (#4420).
 void TapirPalette::SetEditButtonState ()
 {
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-    if (selectedScript != nullptr && selectedScript->repo == nullptr && !OfficePolicy::Current ().IsInPolicyFolder (selectedScript->fileLocation)) {
+    if (OfficePolicy::Current ().allowEdit && selectedScript != nullptr && selectedScript->repo == nullptr && !OfficePolicy::Current ().IsInPolicyFolder (selectedScript->fileLocation)) {
         editButton.Enable ();
     } else {
         editButton.Disable ();
@@ -2117,6 +2122,10 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
         return;
     }
     if (toolTipText != nullptr && ev.GetSource () == &editButton) {
+        if (!OfficePolicy::Current ().allowEdit) {
+            *toolTipText = OfficePolicy::TurnedOffText ();
+            return;
+        }
         const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
         const bool editable = selectedScript == nullptr || selectedScript->repo == nullptr;
         *toolTipText = EditText (editable ? ID_PALETTE_EDIT_STRINGS_EDIT : ID_PALETTE_EDIT_STRINGS_NOT_EDITABLE);
@@ -4393,6 +4402,7 @@ void TapirPalette::LoadScriptsToPopUp ()
     // The office policy is read again whenever every source is listed again: at the start, by Reload scripts... and
     // after a download. RebuildScriptPopUp applies it.
     const OfficePolicy::Policy& policy = OfficePolicy::Reload ();
+    ApplyShareMenuItemState ();
     // Its catalogue too, which may have changed on the file server; reported when it is not known yet, as the
     // installed marketplace scripts are held back until it is.
     ReadOfficeCatalogue (true);
@@ -4436,6 +4446,22 @@ void TapirPalette::SetRunButtonIcon ()
     } else {
         runScriptButton.Enable ();
     }
+}
+
+void TapirPalette::ApplyShareMenuItemState ()
+{
+    API_MenuItemRef itemRef = {};
+    itemRef.menuResID = ID_ADDON_MENU_FOR_SHARE;
+    itemRef.itemIndex = ID_ADDON_MENU_SHARE;
+    // (Before Archicad 27 these calls are macros that end with a semicolon, so their result is not used.)
+    GSFlags itemFlags = {};
+    ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &itemFlags);
+    if (OfficePolicy::Current ().allowShare) {
+        itemFlags &= ~API_MenuItemDisabled;
+    } else {
+        itemFlags |= API_MenuItemDisabled;
+    }
+    ACAPI_MenuItem_SetMenuItemFlags (&itemRef, &itemFlags);
 }
 
 void TapirPalette::ApplyUpdateMenuItemState ()
@@ -6102,8 +6128,13 @@ short TapirPalette::AddScriptsFromPreferences ()
     return selectedItemBeforeClose;
 }
 
+// Add scripts...: not while the office policy turns it off ("personalScripts": false, or "authoring":
+// {"allowAddScripts": false}, #4420).
 bool TapirPalette::AddNewScript ()
 {
+    if (!OfficePolicy::Current ().AllowsAddScripts ()) {
+        return false;
+    }
     FTM::FileTypeManager	ftMan ("Python Script");
     FTM::GroupID			gid = ftMan.AddGroup ("Python Script");
     ftMan.AddType (FTM::FileType ("Python Script", "py", '    ', '    ', 0), gid);
@@ -6123,6 +6154,9 @@ bool TapirPalette::AddNewScript ()
 
 bool TapirPalette::AddScriptFiles (const GS::Array<IO::Location>& files)
 {
+    if (!OfficePolicy::Current ().AllowsAddScripts ()) {   // also files dropped on the Script Manager
+        return false;
+    }
     bool hasNew = false;
     for (const IO::Location& file : files) {
         if (IsPopUpContainsFile (file)) {

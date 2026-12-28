@@ -68,6 +68,9 @@ public:
     // Shows "Update Tapir to <version>..." on the update menu item when a newer version exists, and keeps the item
     // enabled. Needs no palette, so it is static.
     static void ApplyUpdateMenuItemState ();
+    // Greys out Tapir > Share a Script... while the office policy's "authoring": {"allowShare": false} is in force
+    // (#4420); its handler does nothing then too. Needs no palette.
+    static void ApplyShareMenuItemState ();
     // At Archicad's start (Initialize): looks up the latest release on its own thread when the onlineChecks setting
     // says so (OnlineChecks), else shows what the last lookup found. Needs no palette.
     static void StartUpdateCheckAtStart ();
