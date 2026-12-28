@@ -112,6 +112,13 @@ public:
     // The timer's: turns the ring between commands, and ends the spinner a moment after the last.
     static void TickProgress ();
 
+    // What Tapir did in the model (ModelActivity.hpp). ShowsModelActivity: the palette is open and its setting lets
+    // changes light up in the model. ModelActivityChanged: the count in the text is another.
+    // StartModelActivityTimer: lights are on, the timer puts them out.
+    static bool ShowsModelActivity ();
+    static void ModelActivityChanged ();
+    static void StartModelActivityTimer ();
+
     // Archicad gave the palette another frame (docked elsewhere, floating): makes it fit what is in it again.
     static void FitToFrame ();
 
@@ -275,6 +282,10 @@ private:
         std::chrono::steady_clock::time_point spinStart;     // the ring's angle comes from the time since then
         std::chrono::steady_clock::time_point lastPaint;
         std::chrono::steady_clock::time_point commandProgressEnded;
+        bool          summaryShown = false;      // the work is done: the text says what it did, with no ring
+        bool          summaryCanShow = false;    // a click on it brings the elements into view
+        GS::UniString summaryText;
+        std::chrono::steady_clock::time_point summaryUntil;
     };
     ProgressState progress;
     const GS::UniString& ProgressText () const;
@@ -285,6 +296,8 @@ private:
     void UpdateProgressDisplay (bool paintNow);
     void EndSpinnerWait ();      // no next command is expected: the spinner ends now, unless something runs
     void TakeCommandText ();     // commandText and commandName from the pacer
+    void EndSummary ();          // the script list comes back
+    void ShowActivityMenu ();    // the logo's: what Tapir did
     void RequestScriptStop ();   // Stop or Esc for a script: asks it, and ends it a second later (ForceScriptStop)
     void ForceScriptStop ();
     void StartProgressTimer ();
