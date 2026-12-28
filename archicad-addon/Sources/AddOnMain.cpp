@@ -654,7 +654,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SaveCurrentWindowAsImageCommand> (
             projectCommands, "1.7.2",
-            "Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does with a picture format. Master layout windows are not supported: save a layout that uses the master layout instead. With overwrite false it refuses to replace an existing file."
+            "Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does with a picture format. The image has the size of the window on screen, unless a size is given: for a 2D window one of width, height and resolution, for the 3D window width and height. An image of a 2D window with a given size shows the entire drawing with a margin around it, not only the part the window shows, in the proportions of the window and with at most 4000 pixels on its longer side. The zoom of the window, or the size of the 3D window, is put back afterwards (Archicad fits the zoom of a resized 3D window again). Returns the size of the written image. Master layout windows are not supported: save a layout that uses the master layout instead. With overwrite false it refuses to replace an existing file."
         );
         err |= RegisterCommand<GetCurrentViewImageCommand> (
             projectCommands, "1.7.3",

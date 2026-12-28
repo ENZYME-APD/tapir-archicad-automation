@@ -431,10 +431,10 @@
         'किसी Detail या Worksheet मार्कर का सीमा पेन सेट करना, या उसे Element ID देना',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
         'पेन Archicad की Detail या Worksheet Settings में सेट करें। <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> मार्कर प्रतीक का पेन (<code>markerPenIndex</code>) और संदर्भ ID (<code>id</code>) सेट करता है।',
-    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
-        'Window की picture चुने हुए resolution या line weight पर save करना, ताकि पतली dotted और dashed lines दिखती रहें',
-    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
-        'पहले <a href="../archicad-addon/#SetZoom">SetZoom</a> या <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> से zoom in करें, या Archicad window बड़ी करें, फिर <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> से save करें; print quality के लिए <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से image या PDF publish करें।',
+    'Save a picture of a window with a chosen line weight, so thin dotted and dashed lines stay visible':
+        'Window की picture चुने हुए line weight पर save करना, ताकि पतली dotted और dashed lines दिखती रहें',
+    'Choose the size of the picture with <code>width</code>, <code>height</code> or <code>resolution</code> of <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> (a 2D window gives at most 4000 pixels on the longer side); for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        '<a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> के <code>width</code>, <code>height</code> या <code>resolution</code> से picture का size चुनें (2D window की लंबी side पर ज़्यादा से ज़्यादा 4000 pixels मिलते हैं); print quality के लिए <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से image या PDF publish करें।',
     'Read the Drawing Manager status of a drawing placed on a master layout':
         'master layout पर रखी drawing का Drawing Manager status पढ़ना',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':

@@ -417,10 +417,10 @@
         '詳細図マーカーやワークシートマーカーの境界ペンを設定する、または要素IDを付ける',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
         'ペンは Archicad の詳細図設定またはワークシート設定で設定してください。<a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> はマーカー記号のペン（<code>markerPenIndex</code>）と参照ID（<code>id</code>）を設定します。',
-    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
-        '細い点線や破線が見えるように、選んだ解像度や線の太さでウィンドウの画像を保存する',
-    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
-        '先に <a href="../archicad-addon/#SetZoom">SetZoom</a> または <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> でズームインするか、Archicad のウィンドウを大きくしてから <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> で保存します。印刷品質が必要なら、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> で画像または PDF をパブリッシュします。',
+    'Save a picture of a window with a chosen line weight, so thin dotted and dashed lines stay visible':
+        '細い点線や破線が見えるように、選んだ線の太さでウィンドウの画像を保存する',
+    'Choose the size of the picture with <code>width</code>, <code>height</code> or <code>resolution</code> of <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> (a 2D window gives at most 4000 pixels on the longer side); for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        '<a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> の <code>width</code>、<code>height</code>、<code>resolution</code> で画像の大きさを選びます（2D ウィンドウの長辺は最大 4000 ピクセル）。印刷品質が必要なら、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> で画像または PDF をパブリッシュします。',
     'Read the Drawing Manager status of a drawing placed on a master layout':
         'マスタレイアウトに配置された図面の Drawing Manager のステータスを読む',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':

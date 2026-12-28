@@ -409,9 +409,9 @@ inline GSErrCode ACAPI_ProjectOperation_GetMiscPlotterInfo (API_MiscPlotterInfo*
     return ACAPI_Environment (APIEnv_GetMiscPlotterInfoID, miscPlotterInfo);
 }
 
-inline GSErrCode ACAPI_View_Zoom ()
+inline GSErrCode ACAPI_View_Zoom (API_Box* zoomBox = nullptr, API_Rect* zoomRect = nullptr, API_Tranmat* tranmat = nullptr)
 {
-    return ACAPI_Automate (APIDo_ZoomID);
+    return ACAPI_Automate (APIDo_ZoomID, (void*) zoomBox, (void*) zoomRect, (void*) tranmat);
 }
 
 // The rendering scene calls of AC27+ (ACAPI_Rendering.h), on the pre-27 dispatchers:
