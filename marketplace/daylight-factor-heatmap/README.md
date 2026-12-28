@@ -2,7 +2,7 @@
 
 Computes the Daylight Factor (DF) of the selected zones under a CIE overcast sky with
 [Radiance](https://www.radiance-online.org/), from the model's real 3D geometry, and checks each
-zone against a target (EN 17037: 2 % DF over 50 % of the floor for side-lit rooms). The zones are
+zone against a target you set (by default 2 % DF over 50 % of the floor). The zones are
 coloured in Archicad by their average DF, and **Place heatmaps** draws each zone's grid in its
 colours on the floor plan, with a label and a legend.
 
@@ -15,7 +15,7 @@ colours on the floor plan, with a label and a legend.
 3. Check the settings and press **Run**. The status line shows the zone Radiance is working on;
    a zone can take minutes. **Stop** stops the run; the zones already done stay in the table.
 4. The table lists per zone the number of grid cells counted, the average and median DF, the
-   share of the floor that reaches the target DF, and whether the zone passes. The zones are
+   share of the floor that reaches the target DF, and whether that reaches the target share. The zones are
    coloured in Archicad on the scale shown above the table (dark is low, light is high; the
    target is marked), and the other elements are faded. **Colour zones** colours them again,
    **Clear** removes the colours.
@@ -57,15 +57,32 @@ layer chosen in the window, at the zone's story and floor level. Each object:
   the pen of the pen table nearest to that colour (read when you place the objects);
 - crosses the cells below the target DF, so the plan reads without colour too;
 - shows the zone's name, average and median DF and the share of the floor reaching the target,
-  with a legend of the scale and the target marked under it. The label stays upright; its pen
-  and text size are settings of the object;
+  the target share and whether it is reached, with a legend of the scale and the target marked
+  under it. The label stays upright; whether it shows, its pen and its text size are settings of
+  the object;
 - optionally (*Coloured surface at the work plane in 3D*) shows the cells in 3D as a thin
   surface at the work-plane height, in the scale's own colours.
 
 Placing again after a new run finds the zones' objects (by the zone they were placed for) and
 updates their values, and moves them when the zone has moved, instead of placing new ones. The
 top of the scale, the target and the switches above are also parameters of the object, so they
-can be changed in its settings dialog afterwards.
+can be changed in its settings dialog afterwards. Placing again sets them from the window once
+more; whether the label shows, its pen and its text size stay as you set them in the object.
+
+## The target and EN 17037
+
+The result says one thing: whether the target DF is reached over the target share of the floor. It is
+not a statement of compliance with EN 17037, which asks for more:
+
+- For rooms with side windows the standard has two targets at each level: a DF over 50 % of the
+  reference plane and a lower one over 95 % of it. Rooms with rooflights have other targets.
+- Both DFs depend on the daylight of the place. The lowest level is 2.1 % and 0.7 % in London; the
+  first is 1.8 % in Slovakia and 2.5 % in Sweden. National annexes can set other values, as the
+  United Kingdom's does for dwellings.
+
+So set the target DF of your country's edition. To see the second target, run again with its DF and a
+share of 95 %. (Sources: BRE, *Site layout planning for daylight and sunlight*, BR 209, 2022,
+Appendix C; [a study of the target in several countries](https://pmc.ncbi.nlm.nih.gov/articles/PMC10773465/).)
 
 ## How it is computed
 
@@ -76,7 +93,10 @@ can be changed in its settings dialog afterwards.
 - The faces of elements at a zone are walls, floors (facing up) or ceilings (facing down); the
   faces of elements away from the zones are outside surfaces. A face whose surface name contains
   one of the glass surface names is glass: one side of each pane is kept, and with several panes
-  behind each other each gets its share of the glass transmittance.
+  behind each other (double glazing) each gets its share of the glass transmittance. The sashes of
+  a sliding window lie side by side, so each has the whole.
+- With *Include objects* on, the heatmap objects placed before are left out of the scene, as their
+  3D surface would cover the grid points.
 - The sky is a CIE standard overcast sky with a uniform ground, scaled to 100 lx on an
   unobstructed horizontal plane, so the illuminance of a point in lux is its DF in %. No location
   or weather file is needed.
@@ -87,7 +107,8 @@ can be changed in its settings dialog afterwards.
   with an open window gets the window's sky component (integrated from the CIE overcast sky),
   the glazed room's average is near the BRE average daylight factor formula, the DF falls away
   from the window, a room without a window gets 0, half the glass transmittance gives about half
-  the DF, and the room moved and rotated gets the same result. Run it with
+  the DF, the room moved and rotated gets the same result, and a sliding and a double-glazed window
+  get the DF of one pane. Run it with
   `uv run --with pyradiance python archicad-addon/Test/test_daylight_factor_radiance.py`.
 - The Radiance files of each run (scene, sky, materials, grid points, results and the settings)
   are kept in `Documents/Tapir/Daylight Factor/<date and time>/`, and the settings are in the
@@ -112,7 +133,7 @@ It runs the Radiance programs `oconv` and `rtrace` of the pyradiance package on 
 - Glass is found by the name of its surface. A window or skylight without a face whose surface
   name contains one of the glass surface names lets no light in; the status line says how many
   there are, so you can add the name.
-- The materials are the reflectances of the window, not of the building materials or surfaces.
+- The materials are the reflectances set in the script's window, not of the building materials or surfaces.
 - Curved zone edges are taken as straight.
 - Daylight Factor only: no annual climate-based metrics (sDA, ASE), glare or views out.
 - Windows on ARM computers: pyradiance has no version for them yet, and the script says so.
@@ -125,6 +146,8 @@ It runs the Radiance programs `oconv` and `rtrace` of the pyradiance package on 
   and the window show the exact scale.
 - A heatmap object moved to another layer by hand may not be found again (with Tapir versions
   that cannot tell an object's library part), and then a new one is placed.
-- Works in Archicad 25 to 30, with Tapir 1.8.0 or newer.
+- A sliding window modelled open, with one sash behind the other, counts as double glazing.
+- Works in Archicad 25 to 30, with Tapir 1.8.0 or newer. With Tapir 2.0.0 or older, copy the
+  `utilities` and `aclib` folders of `builtin-scripts` next to the script; it says so when they are missing.
 
-Requested by @JBENEITEZ in #2301.
+Requested by @JBENEITEZ in #2301, written with the Tapir issue bot.

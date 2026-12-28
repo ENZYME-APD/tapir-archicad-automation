@@ -152,7 +152,10 @@ class TestRadianceInputs (unittest.TestCase):
         self.assertIn (f'{zenith:.6f}', script.sky_text (0.2))
         lux = total * script.LUMINOUS_EFFICACY
         self.assertAlmostEqual (script.illuminance_to_df (total, total, total), 100.0 * lux / script.SKY_HORIZONTAL_LUX)
-        self.assertAlmostEqual (script.illuminance_to_df (total, total, total), 100.0, places = 6)
+        # This sum is not exactly the integral: the midpoint rule with step h misses it by h² / 24 times the
+        # change of the integrand's slope, here a relative h² / 7 (8.8e-8). Only that much is allowed, plus 1 %.
+        midpoint_error = 100.0 * (math.pi / 2 / steps) ** 2 / 7
+        self.assertAlmostEqual (script.illuminance_to_df (total, total, total), 100.0, delta = 1.01 * midpoint_error)
 
     def test_glass_transmissivity (self):
         self.assertAlmostEqual (script.glass_transmissivity (0.7), 0.7 * 1.0895, places = 3)
@@ -185,6 +188,44 @@ class TestRadianceInputs (unittest.TestCase):
         counts = script.pane_counts (faces)
         large = [counts[k] for k, f in enumerate (faces) if f['area'] > 1.0]
         self.assertEqual (sorted (large), [0, 0, 2, 2])
+
+    def large_counts (self, *panes, turn = 0.0):
+        """ pane_counts of the large faces of glass boxes (x0, x1, y0, y1), 1.5 m high, turned about the
+        origin, as sorted lists per box. """
+        counts = []
+        faces = []
+        for x0, x1, y0, y1 in panes:
+            body = box_body (x0, y0, 0.0, x1, y1, 1.5, 'g')
+            for v in body['vertices']:
+                v['x'], v['y'] = transform ([(v['x'], v['y'])], turn, 3.0, -2.0)[0]
+            faces += script.body_faces (body)
+        result = script.pane_counts (faces)
+        for k in range (len (panes)):
+            counts.append (sorted (result[6 * k + n] for n in range (6) if faces[6 * k + n]['area'] > 0.5))
+        return counts
+
+    def test_sliding_sashes_are_not_double_glazing (self):
+        for turn in (0.0, 0.6):
+            with self.subTest (turn = turn):
+                # two sashes on tracks 5 cm apart, meeting in the middle, also with the glass 3 cm past each other
+                self.assertEqual (self.large_counts ((0, 1, 0, 0.006), (1, 2, 0.05, 0.056), turn = turn), [[0, 1], [0, 1]])
+                self.assertEqual (self.large_counts ((0, 1.03, 0, 0.006), (1, 2, 0.05, 0.056), turn = turn), [[0, 1], [0, 1]])
+                # three sashes on three tracks
+                self.assertEqual (self.large_counts ((0, 1, 0, 0.006), (1, 2, 0.04, 0.046), (2, 3, 0.08, 0.086), turn = turn),
+                                  [[0, 1], [0, 1], [0, 1]])
+
+    def test_double_glazed_sliding_sashes_have_two_panes_each (self):
+        for turn in (0.0, 0.6):
+            with self.subTest (turn = turn):
+                self.assertEqual (self.large_counts ((0, 1, 0, 0.004), (0, 1, 0.02, 0.024),
+                                                     (1, 2, 0.05, 0.054), (1, 2, 0.07, 0.074), turn = turn), [[0, 2]] * 4)
+
+    def test_double_glazing_with_one_side_divided (self):
+        # one large pane outside, two halves behind it: two panes wherever the light passes
+        self.assertEqual (self.large_counts ((0, 2, 0, 0.004), (0, 0.98, 0.02, 0.024), (1.02, 2, 0.02, 0.024)), [[0, 2]] * 3)
+
+    def test_panes_far_apart_are_not_joined_by_a_sash_between_them (self):
+        self.assertEqual (self.large_counts ((0, 1, 0, 0.004), (1, 2, 0.08, 0.084), (0, 1, 0.16, 0.164)), [[0, 1]] * 3)
 
     def test_scene_materials (self):
         zone = {'outline': rectangle (0, 0, 4, 4), 'holes': [], 'z': 0.0, 'height': 2.7}
@@ -317,13 +358,50 @@ class TestHeatmapObject (unittest.TestCase):
         pens = list (range (1, script.HEATMAP_BANDS + 1))
         written = script.heatmap_values (result, settings, script.encode_cells (cells, values), pens, 7,
                                          {'showLegend': True, 'show3D': False, 'markBelow': True})
-        # the label's pen and text size stay as the user set them in the object
-        self.assertEqual (set (names) - {w['name'] for w in written}, {'dfhTextPen', 'dfhTextSize'})
+        # whether the label shows, its pen and its text size stay as the user set them in the object
+        self.assertEqual (set (names) - {w['name'] for w in written}, {'dfhShowLabel', 'dfhTextPen', 'dfhTextSize'})
+        self.assertEqual (next (d['value'] for d in definitions if d['name'] == 'dfhShowLabel'), 1)
         self.assertLessEqual ({w['name'] for w in written}, set (names))
         by_name = {w['name']: w['value'] for w in written}
         self.assertEqual (by_name['dfhZoneGuid'], 'abc-1')
         self.assertEqual (by_name['dfhPasses'], 0)
         self.assertTrue (all (len (by_name[f'dfhC{k + 1}']) <= script.CHUNK_LENGTH for k in range (script.CHUNK_COUNT)))
+
+    def test_materials_have_the_values_of_their_type (self):
+        import re
+        lines = re.findall (r'^DEFINE MATERIAL "[^"]+" (.+)$', script.heatmap_script_3d (), re.M)
+        self.assertEqual (len (lines), script.HEATMAP_BANDS)
+        for line in lines:
+            kind, *values = [float (v) for v in line.split (',')[0].split () + line.split (',')[1:]]
+            self.assertEqual (kind, 2)              # matte: the colour alone
+            self.assertEqual (len (values), 3)
+            self.assertTrue (all (0 <= v <= 1 for v in values))
+
+    def test_heatmaps_are_not_obstructions (self):
+        class Refused (Exception):
+            pass
+
+        def item (guid, element_type = 'Object'):
+            return {'elementId': {'guid': guid}, 'type': element_type, 'box': {}}
+
+        def run (command, parameters):
+            guids = [e['elementId']['guid'] for e in parameters['elements']]
+            self.assertTrue (all (set (e) == {'elementId'} for e in parameters['elements']))
+            if command == 'GetDetailsOfElements':
+                if not knows_the_part:
+                    raise Refused ()
+                return {'detailsOfElements': [{'type': 'Object', 'libraryPartUnId': '{AAAA-1}-{2}' if g == 'map' else '{BBBB}-{3}'}
+                                              for g in guids]}
+            return {'gdlParametersOfElements': [
+                {'parameters': [{'name': 'dfhZoneGuid', 'value': 'ZONE-1'}] if g == 'map' else [{'name': 'A', 'value': 1.0}]}
+                for g in guids]}
+
+        elements = [item ('wall', 'Wall'), item ('chair'), item ('map'), item ('table')]
+        for knows_the_part in (True, False):
+            with self.subTest (knows_the_part = knows_the_part):
+                kept = script.without_heatmaps (elements, {'guid': '{aaaa-1}'}, run, Refused)
+                self.assertEqual ([e['elementId']['guid'] for e in kept], ['wall', 'chair', 'table'])
+        self.assertEqual (script.heatmap_zones ([{'elementId': {'guid': 'map'}}], run), [({'elementId': {'guid': 'map'}}, 'zone-1')])
 
     def test_scripts_use_only_the_parameters (self):
         import re

@@ -16,7 +16,10 @@ window pane as bodies), runs them through the script's own scene, sky, materials
   (T Aw theta / (A (1 - R^2)), BS 8206-2), an estimate, so the bound is wide;
 - plausibility: the DF falls with the distance from the window, a room without a window gets 0,
   halving the glass transmittance roughly halves the DF, and the same room moved and rotated
-  gets the same result.
+  gets the same result;
+- glazing: a sliding window with one sash behind the other's track gives the same DF as one pane, and
+  so does double glazing, as the transmittance set is that of the whole glazing;
+- why the script leaves its own heatmaps out of the scene: their 3D surface on the work plane gives 0.
 
 Needs Radiance, from the pyradiance package; skipped without it. Run:
     uv run --with pyradiance python archicad-addon/Test/test_daylight_factor_radiance.py
@@ -82,7 +85,8 @@ def element (element_type, guid, bodies):
 
 
 def shoebox (window = 'glass'):
-    """ The reference room: window 'glass' (a 6 mm pane in the opening), 'open' (the opening
+    """ The reference room: window 'glass' (a 6 mm pane in the opening), 'sliding' (two
+    sashes side by side on tracks 5 cm apart), 'double' (two panes 2 cm apart), 'open' (the opening
     without glass) or None (no opening). Returns the elements and the zone. """
     x0, x1, z0, z1 = OPENING
     w, d, h, t = WIDTH, DEPTH, HEIGHT, WALL
@@ -101,6 +105,13 @@ def shoebox (window = 'glass'):
             box_body (x0, -t, 0.0, x1, 0.0, z0), box_body (x0, -t, z1, x1, 0.0, h)]))
     if window == 'glass':
         elements.append (element ('Window', 'window', [box_body (x0, -0.103, z0, x1, -0.097, z1, GLASS_SURFACE)]))
+    elif window == 'sliding':
+        middle = (x0 + x1) / 2
+        elements.append (element ('Window', 'window', [box_body (x0, -0.128, z0, middle, -0.122, z1, GLASS_SURFACE),
+                                                       box_body (middle, -0.078, z0, x1, -0.072, z1, GLASS_SURFACE)]))
+    elif window == 'double':
+        elements.append (element ('Window', 'window', [box_body (x0, -0.114, z0, x1, -0.110, z1, GLASS_SURFACE),
+                                                       box_body (x0, -0.094, z0, x1, -0.090, z1, GLASS_SURFACE)]))
     zone = {'outline': [(0.0, 0.0), (w, 0.0), (w, d), (0.0, d)], 'holes': [], 'z': 0.0, 'height': h}
     return elements, zone
 
@@ -268,6 +279,21 @@ class TestShoebox (RadianceTestCase):
         ratio = average (self.values) / average (values)
         self.assertGreater (ratio, 1.75)
         self.assertLess (ratio, 2.25)
+
+    def test_sliding_and_double_glazed_windows_get_the_df_of_one_pane (self):
+        for window, panes in (('sliding', 1), ('double', 2)):
+            with self.subTest (window = window):
+                elements, zone = shoebox (window)
+                _scene, report = script.build_scene (elements, [zone], {GLASS_SURFACE: 'Glass'}, ['glass'])
+                # the edges of the panes, thin glass faces of their own, always count 1
+                self.assertEqual (max (report['panes']), panes)
+                _cells, values = self.run_zone (elements, zone)
+                self.assertAlmostEqual (average (values), average (self.values), delta = 0.05 * average (self.values))
+
+    def test_a_heatmap_surface_in_the_scene_would_give_0 (self):
+        surface = element ('Object', 'heatmap', [box_body (0.0, 0.0, WORK_PLANE, WIDTH, DEPTH, WORK_PLANE + 0.005)])
+        _cells, values = self.run_zone (self.elements + [surface], self.zone)
+        self.assertLess (max (values), 0.01)
 
     def test_moved_and_rotated_room_gets_the_same_result (self):
         elements, zone = transformed (self.elements, self.zone, math.radians (33), 120.0, -45.5)

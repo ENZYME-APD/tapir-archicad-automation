@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyradiance; not (sys_platform == 'win32' and platform_machine == 'ARM64')"]
+# dependencies = ["pyradiance; sys_platform != 'win32' or platform_machine != 'ARM64'"]
 # ///
 
 # /// tapir
@@ -18,7 +18,7 @@ Computes the Daylight Factor (DF) of the selected zones under a CIE overcast sky
 real 3D geometry of the walls, slabs, roofs, columns, beams, windows, doors, skylights and the
 other elements around and above the zones, within a distance set in the window. Each zone is
 covered with a grid of points at the work-plane height; the window lists per zone the average
-and median DF and the share of the floor that reaches the target (EN 17037: 2 % over 50 % of
+and median DF and the share of the floor that reaches the target (by default 2 % over 50 % of
 the floor), colours the zones in Archicad by their average DF, and exports the zones and every
 point to Excel or CSV. The Radiance files of each run are kept in
 Documents/Tapir/Daylight Factor/<date and time>/, so a result can be reproduced.
@@ -69,8 +69,9 @@ SCALE_STOPS = [(0.0, (68, 1, 84)), (0.25, (59, 82, 139)), (0.5, (33, 145, 140)),
 DIMMED_COLOR = [200, 200, 200, 160]
 
 EPSILON = 1e-9
-PANE_GAP = 0.1      # glass faces of one element less than this apart along their normal are panes of one glazing
+PANE_GAP = 0.1      # glass faces of one element behind each other, less than this apart, are panes of one glazing
 PANE_SAME = 0.002   # ... and less than this apart are the same pane
+PANE_OVERLAP = 0.5  # ... and behind each other means covering this share of the smaller one, which sliding sashes do not
 
 
 # ---- geometry and statistics, without Archicad or Radiance (tested by archicad-addon/Test/test_daylight_factor_heatmap.py) ----
@@ -189,7 +190,12 @@ def zone_statistics(values: list[float], in_band: list[bool], target: float, use
 
 
 def passes(stats: dict | None, target_share: float) -> bool:
+    """ Whether the share of the floor set as the target reaches the target DF: that one target, not EN 17037 as a whole. """
     return stats is not None and stats["share"] >= target_share - EPSILON
+
+
+def target_text(stats: dict | None, target_share: float) -> str:
+    return "target reached" if passes(stats, target_share) else "target not reached"
 
 
 def scale_color(value: float, maximum: float) -> tuple[int, int, int]:
@@ -228,6 +234,10 @@ def sub(a, b):
 
 def dot(a, b) -> float:
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
 def newell(points) -> tuple[float, float, float]:
@@ -295,14 +305,48 @@ def body_faces(body: dict) -> list[dict]:
     return faces
 
 
+def plane_extents(faces: list[dict], normal) -> list[tuple[float, float, float, float]]:
+    """ The rectangle (u min, u max, v min, v max) around each face in their common plane, u along the
+    longest edge of the first face. """
+    points = faces[0]["points"]
+    u = unit(max((sub(q, p) for p, q in zip(points, points[1:] + points[:1])), key=lambda edge: dot(edge, edge)))
+    v = cross(normal, u)
+    extents = []
+    for face in faces:
+        us = [dot(u, p) for p in face["points"]]
+        vs = [dot(v, p) for p in face["points"]]
+        extents.append((min(us), max(us), min(vs), max(vs)))
+    return extents
+
+
+def cover_each_other(a, b) -> bool:
+    """ Whether two rectangles (u min, u max, v min, v max) share PANE_OVERLAP of the smaller one. """
+    shared = max(0.0, min(a[1], b[1]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[2], b[2]))
+    return shared > PANE_OVERLAP * min((e[1] - e[0]) * (e[3] - e[2]) for e in (a, b))
+
+
+def planes_at(offsets: list[float], own: float) -> int:
+    """ The number of different planes among the offsets less than PANE_GAP from one to the next around own. """
+    run: list[float] = []
+    for offset in sorted(offsets):
+        if run and offset - run[-1] >= PANE_GAP:
+            if run[-1] >= own:
+                break
+            run = []
+        run.append(offset)
+    return 1 + sum(1 for a, b in zip(run, run[1:]) if b - a > PANE_SAME)
+
+
 def pane_counts(faces: list[dict]) -> list[int]:
     """ Which glass faces of one element are kept, and through how many panes the light passes there.
 
     A pane is a thin solid: both of its sides are glass faces, and Radiance's glass material already
     stands for both sides of a pane. Of the glass faces, only those facing the same way as the
     largest one of their direction are kept, and the kept faces that lie behind each other, less
-    than PANE_GAP apart, are the panes of one glazing. Returns per face 0 (left out) or the number
-    of panes of its glazing, so each pane can get the N-th root of the glazing's transmittance. """
+    than PANE_GAP apart, are the panes of one glazing. The sashes of a sliding window are that close
+    too, on their tracks, but side by side: the light passes one of them, so they do not count
+    together. Returns per face 0 (left out) or the number of panes of its glazing, so each pane can
+    get the N-th root of the glazing's transmittance. """
     counts = [0] * len(faces)
     directions: list[tuple[tuple[float, float, float], list[int]]] = []
     for index in sorted(range(len(faces)), key=lambda k: -faces[k]["area"]):
@@ -315,16 +359,19 @@ def pane_counts(faces: list[dict]) -> list[int]:
         else:
             directions.append((normal, [index]))
     for direction, members in directions:
-        offsets = sorted((dot(direction, faces[k]["centre"]), k) for k in members)
-        stack: list[tuple[float, int]] = []
-        for offset, k in offsets + [(math.inf, -1)]:
-            if stack and offset - stack[-1][0] >= PANE_GAP:
-                planes = 1 + sum(1 for a, b in zip(stack, stack[1:]) if b[0] - a[0] > PANE_SAME)
-                for _, member in stack:
-                    counts[member] = planes
-                stack = []
-            if k >= 0:
-                stack.append((offset, k))
+        panes = sorted(zip(plane_extents([faces[k] for k in members], direction),
+                           (dot(direction, faces[k]["centre"]) for k in members), members))
+        offsets = [[offset] for _extent, offset, _k in panes]
+        for i, (extent, offset, _k) in enumerate(panes):
+            for j in range(i + 1, len(panes)):
+                other, other_offset, _other_k = panes[j]
+                if other[0] >= extent[1]:
+                    break
+                if cover_each_other(extent, other):
+                    offsets[i].append(other_offset)
+                    offsets[j].append(offset)
+        for (_extent, offset, k), behind in zip(panes, offsets):
+            counts[k] = planes_at(behind, offset)
     return counts
 
 
@@ -470,7 +517,8 @@ def zone_label(zone: dict) -> str:
 # A new revision gets a new name, so a changed object never replaces the one placed heatmaps use.
 HEATMAP_PART_NAME = "Tapir Daylight Factor Heatmap 1"
 HEATMAP_PART_PATH = f"Tapir/{HEATMAP_PART_NAME}.gsm"
-HEATMAP_PARENTS = ["General Object", "Model Element", "General GDL Object"]
+# The subtypes the part can be made below; the General GDL Object, the root of them all, cannot be a parent.
+HEATMAP_PARENTS = ["Model Element", "General Object"]
 HEATMAP_LAYER_NAME = "Daylight Factor Heatmap"
 NEW_LAYER = f"{HEATMAP_LAYER_NAME} (new layer)"
 
@@ -600,11 +648,11 @@ def heatmap_part_parameters() -> list[dict]:
         p("dfhWorkPlane", "Length", 0.85, "Work-plane height"),
         p("dfhScaleMax", "RealNumber", 5.0, "Top of the colour scale (DF %)"),
         p("dfhTarget", "RealNumber", 2.0, "Target DF (%)"),
-        p("dfhTargetShare", "RealNumber", 50.0, "Share of the floor reaching it (%)"),
+        p("dfhTargetShare", "RealNumber", 50.0, "Target share of the floor (%)"),
         p("dfhAverage", "RealNumber", 0.0, "Average DF (%)"),
         p("dfhMedian", "RealNumber", 0.0, "Median DF (%)"),
-        p("dfhShare", "RealNumber", 0.0, "Share of the floor reaching the target (%)"),
-        p("dfhPasses", "Integer", 0, "Passes (1) or fails (0)"),
+        p("dfhShare", "RealNumber", 0.0, "Share of the floor reaching the target DF (%)"),
+        p("dfhPasses", "Integer", 0, "Target reached (1 yes, 0 no)"),
         p("dfhZoneName", "String", "", "Zone"),
         p("dfhTextPen", "PenColor", 1, "Pen of the label, legend and crosses"),
         p("dfhTextSize", "RealNumber", 2.5, "Text size (mm)"),
@@ -692,11 +740,11 @@ def heatmap_script_2d() -> str:
         "ROT2 -SYMB_ROTANGLE",
         "IF dfhShowLabel THEN",
         '    SET STYLE "dfhLabelStyle"',
-        '    dfResult = "fails"',
-        '    IF dfhPasses THEN dfResult = "passes"',
+        '    dfResult = "not reached"',
+        '    IF dfhPasses THEN dfResult = "reached"',
         "    TEXT2 0, 2 * dfLineHeight, dfhZoneName",
         '    TEXT2 0, dfLineHeight, "DF " + STR (dfhAverage, 1, 2) + " % average, " + STR (dfhMedian, 1, 2) + " % median"',
-        '    TEXT2 0, 0, STR (dfhShare, 1, 0) + " % of the floor >= " + STR (dfhTarget, 1, 1) + " %: " + dfResult',
+        '    TEXT2 0, 0, STR (dfhShare, 1, 0) + " % of the floor >= " + STR (dfhTarget, 1, 1) + " %, target " + STR (dfhTargetShare, 1, 0) + " %: " + dfResult',
         "ENDIF",
         "IF dfhShowLegend THEN",
         "    dfLegendLength = 40 * dfU",
@@ -731,7 +779,8 @@ def heatmap_script_3d() -> str:
         "IF dfhShow3D AND dfSize > 0 THEN",
     ]
     for k, (r, g, b) in enumerate(band_colors()):
-        lines.append(f'DEFINE MATERIAL "dfh_band_{k + 1}" 1, {r / 255:.4f}, {g / 255:.4f}, {b / 255:.4f}')
+        # type 2 (matte) takes the colour alone; type 1 needs six more values
+        lines.append(f'DEFINE MATERIAL "dfh_band_{k + 1}" 2, {r / 255:.4f}, {g / 255:.4f}, {b / 255:.4f}')
     lines += [
         "dfLastBand = -1",
         "ADDZ dfhWorkPlane",
@@ -768,14 +817,57 @@ def heatmap_library_part(parent: dict) -> dict:
     }
 
 
+def heatmap_objects(objects: list[dict], part: dict | None, run, error) -> list[dict] | None:
+    """ Those of the objects ([{"elementId"}]) that are of the heatmap library part, or None when the
+    Add-On cannot tell an object's library part. run runs a Tapir command and raises error. """
+    part_guid = str((part or {}).get("guid") or "").strip("{}").lower()
+    if not part_guid:
+        return None
+    found = []
+    try:
+        for start in range(0, len(objects), 500):
+            chunk = objects[start:start + 500]
+            details = run("GetDetailsOfElements", {"elements": chunk, "fields": ["type"],
+                                                   "additionalFields": ["libraryPartUnId"]}).get("detailsOfElements", [])
+            found += [o for o, d in zip(chunk, details) if part_guid in str(d.get("libraryPartUnId", "")).lower()]
+    except error:
+        return None
+    return found
+
+
+def heatmap_zones(objects: list[dict], run) -> list[tuple[dict, str]]:
+    """ The heatmaps among the objects ([{"elementId"}]), each with the GUID of the zone it was placed for. """
+    found = []
+    for start in range(0, len(objects), 50):
+        chunk = objects[start:start + 50]
+        lists = run("GetGDLParametersOfElements", {"elements": chunk}).get("gdlParametersOfElements", [])
+        for item, answer in zip(chunk, lists):
+            parameters = {str(p.get("name", "")).lower(): p.get("value") for p in (answer.get("parameters") or [])}
+            zone_guid = str(parameters.get("dfhzoneguid") or "").lower()
+            if zone_guid:
+                found.append((item, zone_guid))
+    return found
+
+
+def without_heatmaps(elements: list[dict], part: dict | None, run, error) -> list[dict]:
+    """ The elements of the scene ([{"elementId", "type"}]) without the heatmaps placed before: their
+    3D surface lies on the work plane, right on the grid points, and would darken them all to 0. """
+    objects = [{"elementId": e["elementId"]} for e in elements if e.get("type") == "Object"]
+    heatmaps = heatmap_objects(objects, part, run, error)
+    if heatmaps is None:
+        heatmaps = [item for item, _zone_guid in heatmap_zones(objects, run)]
+    guids = {h["elementId"]["guid"] for h in heatmaps}
+    return [e for e in elements if e["elementId"]["guid"] not in guids]
+
+
 def heatmap_values(result: dict, settings: dict, encoded: dict, pens: list[int], fill_index: int,
                    options: dict) -> list[dict]:
     """ The GDL parameter values of a zone's heatmap object, for CreateObjects and
-    SetGDLParametersOfElements. options: showLegend, show3D, markBelow (booleans). """
+    SetGDLParametersOfElements. options: showLegend, show3D, markBelow (booleans). The label's switch,
+    pen and text size are not among them: a new object shows its label, and an update leaves them as set. """
     zone, stats = result["zone"], result["stats"]
     label_x, label_y = label_point(zone, result["cells"], settings["gridSize"])
     values = {
-        "dfhShowLabel": 1,
         "dfhShowLegend": 1 if options["showLegend"] else 0,
         "dfhMarkBelow": 1 if options["markBelow"] else 0,
         "dfhShow3D": 1 if options["show3D"] else 0,
@@ -823,7 +915,7 @@ def results_tables(results: list[dict], settings: dict, unit_name: str) -> tuple
             zone_rows.append([zone["number"], zone["name"], stats["cells"], round(stats["average"], 2),
                               round(stats["median"], 2), round(stats["min"], 2), round(stats["max"], 2),
                               round(stats["share"] * 100, 1),
-                              "passes" if passes(stats, settings["targetShare"]) else "fails", zone["guid"]])
+                              target_text(stats, settings["targetShare"]), zone["guid"]])
         for cell, value in zip(result["cells"], result["values"]):
             cell_rows.append([zone["number"], zone["name"], round(cell["x"] / factor, 3), round(cell["y"] / factor, 3),
                               round(result["z"] / factor, 3), cell["i"], cell["j"], "yes" if cell["inBand"] else "no",
@@ -969,9 +1061,17 @@ def main() -> None:
     import tkinter as tk
     from tkinter import filedialog, ttk
 
-    from utilities.archicad import ArchicadError, batched, get_details_of_elements, get_elements, run_tapir
-    from utilities.export import FILE_TYPES, write_table, write_workbook
-    from utilities.ui import ScriptWindow, make_tree, require_archicad
+    try:
+        from utilities.archicad import ArchicadError, batched, get_details_of_elements, get_elements, run_tapir
+        from utilities.export import FILE_TYPES, write_table, write_workbook
+        from utilities.ui import ScriptWindow, make_tree, require_archicad
+    except ModuleNotFoundError as error:
+        # The palette of a Tapir newer than 2.0.0 provides the helpers; an older one needs copies next to the script.
+        if (error.name or "").split(".")[0] not in ("utilities", "aclib"):
+            raise
+        sys.exit("Error: the Tapir helpers utilities and aclib were not found. Update the Tapir Add-On, or copy the "
+                 "utilities and aclib folders of builtin-scripts "
+                 "(https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts) next to this script.")
 
     # (key, label, default, kind): kind "length" (in the chosen unit), "ratio" (0..1) or "percent"
     FIELDS = [
@@ -1077,11 +1177,11 @@ def main() -> None:
 
             self.tree = make_tree(body, [
                 ("zone", "Zone", 240, "w"), ("cells", "Cells", 60, "e"), ("average", "Average DF", 90, "e"),
-                ("median", "Median DF", 90, "e"), ("share", "Share ≥ target", 100, "e"), ("result", "Result", 160, "w"),
+                ("median", "Median DF", 90, "e"), ("share", "Share ≥ target", 100, "e"), ("result", "Result", 190, "w"),
             ], height=10)
             self.tree.container.grid(row=3, column=0, sticky="nsew")
-            self.tree.tag_configure("fails", foreground="#c62828")
-            self.tree.tag_configure("passes", foreground="#1b7f3b")
+            self.tree.tag_configure("missed", foreground="#c62828")
+            self.tree.tag_configure("reached", foreground="#1b7f3b")
 
         def unit_changed(self) -> None:
             new = self.unit.get()
@@ -1197,6 +1297,10 @@ def main() -> None:
             details = get_details_of_elements([{"elementId": e["elementId"]} for e in kept], ["type"])
             for element, detail in zip(kept, details):
                 element["type"] = detail.get("type", "")
+            if settings["includeObjects"]:
+                loaded, part = self.heatmap_part()
+                if loaded:
+                    kept = without_heatmaps(kept, part, run_tapir, ArchicadError)
             done = 0
             for chunk in batched(kept, 100):
                 self.window.set_status(f"Reading the 3D geometry... {done} / {len(kept)} elements")
@@ -1295,12 +1399,12 @@ def main() -> None:
                                                                        "no cells: smaller than the grid"))
                 return
             ok = passes(stats, settings["targetShare"])
-            note = "passes" if ok else "fails"
+            note = target_text(stats, settings["targetShare"])
             if stats["bandIgnored"]:
                 note += " (too small for the wall band)"
             if zone["curved"]:
                 note += " (curved edges straightened)"
-            self.tree.insert("", "end", iid=zone["guid"], tags=("passes" if ok else "fails",), values=(
+            self.tree.insert("", "end", iid=zone["guid"], tags=("reached" if ok else "missed",), values=(
                 zone_label(zone), stats["cells"], f"{stats['average']:.2f} %", f"{stats['median']:.2f} %",
                 f"{stats['share'] * 100:.0f} %", note))
 
@@ -1439,7 +1543,7 @@ def main() -> None:
             if HEATMAP_PART_NAME in names:
                 return True, names[HEATMAP_PART_NAME]
             parent = next(({"parentId": names[n]["guid"]} for n in HEATMAP_PARENTS if n in names and names[n].get("guid")),
-                          {"parentName": HEATMAP_PARENTS[-1]})
+                          {"parentName": HEATMAP_PARENTS[0]})
             return False, parent
 
         def find_heatmaps(self, part: dict | None, layer_index: int | None) -> dict[str, dict]:
@@ -1449,32 +1553,15 @@ def main() -> None:
             objects = get_elements("project", ["Object"])
             if not objects:
                 return {}
-            candidates = None
-            part_guid = str((part or {}).get("guid") or "").strip("{}").lower()
-            if part_guid:
-                try:
-                    candidates = []
-                    for chunk in batched(objects, 500):
-                        details = run_tapir("GetDetailsOfElements", {"elements": chunk, "fields": ["type"],
-                                                                     "additionalFields": ["libraryPartUnId"]})
-                        for element, detail in zip(chunk, details.get("detailsOfElements", [])):
-                            if part_guid in str(detail.get("libraryPartUnId", "")).lower():
-                                candidates.append(element)
-                except ArchicadError:
-                    candidates = None
+            candidates = heatmap_objects(objects, part, run_tapir, ArchicadError)
             if candidates is None:
                 if layer_index is None:
                     return {}
                 details = get_details_of_elements(objects, ["layerIndex"])
                 candidates = [e for e, d in zip(objects, details) if d.get("layerIndex") == layer_index]
             found = {}
-            for chunk in batched(candidates, 50):
-                lists = run_tapir("GetGDLParametersOfElements", {"elements": chunk}).get("gdlParametersOfElements", [])
-                for element, item in zip(chunk, lists):
-                    parameters = {str(p.get("name", "")).lower(): p.get("value") for p in (item.get("parameters") or [])}
-                    zone_guid = str(parameters.get("dfhzoneguid") or "").lower()
-                    if zone_guid:
-                        found.setdefault(zone_guid, {"elementId": element["elementId"]})
+            for element, zone_guid in heatmap_zones(candidates, run_tapir):
+                found.setdefault(zone_guid, {"elementId": element["elementId"]})
             if found:
                 ids = [{"elementId": f["elementId"]} for f in found.values()]
                 for item, detail in zip(found.values(), get_details_of_elements(ids, ["details"])):
