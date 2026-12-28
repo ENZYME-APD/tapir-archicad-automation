@@ -336,7 +336,11 @@
   "The Room Heat Load script marks an input as your entry whenever you typed it, and its report no longer says the result follows the norm while the method's simplifications (infiltration, ground, unheated rooms, national data set) apply.",
   "ExecuteAppCommand refuses Tool Settings, New Master Layout, Check for inverted elements and Project Preview in BIMx, whose dialogs left Archicad waiting and the script stuck.",
   "SetLayoutSettings reports an error when Archicad does not change a layout's master layout, instead of success.",
-  "ModifyRailings changes the nodes and segments of a railing in Archicad 26 (their height, offsets, post, rail end and connection settings) instead of refusing every such change."
+  "ModifyRailings changes the nodes and segments of a railing in Archicad 26 (their height, offsets, post, rail end and connection settings) instead of refusing every such change.",
+  "ModifyCurtainWallFrames accepts objectType, the name GetDetailsOfElements reads a curtain wall frame's object type under, so the value read (such as Invisible) can be sent back as it is.",
+  "Zone Area Check reads target areas such as 1,500 ft² right; it took them as 1.5, so every zone was listed as over.",
+  "Property Value Importer writes lengths, areas, volumes and angles in the project's units; in a project in feet, 41 feet became 41 m.",
+  "Cut and Fill, Wall Clearance, Story Setup and Property Value Exporter no longer give wrong results in the cases their changelogs name."
  ],
  "newScripts": [
   "Hydraulic Balancing",

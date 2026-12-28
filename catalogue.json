@@ -360,6 +360,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.7.2",
+          "changelog": "A circle or part of a circle drawn as a polyline of two points and an arc is measured as a boundary; before, it was left out, and with other boundaries picked nothing said so. The status line now tells when a boundary without a closed outline is left out. Grid points that fall exactly on the line between two faces of a mesh always get the height of its top; at some positions of the site a row of them was measured to the underside of the mesh, which added a few cubic metres (12 m³ on a site of 20 x 20 m). Equal cut and fill are shown as balanced, not as -0.0 m³ of soil to take away.",
+          "commit": "1489dac6719f4da64ea763fb6cfcdf7b99facfd7",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/cut-and-fill/CutAndFill.py",
+          "sha256": "86713daa7f2eeb00ba23aa0d505e8cc57cb73fcdc9f427b6e3b596c0b66305bc",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:16:14Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -1399,6 +1417,24 @@
       "changes": "files",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "No longer stops without writing a file when an Element ID has a character such as ² or ①. Current story now exports the elements whose home story is the current one: before, it left out roofs and added slabs of the story above, because it went by what the floor plan shows.",
+          "commit": "1489dac6719f4da64ea763fb6cfcdf7b99facfd7",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/property-value-exporter/PropertyValueExporter.py",
+          "sha256": "9e083a8ff743f39907867cad32d3268bc8db92214c80782f05623c451d00cc65",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:16:14Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -1438,6 +1474,24 @@
       "entry": "PropertyValueImporter.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.0.2",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.0.0",
+          "changelog": "Fixes values written in the wrong unit. Lengths, areas, volumes and angles were always written as meters, square meters, cubic meters and degrees, so in a project that calculates in feet a length of 41 feet became 41 m, and in one that calculates in millimeters 800 became 800 m. They are now read in the calculation units of the project, also as feet and inches or degrees and minutes. Tick the new option for a file exported with Precise numbers, whose values are in m, m², m³ and degrees. Also fixed: a row whose GUID is not in the project no longer changes another element with the same Element ID; <Undefined> makes the value undefined instead of writing that word; 3.7 or 1,234 in a whole number property no longer becomes 4 or 1; an option that does not exist is reported instead of being left out; small numbers and long decimals typed in Excel are read as Excel shows them; TRUE and True are the same.",
+          "commit": "1489dac6719f4da64ea763fb6cfcdf7b99facfd7",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/property-value-importer/PropertyValueImporter.py",
+          "sha256": "b6a0116dfa9ce81540cebdae71b5fb36dd1d4c4a9ceec9200861e8d30b8da4e0",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:16:14Z"
+        },
         {
           "version": "1.0.1",
           "archicadVersions": [
@@ -2113,6 +2167,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Moving the top story higher than its own upper edge, or all the stories up by more than that, failed and left the stories where they were: it works now (with Tapir 2.0.1 or later). The top story kept neither its own height nor the one in the table (in a test 0.9 m came out instead of 4 m): it now gets the height the table gives, and keeps its height without one. A list without a header row such as Floor 1,3 was read as one story name Floor at level 1.3: the comma now separates the columns there. Names in quotes are read as Excel writes them, also with a comma inside, and Copy current stories no longer shows a rename for names with quotes or spaces at their ends.",
+          "commit": "1489dac6719f4da64ea763fb6cfcdf7b99facfd7",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/story-setup/StorySetup.py",
+          "sha256": "4aef3090bd45c9ce0732be9f9f61d467eea250e671506690476f06d660117a3c",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:16:14Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -2571,6 +2643,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Measures right where it was wrong: curved walls and round columns to their curved face instead of the straight line between their corners; doors and windows by their opening, no longer with the swing of the door; walls and columns that reach up from the story below, and doors placed on an upper story of a wall several stories high, which were left out; walls lower than the cut height on the side they are on; how deep an element reaches into a composite wall. An object is no longer pushed into a neighbour of the same depth, such as the next cabinet along a wall.",
+          "commit": "1489dac6719f4da64ea763fb6cfcdf7b99facfd7",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/wall-clearance/WallClearance.py",
+          "sha256": "409159abd7d0636db5c14bc570a60cdb3d2a5b287f12ff113e9c65d8f27b39fe",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:16:14Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -2654,6 +2744,24 @@
       "entry": "ZoneAreaCheck.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.1.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.0.1",
+          "changelog": "Fixes wrong targets. In a project whose areas have no decimals, a target of 1,500 ft² was read as 1.5, so every zone was listed as Over; such a target is now read as 1500, also from a text property when the target unit is ft². A target from a property of the type Area is now compared with its exact value and its own unit, not with the rounded value on the screen. The check also no longer stops when a zone number or name has a character such as ² or ①.",
+          "commit": "0843d9ccf67c3f8bce510a1c398db0e32d78668e",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@0843d9ccf67c3f8bce510a1c398db0e32d78668e/marketplace/zone-area-check/ZoneAreaCheck.py",
+          "sha256": "5d870c0c46149056fc9c49449883130a17e7b747a271d36dae5fdc7b48f61949",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:04:34Z"
+        },
         {
           "version": "1.1.0",
           "archicadVersions": [
