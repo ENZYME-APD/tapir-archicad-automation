@@ -1,0 +1,308 @@
+{
+  "title": "UpdateDrawings answers one result per drawing, refuses what is no Drawing, and success is true only when all of them were updated",
+  "minTapir": "3.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "source worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "worksheetsData": [
+          {
+            "name": "TapirCheck update results",
+            "referenceId": "TCUR"
+          }
+        ]
+      },
+      "save": {
+        "wsDb": "databases[0].databaseId.guid",
+        "ws": "databases[0].navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "databases[0].databaseId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "content 1 m high",
+      "command": "CreatePolylines",
+      "params": {
+        "databaseId": {
+          "guid": "${wsDb}"
+        },
+        "polylinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 2,
+                "y": 0
+              },
+              {
+                "x": 2,
+                "y": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 1900.0,
+              "y": 1600.0
+            },
+            "endCoordinate": {
+              "x": 1904.0,
+              "y": 1600.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "layout",
+      "command": "CreateLayout",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "TapirCheck update results layout",
+            "masterLayoutName": "TapirCheck update results master",
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": {
+        "layoutDb": "databases[0].databaseId.guid"
+      },
+      "expect": [
+        {
+          "path": "databases[0].databaseId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "drawing of the worksheet",
+      "command": "CreateDrawings",
+      "stopOnFail": true,
+      "params": {
+        "drawingsData": [
+          {
+            "navigatorItemId": {
+              "guid": "${ws}"
+            },
+            "layoutDatabaseId": {
+              "guid": "${layoutDb}"
+            },
+            "name": "TapirCheck update results drawing",
+            "position": {
+              "x": 0.05,
+              "y": 0.05
+            }
+          }
+        ]
+      },
+      "save": {
+        "d": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "content 4 m high",
+      "command": "CreatePolylines",
+      "params": {
+        "databaseId": {
+          "guid": "${wsDb}"
+        },
+        "polylinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 2,
+                "y": 0
+              },
+              {
+                "x": 2,
+                "y": 4
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "update the drawing",
+      "command": "UpdateDrawings",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${d}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "success"
+        },
+        {
+          "path": "executionResults",
+          "len": 1
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "it shows the new content",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${d}"
+            }
+          }
+        ],
+        "readFromOtherDatabases": true
+      },
+      "save": {
+        "y1": "detailsOfElements[0].details.bounds.yMax",
+        "y0": "detailsOfElements[0].details.bounds.yMin"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.status",
+          "eq": "UpToDate"
+        }
+      ]
+    },
+    {
+      "id": "[the drawing, a wall and a missing element]",
+      "command": "UpdateDrawings",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${d}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wall}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "00000000-0000-0000-0000-00000000BEEF"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "expr": "${y1} - ${y0}",
+          "gt": 0.039,
+          "name": "the update above reached the drawing (40 mm high at 1:100)"
+        },
+        {
+          "path": "success",
+          "eq": false,
+          "name": "not all were updated"
+        },
+        {
+          "path": "error.message",
+          "contains": "2 of 3",
+          "name": "the error counts them"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the drawing was"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "a wall is no Drawing"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": false,
+          "name": "a missing element is not either"
+        }
+      ]
+    }
+  ]
+}

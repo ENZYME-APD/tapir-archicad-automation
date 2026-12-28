@@ -4051,6 +4051,13 @@ static const API_CWFrameType* FindNextFrameOfPanel (std::vector<const API_CWFram
 // segment's grid mesh or the panel's grid cells cannot be read.
 static void GetCurtainWallPanelPolygonAndFrames (const API_Element& elem, std::vector<API_Coord3D>& polygonCoords, std::vector<API_Guid>& frameGuids)
 {
+    // The default panel of a curtain wall, which holds the settings of its panels and which
+    // GetElementsByClassification lists as well, has no edges and is in no cell of the grid.
+    // Reading its polygon from the memo crashes Archicad (30, VBElem::CWPanel::GetOwnerCWSegmentID).
+    if (elem.cwPanel.defaultSubElem || elem.cwPanel.edgesNum == 0) {
+        return;
+    }
+
     API_Element ownerCW = {};
     ownerCW.header.guid = elem.cwPanel.owner;
     if (ACAPI_Element_Get (&ownerCW) != NoError) {
@@ -8723,10 +8730,13 @@ GS::ObjectState SetElementInfoStringsCommand::Execute (const GS::ObjectState& pa
             }
 
             const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
-            // Before Archicad 27 MigrationHelper.hpp calls APIDb_ChangeElementInfoStringID.
-            const GSErrCode err = ACAPI_Element_ChangeElementInfoString (&elemGuid, &infoString);
+            // ChangeElementId reads the ID back: Archicad answers NoError for some elements and
+            // keeps the old ID, e.g. for an Electrical Device in Archicad 30.
+            const GSErrCode err = ChangeElementId (elemGuid, infoString);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to change the info string of the element"));
+                executionResults (CreateFailedExecutionResult (err, err == APIERR_REFUSEDPAR
+                    ? "Archicad did not keep the new info string (Element ID) of the element"
+                    : "Failed to change the info string of the element"));
                 continue;
             }
 

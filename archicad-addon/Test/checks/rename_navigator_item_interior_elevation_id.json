@@ -1,0 +1,284 @@
+{
+  "title": "RenameNavigatorItem sets the ID of an interior elevation with one view, and refuses to give one of several views an ID of its own, with every ID left as it was",
+  "minTapir": "3.1.1",
+  "minArchicad": "30",
+  "requiresEmpty": [
+    "InteriorElevation"
+  ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "interior elevation with one view",
+      "command": "CreateInteriorElevations",
+      "stopOnFail": true,
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1500.0
+              },
+              {
+                "x": 1905.0,
+                "y": 1500.0
+              }
+            ],
+            "depth": 2.0,
+            "name": "TapirCheck IE one"
+          }
+        ]
+      },
+      "save": {
+        "one": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "the Project Map item of the one view",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorMapId": "ProjectMap"
+      },
+      "save": {
+        "item": "navigatorItemTree.children[0].navigatorItem.children[3].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[3].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type",
+          "eq": "InteriorElevationItem",
+          "name": "an interior elevation item"
+        }
+      ]
+    },
+    {
+      "id": "new ID for the only view",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${item}"
+        },
+        "newId": "TC-ID"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "renamed"
+        }
+      ]
+    },
+    {
+      "id": "the ID reads back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments",
+          "len": 1
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].idStr",
+          "eq": "TC-ID",
+          "name": "the view has the new ID"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].name",
+          "contains": "TapirCheck IE one",
+          "name": "and its name"
+        }
+      ]
+    },
+    {
+      "id": "delete it",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "interior elevation with three views",
+      "command": "CreateInteriorElevations",
+      "stopOnFail": true,
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1520.0
+              },
+              {
+                "x": 1905.0,
+                "y": 1520.0
+              },
+              {
+                "x": 1905.0,
+                "y": 1524.0
+              },
+              {
+                "x": 1900.0,
+                "y": 1524.0
+              }
+            ],
+            "depth": 2.0,
+            "name": "TapirCheck IE three"
+          }
+        ]
+      },
+      "save": {
+        "three": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "its IDs before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${three}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments",
+          "len": 3
+        }
+      ],
+      "save": {
+        "id0": "detailsOfElements[0].details.segments[0].idStr",
+        "id1": "detailsOfElements[0].details.segments[1].idStr",
+        "id2": "detailsOfElements[0].details.segments[2].idStr"
+      }
+    },
+    {
+      "id": "the Project Map item of the first of three views",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorMapId": "ProjectMap"
+      },
+      "save": {
+        "item": "navigatorItemTree.children[0].navigatorItem.children[3].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[3].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type",
+          "eq": "InteriorElevationItem",
+          "name": "an interior elevation item"
+        }
+      ]
+    },
+    {
+      "id": "[new ID for one of three views]",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${item}"
+        },
+        "newId": "TC-X"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "error.message",
+          "contains": "undone",
+          "name": "and says that it was undone"
+        }
+      ]
+    },
+    {
+      "id": "every ID is as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${three}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].idStr",
+          "eq": "${id0}",
+          "name": "view 1 kept its ID"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[1].idStr",
+          "eq": "${id1}",
+          "name": "view 2 kept its ID"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[2].idStr",
+          "eq": "${id2}",
+          "name": "view 3 kept its ID"
+        }
+      ]
+    }
+  ]
+}

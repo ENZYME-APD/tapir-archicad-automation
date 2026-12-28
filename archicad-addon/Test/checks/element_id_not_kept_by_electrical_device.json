@@ -1,0 +1,178 @@
+{
+  "title": "Archicad 30 keeps no new Element ID on an Electrical Device: SetElementInfoStrings and SetPropertyValuesOfElements say so instead of answering success, and a wall still takes it",
+  "minTapir": "3.1.1",
+  "minArchicad": "30",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "a device",
+      "command": "CreateElectricalDevices",
+      "stopOnFail": true,
+      "params": {
+        "electricalDevicesData": [
+          {
+            "position": {
+              "x": 1900.0,
+              "y": 1540.0,
+              "z": 1.0
+            }
+          }
+        ]
+      },
+      "save": {
+        "dev": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 1900.0,
+              "y": 1545.0
+            },
+            "endCoordinate": {
+              "x": 1904.0,
+              "y": 1545.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "the device's ID before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${dev}"
+            }
+          }
+        ],
+        "fields": [
+          "id"
+        ]
+      },
+      "save": {
+        "before": "detailsOfElements[0].id"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].id",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "SetElementInfoStrings on both",
+      "command": "SetElementInfoStrings",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${dev}"
+            },
+            "infoString": "TapirCheck D"
+          },
+          {
+            "elementId": {
+              "guid": "${wall}"
+            },
+            "infoString": "TapirCheck W"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "device: not kept, so no success"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "did not keep",
+          "name": "device: the error says so"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "wall: set"
+        }
+      ]
+    },
+    {
+      "id": "the IDs after it",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${dev}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${wall}"
+            }
+          }
+        ],
+        "fields": [
+          "id"
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].id",
+          "eq": "${before}",
+          "name": "the device kept its old ID"
+        },
+        {
+          "path": "detailsOfElements[1].id",
+          "eq": "TapirCheck W",
+          "name": "the wall has the new one"
+        }
+      ]
+    }
+  ]
+}
