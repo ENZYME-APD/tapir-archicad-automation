@@ -893,13 +893,16 @@ static GS::UniString GetElementChangeFailureMessage (GSErrCode err, const API_El
     return GS::UniString::Printf ("The parameters of element with guid %T were set, but Archicad refused to change the element with them (ACAPI_Element_Change failed)", guidString.ToPrintf ());
 }
 
+// The largest difference two real parameter values may have to count as the same: 1e-7 of the
+// larger of them, and at least 1e-7 (in metres for a length, radians for an angle).
+static double GetRealParameterTolerance (double value1, double value2)
+{
+    return 1e-7 * GS::Max (1.0, GS::Max (std::abs (value1), std::abs (value2)));
+}
+
 static bool IsSameRealParameterValue (double value1, double value2)
 {
-    const double diff = (value1 > value2) ? value1 - value2 : value2 - value1;
-    const double abs1 = (value1 < 0.0) ? -value1 : value1;
-    const double abs2 = (value2 < 0.0) ? -value2 : value2;
-    const double scale = GS::Max (1.0, GS::Max (abs1, abs2));
-    return diff <= 1e-7 * scale;
+    return std::abs (value1 - value2) <= GetRealParameterTolerance (value1, value2);
 }
 
 // Whether two parameter lists hold the same value for a parameter of the same name, type and shape.
@@ -1002,46 +1005,91 @@ static GS::UniString ToWrittenString (const GS::UniString& given, USize maxLengt
     return GS::UniString (given.ToUStr (0, GS::Min (given.GetLength (), maxLength - 1)).Get ());
 }
 
-// Whether a parameter holds exactly the given value. A simple value is given with dim1 = dim2 = 0
-// and one item, an array value item by item in the order GetGDLParametersOfElements reports it (and
-// ApplyArrayParameterChanges writes it).
-static bool IsGivenValueKept (const API_AddParType& param, const SetGDLParametersOfElementsCommand::ArrayParameterChange& given)
-{
-    const bool isString = (given.typeID == APIParT_CString || given.typeID == APIParT_Title);
-    const USize givenCount = isString ? given.stringValues.GetSize () : given.numberValues.GetSize ();
+// A parameter value: one item with dim1 = dim2 = 0, or the items of an array in the order
+// GetGDLParametersOfElements reports them (and ApplyArrayParameterChanges writes them).
+using GDLParameterValue = SetGDLParametersOfElementsCommand::ArrayParameterChange;
 
-    if (given.dim1 == 0) {
-        if (param.typeMod != API_ParSimple || givenCount != 1) {
-            return false;
-        }
+static bool IsStringParameterType (API_AddParID typeID)
+{
+    return typeID == APIParT_CString || typeID == APIParT_Title;
+}
+
+// The value a parameter holds: all of it, or only the array item at itemIndex (counted the way
+// GetGDLParametersOfElements lists the items), which is then one item.
+static GDLParameterValue GetParameterValue (const API_AddParType& param, const GS::Optional<UIndex>& itemIndex = {})
+{
+    GDLParameterValue value;
+    value.name = param.name;
+    value.typeID = param.typeID;
+    const bool isString = IsStringParameterType (param.typeID);
+    if (param.typeMod != API_ParArray) {
         if (isString) {
-            return GS::UniString (param.value.uStr) == ToWrittenString (given.stringValues[0], static_cast<USize> (API_UAddParStrLen));
+            value.stringValues.Push (GS::UniString (param.value.uStr));
+        } else {
+            value.numberValues.Push (param.value.real);
         }
-        return IsGivenNumberKept (given.typeID, param.value.real, given.numberValues[0]);
+        return value;
     }
 
-    if (param.typeMod != API_ParArray || param.value.array == nullptr) {
-        return false;
+    if (!itemIndex.HasValue ()) {
+        value.dim1 = param.dim1;
+        value.dim2 = param.dim2;
+    }
+    if (param.value.array == nullptr) {
+        return value;
     }
     const USize itemCount = static_cast<USize> (param.dim1) * static_cast<USize> (param.dim2);
-    if (givenCount != itemCount) {
-        return false;
-    }
-
     Int32 strPos = 0;
-    for (UIndex itemIndex = 0; itemIndex < itemCount; ++itemIndex) {
+    for (UIndex ii = 0; ii < itemCount; ++ii) {
+        const bool wanted = !itemIndex.HasValue () || *itemIndex == ii;
         if (isString) {
             // The same walk as AddValueString: consecutive null-terminated strings.
-            const GS::uchar_t* keptStr = (reinterpret_cast<GS::uchar_t*> (*param.value.array)) + strPos;
-            strPos += GS::ucslen32 (keptStr) + 1;
-            if (GS::UniString (keptStr) != ToWrittenString (given.stringValues[itemIndex])) {
+            const GS::uchar_t* itemStr = (reinterpret_cast<GS::uchar_t*> (*param.value.array)) + strPos;
+            strPos += GS::ucslen32 (itemStr) + 1;
+            if (wanted) {
+                value.stringValues.Push (GS::UniString (itemStr));
+            }
+        } else if (wanted) {
+            value.numberValues.Push (((double*) *param.value.array)[ii]);
+        }
+    }
+    return value;
+}
+
+// Whether `kept` (read back) holds the given value item by item, compared the way
+// GetGDLParametersOfElements reads it; a given string as cut to maxStringLength when written.
+static bool IsSameAsGiven (const GDLParameterValue& given, const GDLParameterValue& kept, USize maxStringLength)
+{
+    if (IsStringParameterType (given.typeID)) {
+        if (given.stringValues.GetSize () != kept.stringValues.GetSize ()) {
+            return false;
+        }
+        for (UIndex ii = 0; ii < given.stringValues.GetSize (); ++ii) {
+            if (kept.stringValues[ii] != ToWrittenString (given.stringValues[ii], maxStringLength)) {
                 return false;
             }
-        } else if (!IsGivenNumberKept (given.typeID, ((double*) *param.value.array)[itemIndex], given.numberValues[itemIndex])) {
+        }
+        return true;
+    }
+    if (given.numberValues.GetSize () != kept.numberValues.GetSize ()) {
+        return false;
+    }
+    for (UIndex ii = 0; ii < given.numberValues.GetSize (); ++ii) {
+        if (!IsGivenNumberKept (given.typeID, kept.numberValues[ii], given.numberValues[ii])) {
             return false;
         }
     }
     return true;
+}
+
+// Whether a parameter holds exactly the given value: a simple value given with dim1 = dim2 = 0
+// and one item, or a whole array value.
+static bool IsGivenValueKept (const API_AddParType& param, const GDLParameterValue& given)
+{
+    if (given.dim1 == 0) {
+        return param.typeMod == API_ParSimple && IsSameAsGiven (given, GetParameterValue (param), static_cast<USize> (API_UAddParStrLen));
+    }
+    return param.typeMod == API_ParArray && param.value.array != nullptr && IsSameAsGiven (given, GetParameterValue (param), MaxStrValueLength);
 }
 
 // ACAPI_Element_Change can succeed and still not keep a written parameter: Archicad overrides some
@@ -1055,15 +1103,18 @@ static bool IsGivenValueKept (const API_AddParType& param, const SetGDLParameter
 // sets the parameter itself leaves the committed block, and so the read-back, at the old value
 // (#2396). So the read-back is also compared with the value given in the request (givenValues: the
 // simple values and whole arrays given, in the order they were written).
+// With a non-null readParamsOut the parameters read back are handed over to the caller, who
+// disposes them; it stays empty when they could not be read.
 static GSErrCode CheckWrittenParametersKept (
     API_ParamOwnerType& paramOwner,
     const API_GetParamsType& committedParams,
     const GS::Array<GS::String>& writtenNames,
     const GS::Array<SetGDLParametersOfElementsCommand::ArrayParameterChange>& givenValues,
     const API_Guid& elemGuid,
-    GS::UniString& errMessage)
+    GS::UniString& errMessage,
+    API_GetParamsType* readParamsOut = nullptr)
 {
-    if (writtenNames.IsEmpty () || committedParams.params == nullptr) {
+    if ((writtenNames.IsEmpty () && readParamsOut == nullptr) || committedParams.params == nullptr) {
         return NoError;
     }
 
@@ -1106,7 +1157,11 @@ static GSErrCode CheckWrittenParametersKept (
             notKeptNames.Append (GS::UniString (name.ToCStr ()));
         }
     }
-    ACAPI_DisposeAddParHdl (&readParams.params);
+    if (readParamsOut != nullptr) {
+        *readParamsOut = readParams;
+    } else {
+        ACAPI_DisposeAddParHdl (&readParams.params);
+    }
 
     if (notKeptNames.IsEmpty ()) {
         return NoError;
@@ -1156,6 +1211,227 @@ static GS::ObjectState CreateGDLParametersWouldChange (const API_GetParamsType& 
     return wouldChange;
 }
 
+// --- readBack of SetGDLParametersOfElements (#4387) ---
+
+static bool IsRealParameterType (API_AddParID typeID)
+{
+    switch (typeID) {
+        case APIParT_ColRGB:
+        case APIParT_Intens:
+        case APIParT_Length:
+        case APIParT_RealNum:
+        case APIParT_Angle:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// A single value given for a parameter or an array item, read the way SetOneGDLParameter reads it
+// (an Angle in radians, as given). False for a value of another type or a type without values.
+static bool ParseGivenSingleValue (const GS::ObjectState& parameter, API_AddParID typeID, GDLParameterValue& value)
+{
+    if (IsStringParameterType (typeID)) {
+        GS::UniString given;
+        if (!parameter.Get (ParameterValueFieldName, given)) {
+            return false;
+        }
+        value.stringValues.Push (given);
+        return true;
+    }
+
+    API_ChangeParamType changeParam = {};
+    bool parsed = false;
+    switch (typeID) {
+        case APIParT_Integer:
+        case APIParT_PenCol:
+        case APIParT_LineTyp:
+        case APIParT_Mater:
+        case APIParT_FillPat:
+        case APIParT_BuildingMaterial:
+        case APIParT_Profile:
+            parsed = SetParamValueInteger (changeParam, parameter);
+            break;
+        case APIParT_LightSw:
+            parsed = SetParamValueOnOff (changeParam, parameter);
+            break;
+        case APIParT_Boolean:
+            parsed = SetParamValueBool (changeParam, parameter);
+            break;
+        default:
+            parsed = IsRealParameterType (typeID) && SetParamValueDouble (changeParam, parameter);
+            break;
+    }
+    if (parsed) {
+        value.numberValues.Push (changeParam.realValue);
+    }
+    return parsed;
+}
+
+template<typename T, typename Convert>
+static void AddNumberValue (GS::ObjectState& os, const char* field, const GDLParameterValue& value, Convert convert)
+{
+    if (value.dim1 == 0) {
+        if (!value.numberValues.IsEmpty ()) {
+            os.Add (field, convert (value.numberValues[0]));
+        }
+        return;
+    }
+    const auto& itemAdder = os.AddList<T> (field);
+    for (double number : value.numberValues) {
+        itemAdder (convert (number));
+    }
+}
+
+// Adds the value in the format of the value of GetGDLParametersOfElements: one value, or the
+// list of the items of an array.
+static void AddParameterValue (GS::ObjectState& os, const char* field, const GDLParameterValue& value)
+{
+    switch (value.typeID) {
+        case APIParT_CString:
+        case APIParT_Title:
+            if (value.dim1 == 0) {
+                if (!value.stringValues.IsEmpty ()) {
+                    os.Add (field, value.stringValues[0]);
+                }
+            } else {
+                const auto& itemAdder = os.AddList<GS::UniString> (field);
+                for (const GS::UniString& item : value.stringValues) {
+                    itemAdder (item);
+                }
+            }
+            break;
+        case APIParT_Integer:
+        case APIParT_PenCol:
+        case APIParT_LineTyp:
+        case APIParT_Mater:
+        case APIParT_FillPat:
+        case APIParT_BuildingMaterial:
+        case APIParT_Profile:
+            AddNumberValue<Int32> (os, field, value, [] (double number) { return static_cast<Int32> (number); });
+            break;
+        case APIParT_LightSw:
+            AddNumberValue<GS::String> (os, field, value, [] (double number) { return GS::String (static_cast<Int32> (number) == 0 ? "Off" : "On"); });
+            break;
+        case APIParT_Boolean:
+            AddNumberValue<bool> (os, field, value, [] (double number) { return static_cast<Int32> (number) != 0; });
+            break;
+        default:
+            AddNumberValue<double> (os, field, value, [] (double number) { return number; });
+            break;
+    }
+}
+
+// The largest difference a real value read back may have from the one given and count as kept.
+static double GetValueTolerance (const GDLParameterValue& given, const GDLParameterValue& kept)
+{
+    double tolerance = GetRealParameterTolerance (0.0, 0.0);
+    const USize count = GS::Min (given.numberValues.GetSize (), kept.numberValues.GetSize ());
+    for (UIndex ii = 0; ii < count; ++ii) {
+        tolerance = GS::Max (tolerance, GetRealParameterTolerance (given.numberValues[ii], kept.numberValues[ii]));
+    }
+    return tolerance;
+}
+
+// One item of readBack: the given parameter (by name or index, an array item with index1/index2),
+// the value requested, the value read back after the change and whether it was kept. readParams
+// are the parameters read back, with no params when they could not be read.
+static GS::ObjectState CreateGDLParameterReadBack (
+    const GS::ObjectState& given,
+    const API_GetParamsType& readParams,
+    const GS::HashTable<GS::String, API_AddParID>& typeDictionary,
+    const GS::HashTable<short, GS::String>& indexNameDictionary)
+{
+    GS::ObjectState item;
+    GS::String name;
+    short index = 0;
+    const bool hasIndex = given.Get ("index", index);
+    if (given.Get ("name", name)) {
+        char truncatedName[API_NameLen] = {};
+        CHTruncate (name.ToCStr (), truncatedName, API_NameLen);
+        name = truncatedName;
+    } else if (hasIndex && indexNameDictionary.ContainsKey (index)) {
+        name = indexNameDictionary[index];
+    }
+    item.Add ("name", name);
+
+    const API_AddParType* readParam = (readParams.params != nullptr && !name.IsEmpty ()) ? FindParameterByName (readParams, name.ToCStr ()) : nullptr;
+    if (readParam != nullptr) {
+        item.Add ("index", readParam->index);
+    } else if (hasIndex) {
+        item.Add ("index", index);
+    }
+
+    GDLParameterValue requested;
+    requested.name = name;
+    requested.typeID = typeDictionary.ContainsKey (name) ? typeDictionary[name] : APIParT_Dictionary;
+
+    bool parsed = false;
+    bool shapeMatches = false;
+    GS::Optional<UIndex> itemIndex;
+    USize maxStringLength = MaxStrValueLength;
+    if (given.IsList (ParameterValueFieldName)) {
+        parsed = SetGDLParametersOfElementsCommand::ParseArrayParameterValue (given, requested.typeID, requested);
+        shapeMatches = readParam != nullptr && readParam->typeMod == API_ParArray && readParam->value.array != nullptr;
+    } else {
+        parsed = ParseGivenSingleValue (given, requested.typeID, requested);
+        Int32 index1 = 0;
+        if (given.Get ("index1", index1)) {
+            Int32 index2 = 1;
+            given.Get ("index2", index2);
+            item.Add ("index1", index1);
+            item.Add ("index2", index2);
+            if (readParam != nullptr && readParam->typeMod == API_ParArray && readParam->value.array != nullptr &&
+                index1 >= 1 && index1 <= readParam->dim1 && index2 >= 1 && index2 <= readParam->dim2) {
+                itemIndex = static_cast<UIndex> ((index1 - 1) * readParam->dim2 + (index2 - 1));
+                shapeMatches = true;
+            }
+        } else {
+            shapeMatches = readParam != nullptr && readParam->typeMod == API_ParSimple;
+            maxStringLength = static_cast<USize> (API_UAddParStrLen);
+        }
+    }
+    if (parsed) {
+        AddParameterValue (item, "requestedValue", requested);
+    }
+
+    // A title has no value, and a parameter that is gone or changed its type or shape cannot be compared.
+    if (!parsed || !shapeMatches || readParam->typeID != requested.typeID || requested.typeID == APIParT_Title) {
+        item.Add ("outcome", GS::String ("unverifiable"));
+        return item;
+    }
+
+    const GDLParameterValue kept = GetParameterValue (*readParam, itemIndex);
+    AddParameterValue (item, "valueReadBack", kept);
+    if (IsRealParameterType (requested.typeID)) {
+        item.Add ("tolerance", GetValueTolerance (requested, kept));
+    }
+    item.Add ("outcome", GS::String (IsSameAsGiven (requested, kept, maxStringLength) ? "kept" : "changed"));
+    return item;
+}
+
+// readBack for every given parameter of an element, in the order given (the items of the legacy
+// nested "parameters" lists in their place).
+static GS::Array<GS::ObjectState> CreateGDLParametersReadBack (
+    const GS::Array<GS::ObjectState>& elemGdlParameters,
+    const API_GetParamsType& readParams,
+    const GS::HashTable<GS::String, API_AddParID>& typeDictionary,
+    const GS::HashTable<short, GS::String>& indexNameDictionary)
+{
+    GS::Array<GS::ObjectState> readBack;
+    for (const GS::ObjectState& item : elemGdlParameters) {
+        GS::Array<GS::ObjectState> nested;
+        if (item.Get ("parameters", nested)) {
+            for (const GS::ObjectState& parameter : nested) {
+                readBack.Push (CreateGDLParameterReadBack (parameter, readParams, typeDictionary, indexNameDictionary));
+            }
+        } else {
+            readBack.Push (CreateGDLParameterReadBack (item, readParams, typeDictionary, indexNameDictionary));
+        }
+    }
+    return readBack;
+}
+
 SetGDLParametersOfElementsCommand::SetGDLParametersOfElementsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -1193,6 +1469,10 @@ GS::Optional<GS::UniString> SetGDLParametersOfElementsCommand::GetInputParameter
         },
         "dryRun": {
             "$ref": "#/DryRun"
+        },
+        "readBack": {
+            "type": "boolean",
+            "description": "Optional. When true, the result of every element that was changed lists each given parameter in readBack: the value requested, the value read back after the change and whether it was kept, also for A, B and single array items, which the default comparison leaves out. It does not change which results succeed. Not given on a dry run, whose wouldChange is a prediction, nor for railing components. Default is false."
         }
     },
     "additionalProperties": false,
@@ -1211,8 +1491,53 @@ GS::Optional<GS::UniString> SetGDLParametersOfElementsCommand::GetRawResponseSch
                 "$ref": "#/DryRunFlag"
             },
             "executionResults": {
-                "$ref": "#/ChangeExecutionResults",
-                "description": "One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them."
+                "type": "array",
+                "description": "One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them. With readBack true, the result of an element that was changed, successful or not, carries readBack.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "description": "The element was changed and every given value was kept, as compared by default.",
+                            "properties": {
+                                "success": {
+                                    "type": "boolean",
+                                    "enum": [ true ]
+                                },
+                                "readBack": {
+                                    "$ref": "#/GDLParameterReadBackList"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "success"
+                            ]
+                        },
+                        {
+                            "$ref": "#/WouldChangeExecutionResult"
+                        },
+                        {
+                            "type": "object",
+                            "description": "The element was not changed, or a given value was not kept.",
+                            "properties": {
+                                "success": {
+                                    "type": "boolean",
+                                    "enum": [ false ]
+                                },
+                                "error": {
+                                    "$ref": "#/Error"
+                                },
+                                "readBack": {
+                                    "$ref": "#/GDLParameterReadBackList"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "success",
+                                "error"
+                            ]
+                        }
+                    ]
+                }
             }
         },
         "additionalProperties": false,
@@ -1229,6 +1554,9 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
     GS::Array<GS::ObjectState> elementsWithGDLParameters;
     parameters.Get ("elementsWithGDLParameters", elementsWithGDLParameters);
     const bool dryRun = IsDryRun (parameters);
+    bool readBackRequested = false;
+    parameters.Get ("readBack", readBackRequested);
+    const bool reportReadBack = readBackRequested && !dryRun;
 
     GS::ObjectState response;
     AddDryRunField (response, dryRun);
@@ -1250,6 +1578,8 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
             GSErrCode err = NoError;
             GS::UniString errMessage;
             GS::ObjectState wouldChange;
+            // With readBack true, filled once the element was changed.
+            GS::Optional<GS::Array<GS::ObjectState>> readBack;
             const GS::ObjectState* elementId = elementWithGDLParameters.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
@@ -1304,6 +1634,8 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
                 // The values given, in the order written, checked against the element once it is changed.
                 GS::Array<ArrayParameterChange> givenValues;
                 bool elementChanged = false;
+                GS::HashTable<GS::String, API_AddParID> gdlParametersTypeDictionary;
+                GS::HashTable<short, GS::String> gdlParametersIndexNameDictionary;
                 err = ACAPI_LibraryPart_GetActParameters (&getParams);
                 if (err != NoError) {
                     errMessage = GS::UniString::Printf ("Failed to read the GDL parameters of element with guid %T (ACAPI_LibraryPart_GetActParameters)", APIGuidToString (elemGuid).ToPrintf ());
@@ -1312,8 +1644,6 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
                         paramsBefore.params = nullptr;
                     }
                     const GSSize nParams = BMGetHandleSize ((GSHandle) getParams.params) / sizeof (API_AddParType);
-                    GS::HashTable<GS::String, API_AddParID> gdlParametersTypeDictionary;
-                    GS::HashTable<short, GS::String> gdlParametersIndexNameDictionary;
                     for (GSIndex ii = 0; ii < nParams; ++ii) {
                         const API_AddParType& actParam = (*getParams.params)[ii];
                         if (actParam.typeID != APIParT_Separator) {
@@ -1444,24 +1774,34 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
                 }
                 ACAPI_LibraryPart_CloseParameters ();
                 if (elementChanged) {
-                    err = CheckWrittenParametersKept (paramOwner, getParams, writtenNames, givenValues, elemGuid, errMessage);
+                    API_GetParamsType readParams = {};
+                    err = CheckWrittenParametersKept (paramOwner, getParams, writtenNames, givenValues, elemGuid, errMessage, reportReadBack ? &readParams : nullptr);
+                    if (reportReadBack) {
+                        readBack = CreateGDLParametersReadBack (elemGdlParameters, readParams, gdlParametersTypeDictionary, gdlParametersIndexNameDictionary);
+                    }
+                    ACAPI_DisposeAddParHdl (&readParams.params);
                 }
                 ACAPI_DisposeAddParHdl (&getParams.params);
                 ACAPI_DisposeAddParHdl (&paramsBefore.params);
             }
 
+            GS::ObjectState result;
             if (err != NoError) {
                 if (errMessage.IsEmpty ()) {
-                    executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change parameters of element with guid %T", APIGuidToString (elemGuid).ToPrintf ())));
+                    result = CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change parameters of element with guid %T", APIGuidToString (elemGuid).ToPrintf ()));
                 } else {
-                    executionResults (CreateFailedExecutionResult (err, errMessage));
+                    result = CreateFailedExecutionResult (err, errMessage);
                 }
             } else if (dryRun) {
-                executionResults (CreateWouldChangeExecutionResult (wouldChange));
+                result = CreateWouldChangeExecutionResult (wouldChange);
             } else {
                 changeReporter.MarkChanged (elemGuid);
-                executionResults (CreateSuccessfulExecutionResult ());
+                result = CreateSuccessfulExecutionResult ();
             }
+            if (readBack.HasValue ()) {
+                result.Add ("readBack", *readBack);
+            }
+            executionResults (result);
         }
 
         return NoError;
