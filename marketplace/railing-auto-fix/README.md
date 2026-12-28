@@ -174,7 +174,8 @@ It writes no files except the export you ask for and its settings file.
   slab, measure the height above the floor by hand.
 - Openings above the balusters, at the posts, and between the treads and the bottom rail of a stair are not measured, nor
   whether a railing is easy to climb (Approved Document K, 3.3b).
-- Archicad 29 and older make every segment of a railing follow the pattern of its first segment. There, a railing
+- Archicad 29 and older make every segment of a railing follow the pattern of its first segment, and Archicad 30 does so
+  until a segment gets a pattern of its own. There, a railing
   of several segments gets the pattern of segment 0 set to the best division by the post distance and by the
   baluster spacing (gap + width), which fits every segment whatever its length.
 - The gap between the last baluster and a post comes from the baluster set's offsets, and the gap below the

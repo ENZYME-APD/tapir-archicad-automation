@@ -51,7 +51,7 @@ A design aid, not a compliance certificate: check every number against the code 
    Nothing is listed as fixed that the read-back, with the balusters Archicad placed, does not show.
 
 Only segment heights, the heights of a placed handrail and rail, and the distributions of the pattern and its baluster
-set are written; rail ends, connections and library parts are never touched. Archicad 29 and older make every segment
+set are written; rail ends, connections and library parts are never touched. Archicad 29 and older (30 too, until a segment gets a pattern of its own) make every segment
 follow the pattern of segment 0, so there the pattern of segment 0 is set to the best division by the post distance
 and the baluster spacing, which fits every segment. Archicad 26 is left out: ModifyRailings cannot change a segment
 there (#4565).
@@ -709,6 +709,16 @@ def solve_segment(segment: dict, limits: dict, weights: dict, options: dict, uni
     return {"update": update, "changes": changes, "unsolved": unsolved, "after": after}
 
 
+def same_patterns(segments: list[dict]) -> bool:
+    """ Whether every segment has the same pattern settings. Archicad 30 too lets the segments of a railing follow
+    segment 0 until one gets a pattern of its own, and refuses a change to another segment then; Tapir does not tell
+    which it is. Equal ones are therefore changed through segment 0, and the read-back says when one did not follow. """
+    def settings(segment: dict) -> tuple:
+        entry = segment.get("entry") or {}
+        return entry.get("distribution"), (entry.get("balusterSet") or {}).get("distribution")
+    return all(settings(s) == settings(segments[0]) for s in segments[1:])
+
+
 def uniform_pattern(segments: list[dict], limits: dict) -> tuple[dict, list[str]]:
     """ For Archicad 29 and older, where every segment follows the pattern of segment 0: the best division by the post
     distance and by the baluster spacing, which gives each segment the fewest patterns and balusters that meet the
@@ -1227,7 +1237,7 @@ class RailingAutoFix:
         for railing in self.railings:
             plan = {"railing": railing, "failing": False, "unchecked": bool(railing["unread"]),
                     "update": {"elementId": railing["elementId"], "segments": []}, "rows": []}
-            many = len(railing["segments"]) > 1 and uniform
+            many = len(railing["segments"]) > 1 and (uniform or same_patterns(railing["segments"]))
             solutions = {}
             for segment in railing["segments"]:
                 findings = check_segment(segment, limits, options)
@@ -1245,7 +1255,7 @@ class RailingAutoFix:
                 else:
                     for index, (fs, s) in solutions.items():
                         if s and any(f["key"] in ("gap", "span") and f["ok"] is False for f in fs):
-                            s["unsolved"].append(f"Archicad {self.archicad_version or 29} gives every segment one pattern, "
+                            s["unsolved"].append("Archicad gives every segment of this railing one pattern, "
                                                  "and the pattern of a segment of this railing must be left alone.")
             for segment in railing["segments"]:
                 findings, solution = solutions[segment["index"]]
@@ -1319,7 +1329,7 @@ class RailingAutoFix:
             for note in plan.get("sharedNotes", []):
                 rows.append({**base, "kind": "setting", "key": "", "item": "Pattern of every segment",
                              "now": None, "limit": "", "after": None, "status": "fix",
-                             "result": f"Archicad {self.archicad_version or 29} gives every segment the pattern of "
+                             "result": f"Archicad gives every segment the pattern of "
                                        f"segment 1, which is set to: {note}."})
         if not rows and not notes:
             return
@@ -1713,8 +1723,8 @@ def _judgement_tests() -> list[tuple[str, bool]]:
                   and found(side, "span")["ok"] is True and found(side, "rest")["ok"] is False
                   and abs(found(side, "rest")["now"] - 0.15) < 1e-9))
     app = planned(_test_railing(long, side))
-    tests.append(("corner: both segments get more balusters and keep their posts", [list(u["pattern"]) for u in
-                  app.plans["R1"]["update"]["segments"]] == [["balusterSet"]] * 2
+    tests.append(("corner: both segments get more balusters through segment 0, whose pattern they share", [
+                  (u["index"], "balusterSet" in u["pattern"]) for u in app.plans["R1"]["update"]["segments"]] == [(0, True)]
                   and not any(r["status"] == "fail" for r in app.rows)))
     after = _test_railing(cut(3.0, [9, 9, 9, 0], ten, slacks[0]), cut(2.2, [9, 9, 2], ten, slacks[1]))
     tests.append(("corner: with 10 divisions [9, 9, 9, 0] and [9, 9, 2] are fixed", read_back_result(
