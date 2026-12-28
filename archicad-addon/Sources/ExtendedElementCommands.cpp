@@ -39552,3 +39552,267 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
         }
     });
 }
+
+CreateWallEndsCommand::CreateWallEndsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String CreateWallEndsCommand::GetName () const
+{
+    return "CreateWallEnds";
+}
+
+GS::Optional<GS::UniString> CreateWallEndsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "wallEndsData": {
+                "type": "array",
+                "description": "The wall ends to place.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "ownerWallId": {
+                            "$ref": "#/ElementId",
+                            "description": "The straight wall to place the wall end on."
+                        },
+                        "end": {
+                            "type": "string",
+                            "description": "Where on the wall: Beginning is at its begCoordinate, End at its endCoordinate.",
+                            "enum": [
+                                "Beginning",
+                                "End"
+                            ]
+                        },
+                        "libraryPartName": {
+                            "type": "string",
+                            "description": "Optional. Localized name of a library part of the Wall End subtype. It starts from its own width and GDL parameters. When omitted, the part and the parameters of the Wall End tool are used."
+                        },
+                        "parameters": {
+                            "type": "array",
+                            "description": "Optional GDL parameters to set by name, as CreateObjects takes them. B and ZZYZX are refused: the height is always that of the wall. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
+                            "items": { "$ref": "#/ElementGDLParameterData" }
+                        },
+                        "id": {
+                            "type": "string",
+                            "description": "Optional Element ID of the new wall end. When omitted it gets the next automatic ID of its tool."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "ownerWallId",
+                        "end"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "wallEndsData"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> CreateWallEndsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/ElementIdsOrErrors"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements"
+        ]
+    })";
+}
+
+// A wall end is a window with the variation Wall End. No field says which end of the wall it is on:
+// objLoc does, 0 at the beginning and the length of the wall at the end.
+static bool IsWallEnd (const API_Element& element)
+{
+#ifdef ServerMainVers_2600
+    return element.header.type.typeID == API_WindowID && element.header.type.variationID == APIVarId_WallEnd;
+#else
+    return element.header.typeID == API_WindowID && element.header.variationID == APIVarId_WallEnd;
+#endif
+}
+
+static bool HasWallEndAt (const API_Guid& wallGuid, double position)
+{
+    GS::Array<API_Guid> windows;
+    ACAPI_Grouping_GetConnectedElements (wallGuid, API_WindowID, &windows);
+    for (const API_Guid& windowGuid : windows) {
+        API_Element window = {};
+        window.header.guid = windowGuid;
+        if (ACAPI_Element_Get (&window) == NoError && IsWallEnd (window) && std::fabs (window.window.objLoc - position) < EPS) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The wall end library part of that name. It is searched for under the Wall End subtype: a search
+// with the window typeID does not find these parts (#2634).
+static GSErrCode FindWallEndLibraryPart (const GS::UniString& name, Int32& libInd)
+{
+    API_LibPart libPart = {};
+    CHTruncate (GetWallEndSubtypeUnID ().ToCStr ().Get (), libPart.parentUnID, sizeof (libPart.parentUnID));
+    const USize maxNameLength = sizeof (libPart.docu_UName) / sizeof (libPart.docu_UName[0]) - 1;
+    GS::ucscpy (libPart.docu_UName, name.ToUStr (0, GS::Min (name.GetLength (), maxNameLength)).Get ());
+    const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, true);
+    delete libPart.location;
+    libInd = libPart.index;
+    return err;
+}
+
+// Creates one wall end inside the caller's undo scope and returns its item of the response.
+static GS::ObjectState CreateWallEnd (const GS::ObjectState& item)
+{
+    const GS::ObjectState* ownerWallId = item.Get ("ownerWallId");
+    if (ownerWallId == nullptr) {
+        return CreateErrorResponse (APIERR_BADPARS, "Missing required 'ownerWallId' field.");
+    }
+    API_Element wall = {};
+    wall.header.guid = GetGuidFromObjectState (*ownerWallId);
+    if (!DoesWallExist (wall.header.guid) || ACAPI_Element_Get (&wall) != NoError) {
+        return CreateErrorResponse (APIERR_BADID, "Failed to load owner wall.");
+    }
+    if (wall.wall.type == APIWtyp_Poly || std::fabs (wall.wall.angle) > EPS) {
+        return CreateErrorResponse (APIERR_BADPARS, "CreateWallEnds places wall ends on straight walls only; the owner wall is curved or polygonal.");
+    }
+
+    GS::UniString end;
+    item.Get ("end", end);
+    const double position = (end == "End")
+        ? std::hypot (wall.wall.endC.x - wall.wall.begC.x, wall.wall.endC.y - wall.wall.begC.y)
+        : 0.0;
+    if (HasWallEndAt (wall.header.guid, position)) {
+        return CreateErrorResponse (APIERR_BADPARS, "The wall already has a wall end there. Delete it first, or change its library part with ChangeLibraryPartOfElements.");
+    }
+
+    API_Element element = {};
+    API_ElementMemo memo = {};
+    const GS::OnExit cleanup ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+#ifdef ServerMainVers_2600
+    element.header.type = API_ElemType (API_WindowID, APIVarId_WallEnd);
+#else
+    element.header.typeID = API_WindowID;
+    element.header.variationID = APIVarId_WallEnd;
+#endif
+    GSErrCode err = ACAPI_Element_GetDefaults (&element, &memo);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to read the settings of the Wall End tool.");
+    }
+
+    element.header.floorInd = wall.header.floorInd;
+    element.header.layer = wall.header.layer;
+    element.window.owner = wall.header.guid;
+    element.window.objLoc = position;
+    // Archicad cuts the wall back over its whole height, so a lower wall end would leave a gap.
+    element.window.lower = 0.0;
+    element.window.openingBase.height = wall.wall.height;
+
+    GS::UniString libraryPartName;
+    if (item.Get ("libraryPartName", libraryPartName) && !libraryPartName.IsEmpty ()) {
+        Int32 libInd = 0;
+        err = FindWallEndLibraryPart (libraryPartName, libInd);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to resolve `libraryPartName`: no wall end library part with that name.");
+        }
+        double a = 0.0;
+        double b = 0.0;
+        Int32 parameterCount = 0;
+        ACAPI_DisposeAddParHdl (&memo.params);
+        err = ACAPI_LibraryPart_GetParams (libInd, &a, &b, &parameterCount, &memo.params);
+        if (err != NoError || memo.params == nullptr) {
+            return CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, "Failed to read the parameters of the `libraryPartName` library part.");
+        }
+        element.window.openingBase.libInd = libInd;
+        element.window.openingBase.width = a;
+    }
+    // The height parameter of a wall end is ZZYZX. Archicad writes the height into B too, or the part's
+    // parameter script sets B, so a value given for either would be lost.
+    SetNumericParameter (memo.params, "ZZYZX", wall.wall.height);
+
+    GS::Array<GS::ObjectState> gdlParameters;
+    item.Get ("parameters", gdlParameters);
+    GS::Array<GS::UniString> warnings;
+    for (const GS::ObjectState& gdlParameter : gdlParameters) {
+        GS::UniString name;
+        gdlParameter.Get ("name", name);
+        if (CHEqualCStringsInsensitive (name.ToCStr (), "ZZYZX") || CHEqualCStringsInsensitive (name.ToCStr (), "B")) {
+            return CreateErrorResponse (APIERR_BADPARS, "'parameters' cannot set B or ZZYZX: the height of a wall end is always that of its wall.");
+        }
+        ApplyParameter (memo.params, gdlParameter, warnings);
+    }
+    if (!warnings.IsEmpty ()) {
+        GS::UniString message ("Failed to set the GDL parameters: ");
+        for (UIndex ii = 0; ii < warnings.GetSize (); ++ii) {
+            message += (ii > 0 ? "; " : "") + warnings[ii];
+        }
+        return CreateErrorResponse (APIERR_BADPARS, message + ".");
+    }
+    if (!gdlParameters.IsEmpty ()) {
+        GetNumericParameter (memo.params, "A", element.window.openingBase.width);
+    }
+
+    const Int32 libInd = element.window.openingBase.libInd;
+    err = ACAPI_Element_Create (&element, &memo);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to create wall end.");
+    }
+
+    // One that cannot be created as asked leaves nothing behind: the new wall end is deleted again.
+    API_Element created = {};
+    created.header.guid = element.header.guid;
+    err = ACAPI_Element_Get (&created);
+    if (err != NoError ||
+        !IsWallEnd (created) ||
+        created.window.owner != wall.header.guid ||
+        created.window.openingBase.libInd != libInd ||
+        std::fabs (created.window.objLoc - position) > EPS ||
+        std::fabs (created.window.openingBase.height - wall.wall.height) > EPS) {
+        ACAPI_Element_Delete ({ element.header.guid });
+        return CreateErrorResponse (err != NoError ? err : APIERR_REFUSEDPAR, "Archicad did not keep the end of the wall, the library part or the height of the new wall end, so it was not created.");
+    }
+
+    GS::UniString id;
+    if (item.Get ("id", id)) {
+        err = ChangeElementId (element.header.guid, id);
+        if (err != NoError) {
+            ACAPI_Element_Delete ({ element.header.guid });
+            return CreateErrorResponse (err, "Failed to set the id of the new wall end, so it was not created.");
+        }
+    }
+    return CreateElementIdObjectState (element.header.guid);
+}
+
+GS::ObjectState CreateWallEndsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> wallEndsData;
+    parameters.Get ("wallEndsData", wallEndsData);
+
+    // As for windows and doors, the floor plan has to be the current database.
+    API_DatabaseInfo previousDatabase = {};
+    bool databaseSwitched = false;
+    const GSErrCode databaseErr = SwitchCurrentDatabaseToFloorPlan (previousDatabase, databaseSwitched);
+    const GS::OnExit restoreDatabase ([&] () {
+        if (databaseSwitched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
+    if (databaseErr != NoError) {
+        return CreateErrorResponse (databaseErr, "Failed to activate the floor plan database, which is needed to create a wall end. Activate the floor plan in Archicad and run the command again.");
+    }
+
+    return ExecuteCreateWithElements ("Create Wall Ends", [&] (GS::Array<GS::ObjectState>& elements) {
+        for (const GS::ObjectState& item : wallEndsData) {
+            elements.Push (CreateWallEnd (item));
+        }
+    });
+}

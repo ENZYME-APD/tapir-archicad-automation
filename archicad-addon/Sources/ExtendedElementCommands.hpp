@@ -927,3 +927,13 @@ GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (const API_Element& el
                                                            const std::function<bool (API_Element& wanted, API_Element& mask)>& apply,
                                                            const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept,
                                                            ElementWrites& writes);
+
+class CreateWallEndsCommand : public CommandBase
+{
+public:
+    CreateWallEndsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};

@@ -1,0 +1,552 @@
+{
+  "title": "CreateWallEnds places a wall end at the beginning or the end of a straight wall, as high as the wall, and refuses what it cannot place (#2634)",
+  "minTapir": "3.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a wall end library part, below the Wall End subtype (by its main GUID, the same in every language)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Wall End",
+            "parentId": "0F059DC2-6053-11D7-9084-000393ABEA8E",
+            "path": "TapirCheckWallEnd/Tapir Check Wall End.gsm",
+            "a": 0.3,
+            "b": 0.25,
+            "script2D": "HOTSPOT2 0, 0",
+            "script3D": "ROTz -90\nBLOCK checkLength, WALL_THICKNESS, ZZYZX",
+            "parameters": [
+              {
+                "name": "ZZYZX",
+                "type": "Length",
+                "value": 1.0
+              },
+              {
+                "name": "checkLength",
+                "type": "Length",
+                "value": 0.25
+              },
+              {
+                "name": "AC_CutWidth",
+                "type": "Length",
+                "value": 0.25
+              }
+            ]
+          },
+          {
+            "name": "Tapir Check No Wall End",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "path": "TapirCheckWallEnd/Tapir Check No Wall End.gsm",
+            "script3D": "BLOCK A, B, 1"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].path",
+          "exists": true,
+          "name": "wall end part created"
+        },
+        {
+          "path": "libraryParts[1].path",
+          "exists": true,
+          "name": "object part created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "three straight walls, one of them drawn from right to left, and a curved one",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 2634,
+              "y": 2634
+            },
+            "endCoordinate": {
+              "x": 2638,
+              "y": 2634
+            },
+            "zCoordinate": 0.0,
+            "height": 3.2,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {
+              "x": 2638,
+              "y": 2644
+            },
+            "endCoordinate": {
+              "x": 2634,
+              "y": 2644
+            },
+            "zCoordinate": 0.0,
+            "height": 2.5,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {
+              "x": 2634,
+              "y": 2654
+            },
+            "endCoordinate": {
+              "x": 2638,
+              "y": 2654
+            },
+            "zCoordinate": 0.0,
+            "height": 2.5,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {
+              "x": 2634,
+              "y": 2664
+            },
+            "endCoordinate": {
+              "x": 2638,
+              "y": 2664
+            },
+            "zCoordinate": 0.0,
+            "height": 2.5,
+            "thickness": 0.3,
+            "arcAngle": 1.0
+          }
+        ]
+      },
+      "save": {
+        "w1": "elements[0].elementId.guid",
+        "w2": "elements[1].elementId.guid",
+        "w3": "elements[2].elementId.guid",
+        "curved": "elements[3].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[3].elementId.guid",
+          "exists": true,
+          "name": "walls created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "a wall end at each end of the first wall, at the end of the second, and one with the tool's settings",
+      "command": "CreateWallEnds",
+      "params": {
+        "wallEndsData": [
+          {
+            "ownerWallId": {
+              "guid": "${w1}"
+            },
+            "end": "Beginning",
+            "libraryPartName": "Tapir Check Wall End",
+            "id": "CHK-WE-01"
+          },
+          {
+            "ownerWallId": {
+              "guid": "${w1}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check Wall End",
+            "parameters": [
+              {
+                "name": "checkLength",
+                "value": 0.4
+              }
+            ]
+          },
+          {
+            "ownerWallId": {
+              "guid": "${w2}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check Wall End"
+          },
+          {
+            "ownerWallId": {
+              "guid": "${w2}"
+            },
+            "end": "Beginning"
+          }
+        ]
+      },
+      "save": {
+        "beg1": "elements[0].elementId.guid",
+        "end1": "elements[1].elementId.guid",
+        "end2": "elements[2].elementId.guid",
+        "beg2": "elements[3].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "beginning of the first wall"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "end of the first wall"
+        },
+        {
+          "path": "elements[2].elementId.guid",
+          "exists": true,
+          "name": "end of the second wall"
+        },
+        {
+          "path": "elements[3].elementId.guid",
+          "exists": true,
+          "name": "with the settings of the tool"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "refused: a taken end, a curved wall, a part that is no wall end, an unknown part, an unknown parameter, the height",
+      "command": "CreateWallEnds",
+      "params": {
+        "wallEndsData": [
+          {
+            "ownerWallId": {
+              "guid": "${w1}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check Wall End"
+          },
+          {
+            "ownerWallId": {
+              "guid": "${curved}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check Wall End"
+          },
+          {
+            "ownerWallId": {
+              "guid": "${w3}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check No Wall End"
+          },
+          {
+            "ownerWallId": {
+              "guid": "${w3}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check No Such Part"
+          },
+          {
+            "ownerWallId": {
+              "guid": "${w3}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check Wall End",
+            "parameters": [
+              {
+                "name": "noSuchParameter",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "ownerWallId": {
+              "guid": "${w3}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check Wall End",
+            "parameters": [
+              {
+                "name": "ZZYZX",
+                "value": 1.0
+              }
+            ]
+          },
+          {
+            "ownerWallId": {
+              "guid": "${w3}"
+            },
+            "end": "End",
+            "libraryPartName": "Tapir Check Wall End",
+            "parameters": [
+              {
+                "name": "B",
+                "value": 1.0
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "already has a wall end",
+          "name": "taken end refused"
+        },
+        {
+          "path": "elements[1].error.message",
+          "contains": "straight walls",
+          "name": "curved wall refused"
+        },
+        {
+          "path": "elements[2].error.message",
+          "contains": "libraryPartName",
+          "name": "object part refused"
+        },
+        {
+          "path": "elements[3].error.message",
+          "contains": "libraryPartName",
+          "name": "unknown part refused"
+        },
+        {
+          "path": "elements[4].error.message",
+          "contains": "noSuchParameter",
+          "name": "unknown parameter refused"
+        },
+        {
+          "path": "elements[5].error.message",
+          "contains": "ZZYZX",
+          "name": "height refused"
+        },
+        {
+          "path": "elements[6].error.message",
+          "contains": "cannot set B",
+          "name": "B refused"
+        }
+      ]
+    },
+    {
+      "id": "the walls have the wall ends placed, and none from a refused item",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w3}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${curved}"
+            }
+          }
+        ],
+        "connectedElementType": "Window"
+      },
+      "expect": [
+        {
+          "path": "connectedElements[0].elements",
+          "len": 2,
+          "name": "wall 1: 2"
+        },
+        {
+          "path": "connectedElements[1].elements",
+          "len": 2,
+          "name": "wall 2: 2"
+        },
+        {
+          "path": "connectedElements[2].elements",
+          "len": 0,
+          "name": "wall 3: 0"
+        },
+        {
+          "path": "connectedElements[3].elements",
+          "len": 0,
+          "name": "wall 4: 0"
+        }
+      ]
+    },
+    {
+      "id": "position, height and ID",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${beg1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${end1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${end2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${beg2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].id",
+          "eq": "CHK-WE-01",
+          "name": "id applied"
+        },
+        {
+          "path": "detailsOfElements[0].details.centerOffset",
+          "approx": 0.0,
+          "name": "beg1: position"
+        },
+        {
+          "path": "detailsOfElements[1].details.centerOffset",
+          "approx": 4.0,
+          "name": "end1: position"
+        },
+        {
+          "path": "detailsOfElements[2].details.centerOffset",
+          "approx": 4.0,
+          "name": "end2: position"
+        },
+        {
+          "path": "detailsOfElements[3].details.centerOffset",
+          "approx": 0.0,
+          "name": "beg2: position"
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 3.2,
+          "name": "beg1: height of the wall"
+        },
+        {
+          "path": "detailsOfElements[1].details.height",
+          "approx": 3.2,
+          "name": "end1: height of the wall"
+        },
+        {
+          "path": "detailsOfElements[2].details.height",
+          "approx": 2.5,
+          "name": "end2: height of the wall"
+        },
+        {
+          "path": "detailsOfElements[3].details.height",
+          "approx": 2.5,
+          "name": "beg2: height of the wall"
+        }
+      ]
+    },
+    {
+      "id": "in 3D each is in its own half of the wall, and as high as the wall",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${beg1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${end1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${end2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.zMin",
+          "approx": 0.0,
+          "tol": 0.01,
+          "name": "beg1: zMin"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.zMax",
+          "approx": 3.2,
+          "tol": 0.01,
+          "name": "beg1: zMax"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.zMax",
+          "approx": 3.2,
+          "tol": 0.01,
+          "name": "end1: zMax"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.zMax",
+          "approx": 2.5,
+          "tol": 0.01,
+          "name": "end2: zMax"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMin",
+          "lt": 2636.0,
+          "name": "beg1 at begCoordinate"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMax",
+          "lt": 2636.0,
+          "name": "beg1 only there"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.xMin",
+          "gt": 2636.0,
+          "name": "end1 at endCoordinate"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.xMax",
+          "lt": 2636.0,
+          "name": "end2 at endCoordinate, on the left"
+        }
+      ]
+    },
+    {
+      "id": "GDL parameters: the given value, else the library part's own",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${beg1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${end1}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "checkLength"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "approx": 0.25,
+          "name": "beg1: the part's own value"
+        },
+        {
+          "path": "gdlParametersOfElements[1].parameters[0].value",
+          "approx": 0.4,
+          "name": "end1: the given value"
+        }
+      ]
+    }
+  ]
+}

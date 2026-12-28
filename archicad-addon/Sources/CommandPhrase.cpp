@@ -29,6 +29,7 @@ const Phrase Phrases[] = {
     { "CreateDoors", "Placing doors" },
     { "CreateLamps", "Placing lamps" },
     { "CreateObjects", "Placing objects" },
+    { "CreateWallEnds", "Placing wall ends" },
     { "CreateWindows", "Placing windows" },
     { "DeleteAndReplaceAttributes", "Replacing attributes" },
     { "DeleteFavoritesWithManager", "Deleting favorites" },
