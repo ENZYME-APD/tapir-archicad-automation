@@ -130,10 +130,6 @@
         'Crear una cota de radio de un arco, un círculo, un muro curvo o un borde curvo de forjado',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         'Coloque la cota de radio en Archicad y léala con <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, que devuelve cómo la guardó Archicad. Esos valores son lo que necesita un comando de creación.',
-    'Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile':
-        'Establecer los valores de los modificadores de perfil, o el ancho y la altura estirados, de un muro, una viga o un pilar que usa un perfil',
-    'Read them with <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. To change them, change the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad.':
-        'Léalos con <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. Para cambiarlos, cambie el perfil con <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (una copia para estos elementos, o el propio perfil), o ajústelos en la configuración del elemento en Archicad.',
     'Move a window or door into another wall': 'Mover una ventana o una puerta a otro muro',
     'Delete it and create it in the other wall with <a href="../archicad-addon/#CreateWindows">CreateWindows</a> or <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; a favorite (<code>favoriteName</code>) gives it the same settings.':
         'Bórrela y créela en el otro muro con <a href="../archicad-addon/#CreateWindows">CreateWindows</a> o <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; un favorito (<code>favoriteName</code>) le da los mismos ajustes.',

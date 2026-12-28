@@ -6588,7 +6588,7 @@
     },
     "ElementProfileValues": {
         "type": "object",
-        "description": "The profile values of one wall, beam or column, measured on the stretched profile the element uses: the profile after the element's own stretch and modifier values.",
+        "description": "The profile values of one wall, beam or column: the sizes and modifier values the element gives its profile.",
         "properties": {
             "elementId": {
                 "$ref": "#/ElementId"
@@ -6621,26 +6621,42 @@
             },
             "width": {
                 "type": "number",
-                "description": "Width of the stretched profile (its bounding box): the element's own width where the profile stretches horizontally."
+                "description": "The total width of the profile on this element, after its stretch and modifiers."
             },
             "height": {
                 "type": "number",
-                "description": "Height of the stretched profile (its bounding box): the element's own height where the profile stretches vertically."
+                "description": "The total height of the profile on this element, after its stretch and modifiers."
+            },
+            "nominalWidth": {
+                "type": "number",
+                "description": "The nominal width of the profile on this element. Absent when Archicad gives none."
+            },
+            "nominalHeight": {
+                "type": "number",
+                "description": "The nominal height of the profile on this element. Absent when Archicad gives none."
+            },
+            "widthStretch": {
+                "type": "number",
+                "description": "The width of the horizontal stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone."
+            },
+            "heightStretch": {
+                "type": "number",
+                "description": "The height of the vertical stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone."
             },
             "profileModifiers": {
                 "type": "array",
-                "description": "The offset modifiers of the profile with the values this element has, measured the way GetProfiles measures them on the profile attribute: on the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, on the element's original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
+                "description": "The offset modifiers of the profile with the values this element has, as its settings in Archicad show them. The edges and anchors, and the value of a modifier Archicad gives no element value for, are those of the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, of its original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
                 "items": {
                     "$ref": "#/ProfileModifier"
                 }
             },
             "modifiersIncludeStretch": {
                 "type": "boolean",
-                "description": "True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers."
+                "description": "True when profileModifiers were read from the stretched profile, false when they were read from the element's original (unstretched) profile. It matters for a value that had to be measured there: only on the stretched profile does it include the stretch. Absent when neither profile carries modifiers."
             },
             "measuredOnProfileAttribute": {
                 "type": "boolean",
-                "description": "True when Archicad returned no profile of this beam or column segment, or one without its profile attribute and modifiers, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
+                "description": "True when Archicad returned neither the profile of this beam or column segment nor its total width or height, so the missing one was measured on the profile attribute itself, as GetProfiles measures it, without the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
             }
         },
         "additionalProperties": false,
