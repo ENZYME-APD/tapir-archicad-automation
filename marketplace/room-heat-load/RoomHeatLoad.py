@@ -1722,6 +1722,11 @@ class RoomHeatLoad:
             _("The design heat load of every heated room, taken from the zones and the elements around them. It "
               "asks only for what the model cannot tell. ") + _(DISCLAIMER),
             min_width=1180, min_height=760)
+        # A size of its own: many texts wrap at the window's width, so a window that took its size from its texts
+        # would change both in turn without end. The user can still resize it.
+        root = self.window.root
+        root.geometry(f"{max(1180, min(1620, root.winfo_screenwidth() - 40))}x"
+                      f"{max(760, min(1020, root.winfo_screenheight() - 60))}")
         self._build_body()
         self.window.add_button(_("Write to model..."), self.write_back)
         self.window.add_button(_("Export..."), self.export)
@@ -1746,7 +1751,8 @@ class RoomHeatLoad:
         tab = ttk.Frame(self.notebook, padding=10)
         self.notebook.add(tab, text=_("Project"))
         tab.columnconfigure(0, weight=1)
-        tab.columnconfigure(1, weight=1)
+        # in a narrow window the left side gives way: its long references are also in the tooltips
+        tab.columnconfigure(1, weight=1, minsize=540)
         tab.rowconfigure(1, weight=1)
 
         method = ttk.LabelFrame(tab, text=_("Method"), padding=(10, 6))
@@ -1800,9 +1806,9 @@ class RoomHeatLoad:
         ttk.Radiobutton(scope, text=_("Only the picked zones (one building or part)"), value="selection",
                         variable=self.scope, command=self._inputs_changed).grid(row=1, column=0, sticky="w")
         ttk.Button(scope, text=_("Use selected zones"), command=self.window.guarded(self.take_scope)).grid(
-            row=1, column=1, sticky="w", padx=(8, 0))
+            row=2, column=0, sticky="w", padx=(20, 0), pady=(2, 0))
         self.scope_note = ttk.Label(scope, text="", style="Muted.TLabel", justify="left")
-        self.scope_note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.scope_note.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
         follow_width(self.scope_note)
 
         values = ttk.LabelFrame(tab, text=_("Inputs the model cannot tell"), padding=(10, 6))
@@ -1965,8 +1971,9 @@ class RoomHeatLoad:
             ttk.Label(source, text=_(PARTS[part])).grid(row=0, column=column * 2, sticky="w",
                                                         padx=(0 if column == 0 else 16, 0))
             var = tk.StringVar(value="")
-            box = ttk.Combobox(source, textvariable=var, state="readonly", width=36)
-            box.grid(row=0, column=column * 2 + 1, sticky="w", padx=(6, 0))
+            box = ttk.Combobox(source, textvariable=var, state="readonly", width=24)
+            box.grid(row=0, column=column * 2 + 1, sticky="ew", padx=(6, 0))
+            source.columnconfigure(column * 2 + 1, weight=1)
             box.bind("<<ComboboxSelected>>",
                      lambda _e, part=part: self.window.guarded(lambda: self._u_property_picked(part))())
             self.u_read_vars[part] = var
