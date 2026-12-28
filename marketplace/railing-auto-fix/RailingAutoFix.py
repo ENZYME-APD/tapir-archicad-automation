@@ -33,7 +33,7 @@ A design aid, not a compliance certificate: check every number against the code 
    - distance between posts: the length of one pattern when the pattern has an inner post, else the segment.
    The lengths are taken in plan, so a sloping segment is measured as Archicad's horizontal clear gap.
    The settings only count when the balusters Archicad placed agree with them. What cannot be measured (several inner
-   posts or baluster sets in a pattern, a pattern over a corner, panels, an unknown width, a railing that cannot be
+   posts or baluster sets in a pattern, a pattern over a corner, a rest of unknown size without a baluster, panels, an unknown width, a railing that cannot be
    read) is listed as not checked, is not changed, and never counts as meeting the limits.
 
 2. Solve. For each failing segment the number of patterns (n) and of baluster divisions per pattern (k) are chosen
@@ -204,14 +204,66 @@ def plan_length(points: list[dict], arcs: list[dict], index: int) -> float:
     return chord
 
 
+def corner_slack(points: list[dict], arcs: list[dict], segments: list[dict], index: int, closed: bool) -> float | None:
+    """ How much longer or shorter than its reference line a segment can be, because it is offset sideways from it and meets
+    its neighbours at their offset lines; None when that cannot be told. The sign is not known, so it is a range. """
+    def offset(i):  # Archicad applies the offset only to a segment whose reference line is at its left or right
+        return 0.0 if segments[i].get("referenceLineLocation") == "Center" else float(segments[i].get("lateralOffset") or 0.0)
+
+    def angle(i):
+        return math.atan2(points[i + 1]["y"] - points[i]["y"], points[i + 1]["x"] - points[i]["x"])
+
+    curved = {min(arc.get("begIndex", -1), arc.get("endIndex", -1)): abs(float(arc.get("arcAngle") or 0.0)) for arc in arcs or []}
+    count, own = len(segments), offset(index)
+    slack = abs(own) * curved.get(index, 0.0)
+    for other in (index - 1, index + 1):
+        if not 0 <= other < count:
+            if not closed:
+                continue
+            other %= count
+        if abs(own) < EPSILON and abs(offset(other)) < EPSILON:
+            continue
+        if curved.get(index) or curved.get(other):
+            return None
+        turn = abs(math.remainder(angle(other) - angle(index), 2 * math.pi))
+        same = abs(own - offset(other)) < 1e-6 and (segments[index].get("referenceLineLocation")
+                                                    == segments[other].get("referenceLineLocation"))
+        if same and turn < math.pi - 0.01:
+            slack += abs(own) * math.tan(turn / 2)
+        elif abs(math.sin(turn)) > 0.01:
+            slack += (abs(offset(other)) + abs(own * math.cos(turn))) / abs(math.sin(turn))
+        else:
+            return None
+    return slack
+
+
+def lengths(segment: dict) -> tuple[float, float]:
+    """ The shortest and the longest a segment can be: its plan length give or take the corners, narrowed by the number of
+    patterns Archicad placed in it. """
+    slack = segment["slack"] or 0.0
+    low, high = max(0.0, segment["length"] - slack), segment["length"] + slack
+    distribution, placed = segment["entry"]["distribution"], len(segment["balusterCounts"] or [])
+    step = float(distribution.get("length") or 0.0)
+    if slack and placed and step > EPSILON and distribution.get("type") != "Divisions":
+        least, most = max(low, (placed - 1) * step), min(high, placed * step)
+        if least <= most:
+            return least, most
+    return low, high
+
+
 def measure(segment: dict, pattern: dict | None = None, baluster_distribution: dict | None = None) -> dict:
     """ What the segment's settings give: its patterns, the span between posts, the baluster spacing and gap, the
-    heights. A changed pattern or baluster distribution can be given to predict the result of a change. """
+    heights, for the longest the segment can be. A changed pattern or baluster distribution can be given to predict the
+    result of a change. """
     entry = segment["entry"]
     pattern = pattern or entry["distribution"]
     baluster_distribution = baluster_distribution or entry["balusterSet"]["distribution"]
-    length = segment["length"]
+    shortest, length = lengths(segment)
     patterns, pattern_length = divisions(length, pattern)
+    # A fixed pattern length is cut off at the end of the segment, not squeezed: its balusters stay as far apart.
+    step = float(pattern.get("length") or 0.0) if pattern.get("type") == "PatternLength" else 0.0
+    fixed = step > EPSILON
+    set_length = step if fixed else pattern_length
     frame = entry["balusterSet"].get("frame") or {}
     begin, end = float(frame.get("beginOffset") or 0.0), float(frame.get("endOffset") or 0.0)
     has_posts = int(entry.get("innerPostCount") or 0) > 0
@@ -220,13 +272,16 @@ def measure(segment: dict, pattern: dict | None = None, baluster_distribution: d
     # a width that is not known counts as none, so the gap is measured too wide, never too narrow
     result = {"patterns": patterns, "patternLength": pattern_length, "span": span, "hasPosts": has_posts,
               "hasBalusters": has_balusters, "begin": begin, "end": end, "balusterSpan": None, "divisions": None,
-              "spacing": None, "gap": None}
+              "divisionsLeast": None, "spacing": None, "gap": None}
     if has_balusters:
-        baluster_span = pattern_length - begin - end
+        baluster_span = set_length - begin - end
         result["balusterSpan"] = baluster_span
         if baluster_span > EPSILON:
             count, spacing = divisions(baluster_span, baluster_distribution)
-            result.update(divisions=count, spacing=spacing, gap=spacing - (segment["width"] or 0.0))
+            least = count if fixed else divisions(max(EPSILON * 2, shortest / patterns - begin - end), baluster_distribution)[0]
+            if least != count:  # just short of one more division the balusters are a whole length apart
+                spacing = min(baluster_span, float(baluster_distribution.get("length") or 0.0))
+            result.update(divisions=count, divisionsLeast=least, spacing=spacing, gap=spacing - (segment["width"] or 0.0))
     return result
 
 
@@ -243,16 +298,34 @@ def passes(key: str, value: float, limits: dict) -> bool:
         return limits["handrailMin"] - TOLERANCE <= value <= limits["handrailMax"] + TOLERANCE
     if key == "rail":
         return value <= limits["gapBelow"] + TOLERANCE
-    if key == "gap":
+    if key in ("gap", "rest"):
         return value <= limits["gap"] + TOLERANCE
     if key == "span":
         return value <= limits["postSpacing"] + TOLERANCE
     return False
 
 
+def last_cut(segment: dict) -> tuple[float, float] | None:
+    """ The least and the most that is left at the end of a segment for the last pattern of a fixed length, or None when
+    that pattern is whole. """
+    distribution, counts = segment["entry"]["distribution"], segment["balusterCounts"]
+    step = float(distribution.get("length") or 0.0)
+    if distribution.get("type") != "PatternLength" or step <= EPSILON or not counts:
+        return None
+    low, high = (value - (len(counts) - 1) * step for value in lengths(segment))
+    return None if low >= step - TOLERANCE else (max(low, 0.0), min(high, step))
+
+
+def whole_sets(segment: dict) -> list[int]:
+    """ The balusters Archicad placed in each set, without the set of a last pattern that is cut off. """
+    counts = segment["balusterCounts"] or []
+    return counts[:-1] if last_cut(segment) else counts
+
+
 def pattern_doubt(segment: dict) -> str | None:
     """ Why the numbers of measure() do not hold for a segment, or None. They describe patterns of at most one inner post
-    and one baluster set that end at the segment's ends, with the balusters the settings give. """
+    and one baluster set that end at the segment's ends, with the balusters the settings give. A last pattern that is cut
+    off is judged apart (judge_rest). """
     entry = segment["entry"]
     if segment["patternContinues"]:
         return "Its pattern continues over a corner into the next segment."
@@ -261,30 +334,58 @@ def pattern_doubt(segment: dict) -> str | None:
         return f"Its pattern has {posts} inner posts."
     if sets > 1:
         return f"Its pattern has {sets} baluster sets."
-    numbers = measure(segment)
+    if segment["slack"] is None:
+        return "Its length between its corners cannot be told, as it is offset sideways from its reference line."
+    numbers, counts = measure(segment), segment["balusterCounts"]
+    if sets and counts is None:
+        return "Its placed balusters could not be read."
+    if sets and len(counts) != numbers["patterns"]:
+        return f"Archicad placed {len(counts)} baluster sets, its settings give {numbers['patterns']}."
     if posts and segment["innerPosts"] < numbers["patterns"] - 1:
         return f"Archicad placed {segment['innerPosts']} inner posts, its settings give {numbers['patterns']} patterns."
     if not sets or numbers["divisions"] is None:
         return None
-    # A fixed pattern length leaves a shorter last pattern, which has fewer balusters.
-    counts, divided = segment["balusterCounts"], numbers["divisions"]
-    cut = entry["distribution"].get("type") == "PatternLength"
-    if len(counts) < numbers["patterns"] or (len(counts) > numbers["patterns"] and not cut):
-        return f"Archicad placed {len(counts)} baluster sets, its settings give {numbers['patterns']}."
-    placed = max(counts) if cut else min(counts)
+    if last_cut(segment) and entry["distribution"].get("alignment", "StartWithPattern") != "StartWithPattern":
+        return "Its pattern has a fixed length and does not start with a whole pattern, so it is cut off elsewhere than at the end."
+    whole, divided = whole_sets(segment), numbers["divisions"]
+    if not any(counts):
+        return "Archicad placed no balusters."
     # one more or fewer than the divisions: a baluster at both ends of the set, or at none
-    if min(counts) < 1 or placed < divided - 1:
-        return f"Archicad placed {min(counts)} balusters in a set, its settings give {divided} divisions."
-    if segment.get("balustersOver") is not None and max(counts) - divided != segment["balustersOver"]:
-        return (f"Archicad placed {max(counts)} balusters in a set, {divided + segment['balustersOver']} were expected after "
-                "the change.")
+    if whole and min(whole) < max(1, numbers["divisionsLeast"] - 1):
+        return f"Archicad placed {min(whole)} balusters in a set, its settings give {divided} divisions."
+    over = segment.get("balustersOver")
+    if whole and over is not None and not numbers["divisionsLeast"] <= max(whole) - over <= divided:
+        return f"Archicad placed {max(whole)} balusters in a set, {divided + over} were expected after the change."
     return None
 
 
 def balusters_over(segment: dict) -> int | None:
-    """ How many balusters Archicad placed in a set above its number of divisions. """
-    divided = measure(segment)["divisions"]
-    return max(segment["balusterCounts"]) - divided if divided is not None and segment["balusterCounts"] else None
+    """ How many balusters Archicad placed in a whole set above its number of divisions. """
+    divided, whole = measure(segment)["divisions"], whole_sets(segment)
+    return max(whole) - divided if divided is not None and whole else None
+
+
+def judge_rest(segment: dict, limits: dict) -> tuple[float | None, bool | None, str]:
+    """ The last pattern when the segment's end cuts it off: what is left there, whether it is closed (True, False, None: not
+    known), and why. Without a baluster the whole length left is an opening. """
+    cut = last_cut(segment)
+    if cut is None:
+        return None, True, ""
+    (least, most), placed = cut, segment["balusterCounts"][-1]
+    numbers, over = measure(segment), balusters_over(segment)
+    if placed:
+        # Archicad 30 places no baluster at the ends of a set between inner posts: then one more spacing follows the last one
+        after_last = 1 if over == -1 or (over is None and numbers["hasPosts"]) else 0
+        reach = numbers["begin"] + (placed + after_last) * (numbers["spacing"] or 0.0)
+        if (over or 0) <= 1 and least <= reach + TOLERANCE:
+            return None, True, ""
+        return None, None, f"The last pattern is cut off and has {placed} balusters, fewer than its length asks for: not checked."
+    if abs(segment["slope"]) < 0.1:
+        if passes("rest", most, limits):
+            return most, True, ""
+        if not passes("rest", least, limits):
+            return least, False, "The last pattern is cut off and has no baluster: the opening is at least this wide."
+    return most, None, "The last pattern is cut off and has no baluster. It may be up to this wide: not checked."
 
 
 def pattern_lock(segment: dict) -> str | None:
@@ -367,6 +468,9 @@ def check_segment(segment: dict, limits: dict, options: dict) -> list[dict]:
         add("gap", item, None, limit, None, pattern_lock(segment) + " Not checked.")
     else:
         add("gap", item, numbers["gap"], limit, False)
+    if numbers["hasBalusters"] and not doubt:
+        left, ok, note = judge_rest(segment, limits)
+        add("rest", "Opening in the last, cut off pattern", left, limit, ok, note)
     if numbers["hasBalusters"]:
         widest_end = max(numbers["begin"], numbers["end"])
         if widest_end > limits["gap"] + TOLERANCE:
@@ -391,15 +495,16 @@ def check_segment(segment: dict, limits: dict, options: dict) -> list[dict]:
 
 def counts_problem(segment: dict, limits: dict, weights: dict, pattern: dict | None = None) -> dict:
     """ The integer programme of one segment: the candidate pattern counts n with the least baluster divisions k each
-    needs, and the cost terms. Without inner posts the pattern count stays as it is (more patterns add no post). """
+    needs, and the cost terms. The pattern count stays as it is without inner posts (more patterns add no post), and when
+    the last pattern is cut off but the posts are close enough (that rest is no pattern to save). """
     entry = segment["entry"]
     numbers = measure(segment)
-    length = segment["length"]
+    length = lengths(segment)[1]
     now_patterns = numbers["patterns"]
     has_posts, has_balusters = numbers["hasPosts"], numbers["hasBalusters"]
     posts_per_pattern = int(entry.get("innerPostCount") or 0)
     step = limits["gap"] + segment["width"]
-    if has_posts:
+    if has_posts and not (last_cut(segment) and passes("span", numbers["span"], limits)):
         least = max(1, math.ceil(length / limits["postSpacing"] - EPSILON))
         counts = range(least, max(least, now_patterns) + EXTRA_COUNTS + 1)
     else:
@@ -412,7 +517,8 @@ def counts_problem(segment: dict, limits: dict, weights: dict, pattern: dict | N
         write_pattern = count != now_patterns
         if has_posts and pattern_length > limits["postSpacing"] + TOLERANCE:
             pattern_length, write_pattern = length / count, True
-        baluster_span = pattern_length - numbers["begin"] - numbers["end"]
+        baluster_span = (numbers["balusterSpan"] if has_balusters and not write_pattern
+                         else pattern_length - numbers["begin"] - numbers["end"])
         if has_balusters:
             if baluster_span <= EPSILON:
                 continue
@@ -505,7 +611,7 @@ def apply_choice(segment: dict, problem: dict, candidate: dict, k: int, limits: 
     pattern = dict(entry["distribution"])
     balusters = dict(entry["balusterSet"]["distribution"])
     if candidate["writePattern"]:
-        written = distribution_for(candidate["patterns"], segment["length"], entry["distribution"])
+        written = distribution_for(candidate["patterns"], lengths(segment)[1], entry["distribution"])
         change["distribution"] = written
         pattern.update(written)
         if candidate["patterns"] != numbers["patterns"]:
@@ -571,6 +677,10 @@ def solve_segment(segment: dict, limits: dict, weights: dict, options: dict, uni
             changes.append(("Bottom rail height", placed["height"], height))
     if "ends" in findings:
         unsolved.append(findings["ends"]["note"])
+
+    if findings.get("rest", {}).get("ok") is False and findings["gap"]["ok"] and findings["span"]["ok"]:
+        unsolved.append("The last pattern is cut off and left without a baluster: divide the segment equally into patterns in "
+                        "Archicad, or change the pattern's length.")
 
     numbers = measure(segment)
     pattern_failed = findings["span"]["ok"] is False or findings["gap"]["ok"] is False
@@ -683,7 +793,9 @@ def read_railings(elements: list[dict], width_names: list[str], fallback_width: 
             corners = [n for n in (index, index + 1) if closed or 0 < n <= last]
             instances = entries[index].get("instances") or {}
             railing["segments"].append({
-                "index": index, "length": length, "slope": math.degrees(math.atan2(rise, length)) if length else 0.0,
+                "index": index, "length": length,
+                "slack": corner_slack(points, data.get("referenceLineArcs"), data["segments"], index, closed),
+                "slope": math.degrees(math.atan2(rise, length)) if length else 0.0,
                 "height": float(segment.get("height") or 0.0),
                 "verticalOffset": float(segment.get("verticalOffset") or 0.0),
                 "visible": segment.get("visible", True), "base": float(data.get("bottomOffset") or 0.0),
@@ -1172,6 +1284,10 @@ class RailingAutoFix:
             if after.get("gap") is not None:
                 predicted["gap"] = after["gap"]
             predicted["span"] = after["span"]
+            rest = next((f for f in findings if f["key"] == "rest"), None)
+            if rest and rest["ok"] is False and after.get("gap") is not None and (shared or "pattern" in solution["update"]):
+                # a cut set keeps the spacing of a whole one, so no wider opening is left
+                predicted["rest"] = min(rest["now"], after["gap"])
         base = {"railing": railing, "segment": segment["index"]}
         rows, notes = [], []
         for finding in findings:
@@ -1408,7 +1524,7 @@ def _test_segment(length: float, width: float | None, pattern: dict, balusters: 
     its settings (one at both ends of each set). """
     def rail(height):
         return [{"index": 0, "visible": True, "relative": False, "height": height}]
-    segment = {"index": 0, "length": length, "slope": 0.0, "height": 1.1, "verticalOffset": 0.0, "visible": True, "base": 0.0,
+    segment = {"index": 0, "length": length, "slack": 0.0, "slope": 0.0, "height": 1.1, "verticalOffset": 0.0, "visible": True, "base": 0.0,
                "patternContinues": False, "toprails": rail(0.0), "handrails": rail(0.95), "rails": rail(0.1),
                "width": width, "widthSource": "test", "innerPosts": 0, "balusterCounts": [],
                "entry": {"distribution": pattern, "innerPostCount": inner_posts, "balusterSetCount": 1, "panelCount": 0,
@@ -1575,6 +1691,55 @@ def _judgement_tests() -> list[tuple[str, bool]]:
     tests.append(("of two rails the lower one moves", solved(with_rails(0.6, 0.2))["update"].get("rails")
                   == [{"index": 1, "height": 0.1}]))
     tests.append(("a middle rail above a good bottom rail is left alone", found(with_rails(0.5, 0.1), "rail")["ok"] is True))
+
+    # a last pattern that the end of the segment cuts off; the railing with a corner tried in Archicad 30: (0,0), (3,0),
+    # (3,2.2), patterns of 1 m, sets of 4 divisions, 0.05 m beside its reference line
+    metre = {"type": "PatternLength", "alignment": "StartWithPattern", "length": 1.0, "patternAmount": 1}
+    four = {"type": "Divisions", "patternAmount": 4}
+    line, sides = [{"x": 0.0, "y": 0.0}, {"x": 3.0, "y": 0.0}, {"x": 3.0, "y": 2.2}], [
+        {"lateralOffset": 0.05, "referenceLineLocation": "Right"}] * 2
+
+    def cut(length, counts, sets=ten, slack=0.0, **changes):
+        segment = _test_segment(length, 0.02, dict(metre), sets, slack=slack, balusterCounts=counts, **changes)
+        segment["innerPosts"] = len(counts) - 1
+        return segment
+    slacks = [corner_slack(line, [], sides, i, False) for i in (0, 1)]
+    tests.append(("corner: each segment may be 50 mm longer or shorter", all(abs(v - 0.05) < 1e-9 for v in slacks)))
+    long, side = cut(3.0, [3, 3, 3, 0], four, slacks[0]), cut(2.2, [3, 3, 0], four, slacks[1])
+    tests.append(("corner: 3 m [3, 3, 3, 0] is checked, at most 50 mm are left", found(long, "gap")["ok"] is False
+                  and found(long, "span")["ok"] is True and found(long, "rest")["ok"] is True
+                  and abs(found(long, "rest")["now"] - 0.05) < 1e-9))
+    tests.append(("corner: 2.2 m [3, 3, 0] is checked, at least 150 mm are left open", found(side, "gap")["ok"] is False
+                  and found(side, "span")["ok"] is True and found(side, "rest")["ok"] is False
+                  and abs(found(side, "rest")["now"] - 0.15) < 1e-9))
+    app = planned(_test_railing(long, side))
+    tests.append(("corner: both segments get more balusters and keep their posts", [list(u["pattern"]) for u in
+                  app.plans["R1"]["update"]["segments"]] == [["balusterSet"]] * 2
+                  and not any(r["status"] == "fail" for r in app.rows)))
+    after = _test_railing(cut(3.0, [9, 9, 9, 0], ten, slacks[0]), cut(2.2, [9, 9, 2], ten, slacks[1]))
+    tests.append(("corner: with 10 divisions [9, 9, 9, 0] and [9, 9, 2] are fixed", read_back_result(
+        _test_railing(long, side), after, None, limits, options)[0] == "fixed"))
+    tests.append(("corner: a last set still empty in 2.2 m is not fixed", read_back_result(_test_railing(long, side), _test_railing(
+        cut(3.0, [9, 9, 9, 0], ten, slacks[0]), cut(2.2, [9, 9, 0], ten, slacks[1])), None, limits, options)[0] == "failing"))
+    tests.append(("straight 3.05 m: an empty rest of 50 mm is fine", all(
+        f["ok"] for f in check_segment(cut(3.05, [9, 9, 9, 0]), limits, options))))
+    tests.append(("straight 3.15 m: an empty rest of 150 mm fails, and is said not to be solved", found(
+        cut(3.15, [9, 9, 9, 0]), "rest")["ok"] is False and bool(solved(cut(3.15, [9, 9, 9, 0]))["unsolved"])))
+    tests.append(("an empty rest of 70 to 130 mm is not checked", found(cut(3.1, [9, 9, 9, 0], ten, 0.03), "rest")["ok"] is None))
+    tests.append(("an empty rest on a slope is not checked", found(cut(3.05, [9, 9, 9, 0], slope=30.0), "rest")["ok"] is None))
+    tests.append(("a rest of 900 mm with one baluster is not checked", found(cut(2.9, [9, 9, 1]), "rest")["ok"] is None))
+    for name, segment in (("in the middle", cut(3.05, [9, 0, 9, 0])), ("at the start", cut(3.05, [0, 9, 9, 9])),
+                          ("in a whole last pattern", cut(3.0, [9, 9, 0])), ("in every pattern", cut(3.05, [0, 0, 0, 0])),
+                          ("in the only, short pattern", cut(0.08, [0]))):
+        tests.append((f"an empty set {name} never passes", found(segment, "gap")["ok"] is None))
+    middle = cut(3.05, [9, 9, 9, 0])
+    middle["entry"]["distribution"]["alignment"] = "CenterAligned"
+    tests.append(("a pattern cut off at both ends is not checked", found(middle, "gap")["ok"] is None))
+    tests.append(("a corner that cannot be told is not checked", found({**good, "slack": None}, "gap")["ok"] is None))
+    tests.append(("balusters that cannot be read are not checked", found({**good, "balusterCounts": None}, "gap")["ok"] is None))
+    equal = _test_segment(3.0, 0.02, {"type": "Divisions", "patternAmount": 1}, {"type": "Divisions", "patternAmount": 25})
+    tests.append(("a segment that may be 50 mm longer is measured as the longest", found(equal, "gap")["ok"] is True
+                  and found({**equal, "slack": 0.05}, "gap")["ok"] is False))
 
     # the presets: 600 mm is when a dwelling needs guarding (1.41), not when it needs 1.1 m
     flight = {**limits, **PRESETS["uk-900"][1], "fall": 3.0}

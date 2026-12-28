@@ -49,6 +49,22 @@ The settings only count when the balusters Archicad placed agree with them: as m
 each set as many balusters as divisions, give or take one for the ends. After **Apply** the number must also have
 followed the change. Otherwise the gap is listed as not checked.
 
+### The rest at the end of a segment
+
+A pattern of a fixed length is cut off at the end of the segment, and a short rest can be left without a baluster. It is
+judged by its size: the segment's length less the whole patterns before it.
+
+| Rest without a baluster | Result |
+| --- | --- |
+| no longer than the gap allowed | meets the limit |
+| longer | fails; more balusters per pattern can close it, else change the pattern in Archicad |
+| may be either, or the segment slopes | not checked |
+
+A railing drawn beside its reference line gets longer or shorter segments at a corner, and Tapir does not say which. So
+the script takes both: a 3 m segment 50 mm beside its line can be 2.95 to 3.05 m long at a square corner, and four
+patterns of 1 m placed in it leave a rest of at most 50 mm. The gaps are measured for the longest it can be.
+An empty set before the last one, or a railing without any baluster, never passes.
+
 ### What is listed as not checked
 
 - a railing or segment that cannot be read, or a hidden segment;
@@ -58,6 +74,11 @@ followed the change. Otherwise the gap is listed as not checked.
 - the gap in a pattern with several baluster sets or inner posts, or one that continues over a corner: they cannot be
   measured with what Archicad gives, and their pattern is not changed. The distance between several inner posts passes
   when the whole pattern is no longer than the limit;
+- a segment whose patterns of a fixed length do not start with a whole pattern and do not fit exactly, as it is cut off
+  elsewhere than at its end;
+- a last, cut off pattern with fewer balusters than its length asks for;
+- a segment beside its reference line next to an arc, or with another offset than a neighbour in line with it: its length
+  cannot be told;
 - a baluster set with a top or bottom offset wider than the gap.
 
 A begin or end offset of the baluster set wider than the gap is listed as failing; the script does not change it.
@@ -90,7 +111,7 @@ Segments that already meet every limit are not changed, nor are the passing part
   installed) checks the first example, and on 300 random small segments compares the solver's answer with the
   best one found by trying every pattern count and every baluster count, and checks that the settings it writes
   give the counts, gaps and spans it predicted. It also checks what the script says about made-up railings: without
-  balusters, not readable, refused halfway, with several inner posts or baluster sets, with a single rail.
+  balusters, not readable, refused halfway, with several inner posts or baluster sets, with a single rail, with a corner.
 
 ## Settings
 
@@ -158,6 +179,8 @@ It writes no files except the export you ask for and its settings file.
   baluster spacing (gap + width), which fits every segment whatever its length.
 - The gap between the last baluster and a post comes from the baluster set's offsets, and the gap below the
   bottom rail is measured to the rail's height as Archicad stores it, not to its underside: leave a margin.
+- At a corner the length of a segment is known only within the range its sideways offset gives. A gap or post distance
+  close to the limit can then be listed as failing although it is just met.
 - A pattern without inner posts cannot get any here: the script lists it, and you add them in Archicad.
 - Balusters of one set are taken to be alike: the width is read from one of them.
 - Teamwork: reserve the railings first.
