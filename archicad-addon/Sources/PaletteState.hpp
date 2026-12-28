@@ -7,6 +7,7 @@
 // The Tapir Palette's own state in Documents/Tapir/palette.json, next to config.json:
 //   { "version": 1, "favourites": [<script key>, ...], "recent": [<script path>, ...], "selected": <script path>,
 //     "hidden": [<script path>, ...], "followedCreators": [<creator key>, ...], "knownScripts": [<slug>, ...], "width": 418,
+//     "showChanges": false,
 //     "managerDetailsWidth": 380, "managerSecondWidth": 160, "managerStatusWidth": 110, "managerShortcutWidth": 110 }
 // A script is named by its file path (IO::Location::ToPath); a favourite marketplace script by MarketplaceKey of its
 // slug instead, as its path changes with every version it is updated to (#3480). A missing or broken file is never an
@@ -87,6 +88,10 @@ public:
 
     static IO::Location GetFileLocation ();
 
+    // Whether what Tapir makes and changes lights up in the model (ModelActivity.hpp).
+    bool ShowsChanges () const { return showChanges; }
+    void SetShowsChanges (bool show) { showChanges = show; }
+
 private:
     void Clear ();
 
@@ -99,6 +104,7 @@ private:
     GS::Array<GS::UniString> displayNames;
     GS::UniString selected;
     short width = 0;
+    bool showChanges = true;
     short managerDetailsWidth = 0;
     short managerFiltersWidth = 0;   // the filters' column of the Script Manager, dragged; 0: 200
     short managerPaletteSourceWidth = 0;     // the Palette tab's Source column, dragged; 0: by the list's width

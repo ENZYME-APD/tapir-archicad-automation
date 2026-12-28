@@ -307,6 +307,14 @@ class PassTest(unittest.TestCase):
         self.assertIn((11, "30", "error"), [(x["number"], x["ac"], x["state"]) for x in results])
         self.assertIn((11, "29", "tested"), [(x["number"], x["ac"], x["state"]) for x in results])
 
+    def test_the_oldest_pull_request_is_tested_first(self):
+        # GitHub lists the newest first; with several Archicads and with one, after the combined build
+        bundle = {"sha": f"{1:040d}", "members": {}}
+        for at_once in (2, 1):
+            _, log, _ = self.run_pass([30, 1, 20, 10], at_once=at_once, bundle=bundle)
+            begun = [what for kind, what, *_ in log if kind == "begin"]
+            self.assertEqual(begun, [1, 10, 20, 30], at_once)
+
     def test_main_is_shared_by_all_of_them_before_the_pull_requests(self):
         def main(gh, cfg, ac, login, work, retest, control):
             return None, {"target": {"number": 50, "head": {"sha": "f" * 40}}, "sha": "f" * 40, "build": "main",

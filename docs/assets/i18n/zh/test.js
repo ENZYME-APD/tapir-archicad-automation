@@ -87,6 +87,8 @@
         '列表和按钮',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>列表</strong>显示等待测试的更改（<em>pull request</em>）、哪些 Archicad 版本已就绪，以及最近的结果。灰色的行是你无法测试的，这没关系。',
+    '<strong>Find, Label and State</strong> above the list shorten it to what you are looking for, for example what is <em>Ready to test</em>. They only change what you see: automatic testing tests the rest too. <em>Reset filters</em> shows everything again.':
+        '列表上方的 <strong>Find、Label 和 State</strong> 可将列表缩小到你要找的内容，例如可以测试的更改（<em>Ready to test</em>）。它们只改变你看到的内容：自动测试仍会测试其余的更改。<em>Reset filters</em> 会重新显示全部。',
     '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
         '<strong>自动测试：</strong>每 15 分钟，它会测试开发者标记为待测试的内容。勾选 <em>Pause automatic testing</em> 即可停止。每天两次，所有标记为待测试的内容会合并成一个 <em>Combined test build</em>，运行器一次性测试它：每项更改都会从中得到自己的结果。 它每天还会用所有检查测试一次当前的 Tapir 本身，这样原本就存在的失败不会被归咎于某个改动。',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':

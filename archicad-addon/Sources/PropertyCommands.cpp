@@ -3188,9 +3188,9 @@ GS::Optional<GS::UniString> CreatePropertyGroupsCommand::GetRawResponseSchema ()
         "properties": {
             "propertyGroupIds": {
                 "type": "array",
-                "description": "The identifiers of the created property groups.",
+                "description": "The identifiers of the created property groups, one item for each group of the input, in the same order; an error for a group that was not created.",
                 "items": {
-                    "$ref": "#/PropertyGroupIdArrayItem"
+                    "$ref": "#/PropertyGroupIdOrError"
                 }
             }
         },
@@ -3498,6 +3498,10 @@ static bool ParseDefaultValue (const GS::ObjectState& defaultValue, API_Property
 // expression-based property may read as not editable whatever was asked.
 static const char* const NotEditableUnsupportedError =
     "isEditable false is not supported: the Archicad API keeps every custom property editable";
+// CreatePropertyDefinitions keeps an expression-based property that still reads editable, and says so: Archicad
+// calculates its value, and it was deleted again for this flag alone (#3827).
+static const char* const ExpressionPropertyStillEditableWarning =
+    "isEditable: false was sent, but Archicad reads the property back as editable. The property was created and kept, as Archicad calculates its value from the expression.";
 
 static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
 {
@@ -3583,6 +3587,13 @@ GS::Optional<GS::UniString> CreatePropertyDefinitionsCommand::GetRawResponseSche
         "properties": {
             "propertyIds": {
                 "$ref" : "#/PropertyIdOrErrorArray"
+            },
+            "warnings": {
+                "type": "array",
+                "description": "What Archicad did not keep of a property that was created, prefixed with the index of its definition: isEditable false of an expression-based property that still reads editable. Left out when there is nothing to say.",
+                "items": {
+                    "type": "string"
+                }
             }
         },
         "additionalProperties": false,
@@ -3599,9 +3610,11 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
 
     GS::ObjectState response;
     const auto& propertyIds = response.AddList<GS::ObjectState> ("propertyIds");
+    GS::Array<GS::UniString> warnings;
 
     CallUndoableCommand ("CreatePropertyDefinitions", [&]() -> GSErrCode {
-        for (const GS::ObjectState& p : propertyDefinitions) {
+        for (UIndex i = 0; i < propertyDefinitions.GetSize (); ++i) {
+            const GS::ObjectState& p = propertyDefinitions[i];
             const GS::ObjectState* propertyDefinition = p.Get ("propertyDefinition");
             if (propertyDefinition == nullptr) {
                 propertyIds (CreateErrorResponse (APIERR_BADPARS, "property is missing"));
@@ -3721,11 +3734,14 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
             }
 
             if (hasIsEditable && !apiPropertyDefinition.canValueBeEditable && StillEditableAfterAskingFalse (apiPropertyDefinition.guid)) {
-                // Archicad keeps a custom property editable whatever is asked (#3433): take the
-                // new property out again rather than answer with a property that is not as asked.
-                ACAPI_Property_DeletePropertyDefinition (apiPropertyDefinition.guid);
-                propertyIds (CreateErrorResponse (APIERR_BADPARS, NotEditableUnsupportedError));
-                continue;
+                if (!apiPropertyDefinition.defaultValue.hasExpression) {
+                    // Archicad keeps a custom property editable whatever is asked (#3433): take the
+                    // new property out again rather than answer with a property that is not as asked.
+                    ACAPI_Property_DeletePropertyDefinition (apiPropertyDefinition.guid);
+                    propertyIds (CreateErrorResponse (APIERR_BADPARS, NotEditableUnsupportedError));
+                    continue;
+                }
+                warnings.Push (GS::UniString::Printf ("propertyDefinitions[%u]: ", static_cast<unsigned> (i)) + ExpressionPropertyStillEditableWarning);
             }
 
             propertyIds (CreateIdObjectState ("propertyId", apiPropertyDefinition.guid));
@@ -3734,6 +3750,9 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
         return NoError;
     });
 
+    if (!warnings.IsEmpty ()) {
+        response.Add ("warnings", warnings);
+    }
     return response;
 }
 

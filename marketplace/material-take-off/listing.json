@@ -9,6 +9,12 @@
     "entry": "MaterialTakeOff.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Current story now counts the elements whose home story is the current one. Before, it went by what the floor plan shows: it left out the roofs of the story and added slabs of the story above."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

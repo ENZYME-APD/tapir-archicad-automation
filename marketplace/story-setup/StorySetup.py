@@ -21,9 +21,11 @@ story with elements on it is refused.
 
 Stories are matched by their index, as SetStories does: the row at level 0 is
 story 0 unless the table has an index column, and without either the bottom row
-keeps the index of the current bottom story.
+keeps the index of the current bottom story. The elements stay on the story with
+the same index and move with it.
 """
 
+import csv
 import math
 import re
 import tkinter as tk
@@ -89,12 +91,17 @@ def _delimiter(lines: list[str]) -> str | None:
     comma_lines = [line.strip() for line in lines if "," in line]
     if comma_lines and not all(SPACED_DECIMAL_COMMA.match(line) for line in comma_lines):
         return ","
+    # "Floor 1,3" and "Floor 2,6" read that way would all be named "Floor": there the comma separates the columns
+    names = {TRAILING_NUMBER.match(line).group(1) for line in comma_lines}
+    if len(comma_lines) > 1 and len(names) == 1:
+        return ","
     return None
 
 
 def _split(line: str, delimiter: str | None) -> list[str]:
     if delimiter is not None:
-        return [cell.strip().strip('"').strip() for cell in line.split(delimiter)]
+        # a cell in quotes may hold the delimiter, and "" for a quote, as Excel writes a CSV
+        return [cell.strip() for cell in next(csv.reader([line], delimiter=delimiter, skipinitialspace=True))]
     match = TRAILING_NUMBER.match(line.strip())
     return [match.group(1).strip(), match.group(2)] if match else [line.strip()]
 
@@ -115,6 +122,8 @@ def _number(text: str, line: int, what: str, decimal_comma: bool) -> float | Non
 
 
 def _header_columns(cells: list[str]) -> dict[str, int] | None:
+    if any(re.fullmatch(r"[-+]?\d+(?:[.,]\d+)?", cell) for cell in cells):
+        return None  # "Story 1 3.0" is a story, not a header row
     columns = {}
     for position, cell in enumerate(cells):
         for key, aliases in HEADER_ALIASES.items():
@@ -199,10 +208,12 @@ def build_stories(rows: list[Row], top_first: bool, bottom_level: float, current
         ground = [position for position, level in enumerate(levels) if abs(level) < LEVEL_TOLERANCE]
         first_index = -ground[0] if ground else current_first_index
 
-    # SetStories sets levels only, so the top story's height is left as Archicad has it
+    # the top story has no story above it, so its height is the one the table gives (None without one)
+    if rows[-1].height is not None and rows[-1].height < LEVEL_TOLERANCE:
+        raise TableError(f"Line {rows[-1].line} (\"{rows[-1].name}\"): the height must be greater than zero.")
     stories = []
     for position, row in enumerate(rows):
-        height = levels[position + 1] - levels[position] if position + 1 < len(rows) else None
+        height = levels[position + 1] - levels[position] if position + 1 < len(rows) else row.height
         stories.append(Story(first_index + position, row.name, levels[position], height))
     return stories
 
@@ -211,19 +222,28 @@ def compare(current: list[Story], new: list[Story]) -> list[Change]:
     """ One change per story index, from the top down as Story Settings lists them. """
     current_by_index = {story.index: story for story in current}
     new_by_index = {story.index: story for story in new}
+    top = max(new_by_index)
     changes = []
     for index in sorted(current_by_index.keys() | new_by_index.keys(), reverse=True):
         old, wanted = current_by_index.get(index), new_by_index.get(index)
         if old is None:
             kinds = ["added"]
+            if index == top and wanted.height is None:
+                wanted.height = current[-1].height  # not in the table: as high as the top story is now
         elif wanted is None:
             kinds = ["deleted"]
         else:
             kinds = []
+            if old.name.strip() == wanted.name:
+                wanted.name = old.name  # the table's cells have no spaces around them
             if old.name != wanted.name:
                 kinds.append("renamed")
             if abs(old.level - wanted.level) >= LEVEL_TOLERANCE:
                 kinds.append("moved")
+            if index == top and wanted.height is None:
+                wanted.height = old.height  # not in the table: it stays
+            elif index == top and old.height is not None and abs(old.height - wanted.height) >= LEVEL_TOLERANCE:
+                kinds.append("new height")
             wanted.disp_on_sections = old.disp_on_sections
         changes.append(Change(index, old, wanted, kinds))
     return changes
@@ -260,10 +280,24 @@ def count_elements_on_stories(indices: list[int]) -> dict[int, int]:
     return counts
 
 
-def apply_stories(stories: list[Story]) -> None:
+def apply_stories(stories: list[Story], current: list[Story]) -> None:
+    # Archicad does not move the top story above its own upper edge, so that is raised first
+    top, old_top = stories[-1], current[-1]
+    if top.height and old_top.height and top.level + top.height - old_top.level - old_top.height >= LEVEL_TOLERANCE:
+        try:
+            run_tapir("ModifyStory", {"storyIndex": old_top.index, "height": top.level + top.height - old_top.level})
+        except ArchicadError:
+            pass  # a Tapir before 2.0.1: SetStories says which level it cannot set
     run_tapir("SetStories", {"stories": [
         {"index": story.index, "name": story.name, "level": story.level, "dispOnSections": story.disp_on_sections}
         for story in stories]})
+    # SetStories sets levels only: moving the top story changes its height, so that is set afterwards
+    if top.height is None or abs(read_stories()[-1].height - top.height) < LEVEL_TOLERANCE:
+        return
+    try:
+        run_tapir("ModifyStory", {"storyIndex": top.index, "height": top.height})
+    except ArchicadError as e:
+        raise ArchicadError(f"The stories are set, but not the height of the top story (this needs Tapir 2.0.1): {e}") from e
 
 
 # ---- the window ----
@@ -393,7 +427,9 @@ class StorySetupWindow:
         with self.window.busy("Reading the stories..."):
             self.current = read_stories()
         stories = list(reversed(self.current)) if self.top_first.get() else self.current
-        lines = ["index\tname\tlevel"] + [f"{s.index}\t{s.name}\t{self._length(s.level)}" for s in stories]
+        def quoted(name: str) -> str:  # so that a name that starts with a quote is read back as it is
+            return '"' + name.replace('"', '""') + '"' if name.startswith('"') else name
+        lines = ["index\tname\tlevel"] + [f"{s.index}\t{quoted(s.name)}\t{self._length(s.level)}" for s in stories]
         self._set_text("\n".join(lines) + "\n")
         self.compare()
 
@@ -450,7 +486,8 @@ class StorySetupWindow:
 
     def _summary(self, changes: list[Change]) -> str:
         parts = []
-        for kind, verb in (("added", "add"), ("renamed", "rename"), ("moved", "move"), ("deleted", "delete")):
+        for kind, verb in (("added", "add"), ("renamed", "rename"), ("moved", "move"),
+                           ("new height", "set the height of"), ("deleted", "delete")):
             count = sum(kind in c.kinds for c in changes)
             if count:
                 parts.append(f"{verb} {count} story(s)")
@@ -497,6 +534,8 @@ class StorySetupWindow:
                     details.append(f"\"{old.name}\" → \"{new.name}\"")
                 if "moved" in change.kinds:
                     details.append(f"{self._length(old.level)} → {self._length(new.level)}")
+                if "new height" in change.kinds:
+                    details.append(f"height {self._length(old.height)} → {self._length(new.height)}")
                 lines.append(f"~ {change.index} " + ", ".join(details))
         shown = lines[:15] + ([f"... and {len(lines) - 15} more"] if len(lines) > 15 else [])
         if not self.window.ask_ok_cancel(SCRIPT_NAME, f"Change the stories: {summary}?\n\n" + "\n".join(shown) +
@@ -513,7 +552,7 @@ class StorySetupWindow:
 
         try:
             with self.window.busy("Changing the stories..."):
-                apply_stories(self.new)
+                apply_stories(self.new, self.current)
         except ArchicadError as e:
             # SetStories may have changed some stories before it failed: show where they are now
             self.compare()

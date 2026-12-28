@@ -543,7 +543,8 @@ GS::Optional<GS::UniString> GetDatabaseIdFromNavigatorItemIdCommand::GetRawRespo
     "type": "object",
     "properties": {
         "databases": {
-            "$ref": "#/Databases"
+            "$ref": "#/DatabaseIdsOrErrors",
+            "description": "The database of each navigator item of the input, in the same order; an error for an item that is not found or has no database."
         }
     },
     "additionalProperties": false,
@@ -820,7 +821,8 @@ GS::Optional<GS::UniString> FindModelViewOptionCommand::GetInputParametersSchema
         "description": "The model view option combination to find, given by id or by name.",
         "properties": {
             "modelViewOptionId": {
-                "$ref": "#/ModelViewOptionId"
+                "$ref": "#/ModelViewOptionId",
+                "description": "The id an earlier answer gave, when Archicad gives the combination one; give the name otherwise."
             },
             "name": {
                 "type": "string",
@@ -932,7 +934,7 @@ GS::ObjectState FindModelViewOptionCommand::Execute (const GS::ObjectState& para
 
     if (err != NoError) {
         if (modelViewOptionIdOS != nullptr) {
-            return CreateErrorResponse (err, "No model view option combination has the given modelViewOptionId.");
+            return CreateErrorResponse (err, "No model view option combination has the given modelViewOptionId. Archicad gives a combination no id of its own: give its name instead.");
         }
         return CreateErrorResponse (err, "No model view option combination is named '" + nameToSearch + "'.");
     }
@@ -950,7 +952,7 @@ GS::ObjectState FindModelViewOptionCommand::Execute (const GS::ObjectState& para
     ACAPI_FreeGDLModelViewOptionsPtr (&modelViewOption.modelViewOpt.gdlOptions);
     const API_Guid foundGuid = GetModelViewOptionGuid (modelViewOption.head, name);
     if (guidToSearch != APINULLGuid && foundGuid != guidToSearch) {
-        return CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId.");
+        return CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId. Archicad gives a combination no id of its own: give its name instead.");
     }
 
     GS::ObjectState response;
@@ -1387,7 +1389,7 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetInputParameters
                 "properties": {
                     "modelViewOptionId": {
                         "$ref": "#/ModelViewOptionId",
-                        "description": "The identifier of the model view option combination (see FindModelViewOption)."
+                        "description": "The identifier of the model view option combination (see FindModelViewOption), when Archicad gives it one; give the name otherwise."
                     },
                     "name": {
                         "type": "string",
@@ -1536,7 +1538,7 @@ GS::ObjectState GetModelViewOptionDetailsCommand::Execute (const GS::ObjectState
 
         if (found == nullptr) {
             if (guidToFind != APINULLGuid) {
-                detailsAdder (CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId."));
+                detailsAdder (CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId. Archicad gives a combination no id of its own: give its name instead."));
             } else {
                 detailsAdder (CreateErrorResponse (APIERR_BADNAME, "No model view option combination is named '" + nameToFind + "'."));
             }
@@ -2641,9 +2643,44 @@ GS::ObjectState SetActiveGraphicalOverrideCombinationCommand::Execute (const GS:
         return CreateFailedExecutionResult (APIERR_BADPARS, "Either combinationId or name is required.");
     }
 
+    // Applying the combination the window already has changes nothing and opens no dialog.
+    API_Guid actualGuid = APINULLGuid;
+    if (ACAPI_GraphicalOverride_GetActualOverrideCombination (actualGuid) == NoError && actualGuid == combinationGuid) {
+        return CreateSuccessfulExecutionResult ();
+    }
+
+    // On a Layout, and on a viewpoint that is not Auto-rebuild Model, Archicad asks in a modal
+    // warning ("You are changing the Graphic Override Combination of a non Auto-rebuild viewpoint")
+    // that a JSON client cannot answer: the command waits until someone closes it by hand (#4038),
+    // as SetActiveRenovationFilter did (#3107). Such a window is refused instead.
+    API_WindowInfo windowInfo = {};
+    if (ACAPI_Window_GetCurrentWindow (&windowInfo) == NoError && (windowInfo.typeID == APIWind_LayoutID || windowInfo.typeID == APIWind_MasterLayoutID)) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD,
+            "The current window is a layout. Archicad would open a modal warning that a JSON command cannot answer, and wait for it. "
+            "Bring a floor plan, a 3D window or an auto-rebuild viewpoint to the front first (see ChangeWindow).");
+    }
+    const GS::Optional<GS::UniString> nonAutoRebuildViewpoint = GetNonAutoRebuildViewpointOfCurrentWindow ();
+    if (nonAutoRebuildViewpoint.HasValue ()) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD,
+            "The current window is a " + *nonAutoRebuildViewpoint + " that is not set to Auto-rebuild Model (it rebuilds manually or is a Drawing). "
+            "Archicad would open a modal warning that a JSON command cannot answer, and wait for it. "
+            "Bring a floor plan, a 3D window or an auto-rebuild viewpoint to the front first, or set the combination of this viewpoint in Archicad.");
+    }
+
     GSErrCode err = ACAPI_GraphicalOverride_SetActualOverrideCombination (combinationGuid);
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to apply the graphic override combination to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...) and the combination must exist.");
+    }
+
+    // Archicad answers NoError also when it did not apply the combination (a warning that was
+    // cancelled), so the window is read back.
+    actualGuid = APINULLGuid;
+    err = ACAPI_GraphicalOverride_GetActualOverrideCombination (actualGuid);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "The graphic override combination was applied, but the current window could not be read back to check it.");
+    }
+    if (actualGuid != combinationGuid) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the graphic override combination to the current window; it keeps its previous combination.");
     }
 
     return CreateSuccessfulExecutionResult ();
@@ -5247,9 +5284,13 @@ GS::Optional<GS::UniString> DeleteNavigatorItemsCommand::GetInputParametersSchem
         "type": "object",
         "properties": {
             "navigatorItemIds": { "$ref": "#/NavigatorItemIds" },
+            "deleteSubsetContents": {
+                "type": "boolean",
+                "description": "If true, a Layout Book subset that is not empty is deleted together with all the layouts and subsets in it. If false, only an empty subset is deleted, and one that is not empty gives a failed result that says how many layouts and subsets it holds. Items of other types ignore it. Default is false."
+            },
             "dryRun": {
                 "$ref": "#/DryRun",
-                "description": "The checks are the ones made before deleting (corrupt id, item not found, layout subset, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved."
+                "description": "The checks are the ones made before deleting (corrupt id, item not found, layout subset that is not empty while deleteSubsetContents is false, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved."
             }
         },
         "additionalProperties": false,
@@ -5356,6 +5397,134 @@ static GSErrCode LeaveDatabaseBeforeDelete (const API_DatabaseUnId& databaseUnId
     return IsDatabaseInUse (databaseUnId) ? APIERR_BADWINDOW : NoError;
 }
 
+#ifdef ServerMainVers_2900
+
+struct LayoutSubsetContent {
+    GS::Array<API_Guid> items;      // the layouts and subsets, those in a subset always before the subset itself
+    GS::Array<bool>     isSubset;   // for each of items
+    UInt32              layoutCount = 0;
+    UInt32              subsetCount = 0;
+};
+
+static GSErrCode CollectLayoutSubsetContent (const API_Guid& subsetGuid, LayoutSubsetContent& content)
+{
+    API_NavigatorItem subsetItem = {};
+    subsetItem.guid = subsetGuid;
+    subsetItem.mapId = API_LayoutMap;
+    GS::Array<API_NavigatorItem> children;
+    GSErrCode err = ACAPI_Navigator_GetNavigatorChildrenItems (&subsetItem, &children);
+    if (err != NoError) {
+        return err;
+    }
+    for (const API_NavigatorItem& child : children) {
+        const bool isSubset = child.itemType == API_SubSetNavItem;
+        if (isSubset) {
+            err = CollectLayoutSubsetContent (child.guid, content);
+            if (err != NoError) {
+                return err;
+            }
+            ++content.subsetCount;
+        } else {
+            ++content.layoutCount;
+        }
+        content.items.Push (child.guid);
+        content.isSubset.Push (isSubset);
+    }
+    return NoError;
+}
+
+// Deletes an empty subset with Archicad's own JSON command: ACAPI_Navigator_DeleteNavigatorView
+// deletes View Map items only, and no other function of the API deletes a subset. An add-on can call
+// the JSON commands from Archicad 29 on. message is what Archicad says when it refuses.
+static GSErrCode DeleteEmptyLayoutSubset (const API_Guid& guid, GS::UniString& message)
+{
+    GS::ObjectState commandParameters;
+    const auto& items = commandParameters.AddList<GS::ObjectState> ("navigatorItemIds");
+    items (GS::ObjectState ("navigatorItemId", CreateGuidObjectState (guid)));
+
+    GS::ObjectState answer;
+    GSErrCode err = ACAPI_Command_ExecuteJSONRequest (GS::ObjectState ("command", "API.DeleteNavigatorItems", "parameters", commandParameters), answer);
+    const GS::ObjectState* error = answer.Get ("error");
+    GS::Array<GS::ObjectState> results;
+    const GS::ObjectState* result = answer.Get ("result");
+    if (error == nullptr && result != nullptr && result->Get ("executionResults", results) && !results.IsEmpty ()) {
+        error = results[0].Get ("error");
+    }
+    if (error != nullptr) {
+        error->Get ("message", message);
+        if (err == NoError) {
+            err = APIERR_GENERAL;
+        }
+    }
+    return err;
+}
+
+#endif
+
+// Deletes a Layout Book subset, with deleteContents also the layouts and subsets in it, or on a dry run
+// only makes the checks. The content is deleted one by one, from the inside out, so Archicad only ever
+// deletes an empty subset. Every item is read back, because the calls can answer NoError and keep it.
+static GS::ObjectState DeleteLayoutSubset (const API_Guid& guid, bool deleteContents, bool dryRun, bool isTeamwork)
+{
+#ifdef ServerMainVers_2900
+    LayoutSubsetContent content;
+    GSErrCode err = CollectLayoutSubsetContent (guid, content);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Failed to read the content of the layout subset. Nothing was deleted.");
+    }
+    if (!content.items.IsEmpty () && !deleteContents) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString::Printf (
+            "The layout subset is not empty: it holds %u layout(s) and %u subset(s). Nothing was deleted. Set deleteSubsetContents to true to delete them with it, or move them out first.",
+            content.layoutCount, content.subsetCount));
+    }
+    if (dryRun) {
+        return CreateDryRunExecutionResult ("wouldDelete");
+    }
+
+    content.items.Push (guid);
+    content.isSubset.Push (true);
+    for (UIndex i = 0; i < content.items.GetSize (); ++i) {
+        const API_Guid& itemGuid = content.items[i];
+        GS::UniString message;
+        if (content.isSubset[i]) {
+            err = DeleteEmptyLayoutSubset (itemGuid, message);
+        } else {
+            API_NavigatorItem layoutItem = {};
+            err = ACAPI_Navigator_GetNavigatorItem (&itemGuid, &layoutItem);
+            if (err == NoError) {
+                err = LeaveDatabaseBeforeDelete (layoutItem.db.databaseUnId);
+            }
+            if (err == NoError) {
+                err = ACAPI_Database_DeleteDatabase (&layoutItem.db);
+            }
+        }
+        API_NavigatorItem remainingItem = {};
+        if (err == NoError && ACAPI_Navigator_GetNavigatorItem (&itemGuid, &remainingItem) == NoError) {
+            err = isTeamwork ? APIERR_NOACCESSRIGHT : APIERR_GENERAL;
+        }
+        if (err != NoError) {
+            GS::UniString text = content.isSubset[i] ? GS::UniString ("Archicad did not delete the layout subset") : GS::UniString ("Archicad did not delete a layout of the subset");
+            text += " (navigatorItemId " + APIGuidToString (itemGuid) + ").";
+            if (!message.IsEmpty ()) {
+                text += " " + message;
+            }
+            if (isTeamwork) {
+                text += " In a Teamwork project it must be reserved and the user needs the right to delete it.";
+            }
+            text += GS::UniString::Printf (" %u of the %u layout(s) and subset(s) in the subset were deleted before.", i, content.items.GetSize () - 1);
+            return CreateFailedExecutionResult (err, text);
+        }
+    }
+    return CreateSuccessfulExecutionResult ();
+#else
+    (void) guid;
+    (void) deleteContents;
+    (void) dryRun;
+    (void) isTeamwork;
+    return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "Deleting a layout subset requires Archicad 29 or newer. Nothing was deleted.");
+#endif
+}
+
 GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // Flush any pending navigator state from a preceding Create/Rename before walking the
@@ -5370,6 +5539,8 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
     GS::Array<GS::ObjectState> navigatorItemIds;
     parameters.Get ("navigatorItemIds", navigatorItemIds);
     const bool dryRun = IsDryRun (parameters);
+    bool deleteSubsetContents = false;
+    parameters.Get ("deleteSubsetContents", deleteSubsetContents);
 
     API_ProjectInfo projectInfo = {};
     const bool isTeamwork = ACAPI_ProjectOperation_Project (&projectInfo) == NoError && projectInfo.teamwork;
@@ -5414,6 +5585,11 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
             continue;
         }
 
+        if (navItem.itemType == API_SubSetNavItem) {
+            executionResults (DeleteLayoutSubset (guid, deleteSubsetContents, dryRun, isTeamwork));
+            continue;
+        }
+
         GSErrCode err = NoError;
         GS::UniString failureMessage = "Failed to delete navigator item.";
         // With dryRun only the checks made before the delete calls are run; the
@@ -5437,8 +5613,6 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
                 err = ACAPI_Database_DeleteDatabase (&dbInfo);
             }
             failureMessage = "Failed to delete the worksheet or detail. Only independent worksheets and details can be deleted; delete a marker-linked one by deleting its marker.";
-        } else if (navItem.itemType == API_SubSetNavItem) {
-            err = APIERR_NOTSUPPORTED;
         } else if (navItem.mapId == API_ProjectMap) {
             // ACAPI_Navigator_DeleteNavigatorVPItem deletes only the viewpoints of this
             // add-on (CreateAddOnViewpoints) and answers APIERR_BADID for any other one;
@@ -5459,8 +5633,8 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
             err = ACAPI_Navigator_DeleteNavigatorView (&guid, &silentMode);
         }
 
-        // APIERR_NOTSUPPORTED is not only for layout subsets (#1418): ACAPI_Navigator_DeleteNavigatorView
-        // returns it for a View Map folder that still holds items, while it deletes an empty one, and the
+        // ACAPI_Navigator_DeleteNavigatorView returns APIERR_NOTSUPPORTED for a View Map folder
+        // that still holds items (#1418), while it deletes an empty one, and the
         // Project Map items other than independent worksheets and details fail with another error (tested
         // on Archicad 29). So the message says what was refused and why.
         if (err == APIERR_NOTSUPPORTED && navItem.itemType == API_FolderNavItem) {

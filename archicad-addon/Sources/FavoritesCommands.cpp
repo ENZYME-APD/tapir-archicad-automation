@@ -804,11 +804,13 @@ static bool IsWindowOrDoor (const API_Elem_Head& header)
 // ACAPI_Element_GetMemo for its parameters. An opening without a marker leaves both empty.
 static GS::Optional<GS::ObjectState> CaptureOpeningMarker (API_Favorite& favorite)
 {
-    if (!IsWindowOrDoor (favorite.element.header)) {
+    // A skylight has a marker too (#3946); its openingBase sits at another offset than the window's.
+    const bool isSkylight = GetElemTypeId (favorite.element.header) == API_SkylightID;
+    if (!isSkylight && !IsWindowOrDoor (favorite.element.header)) {
         return {};
     }
 
-    const API_Guid markerGuid = favorite.element.window.openingBase.markGuid;
+    const API_Guid markerGuid = isSkylight ? favorite.element.skylight.openingBase.markGuid : favorite.element.window.openingBase.markGuid;
     if (markerGuid == APINULLGuid) {
         return {};
     }
