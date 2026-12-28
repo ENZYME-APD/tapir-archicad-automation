@@ -2905,6 +2905,321 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
     return response;
 }
 
+// The symbols a Stair shows on the floor plan and on the reflected ceiling plan are marker sub-elements of the
+// Stair, found by their flag. The API gives a placed Stair only their number (nFPDMarkers, nRCPDMarkers), so
+// they are reached in the tool defaults.
+struct StairSymbolKind
+{
+    const char*         name;
+    UInt32              flag;
+};
+
+static const StairSymbolKind StairSymbolKinds[] = {
+    { "Grid",           APISubElemFlag_GridMarker },
+    { "BreakMark",      APISubElemFlag_BreakMarkMarker },
+    { "WalkingLine",    APISubElemFlag_WalkingLineMarker },
+    { "Numbering",      APISubElemFlag_NumberingMarker },
+    { "UpDownText",     APISubElemFlag_UpDownTextMarker },
+    { "Description",    APISubElemFlag_DescriptionMarker },
+};
+
+struct StairSymbolView
+{
+    const char*         name;
+    API_SubElementType  subType;
+};
+
+static const StairSymbolView StairSymbolViews[] = {
+    { "FloorPlan",              APISubElement_StairFPDMarker },
+    { "ReflectedCeilingPlan",   APISubElement_StairRCPDMarker },
+};
+
+// Reads the Stair tool defaults with one symbol. Archicad answers an error for a symbol the view does not
+// have (the reflected ceiling plan has no numbering and no up/down text). The caller disposes both memos.
+static GSErrCode GetStairDefaultsWithSymbol (const StairSymbolView& view, const StairSymbolKind& kind, API_Element& stair, API_ElementMemo& memo, API_SubElement& symbol)
+{
+    stair = {};
+#ifdef ServerMainVers_2600
+    stair.header.type = API_StairID;
+#else
+    stair.header.typeID = API_StairID;
+#endif
+    symbol.subType = view.subType;
+    symbol.subElemFlags = kind.flag;
+    const GSErrCode err = ACAPI_Element_GetDefaultsExt (&stair, &memo, 1UL, &symbol);
+    if (err == NoError && symbol.memo.params == nullptr) {
+        return APIERR_GENERAL;
+    }
+    return err;
+}
+
+// Archicad 30 INT refuses the sub-element with APIERR_BADPARS when its own mask is set, and takes its parameter
+// list with the mask cleared. The mask of the stair is cleared too: only the symbol changes.
+static GSErrCode ChangeStairSymbolOfDefaults (API_Element& stair, API_ElementMemo& memo, API_SubElement& symbol)
+{
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_CLEAR (symbol.mask);
+    return ACAPI_Element_ChangeDefaultsExt (&stair, &memo, &mask, 1UL, &symbol);
+}
+
+GetStairSymbolParametersOfDefaultsCommand::GetStairSymbolParametersOfDefaultsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetStairSymbolParametersOfDefaultsCommand::GetName () const
+{
+    return "GetStairSymbolParametersOfDefaults";
+}
+
+GS::Optional<GS::UniString> GetStairSymbolParametersOfDefaultsCommand::GetInputParametersSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "view": {
+            "$ref": "#/StairSymbolViewType",
+            "description": "Optional. Only the symbols of this view are returned."
+        },
+        "symbol": {
+            "$ref": "#/StairSymbolType",
+            "description": "Optional. Only this symbol is returned."
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive). A name a symbol does not have is left out.",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "additionalProperties": false
+})";
+}
+
+GS::Optional<GS::UniString> GetStairSymbolParametersOfDefaultsCommand::GetRawResponseSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "symbols": {
+            "type": "array",
+            "description": "The symbols of the Stair tool defaults. A symbol a view does not have is left out.",
+            "items": {
+                "$ref": "#/StairSymbolParameters"
+            }
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "symbols"
+    ]
+})";
+}
+
+GS::ObjectState GetStairSymbolParametersOfDefaultsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::UniString onlyView;
+    GS::UniString onlySymbol;
+    GS::Array<GS::UniString> parameterNames;
+    parameters.Get ("view", onlyView);
+    parameters.Get ("symbol", onlySymbol);
+    const bool namesGiven = parameters.Get ("parameterNames", parameterNames);
+
+    GS::ObjectState response;
+    const auto& symbols = response.AddList<GS::ObjectState> ("symbols");
+    for (const StairSymbolView& view : StairSymbolViews) {
+        for (const StairSymbolKind& kind : StairSymbolKinds) {
+            API_Element stair = {};
+            API_ElementMemo memo = {};
+            API_SubElement symbol = {};
+            const GS::OnExit cleanup ([&]() {
+                ACAPI_DisposeElemMemoHdls (&memo);
+                ACAPI_DisposeElemMemoHdls (&symbol.memo);
+            });
+            if ((!onlyView.IsEmpty () && onlyView != view.name) || (!onlySymbol.IsEmpty () && onlySymbol != kind.name)) {
+                continue;
+            }
+            if (GetStairDefaultsWithSymbol (view, kind, stair, memo, symbol) != NoError) {
+                continue;
+            }
+            GS::ObjectState os ("view", GS::UniString (view.name), "symbol", GS::UniString (kind.name));
+            GS::ObjectState libPartAndParameters;
+            AddLibPartAndGDLParameters (libPartAndParameters, symbol.subElem.object.libInd, symbol.memo.params);
+            GS::ObjectState libPart;
+            if (libPartAndParameters.Get ("libPart", libPart)) {
+                os.Add ("libPart", libPart);
+            }
+            GS::Array<GS::ObjectState> allParameters;
+            libPartAndParameters.Get ("parameters", allParameters);
+            const auto& symbolParameters = os.AddList<GS::ObjectState> ("parameters");
+            for (const GS::ObjectState& parameter : allParameters) {
+                GS::UniString name;
+                parameter.Get ("name", name);
+                bool wanted = !namesGiven;
+                for (const GS::UniString& parameterName : parameterNames) {
+                    wanted = wanted || name.IsEqual (parameterName, CaseInsensitive);
+                }
+                if (wanted) {
+                    symbolParameters (parameter);
+                }
+            }
+            symbols (os);
+        }
+    }
+    return response;
+}
+
+SetStairSymbolParametersOfDefaultsCommand::SetStairSymbolParametersOfDefaultsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String SetStairSymbolParametersOfDefaultsCommand::GetName () const
+{
+    return "SetStairSymbolParametersOfDefaults";
+}
+
+GS::Optional<GS::UniString> SetStairSymbolParametersOfDefaultsCommand::GetInputParametersSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "symbols": {
+            "type": "array",
+            "description": "The symbols to change, with their parameters.",
+            "items": {
+                "$ref": "#/StairSymbolParametersUpdate"
+            }
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "symbols"
+    ]
+})";
+}
+
+GS::Optional<GS::UniString> SetStairSymbolParametersOfDefaultsCommand::GetRawResponseSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "executionResults": {
+            "$ref": "#/ExecutionResults"
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "executionResults"
+    ]
+})";
+}
+
+static GS::ObjectState SetStairSymbolParametersOfDefaults (const GS::ObjectState& data)
+{
+    GS::UniString viewName;
+    GS::UniString symbolName;
+    data.Get ("view", viewName);
+    data.Get ("symbol", symbolName);
+    const StairSymbolView* view = nullptr;
+    for (const StairSymbolView& candidate : StairSymbolViews) {
+        if (viewName == candidate.name) {
+            view = &candidate;
+        }
+    }
+    const StairSymbolKind* kind = nullptr;
+    for (const StairSymbolKind& candidate : StairSymbolKinds) {
+        if (symbolName == candidate.name) {
+            kind = &candidate;
+        }
+    }
+    if (view == nullptr || kind == nullptr) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "Unknown view or symbol.");
+    }
+
+    API_Element stair = {};
+    API_ElementMemo memo = {};
+    API_SubElement symbol = {};
+    API_Element stairBefore = {};
+    API_ElementMemo memoBefore = {};
+    API_SubElement symbolBefore = {};
+    API_Element stairAfter = {};
+    API_ElementMemo memoAfter = {};
+    API_SubElement symbolAfter = {};
+    const GS::OnExit cleanup ([&]() {
+        ACAPI_DisposeElemMemoHdls (&memo);
+        ACAPI_DisposeElemMemoHdls (&symbol.memo);
+        ACAPI_DisposeElemMemoHdls (&memoBefore);
+        ACAPI_DisposeElemMemoHdls (&symbolBefore.memo);
+        ACAPI_DisposeElemMemoHdls (&memoAfter);
+        ACAPI_DisposeElemMemoHdls (&symbolAfter.memo);
+    });
+
+    GSErrCode err = GetStairDefaultsWithSymbol (*view, *kind, stair, memo, symbol);
+    if (err == NoError) {
+        err = GetStairDefaultsWithSymbol (*view, *kind, stairBefore, memoBefore, symbolBefore);
+    }
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString ("The Stair tool defaults have no ") + symbolName + " symbol in the view " + viewName + " (see GetStairSymbolParametersOfDefaults).");
+    }
+
+    GS::Array<GS::ObjectState> parameters;
+    data.Get ("parameters", parameters);
+    GS::Array<GS::String> writtenNames;
+    GS::UniString errMessage;
+    for (const GS::ObjectState& parameter : parameters) {
+        GS::String writtenName;
+        err = SetOneStoredParameter (parameter, APINULLGuid, symbol.memo.params, "stair symbol", errMessage, &writtenName);
+        if (err != NoError) {
+            // SetOneStoredParameter names the element of the parameter list, which the defaults do not have.
+            errMessage.ReplaceAll ("element " + APIGuidToString (APINULLGuid), "the Stair tool defaults");
+            return CreateFailedExecutionResult (err, errMessage);
+        }
+        if (!writtenNames.Contains (writtenName)) {
+            writtenNames.Push (writtenName);
+        }
+    }
+
+    err = ChangeStairSymbolOfDefaults (stair, memo, symbol);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Archicad refused the change of the symbol in the Stair tool defaults.");
+    }
+
+    err = GetStairDefaultsWithSymbol (*view, *kind, stairAfter, memoAfter, symbolAfter);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "The symbol of the Stair tool defaults was changed, but could not be read back to check it.");
+    }
+    API_GetParamsType paramsWritten = {};
+    paramsWritten.params = symbol.memo.params;
+    API_GetParamsType paramsAfter = {};
+    paramsAfter.params = symbolAfter.memo.params;
+    const GS::UniString notKeptNames = GetNotKeptParameterNames (paramsWritten, paramsAfter, writtenNames);
+    if (!notKeptNames.IsEmpty ()) {
+        const bool putBack = ChangeStairSymbolOfDefaults (stairBefore, memoBefore, symbolBefore) == NoError;
+        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not keep the value of ") + notKeptNames +
+            (putBack ? ". The symbol was put back as it was." : ". The symbol could not be put back as it was."));
+    }
+    return CreateSuccessfulExecutionResult ();
+}
+
+GS::ObjectState SetStairSymbolParametersOfDefaultsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> symbols;
+    parameters.Get ("symbols", symbols);
+
+    GS::ObjectState response;
+    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    ACAPI_CallUndoableCommand ("Set Stair Symbol Parameters of Defaults", [&]() -> GSErrCode {
+        for (const GS::ObjectState& symbol : symbols) {
+            executionResults (SetStairSymbolParametersOfDefaults (symbol));
+        }
+        return NoError;
+    });
+    return response;
+}
+
 GetGDLParametersOfLibraryPartsCommand::GetGDLParametersOfLibraryPartsCommand () :
     CommandBase (CommonSchema::Used)
 {

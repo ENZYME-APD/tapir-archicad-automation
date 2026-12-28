@@ -1,0 +1,222 @@
+{
+  "title": "GetStairSymbolParametersOfDefaults reads and SetStairSymbolParametersOfDefaults changes the GDL parameters of the symbols of the Stair tool defaults",
+  "minTapir": "3.2.0",
+  "steps": [
+    {
+      "id": "the pen of the walking line",
+      "command": "GetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "view": "FloorPlan",
+        "symbol": "WalkingLine",
+        "parameterNames": [
+          "walkingLinePenVisible"
+        ]
+      },
+      "save": {
+        "origPen": "symbols[0].parameters[0].value"
+      },
+      "expect": [
+        {
+          "path": "symbols",
+          "len": 1
+        },
+        {
+          "path": "symbols[0].view",
+          "eq": "FloorPlan"
+        },
+        {
+          "path": "symbols[0].symbol",
+          "eq": "WalkingLine"
+        },
+        {
+          "path": "symbols[0].parameters[0].value",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "pen 143",
+      "command": "SetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "symbols": [
+          {
+            "view": "FloorPlan",
+            "symbol": "WalkingLine",
+            "parameters": [
+              {
+                "name": "walkingLinePenVisible",
+                "value": 143
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "pen 143"
+        }
+      ]
+    },
+    {
+      "id": "pen 143 is kept",
+      "command": "GetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "view": "FloorPlan",
+        "symbol": "WalkingLine",
+        "parameterNames": [
+          "walkingLinePenVisible"
+        ]
+      },
+      "expect": [
+        {
+          "path": "symbols[0].parameters[0].value",
+          "eq": 143
+        }
+      ]
+    },
+    {
+      "id": "pen 144",
+      "command": "SetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "symbols": [
+          {
+            "view": "FloorPlan",
+            "symbol": "WalkingLine",
+            "parameters": [
+              {
+                "name": "walkingLinePenVisible",
+                "value": 144
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "pen 144"
+        }
+      ]
+    },
+    {
+      "id": "pen 144 is kept",
+      "command": "GetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "view": "FloorPlan",
+        "symbol": "WalkingLine",
+        "parameterNames": [
+          "walkingLinePenVisible"
+        ]
+      },
+      "expect": [
+        {
+          "path": "symbols[0].parameters[0].value",
+          "eq": 144
+        }
+      ]
+    },
+    {
+      "id": "a parameter the symbol does not have is refused",
+      "command": "SetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "symbols": [
+          {
+            "view": "FloorPlan",
+            "symbol": "WalkingLine",
+            "parameters": [
+              {
+                "name": "walkingLinePenVisible",
+                "value": 145
+              },
+              {
+                "name": "tapirNoSuchParameter",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "a parameter the symbol does not have is refused"
+        }
+      ]
+    },
+    {
+      "id": "the refused call changed nothing",
+      "command": "GetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "view": "FloorPlan",
+        "symbol": "WalkingLine",
+        "parameterNames": [
+          "walkingLinePenVisible"
+        ]
+      },
+      "expect": [
+        {
+          "path": "symbols[0].parameters[0].value",
+          "eq": 144
+        }
+      ]
+    },
+    {
+      "id": "the reflected ceiling plan has no numbering",
+      "command": "SetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "symbols": [
+          {
+            "view": "ReflectedCeilingPlan",
+            "symbol": "Numbering",
+            "parameters": [
+              {
+                "name": "walkingLinePenVisible",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the reflected ceiling plan has no numbering"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "restore the pen",
+      "command": "SetStairSymbolParametersOfDefaults",
+      "creates": false,
+      "params": {
+        "symbols": [
+          {
+            "view": "FloorPlan",
+            "symbol": "WalkingLine",
+            "parameters": [
+              {
+                "name": "walkingLinePenVisible",
+                "value": "${origPen}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

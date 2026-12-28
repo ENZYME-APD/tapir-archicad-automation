@@ -116,6 +116,26 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+class GetStairSymbolParametersOfDefaultsCommand : public CommandBase
+{
+public:
+    GetStairSymbolParametersOfDefaultsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class SetStairSymbolParametersOfDefaultsCommand : public CommandBase
+{
+public:
+    SetStairSymbolParametersOfDefaultsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 // The default GDL parameters of a library part, read from the part itself, so they can be
 // inspected (array dimensions included) before the part is placed.
 class GetGDLParametersOfLibraryPartsCommand : public CommandBase
