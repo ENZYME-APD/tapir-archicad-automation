@@ -1619,6 +1619,32 @@ GS::Optional<GS::UniString> SetPropertyValuesOfElementsCommand::GetRawResponseSc
     })";
 }
 
+// Archicad answers NoError for some built-in properties and keeps the old value, e.g. for the Element ID of an
+// Electrical Device in Archicad 30. So a built-in single text (the only values that read back exactly as they were
+// written) is read back after the write; false when Archicad shows another text than the one written.
+static bool IsBuiltInTextKept (const API_Guid& elemGuid, const API_Property& written)
+{
+    const API_PropertyDefinition& definition = written.definition;
+    if (definition.definitionType == API_PropertyCustomDefinitionType || definition.valueType != API_PropertyStringValueType ||
+        definition.collectionType != API_PropertySingleCollectionType || written.isDefault ||
+        written.value.variantStatus != API_VariantStatusNormal) {
+        return true;
+    }
+    GS::Array<API_Property> stored;
+    if (ACAPI_Element_GetPropertyValuesByGuid (elemGuid, { definition.guid }, stored) != NoError || stored.GetSize () != 1 ||
+        stored[0].status != API_Property_HasValue) {
+        return true;    // not readable: no proof that it was not kept
+    }
+    return stored[0].value.singleVariant.variant.uniStringValue == written.value.singleVariant.variant.uniStringValue;
+}
+
+static GS::ObjectState CreateSetPropertyResult (const API_Guid& elemGuid, const API_Property& written)
+{
+    return IsBuiltInTextKept (elemGuid, written)
+        ? CreateSuccessfulExecutionResult ()
+        : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep the new value of the property for this element");
+}
+
 GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementPropertyValues;
@@ -1787,8 +1813,15 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
             // One call writes all values of the element; if it fails, the values are written
             // one by one, so each value gets its own error.
             if (propertiesToSet.GetSize () > 1 && ACAPI_Element_SetProperties (elemGuid, propertiesToSet) == NoError) {
-                for (const UIndex resultIndex : propertiesToSetResultIndices) {
-                    results[resultIndex] = CreateSuccessfulExecutionResult ();
+                for (UIndex i = 0; i < propertiesToSet.GetSize (); ++i) {
+                    // A value that a later one of the same property replaces is not looked for in the element.
+                    bool replaced = false;
+                    for (UIndex j = i + 1; j < propertiesToSet.GetSize () && !replaced; ++j) {
+                        replaced = propertiesToSet[j].definition.guid == propertiesToSet[i].definition.guid;
+                    }
+                    results[propertiesToSetResultIndices[i]] = replaced
+                        ? CreateSuccessfulExecutionResult ()
+                        : CreateSetPropertyResult (elemGuid, propertiesToSet[i]);
                 }
                 changeReporter.MarkChanged (elemGuid);
                 continue;
@@ -1800,7 +1833,7 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
                     changeReporter.MarkChanged (elemGuid);
                 }
                 results[propertiesToSetResultIndices[i]] = err == NoError
-                    ? CreateSuccessfulExecutionResult ()
+                    ? CreateSetPropertyResult (elemGuid, propertiesToSet[i])
                     : CreateFailedExecutionResult (err, "Failed to set property value for element");
             }
         }
@@ -3498,6 +3531,10 @@ static bool ParseDefaultValue (const GS::ObjectState& defaultValue, API_Property
 // expression-based property may read as not editable whatever was asked.
 static const char* const NotEditableUnsupportedError =
     "isEditable false is not supported: the Archicad API keeps every custom property editable";
+// CreatePropertyDefinitions keeps an expression-based property that still reads editable, and says so: Archicad
+// calculates its value, and it was deleted again for this flag alone (#3827).
+static const char* const ExpressionPropertyStillEditableWarning =
+    "isEditable: false was sent, but Archicad reads the property back as editable. The property was created and kept, as Archicad calculates its value from the expression.";
 
 static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
 {
@@ -3583,6 +3620,13 @@ GS::Optional<GS::UniString> CreatePropertyDefinitionsCommand::GetRawResponseSche
         "properties": {
             "propertyIds": {
                 "$ref" : "#/PropertyIdOrErrorArray"
+            },
+            "warnings": {
+                "type": "array",
+                "description": "What Archicad did not keep of a property that was created, prefixed with the index of its definition: isEditable false of an expression-based property that still reads editable. Left out when there is nothing to say.",
+                "items": {
+                    "type": "string"
+                }
             }
         },
         "additionalProperties": false,
@@ -3599,9 +3643,11 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
 
     GS::ObjectState response;
     const auto& propertyIds = response.AddList<GS::ObjectState> ("propertyIds");
+    GS::Array<GS::UniString> warnings;
 
     CallUndoableCommand ("CreatePropertyDefinitions", [&]() -> GSErrCode {
-        for (const GS::ObjectState& p : propertyDefinitions) {
+        for (UIndex i = 0; i < propertyDefinitions.GetSize (); ++i) {
+            const GS::ObjectState& p = propertyDefinitions[i];
             const GS::ObjectState* propertyDefinition = p.Get ("propertyDefinition");
             if (propertyDefinition == nullptr) {
                 propertyIds (CreateErrorResponse (APIERR_BADPARS, "property is missing"));
@@ -3721,11 +3767,14 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
             }
 
             if (hasIsEditable && !apiPropertyDefinition.canValueBeEditable && StillEditableAfterAskingFalse (apiPropertyDefinition.guid)) {
-                // Archicad keeps a custom property editable whatever is asked (#3433): take the
-                // new property out again rather than answer with a property that is not as asked.
-                ACAPI_Property_DeletePropertyDefinition (apiPropertyDefinition.guid);
-                propertyIds (CreateErrorResponse (APIERR_BADPARS, NotEditableUnsupportedError));
-                continue;
+                if (!apiPropertyDefinition.defaultValue.hasExpression) {
+                    // Archicad keeps a custom property editable whatever is asked (#3433): take the
+                    // new property out again rather than answer with a property that is not as asked.
+                    ACAPI_Property_DeletePropertyDefinition (apiPropertyDefinition.guid);
+                    propertyIds (CreateErrorResponse (APIERR_BADPARS, NotEditableUnsupportedError));
+                    continue;
+                }
+                warnings.Push (GS::UniString::Printf ("propertyDefinitions[%u]: ", static_cast<unsigned> (i)) + ExpressionPropertyStillEditableWarning);
             }
 
             propertyIds (CreateIdObjectState ("propertyId", apiPropertyDefinition.guid));
@@ -3734,6 +3783,9 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
         return NoError;
     });
 
+    if (!warnings.IsEmpty ()) {
+        response.Add ("warnings", warnings);
+    }
     return response;
 }
 

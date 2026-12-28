@@ -804,11 +804,13 @@ static bool IsWindowOrDoor (const API_Elem_Head& header)
 // ACAPI_Element_GetMemo for its parameters. An opening without a marker leaves both empty.
 static GS::Optional<GS::ObjectState> CaptureOpeningMarker (API_Favorite& favorite)
 {
-    if (!IsWindowOrDoor (favorite.element.header)) {
+    // A skylight has a marker too (#3946); its openingBase sits at another offset than the window's.
+    const bool isSkylight = GetElemTypeId (favorite.element.header) == API_SkylightID;
+    if (!isSkylight && !IsWindowOrDoor (favorite.element.header)) {
         return {};
     }
 
-    const API_Guid markerGuid = favorite.element.window.openingBase.markGuid;
+    const API_Guid markerGuid = isSkylight ? favorite.element.skylight.openingBase.markGuid : favorite.element.window.openingBase.markGuid;
     if (markerGuid == APINULLGuid) {
         return {};
     }
@@ -2048,6 +2050,49 @@ static GSErrCode RestoreHomeStory (const API_Element& elementBefore)
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
+// Shows a Stair's home story while the Favorite is applied to it, and the story shown before
+// afterwards. ACAPI_Element_ChangeParameters moves a Stair to the active story of the floor plan
+// (Archicad 30; no Wall, Column, Slab or Curtain Wall), whatever story the element and the mask
+// say, and changing floorInd back afterwards answers NoError and does nothing.
+class StairStoryGuard {
+public:
+    explicit StairStoryGuard (const API_Element& element)
+    {
+        if (GetElemTypeId (element.header) != API_StairID) {
+            return;
+        }
+        API_StoryInfo storyInfo = {};
+        const GSErrCode err = ACAPI_ProjectSetting_GetStorySettings (&storyInfo);
+        BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
+        if (err == NoError && storyInfo.actStory != element.header.floorInd) {
+            storyBefore = storyInfo.actStory;
+            changed = GoToStory (element.header.floorInd);
+        }
+    }
+
+    ~StairStoryGuard ()
+    {
+        if (changed) {
+            GoToStory (storyBefore);
+        }
+    }
+
+    StairStoryGuard (const StairStoryGuard&) = delete;
+    StairStoryGuard& operator= (const StairStoryGuard&) = delete;
+
+private:
+    static bool GoToStory (short index)
+    {
+        API_StoryCmdType storyCmd = {};
+        storyCmd.action = APIStory_GoTo;
+        storyCmd.index = index;
+        return ACAPI_ProjectSetting_ChangeStorySettings (&storyCmd) == NoError;
+    }
+
+    short storyBefore = 0;
+    bool  changed = false;
+};
+
 // Puts a Stair's flight width back to what it was before the Favorite was applied (#2528). The
 // width is part of the stair's geometry, like its baseline, which the Favorite never moves (see
 // MemoCarriesGeometry), but it lives in API_StairType, so the full mask handed to
@@ -2399,12 +2444,24 @@ static GS::ObjectState ApplyFavoriteToElement (const API_Element& targetElement,
                 mask.stair.flightWidth = 0;
             }
 
-            err = ACAPI_Element_ChangeParameters (targetGuids, &favorite.element, memoToApply, &mask);
-            if (err == NoError) {
-                err = RestoreHomeStory (targetElement);
+            {
+                const StairStoryGuard stairStoryGuard (targetElement);
+                err = ACAPI_Element_ChangeParameters (targetGuids, &favorite.element, memoToApply, &mask);
+                if (err == NoError) {
+                    err = RestoreHomeStory (targetElement);
+                }
+                if (err == NoError) {
+                    err = RestoreStairFlightWidth (targetElement);
+                }
             }
-            if (err == NoError) {
-                err = RestoreStairFlightWidth (targetElement);
+            // Read back: a Stair that is on another story than before is no success.
+            API_Elem_Head headerAfter = {};
+            headerAfter.guid = targetGuid;
+            if (err == NoError && GetElemTypeId (targetElement.header) == API_StairID &&
+                ACAPI_Element_GetHeader (&headerAfter) == NoError && headerAfter.floorInd != targetElement.header.floorInd) {
+                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf (
+                    "The favorite was applied, but Archicad moved the stair from story %d to story %d.",
+                    static_cast<int> (targetElement.header.floorInd), static_cast<int> (headerAfter.floorInd)));
             }
         }
     }

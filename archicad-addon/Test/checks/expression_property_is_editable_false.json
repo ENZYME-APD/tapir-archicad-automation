@@ -1,0 +1,128 @@
+{
+  "title": "CreatePropertyDefinitions keeps an expression-based property sent with isEditable false, which Archicad leaves editable, and warns about it instead of deleting the property (#3827)",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "group for the check",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": { "propertyGroups": [ { "propertyGroup": { "name": "Tapir check expression editable group", "description": "" } } ] },
+      "save": { "group": "propertyGroupIds[0].propertyGroupId.guid" },
+      "expect": [
+        { "path": "propertyGroupIds[0].propertyGroupId.guid", "exists": true, "name": "id of the group" }
+      ]
+    },
+    {
+      "id": "[an expression with isEditable true]",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check expression editable", "description": "", "type": "string",
+              "isEditable": true, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } },
+              "defaultValue": { "expressions": [ "\"a\"" ] }
+            }
+          }
+        ]
+      },
+      "save": { "editable": "propertyIds[0].propertyId.guid" },
+      "expect": [
+        { "path": "propertyIds", "len": 1 },
+        { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "expression property created" },
+        { "path": "warnings", "exists": false, "name": "nothing to warn about" }
+      ]
+    },
+    {
+      "id": "[a plain string and an expression, both with isEditable false (reported)]",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check plain not editable", "description": "", "type": "string",
+              "isEditable": false, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } }
+            }
+          },
+          {
+            "propertyDefinition": {
+              "name": "Tapir check expression not editable", "description": "", "type": "string",
+              "isEditable": false, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } },
+              "defaultValue": { "expressions": [ "\"b\"" ] }
+            }
+          }
+        ]
+      },
+      "save": { "notEditable": "propertyIds[1].propertyId.guid" },
+      "expect": [
+        { "path": "propertyIds", "len": 2, "name": "one item per definition" },
+        { "path": "propertyIds[0].error", "exists": true, "name": "the plain property is still refused (#3433)" },
+        { "path": "propertyIds[1].error", "exists": false, "name": "no error for the expression property" },
+        { "path": "propertyIds[1].propertyId.guid", "exists": true, "name": "the expression property is created, not deleted" },
+        { "path": "warnings", "len": 1, "name": "one warning, for the expression property" },
+        { "path": "warnings[0]", "contains": "propertyDefinitions[1]: isEditable: false was sent", "name": "it names the definition and the field Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "the expression property is there, with its expression, and reads editable as the warning says",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": { "properties": [ { "propertyId": { "guid": "${notEditable}" } } ], "includeAvailability": false },
+      "expect": [
+        { "path": "properties[0].propertyName", "eq": "Tapir check expression not editable" },
+        { "path": "properties[0].isExpressionBased", "eq": true, "name": "still expression-based" },
+        { "path": "properties[0].expressions[0]", "eq": "\"b\"", "name": "with its expression" },
+        { "path": "properties[0].propertyIsEditable", "eq": true, "name": "Archicad left it editable" }
+      ]
+    },
+    {
+      "id": "[UpdatePropertyDefinitions: a new name and isEditable false]",
+      "command": "UpdatePropertyDefinitions",
+      "creates": false,
+      "params": { "propertyDefinitions": [ { "propertyId": { "guid": "${editable}" }, "name": "Tapir check expression renamed", "isEditable": false } ] },
+      "expect": [
+        { "path": "executionResults", "len": 1 },
+        { "path": "executionResults[0].success", "eq": false, "name": "an update that Archicad does not keep still fails" }
+      ]
+    },
+    {
+      "id": "the failed update changed nothing",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": { "properties": [ { "propertyId": { "guid": "${editable}" } } ], "includeAvailability": false },
+      "expect": [
+        { "path": "properties[0].propertyName", "eq": "Tapir check expression editable", "name": "the name was put back" },
+        { "path": "properties[0].expressions[0]", "eq": "\"a\"", "name": "the expression is kept" }
+      ]
+    },
+    {
+      "id": "[properties]",
+      "command": "DeletePropertyDefinitions",
+      "creates": false,
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${editable}" } }, { "propertyId": { "guid": "${notEditable}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "first property deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "second property deleted" }
+      ]
+    },
+    {
+      "id": "[group]",
+      "command": "DeletePropertyGroups",
+      "creates": false,
+      "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "group deleted" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ { "propertyId": { "guid": "${editable}" } }, { "propertyId": { "guid": "${notEditable}" } } ] } },
+    { "command": "DeletePropertyGroups", "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] } }
+  ]
+}

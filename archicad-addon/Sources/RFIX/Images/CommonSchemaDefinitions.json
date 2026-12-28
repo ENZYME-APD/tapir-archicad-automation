@@ -206,7 +206,8 @@
         "description": "The settings of a layout or master layout.",
         "properties": {
             "layoutName": {
-                "type": "string"
+                "type": "string",
+                "description": "The name of the layout or master layout: its database name, as CreateLayout and SetLayoutSettings take it, without the layout number the Layout Book shows in front of it."
             },
             "horizontalSize": {
                 "type": "number"
@@ -4993,7 +4994,7 @@
             },
             "oldNavigatorItemId": {
                 "$ref": "#/NavigatorItemId",
-                "description": "The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad."
+                "description": "The old subset, now empty. Delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad."
             }
         },
         "additionalProperties": false,
@@ -6588,7 +6589,7 @@
     },
     "ElementProfileValues": {
         "type": "object",
-        "description": "The profile values of one wall, beam or column, measured on the stretched profile the element uses: the profile after the element's own stretch and modifier values.",
+        "description": "The profile values of one wall, beam or column: the sizes and modifier values the element gives its profile.",
         "properties": {
             "elementId": {
                 "$ref": "#/ElementId"
@@ -6621,26 +6622,42 @@
             },
             "width": {
                 "type": "number",
-                "description": "Width of the stretched profile (its bounding box): the element's own width where the profile stretches horizontally."
+                "description": "The total width of the profile on this element, after its stretch and modifiers."
             },
             "height": {
                 "type": "number",
-                "description": "Height of the stretched profile (its bounding box): the element's own height where the profile stretches vertically."
+                "description": "The total height of the profile on this element, after its stretch and modifiers."
+            },
+            "nominalWidth": {
+                "type": "number",
+                "description": "The nominal width of the profile on this element. Absent when Archicad gives none."
+            },
+            "nominalHeight": {
+                "type": "number",
+                "description": "The nominal height of the profile on this element. Absent when Archicad gives none."
+            },
+            "widthStretch": {
+                "type": "number",
+                "description": "The width of the horizontal stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone."
+            },
+            "heightStretch": {
+                "type": "number",
+                "description": "The height of the vertical stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone."
             },
             "profileModifiers": {
                 "type": "array",
-                "description": "The offset modifiers of the profile with the values this element has, measured the way GetProfiles measures them on the profile attribute: on the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, on the element's original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
+                "description": "The offset modifiers of the profile with the values this element has, as its settings in Archicad show them. The edges and anchors, and the value of a modifier Archicad gives no element value for, are those of the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, of its original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
                 "items": {
                     "$ref": "#/ProfileModifier"
                 }
             },
             "modifiersIncludeStretch": {
                 "type": "boolean",
-                "description": "True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers."
+                "description": "True when profileModifiers were read from the stretched profile, false when they were read from the element's original (unstretched) profile. It matters for a value that had to be measured there: only on the stretched profile does it include the stretch. Absent when neither profile carries modifiers."
             },
             "measuredOnProfileAttribute": {
                 "type": "boolean",
-                "description": "True when Archicad returned no profile of this beam or column segment, or one without its profile attribute and modifiers, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
+                "description": "True when Archicad returned neither the profile of this beam or column segment nor its total width or height, so the missing one was measured on the profile attribute itself, as GetProfiles measures it, without the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
             }
         },
         "additionalProperties": false,
@@ -7821,6 +7838,59 @@
             }
         ]
     },
+    "GDLParameterReadBack": {
+        "type": "object",
+        "description": "A given GDL parameter compared with what the element holds after the change: the value requested and the value read back, both in the format of the value of GetGDLParametersOfElements (A and B in metres, an Angle in radians, a whole array as a flat list of its items row by row).",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the parameter."
+            },
+            "index": {
+                "type": "integer",
+                "description": "The index of the parameter."
+            },
+            "index1": {
+                "type": "integer",
+                "description": "The 1-based first index of the array item, when a single item was given."
+            },
+            "index2": {
+                "type": "integer",
+                "description": "The 1-based second index of the array item, when a single item was given."
+            },
+            "requestedValue": {
+                "description": "The value given. Left out when it is not a value of the parameter's type."
+            },
+            "valueReadBack": {
+                "description": "The value the element holds after the change. Left out when the outcome is unverifiable."
+            },
+            "tolerance": {
+                "type": "number",
+                "description": "For a real number, length, angle, color or intensity parameter: the largest difference between requestedValue and valueReadBack that counts as kept, 1e-7 of the larger value and at least 1e-7, in the parameter's unit (metres for a length, radians for an angle)."
+            },
+            "outcome": {
+                "type": "string",
+                "description": "kept: the element holds the value given. changed: it holds another value, e.g. one the object's Parameter Script rounded or set back. unverifiable: the value read back cannot be compared with the one given (the parameters could not be read back, the parameter has no value, like a Title, or its type or array size is no longer the one written).",
+                "enum": [
+                    "kept",
+                    "changed",
+                    "unverifiable"
+                ]
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "outcome"
+        ]
+    },
+    "GDLParameterReadBackList": {
+        "type": "array",
+        "description": "One item for each given GDL parameter of the element, in the order given.",
+        "items": {
+            "$ref": "#/GDLParameterReadBack"
+        }
+    },
     "MorphPolygonHole": {
         "type": "object",
         "properties": {
@@ -7929,7 +7999,7 @@
             },
             "height": {
                 "type": "number",
-                "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
+                "description": "Optional height of the curtain wall. With angle 0 it is the depth of the horizontal curtain wall, to the left of the reference line. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
                 "minimum": 0.0,
                 "not": {
                     "enum": [
@@ -7947,14 +8017,11 @@
             },
             "angle": {
                 "type": "number",
-                "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
+                "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. 0 is horizontal, e.g. a tiled ceiling: the curtain wall lies at zCoordinate, to the left of the reference line, and height is its depth; for the other side give the coordinates in the opposite order. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
                 "minimum": 0.0,
                 "maximum": 180.0,
                 "not": {
-                    "enum": [
-                        0.0,
-                        180.0
-                    ]
+                    "enum": [180.0]
                 }
             },
             "primaryPattern": {
@@ -9877,7 +9944,7 @@
     },
     "CurtainWallPanelClassType": {
         "type": "string",
-        "description": "What the panels of a panel class are: Generic panels, or LibraryPart panels, GDL objects of a library part such as a door or sliding door panel (API_CWPanelType::objectType). LibraryPart needs the class to have a library part already, or libraryPartName or libraryPartIndex.",
+        "description": "What the panels of a panel class are: Generic panels, or LibraryPart panels, GDL objects of a library part such as a door or sliding door panel (API_CWPanelType::objectType). LibraryPart needs the class to have a library part already, or libraryPartName or libraryPartIndex. Archicad 30 keeps no Generic panel class, also when it answers without an error: the item fails and the curtain wall is put back. Its plain panel is a library part as well, the one the classes of a new curtain wall have.",
         "enum": [
             "Generic",
             "LibraryPart"
@@ -10028,19 +10095,23 @@
             },
             "geometry": {
                 "$ref": "#/CurtainWallFrameGeometry",
-                "description": "The new geometry of the frame, as GetDetailsOfElements reads it in geometry. Written in a change of its own with classFields: not with frameContour, classIndex, type or settings."
+                "description": "The new geometry of the frame, as GetDetailsOfElements reads it in geometry. Written in a change of its own with classFields: not with frameContour, classIndex, objectType, type or settings."
             },
             "classFields": {
                 "$ref": "#/CurtainWallFrameClassFields",
-                "description": "The new class fields of the frame, as GetDetailsOfElements reads them in classFields. libraryPart.libraryPartIndex is kept and makes the frame a customized one (classIndex -1); the part's own surface replaces the frame's. Written in a change of its own with geometry: not with frameContour, classIndex, type or settings."
+                "description": "The new class fields of the frame, as GetDetailsOfElements reads them in classFields. libraryPart.libraryPartIndex is kept and makes the frame a customized one (classIndex -1); the part's own surface replaces the frame's. Written in a change of its own with geometry: not with frameContour, classIndex, objectType, type or settings."
             },
             "settings": {
                 "$ref": "#/CurtainWallFrameSettings",
                 "description": "The new settings of the frame (its API_CWFrameType), under the names of the settings GetDetailsOfElements reads on the frame and of the cornerFrame and boundaryFrame of ModifyCurtainWalls. Only the given keys are changed; at least one must be given. A frame that does not take them as a frame of its class is made a customized frame (classIndex -1), unless classIndex is given. Read back; the item fails naming the keys Archicad did not keep, and the frame is put back."
             },
+            "objectType": {
+                "$ref": "#/CurtainWallFrameObjectType",
+                "description": "The new object type of the frame, under the name GetDetailsOfElements reads it as objectType, so the value read can be sent back. The same field as type: give one of them, or both with the same value. A frame of a class given its own object type without classIndex is made a customized frame (classIndex -1)."
+            },
             "type": {
                 "$ref": "#/CurtainWallFrameObjectType",
-                "description": "The object type of the frame (API_CWFrameObjectTypeID), which GetDetailsOfElements reads as objectType. Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here."
+                "description": "The object type of the frame, the older name of objectType (the same field; give one of them, or both with the same value). Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here."
             }
         },
         "additionalProperties": false,
@@ -10110,13 +10181,8 @@
             },
             "nominalWidth": {
                 "type": "number",
-                "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
-                "minimum": 0.0,
-                "not": {
-                    "enum": [
-                        0.0
-                    ]
-                }
+                "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns). The value the curtain wall already has, also the 0 a curtain wall made with the tool defaults reads, changes nothing; any other value is written and read back, and the item fails when Archicad did not keep it.",
+                "minimum": 0.0
             },
             "cornerFrame": {
                 "$ref": "#/CurtainWallFrameSettings",
@@ -17858,7 +17924,7 @@
             },
             "zAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction."
+                "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction. For a Skylight it is not the normal of the roof surface: Archicad 30 returned the same axis, with no lean, for skylights on every sloping plane of a hip roof (#4069); the plane a skylight sits on shows in azimuthAngle and anchorLevel of GetDetailsOfElements."
             },
             "determinant": {
                 "type": "number",
@@ -23437,6 +23503,10 @@
                 "$ref": "#/ElementId",
                 "description": "The roof (single- or multi-plane) or shell the skylight is placed in."
             },
+            "markerLibraryPartName": {
+                "type": "string",
+                "description": "Optional name of the marker library part the new Skylight gets, with the library part's default parameters (SetMarkerParametersOfElements changes them). When omitted the Skylight gets the marker of the favorite, else the one set in the Skylight tool, or none with 'No Marker'. Archicad adds no marker to a Skylight that is already placed without one."
+            },
             "libraryPartName": {
                 "type": "string",
                 "description": "Optional localized name of a skylight library part to place instead of the tool default's."
@@ -28098,7 +28168,7 @@
             },
             "objectType": {
                 "$ref": "#/CurtainWallFrameObjectType",
-                "description": "The object type of the frame, as ModifyCurtainWallFrames takes it in type."
+                "description": "The object type of the frame, as ModifyCurtainWallFrames takes it in objectType (or its older name type)."
             },
             "settings": {
                 "$ref": "#/CurtainWallFrameSettings",
@@ -35662,7 +35732,7 @@
             },
             "isEditable": {
         "type": "boolean",
-        "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable."
+        "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable. An expression-based property is created all the same, as Archicad calculates its value, and a warning says that it still reads editable."
             },
             "defaultValue": {
         "$ref": "#/PropertyDefaultValue",
@@ -41332,7 +41402,7 @@
             },
             "parentName": {
                 "type": "string",
-                "description": "The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given."
+                "description": "The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given. The built-in railing component subtypes are also found by their international names ('Railing Post Component', 'Railing Rail Component', 'Railing End Component') in an Archicad of another language, whose library names them differently."
             },
             "type": {
                 "$ref": "#/LibraryPartType",
@@ -50758,9 +50828,9 @@
             "showMarkerAtBeginning": { "type": "boolean", "description": "Put marker on the beginning point." },
             "showMarkerAtEnd": { "type": "boolean", "description": "Put marker on the end point." },
             "useElementPens": { "type": "boolean", "description": "Use the pens defined in the cut elements instead of sectionLinePenIndex/sectionFillPenIndex/sectionFillBackgroundPenIndex." },
-            "showLineAtBeginning": { "type": "boolean", "description": "Show line at the beginning point." },
-            "showLineAtMiddle": { "type": "boolean", "description": "Show line at the middle point." },
-            "showLineAtEnd": { "type": "boolean", "description": "Show line at the end point." },
+            "showLineAtBeginning": { "type": "boolean", "description": "Show the beginning of the line. It counts only while the line is segmented (continuous false): a continuous line is shown as a whole." },
+            "showLineAtMiddle": { "type": "boolean", "description": "Show the line at its bends (a straight line has nothing to show there). As showLineAtBeginning, it counts only while the line is segmented." },
+            "showLineAtEnd": { "type": "boolean", "description": "Show the end of the line. As showLineAtBeginning, it counts only while the line is segmented." },
             "lineLength": { "type": "number", "description": "Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
             "textSize": { "type": "number", "description": "Text size [mm] of the marker text." },
             "fontIndex": { "type": "integer", "description": "Font index of the marker text." },
@@ -50772,7 +50842,7 @@
             "shadowFillBackgroundPenIndex": { "type": "integer", "description": "Background pen index of the shadow's fill." },
             "limitLineTypeId": { "$ref": "#/AttributeId", "description": "Line type attribute of the horizontal limit line." },
             "limitLinePenIndex": { "type": "integer", "description": "Pen index of the horizontal limit line." },
-            "continuous": { "type": "boolean", "description": "Continuous line if true, otherwise segmented." },
+            "continuous": { "type": "boolean", "description": "Continuous line if true, otherwise segmented: a segmented line shows only the parts turned on with showLineAtBeginning, showLineAtMiddle and showLineAtEnd." },
             "sunAzimuth": { "type": "number", "description": "Custom sun azimuth relative to the cut plane." },
             "sunAltitude": { "type": "number", "description": "Custom sun altitude relative to the cut plane." },
             "useOneModelPen": { "type": "boolean", "description": "Use one pen for all elements in the Section/Elevation view (Model Effects)." },
@@ -50963,15 +51033,15 @@
             },
             "showLineAtBeginning": {
                 "type": "boolean",
-                "description": "Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+                "description": "Show line at the beginning point. It counts only while the line is segmented (continuous false)."
             },
             "showLineAtMiddle": {
                 "type": "boolean",
-                "description": "Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+                "description": "Show line at the middle point. It counts only while the line is segmented (continuous false)."
             },
             "showLineAtEnd": {
                 "type": "boolean",
-                "description": "Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+                "description": "Show line at the end point. It counts only while the line is segmented (continuous false)."
             },
             "lineLength": {
                 "type": "number",
@@ -51440,13 +51510,103 @@
             "notCarriedOver"
         ]
     },
+    "RecreateCarriedOver": {
+        "type": "object",
+        "description": "Something of the old element of a Recreate command that the new element would get.",
+        "properties": {
+            "relation": {
+                "type": "string",
+                "enum": [
+                    "ElementID",
+                    "Classification",
+                    "Property",
+                    "Category",
+                    "SolidElementOperation",
+                    "Trim"
+                ],
+                "description": "ElementID: the old element's Element ID. Classification: a classification item. Property: a user-defined property value the element has of its own (not its default). Category: an element category value (Structural Function, Position, Renovation Status ...). SolidElementOperation: a solid element operation link, where the element is the target or the operator. Trim: a trim by a roof or shell. The settings, library part and GDL parameters, layer and renovation status of the old element are always carried over and not listed."
+            },
+            "count": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many of them the old element has."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "relation",
+            "count"
+        ]
+    },
+    "RecreatePreviewNotChecked": {
+        "type": "string",
+        "enum": [
+            "DimensionsOfOtherDatabases",
+            "NewElementAccepted",
+            "RailingHost"
+        ],
+        "description": "DimensionsOfOtherDatabases: only the dimensions of the database in dimensionsSearchedIn were searched; dimensions in other databases (sections, elevations, details, worksheets, layouts) that measure the element were not. NewElementAccepted: the preview creates nothing, so whether Archicad accepts the new element (that it fits in the new wall, a valid baseline or reference line ...) is only known when the command runs. RailingHost: the link of a railing to the slab or stair it was placed on, which the Archicad API cannot read; the new railing has none."
+    },
+    "RecreatePreview": {
+        "type": "object",
+        "description": "What a Recreate command run with dryRun found for one element, which it did not change: what the new element would get from the old one, what would be lost, and what the preview cannot check. Read before the command runs; the new element would get a new GUID.",
+        "properties": {
+            "oldElementId": {
+                "$ref": "#/ElementId",
+                "description": "The element that would be recreated. It was not changed."
+            },
+            "ownerId": {
+                "$ref": "#/ElementId",
+                "description": "The wall, roof or shell the old window, door or skylight is in. Only for those."
+            },
+            "newOwnerId": {
+                "$ref": "#/ElementId",
+                "description": "The wall, roof or shell the new window, door or skylight would be in, as given. Only for those."
+            },
+            "carriedOver": {
+                "type": "array",
+                "description": "What the old element has that the new one would get, one item per kind that the old element has.",
+                "items": {
+                    "$ref": "#/RecreateCarriedOver"
+                }
+            },
+            "notCarriedOver": {
+                "type": "array",
+                "description": "What is linked to the old element and would be lost, as the command would list it in its notCarriedOver: associative labels, the dimensions of the database in dimensionsSearchedIn that measure it, and its group.",
+                "items": {
+                    "$ref": "#/RecreateNotCarriedOver"
+                }
+            },
+            "dimensionsSearchedIn": {
+                "$ref": "#/DatabaseId",
+                "description": "The database whose dimensions were searched: the current database, the floor plan for windows, doors, skylights and zones. Left out when it could not be read."
+            },
+            "notChecked": {
+                "type": "array",
+                "description": "What the preview could not check, so it may still be lost or refused.",
+                "items": {
+                    "$ref": "#/RecreatePreviewNotChecked"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "oldElementId",
+            "carriedOver",
+            "notCarriedOver",
+            "notChecked"
+        ]
+    },
     "RecreatedElementsOrErrors": {
         "type": "array",
-        "description": "One item per input element of a Recreate command: the new element, or an error. After an error nothing was changed for that element.",
+        "description": "One item per input element of a Recreate command: the new element, or an error, or with dryRun its preview. After an error nothing was changed for that element.",
         "items": {
             "oneOf": [
                 {
                     "$ref": "#/RecreatedElement"
+                },
+                {
+                    "$ref": "#/RecreatePreview"
                 },
                 {
                     "$ref": "#/ErrorItem"
@@ -52420,7 +52580,7 @@
             },
             "layoutName": {
                 "type": "string",
-                "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead."
+                "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead. Archicad 28 and later refuse a new name for a master layout: the item then fails, and the master layout keeps its name."
             },
             "horizontalSize": {
                 "type": "number"

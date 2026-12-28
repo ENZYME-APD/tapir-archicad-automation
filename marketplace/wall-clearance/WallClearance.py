@@ -17,11 +17,11 @@ Finds the doors, windows and objects whose space is too close to a wall and
 moves them just enough. One rule for every kind:
 - the element's space is its own floor plan outline (the convex hull of what
   Archicad draws for it: an object's symbol, rotated with it) plus a margin.
-  Archicad draws doors and windows as part of their wall and gives no outline
-  of their own, so a door's or window's space is its opening in the wall: its
-  width (centerOffset +/- width / 2) across the wall's thickness. The swing of
-  a door is not part of it;
-- the obstructions are the walls, columns and curtain walls cut on its story
+  A door's or window's space is its opening in the wall: its width
+  (centerOffset +/- width / 2) across the wall's thickness. The swing of a door
+  is not part of it;
+- the obstructions are the walls, columns and curtain walls of its story and
+  those from the stories below or above that reach through its cut height
   (their floor plan cut fill, GetDetailsOfElements floorPlanPolygons), except
   the wall a door or window sits in and the wall an object stands against;
 - the space must not come closer to an obstruction than the margin. Now in the
@@ -47,8 +47,8 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, simpledialog, ttk
 
-from utilities.archicad import (ArchicadError, batched, get_details_of_elements, get_elements, get_story_names,
-                                run_tapir, select_elements)
+from utilities.archicad import (ArchicadError, batched, get_details_of_elements, get_elements, run_tapir,
+                                select_elements)
 from utilities.ui import ScriptWindow, make_tree, require_archicad
 
 SCRIPT_NAME = "Wall Clearance"
@@ -63,6 +63,10 @@ SEARCH_STEP = 0.01
 # how far an object that stands against no wall may move away from an obstruction
 MAX_FREE_MOVE = 1.0
 ARC_SEGMENTS = 32
+# the largest distance between a curved face and the chords it is measured by
+CHORD_ERROR = 0.0005
+# Archicad's default floor plan cut plane above the story: what reaches it from another story is cut on this one too
+CUT_HEIGHT = 1.1
 
 TOO_CLOSE_COLOR = [230, 140, 0, 255]
 PROBLEM_COLOR = [200, 40, 40, 255]
@@ -181,11 +185,25 @@ def boundary_distance(p, points) -> float:
     return min(point_segment_distance(p, a, b) for a, b in edges(points))
 
 
-def segments_cross(a, b, c, d) -> bool:
-    def orient(p, q, r):
-        v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-        return 0 if abs(v) < EPSILON * EPSILON else (1 if v > 0 else -1)
-    return orient(a, b, c) * orient(a, b, d) < 0 and orient(c, d, a) * orient(c, d, b) < 0
+def reach_points(points, other):
+    """ The points to measure how deep points reaches into other: its corners, its centre and, as two aligned or
+    crossing outlines may hold no corner of each other, the middle of every piece the other cuts its sides into. """
+    yield from points
+    center = centroid(points)
+    if inside(center, points):
+        yield center
+    for a, b in edges(points):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        cuts = [0.0, 1.0]
+        for c, d in edges(other):
+            ex, ey = d[0] - c[0], d[1] - c[1]
+            cross = dx * ey - dy * ex
+            if abs(cross) > EPSILON * EPSILON:
+                cuts.append(max(0.0, min(1.0, ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / cross)))
+        cuts.sort()
+        for t0, t1 in zip(cuts, cuts[1:]):
+            if t1 - t0 > EPSILON:
+                yield a[0] + dx * (t0 + t1) / 2, a[1] + dy * (t0 + t1) / 2
 
 
 def polygon_gap(first, second, limit: float = math.inf) -> float:
@@ -195,17 +213,11 @@ def polygon_gap(first, second, limit: float = math.inf) -> float:
     box_gap = max(b2[0] - b1[2], b1[0] - b2[2], b2[1] - b1[3], b1[1] - b2[3])
     if box_gap >= limit:
         return box_gap
-    depth = 0.0
-    overlap = False
-    for points, other in ((first, second), (second, first)):
-        for p in points:
-            if inside(p, other):
-                overlap = True
-                depth = max(depth, boundary_distance(p, other))
-    if not overlap:
-        overlap = any(segments_cross(a, b, c, d) for a, b in edges(first) for c, d in edges(second))
-    if overlap:
-        return -depth
+    if box_gap < 0:
+        depth = max((boundary_distance(p, other) for points, other in ((first, second), (second, first))
+                     for p in reach_points(points, other) if inside(p, other)), default=0.0)
+        if depth > EPSILON:
+            return -depth
     return min(min(point_segment_distance(p, a, b) for p in first for a, b in edges(second)),
                min(point_segment_distance(p, a, b) for p in second for a, b in edges(first)))
 
@@ -264,6 +276,60 @@ def outline_from_primitives(primitives: list[dict]) -> list[tuple[float, float]]
     return hull if len(hull) > 2 else []
 
 
+def joined(polygons):
+    """ The outline of polygons that share sides, as the skins of a composite do: a side two of them share is inside
+    the element, not a face of it. The polygons as they are when they do not form simple outlines. """
+    if len(polygons) < 2:
+        return polygons
+    corners = {(round(x, 6), round(y, 6)) for polygon in polygons for x, y in polygon}
+    sides = set()
+    for polygon in polygons:
+        points = [(round(x, 6), round(y, 6)) for x, y in polygon]
+        for a, b in edges(points if signed_area(polygon) > 0 else points[::-1]):
+            # a skin may have a corner in the middle of its neighbour's side
+            between = [p for p in corners if p not in (a, b) and point_segment_distance(p, a, b) < 2 * EPSILON]
+            chain = [a] + sorted(between, key=lambda p: math.dist(a, p)) + [b]
+            for side in zip(chain, chain[1:]):
+                if side[::-1] in sides:
+                    sides.remove(side[::-1])
+                elif side[0] != side[1]:
+                    sides.add(side)
+    following = dict(sides)
+    if len(following) != len(sides) or set(following) != set(following.values()):
+        return polygons
+    result = []
+    while following:
+        start, point = following.popitem()
+        outline = [start]
+        while point != start:
+            outline.append(point)
+            point = following.pop(point)
+        result.append(outline)
+    return result if all(len(o) > 2 and signed_area(o) > 0 for o in result) else polygons
+
+
+def with_arcs(polygon, center, start: float | None = None, sweep: float = 0.0):
+    """ The polygon of a round column or curved wall with its curved sides: Archicad's cut fill gives only their ends.
+    A side whose ends are equally far from the center follows the circle: along the wall's own arc, counterclockwise
+    from start over sweep, or the shorter way round when start is None. """
+    result = []
+    for a, b in edges(polygon):
+        result.append(a)
+        radius = math.dist(a, center)
+        if radius < 0.01 or abs(math.dist(b, center) - radius) > 0.0001:
+            continue
+        first, last = (math.atan2(p[1] - center[1], p[0] - center[0]) for p in (a, b))
+        if start is None:
+            turn = (last - first + math.pi) % (2 * math.pi) - math.pi
+        else:
+            before = math.pi - sweep / 2  # a mitred end lies a little before the start
+            turn = (last - start + before) % (2 * math.pi) - (first - start + before) % (2 * math.pi)
+        steps = math.ceil(abs(turn) / (2 * math.acos(max(0.9, 1 - CHORD_ERROR / radius))))
+        result += [(center[0] + radius * math.cos(first + turn * k / steps),
+                    center[1] + radius * math.sin(first + turn * k / steps)) for k in range(1, steps)]
+    return result
+
+
 class Obstruction:
     """ An element that shows cut in the floor plan (a wall, a column or a curtain wall): its body is its floor plan
     cut fill. """
@@ -271,14 +337,18 @@ class Obstruction:
     length = 0.0
     curved = False
     approximate = False
+    floors: set[int] = frozenset()
 
     def __init__(self, element_id: dict, detail: dict, kind: str = "element"):
         self.elementId = element_id
         self.guid = element_id["guid"]
         self.floorIndex = int(detail.get("floorIndex", 0))
         self.label = detail.get("id") or kind
-        self.polygons = [p for p in (read_polygon(item.get("coordinates")) for item in detail.get("floorPlanPolygons") or [])
-                         if len(p) > 2]
+        self.polygons = joined([p for p in (read_polygon(item.get("coordinates"))
+                                            for item in detail.get("floorPlanPolygons") or []) if len(p) > 2])
+        d = detail.get("details") or {}
+        if d.get("circleBased") and "origin" in d:
+            self.polygons = [with_arcs(p, _xy(d["origin"])) for p in self.polygons]
 
     def faces(self):
         """ (a, b, outward unit normal) for each edge of the body. """
@@ -308,12 +378,35 @@ class Wall(Obstruction):
         self.approximate = not self.polygons
         if self.approximate and self.length > EPSILON:
             thickness = max(float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)) or 0.3
-            centered = d.get("referenceLineLocation") in ("Center", "CoreCenter")
-            low, high = (-thickness / 2, thickness / 2) if centered else (-thickness, thickness)
+            if d.get("referenceLineLocation") in ("Center", "CoreCenter"):
+                low = -thickness / 2
+            elif d.get("offsetFromOutside") is None:  # an older Add-On: it may be on either side
+                low, thickness = -thickness, 2 * thickness
+            else:
+                outside = float(d["offsetFromOutside"])
+                low = -outside if d.get("flipped") else outside - thickness
             self.polygons = [[self.world(0.0, low), self.world(self.length, low),
-                              self.world(self.length, high), self.world(0.0, high)]]
+                              self.world(self.length, low + thickness), self.world(0.0, low + thickness)]]
+        if self.curved and self.length > EPSILON:
+            self._follow_arc(float(d["arcAngle"]), end)
         local = [self.local(p) for polygon in self.polygons for p in polygon]
         self.t_range = (min(p[0] for p in local), max(p[0] for p in local)) if local else (0.0, self.length)
+
+    def _follow_arc(self, angle: float, end) -> None:
+        """ Gives the body of a curved wall its curved faces. A positive arcAngle bulges to the right of the straight
+        line from begin to end, so the wall runs counterclockwise round its center. """
+        side = 1.0 if angle > 0 else -1.0
+        radius = self.length / 2 / math.sin(abs(angle) / 2)
+        center = self.world(self.length / 2, side * radius * math.cos(angle / 2))
+        first = self.beg if angle > 0 else end
+        if self.approximate:
+            # the straight rectangle bent round the center
+            low, high = (self.local(self.polygons[0][k])[1] for k in (0, 2))
+            self.polygons = [[(center[0] + (p[0] - center[0]) * (radius - side * s) / radius,
+                               center[1] + (p[1] - center[1]) * (radius - side * s) / radius)
+                              for p, s in ((self.beg, low), (end, low), (end, high), (self.beg, high))]]
+        start = math.atan2(first[1] - center[1], first[0] - center[0])
+        self.polygons = [with_arcs(p, center, start, abs(angle)) for p in self.polygons]
 
     def local(self, p) -> tuple[float, float]:
         dx, dy = p[0] - self.beg[0], p[1] - self.beg[1]
@@ -676,9 +769,21 @@ class WallClearance:
             raise ArchicadError("Archicad returned a different number of property values than elements asked for.")
         return values
 
-    def _read_obstructions(self, floors: set[int]) -> list[Obstruction]:
-        """ The walls, columns and curtain walls of the given stories. Columns and curtain walls count only by their
-        floor plan cut fill; one without it is left out. """
+    @staticmethod
+    def _floors_of(detail: dict, levels: dict[int, float]) -> set[int]:
+        """ The home story of an element and every other story whose cut height it reaches through. """
+        floors = {int(detail.get("floorIndex", 0))}
+        d = detail.get("details") or {}
+        if "zCoordinate" in d:
+            bottom = float(d["zCoordinate"])
+            top = bottom + float(d.get("height") or 0.0)
+            floors |= {index for index, level in levels.items() if bottom <= level + CUT_HEIGHT < top}
+        return floors
+
+    def _read_obstructions(self, floors: set[int], owners: set[str], levels: dict[int, float]) -> list[Obstruction]:
+        """ The walls, columns and curtain walls that stand on or reach through the given stories, and the walls the
+        doors and windows sit in. Columns and curtain walls count only by their floor plan cut fill; one without it is
+        left out. """
         obstructions: list[Obstruction] = []
         for kind in ("Wall", "Column", "CurtainWall"):
             try:
@@ -688,8 +793,9 @@ class WallClearance:
                     raise
                 print(f"Cannot read the {kind} elements: {e}")
                 continue
-            floor_details = get_details_of_elements(ids, ["floorIndex"])
-            ids = [i for i, d in zip(ids, floor_details) if int(d.get("floorIndex", 0)) in floors]
+            on_floors = {i["elementId"]["guid"]: self._floors_of(d, levels)
+                         for i, d in zip(ids, get_details_of_elements(ids, ["floorIndex", "details"]))}
+            ids = [i for i in ids if on_floors[i["elementId"]["guid"]] & floors or i["elementId"]["guid"] in owners]
             if kind == "Wall":
                 details = get_details_of_elements(ids, ["type", "id", "floorIndex", "details", "floorPlanPolygons"])
                 for wall_id, detail in zip(ids, details):
@@ -698,19 +804,21 @@ class WallClearance:
                         obstructions.append(Wall(wall_id["elementId"], detail))
             else:
                 label = "column" if kind == "Column" else "curtain wall"
-                details = get_details_of_elements(ids, ["type", "id", "floorIndex", "floorPlanPolygons"])
+                details = get_details_of_elements(ids, ["type", "id", "floorIndex", "details", "floorPlanPolygons"])
                 for element_id, detail in zip(ids, details):
                     obstruction = Obstruction(element_id["elementId"], detail, label)
                     if obstruction.polygons:
                         obstructions.append(obstruction)
+            for obstruction in obstructions:
+                obstruction.floors = on_floors.get(obstruction.guid) or obstruction.floors
         return obstructions
 
     @staticmethod
-    def _read_outlines(command: str, key: str, elements: list[dict], extra: dict) -> list[tuple[list, str]]:
+    def _read_outlines(command: str, key: str, elements: list[dict]) -> list[tuple[list, str]]:
         """ (outline, error) of each element from the 2D primitives the command returns. """
         result = []
         for chunk in batched([{"elementId": e["elementId"]} for e in elements]):
-            items = run_tapir(command, {"elements": chunk, **extra}).get(key, [])
+            items = run_tapir(command, {"elements": chunk}).get(key, [])
             for item in items:
                 if not isinstance(item, dict) or "error" in item:
                     error = (item.get("error") or {}).get("message", "") if isinstance(item, dict) else ""
@@ -774,14 +882,10 @@ class WallClearance:
             openings = [e for e in elements if e["kind"] in ("Door", "Window")]
             objects = [e for e in elements if e["kind"] == "Object"]
             try:
-                # GetShapePrimitivesOfElements gives no primitives for doors and windows (Archicad draws them as part
-                # of their wall), so they are measured by their opening in the wall (see _opening_outline). Objects
-                # are drawn on every story.
-                for element, (outline, error) in zip(openings, self._read_outlines(
-                        "GetShapePrimitivesOfElements", "shapePrimitivesOfElements", openings, {"includeMarkers": False})):
-                    element["outline"], element["outlineError"] = outline, error
+                # Doors and windows are measured by their opening in the wall (see _opening_outline): what Archicad
+                # draws for them includes the swing. Objects are drawn on every story.
                 for element, (outline, error) in zip(objects, self._read_outlines(
-                        "GetDrawingPrimitivesOfElements", "drawingPrimitivesOfElements", objects, {})):
+                        "GetDrawingPrimitivesOfElements", "drawingPrimitivesOfElements", objects)):
                     element["outline"], element["outlineError"] = outline, error
             except ArchicadError as e:
                 self.window.set_status(f"Cannot read the floor plan outlines ({e}). The floor plan must be the current "
@@ -789,8 +893,12 @@ class WallClearance:
                 return False
 
             self.window.set_status("Reading the walls, columns and curtain walls...")
-            obstructions = self._read_obstructions({e["floorIndex"] for e in elements})
-            stories = get_story_names()
+            story_list = run_tapir("GetStories").get("stories", [])
+            obstructions = self._read_obstructions(
+                {e["floorIndex"] for e in elements},
+                {(e["details"].get("ownerElementId") or {}).get("guid") for e in openings},
+                {s["index"]: float(s.get("level") or 0.0) for s in story_list})
+            stories = {s["index"]: s.get("name") or f"Story {s['index']}" for s in story_list}
             rows = []
             if openings:
                 self.window.set_status("Measuring the doors and windows...")
@@ -870,14 +978,13 @@ class WallClearance:
             if owner.curved:
                 rows.append({**row, "status": "skipped", "result": "In a curved wall; not checked."})
                 continue
-            outline = element["outline"] or self._opening_outline(owner, d)
+            outline = self._opening_outline(owner, d)
             if not outline:
-                reason = element["outlineError"] or "it has no width"
                 rows.append({**row, "status": "skipped",
-                             "result": f"Its space in the wall cannot be worked out ({reason}); not checked."})
+                             "result": "Its space in the wall cannot be worked out (it has no width); not checked."})
                 continue
             margin = element["margin"]
-            active = [o for o in obstructions if o.floorIndex == owner.floorIndex and o.guid != owner.guid]
+            active = [o for o in obstructions if element["floorIndex"] in o.floors and o.guid != owner.guid]
             nearest = nearest_obstruction(outline, active)
             if nearest is None or nearest[0] >= margin - TOLERANCE:
                 continue
@@ -921,8 +1028,7 @@ class WallClearance:
     @staticmethod
     def _opening_outline(wall: Wall, d: dict) -> list[tuple[float, float]]:
         """ The opening of a door or window in its wall: from centerOffset - width / 2 to centerOffset + width / 2
-        along the wall, across the wall's body. GetShapePrimitivesOfElements gives no primitives for doors and
-        windows (Archicad draws them as part of their wall), and their 2D bounding box is this opening too. """
+        along the wall, across the wall's body. """
         width = float(d.get("width") or 0.0)
         local = [wall.local(p) for polygon in wall.polygons for p in polygon]
         if width <= EPSILON or not local:
@@ -994,7 +1100,7 @@ class WallClearance:
                 rows.append({**row, "status": "skipped", "result": f"Its outline cannot be read ({reason}); not checked."})
                 continue
             floor = element["floorIndex"]
-            on_floor = [o for o in obstructions if o.floorIndex == floor]
+            on_floor = [o for o in obstructions if floor in o.floors]
             if any(inside(centroid(outline), polygon) for o in on_floor for polygon in o.polygons):
                 rows.append({**row, "status": "skipped", "result": "It is inside a wall or column; not checked."})
                 continue

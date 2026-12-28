@@ -1,0 +1,28 @@
+{
+  "want": {
+    "en": "Rename a master layout",
+    "de": "Ein Master-Layout umbenennen",
+    "es": "Cambiar el nombre de un layout maestro",
+    "fr": "Renommer un layout maître",
+    "hi": "किसी master layout का नाम बदलना",
+    "it": "Rinominare un layout master",
+    "ja": "マスターレイアウトの名前を変更する",
+    "zh": "重命名主布图"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Rename it by hand in the Navigator&rsquo;s Layout Book. <a href=\"../archicad-addon/#SetLayoutSettings\">SetLayoutSettings</a> fails and names the name it kept; it does change the master&rsquo;s size and margins, and the names of layouts. <a href=\"../archicad-addon/#CreateLayout\">CreateLayout</a> gives a new master layout its name (<code>masterLayoutName</code>).",
+    "de": "Benennen Sie es von Hand im Layout Book des Navigators um. <a href=\"../archicad-addon/#SetLayoutSettings\">SetLayoutSettings</a> schlägt fehl und nennt den beibehaltenen Namen; Größe und Ränder des Master-Layouts und die Namen von Layouts ändert es. <a href=\"../archicad-addon/#CreateLayout\">CreateLayout</a> gibt einem neuen Master-Layout seinen Namen (<code>masterLayoutName</code>).",
+    "es": "Cámbielo a mano en el Layout Book del Navegador. <a href=\"../archicad-addon/#SetLayoutSettings\">SetLayoutSettings</a> falla e indica el nombre que conservó; sí cambia el tamaño y los márgenes del maestro y los nombres de los layouts. <a href=\"../archicad-addon/#CreateLayout\">CreateLayout</a> da su nombre a un layout maestro nuevo (<code>masterLayoutName</code>).",
+    "fr": "Renommez-le à la main dans le Layout Book du Navigateur. <a href=\"../archicad-addon/#SetLayoutSettings\">SetLayoutSettings</a> échoue et indique le nom conservé ; il modifie bien la taille et les marges du maître, et les noms des layouts. <a href=\"../archicad-addon/#CreateLayout\">CreateLayout</a> donne son nom à un nouveau layout maître (<code>masterLayoutName</code>).",
+    "hi": "Navigator की Layout Book में हाथ से नाम बदलें। <a href=\"../archicad-addon/#SetLayoutSettings\">SetLayoutSettings</a> विफल होता है और बताता है कि कौन-सा नाम बना रहा; master का आकार और margins, और layouts के नाम वह बदलता है। <a href=\"../archicad-addon/#CreateLayout\">CreateLayout</a> नए master layout को उसका नाम देता है (<code>masterLayoutName</code>)।",
+    "it": "Rinominatelo a mano nel Layout Book del Navigatore. <a href=\"../archicad-addon/#SetLayoutSettings\">SetLayoutSettings</a> fallisce e indica il nome rimasto; modifica invece le dimensioni e i margini del master e i nomi dei layout. <a href=\"../archicad-addon/#CreateLayout\">CreateLayout</a> dà il nome a un nuovo layout master (<code>masterLayoutName</code>).",
+    "ja": "ナビゲータの Layout Book で手動で変更してください。<a href=\"../archicad-addon/#SetLayoutSettings\">SetLayoutSettings</a> は失敗し、残った名前を伝えます。マスターのサイズと余白、レイアウトの名前は変更できます。新しいマスターレイアウトの名前は <a href=\"../archicad-addon/#CreateLayout\">CreateLayout</a> で付けられます（<code>masterLayoutName</code>）。",
+    "zh": "请在导航器的 Layout Book 中手动重命名。<a href=\"../archicad-addon/#SetLayoutSettings\">SetLayoutSettings</a> 会失败，并说明保留的名称；它可以更改主布图的尺寸和页边距以及布图的名称。<a href=\"../archicad-addon/#CreateLayout\">CreateLayout</a> 可为新的主布图命名（<code>masterLayoutName</code>）。"
+  },
+  "evidence": "<code>ACAPI_Database.h</code> documents <code>ACAPI_Database_ModifyDatabase</code> as renaming a &ldquo;layout or master layout database&rdquo; (AC27&ndash;AC30), and the DevKit&rsquo;s <code>Database_Control</code> example renames one so, but Archicad 28 (GER), 29 (AUT) and 30 (GER, INT) refuse it with <code>APIERR_GENERAL</code>, called as in the example (#2524, #4206); a layout is renamed. <code>ACAPI_Navigator_ChangeNavigatorItem</code> (<code>ACAPI_Navigator.h</code>) changes &ldquo;Only View Map items&rdquo;, and <code>ACAPI_Navigator_ChangeLayoutSets</code> (<code>ACAPI_Environment.h</code>) &ldquo;does not modify the name of the layout&rdquo;.",
+  "issues": [
+    2524,
+    4206
+  ]
+}

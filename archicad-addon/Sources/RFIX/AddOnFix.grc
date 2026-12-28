@@ -37,6 +37,10 @@
     "ScriptManager"
 }
 
+'GICN' ID_MORE_BUTTON_ICON "More" {
+    "More"
+}
+
 'GICN' ID_SCRIPTMANAGER_EYE_ICON "Eye" {
     "Eye"
 }

@@ -44,13 +44,11 @@
 #define ID_SHARE_DIALOG                      32130
 #define ID_SHARE_DIALOG_SHARE_BUTTON              1
 #define ID_SHARE_DIALOG_CANCEL_BUTTON             2
-#define ID_SHARE_DIALOG_SUMMARY_EDIT              5
-#define ID_SHARE_DIALOG_CREDIT_NAME_EDIT          7
-#define ID_SHARE_DIALOG_EMAIL_EDIT                9
-#define ID_SHARE_DIALOG_LICENCE_CHECK            10
-#define ID_SHARE_DIALOG_STATUS_TEXT              11
-#define ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON        12
-#define ID_SHARE_DIALOG_YOUR_SHARES_BUTTON       13
+#define ID_SHARE_DIALOG_CREDIT_NAME_EDIT          5
+#define ID_SHARE_DIALOG_STATUS_TEXT               8
+#define ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON         9
+#define ID_SHARE_DIALOG_YOUR_SHARES_BUTTON       10
+#define ID_SHARE_DIALOG_CONFIDENTIAL_CHECK       11
 
 #define ID_SHARE_STRINGS                     32131
 #define ID_SHARE_STRINGS_TITLE                    1
@@ -178,6 +176,18 @@
 #define ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES   18
 #define ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION   19
 
+// What Tapir did in the model (ModelActivity.hpp): the palette's count and summary, and its More menu
+#define ID_ACTIVITY_STRINGS                   32150
+#define ID_ACTIVITY_STRINGS_MADE                  1
+#define ID_ACTIVITY_STRINGS_CHANGED               2
+#define ID_ACTIVITY_STRINGS_DELETED               3
+#define ID_ACTIVITY_STRINGS_CHANGED_NOTHING       4
+#define ID_ACTIVITY_STRINGS_NO_LONGER_THERE       5
+#define ID_ACTIVITY_STRINGS_CLICK_TO_SHOW         6
+#define ID_ACTIVITY_STRINGS_NOTHING_YET           7
+#define ID_ACTIVITY_STRINGS_LIGHT_UP              8
+#define ID_ACTIVITY_STRINGS_FIT_TOOLBARS          9
+
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_BUTTON 2
@@ -225,6 +235,8 @@
 // A script that needs a newer Tapir than the latest one (#4426)
 #define ID_PALETTE_STRINGS_LATEST_NOT_ENOUGH     44
 #define ID_PALETTE_STRINGS_CUSTOMIZE_PALETTE     45
+#define ID_PALETTE_STRINGS_BUSY_SECONDS          46
+#define ID_PALETTE_STRINGS_BUSY_MINUTES          47
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111
@@ -257,9 +269,12 @@
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_OPEN_ON_GITHUB       26
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_REMOVE               27
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY  28
+// The link to the author's GitHub Sponsors page in the details, on Marketplace too, and its tooltip
+#define ID_LOCAL_SCRIPT_STRINGS_SPONSOR_LINK              29
+#define ID_LOCAL_SCRIPT_STRINGS_TIP_SPONSOR               30
 // The family of the office policy's folder sources (#4435), and a family with its place in the details
-#define ID_LOCAL_SCRIPT_STRINGS_OFFICE                    29
-#define ID_LOCAL_SCRIPT_STRINGS_FAMILY_AND_PLACE          30
+#define ID_LOCAL_SCRIPT_STRINGS_OFFICE                    31
+#define ID_LOCAL_SCRIPT_STRINGS_FAMILY_AND_PLACE          32
 
 #define ID_AUTOUPDATE_STRINGS           32011
 #define ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE 1
@@ -789,6 +804,7 @@
 #define ID_SCRIPTMANAGER_TAB_INSTALLED_ACTIVE_ICON   32603
 #define ID_SCRIPTMANAGER_TAB_PALETTE_ACTIVE_ICON     32604
 #define ID_SCRIPTMANAGER_FILTER_ICON                 32605
+#define ID_MORE_BUTTON_ICON                          32607   // the palette's three dots
 #define ID_SCRIPTMANAGER_CLEAR_ICON                  32606
 
 // The Tapir Palette's favourites: icons 32520-32529 and the 'STR#' list 32100
@@ -812,6 +828,7 @@
 #define ID_PALETTE_EDIT_BUTTON          6   // opens the selected script in an editor
 #define ID_PALETTE_PROGRESS_TEXT        7   // CommandProgress: what runs, over the script pop-up (#2193)
 #define ID_PALETTE_RESIZE_HANDLE        9   // the grip at the right end of the bar
+#define ID_PALETTE_MORE_BUTTON          10  // the three dots: what Tapir did, and the setting of its lights
 #define ID_PALETTE_PROGRESS_RING        8   // CommandProgress: the ring over Run and the Stop button over the star
 
 #define ID_ABOUT_DIALOG                 32003

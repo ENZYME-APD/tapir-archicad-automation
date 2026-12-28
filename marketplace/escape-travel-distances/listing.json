@@ -9,6 +9,12 @@
     "entry": "EscapeTravelDistances.py",
     "versions": [
         {
+            "version": "1.0.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Several distances were wrong: check your plans again. Stairs did not count as exits, although ticked. Routes went through windows where the zones meet inside the wall or with Also walk where there is no zone, past curved walls and through the edge of round columns, and could slip through a joint between two walls. Zones with a curved edge were cut off at the chord. The farthest point could be up to half a metre short, so a room just over the limit showed as within it. Each of these is now measured as drawn. When old routes on the layer cannot be deleted, the window says so."
+        },
+        {
             "version": "1.0.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

@@ -22,8 +22,11 @@ stands against none.
 
 How it measures: an object's space is the outline of its floor plan symbol. A door's or window's
 space is its opening in the wall, its width across the wall's thickness; the swing of a door is not
-part of it. The obstructions are the walls, columns and curtain walls cut on its story, except the
-wall a door or window sits in and the wall an object stands against.
+part of it. The obstructions are the walls, columns and curtain walls of its story, and those of
+another story that reach through the height the floor plan is cut at (1.1 m above its story), such as
+a column two stories high; not the wall a door or window sits in and the wall an object stands
+against. Curved walls and round columns are measured to their curved face (to 0.5 mm). When two
+overlap, the gap is minus how deep one reaches into the other.
 
 ## Settings
 
@@ -47,9 +50,11 @@ table writes the margins and the table to a file you choose (default name
 - Doors and windows in curved walls, objects inside a wall or column, and objects whose floor
   plan symbol cannot be read are listed as not checked.
 - A door or window is not moved past the end of its wall or past the next door or window in it;
-  an object is not moved into another checked object, and one that stands against no wall moves
-  at most 1 m. Such elements are listed red and left as they are.
-- A wall without a floor plan outline is measured from its reference line and thickness.
+  an object is not moved into another checked object (it may be moved past one along its wall), and
+  one that stands against no wall moves at most 1 m. Such elements are listed red and left as they are.
+- A wall without a floor plan outline (one lower than the cut height of the floor plan) is measured
+  from its reference line, its side and its thickness; with a Tapir that does not give the side, it is
+  taken to be on both.
 - Works in Archicad 25 to 30 with Tapir 1.8.1 or later.
 - It needs the `utilities/` and `aclib/` folders of
   [`builtin-scripts/`](../../builtin-scripts/) next to it (see

@@ -39,6 +39,10 @@
 # runs read and keep day by day in script-downloads.json (jsDelivr keeps only a rolling window).
 # Public totals only: nobody who downloads is seen or recorded here.
 #
+# tools/generate_sponsors.py writes sponsors.json, which of the people Tapir credits have a public
+# GitHub Sponsors page (asked from GitHub, on every run; nobody keeps a list), for the Community page,
+# and marks those authors in catalogue.json, for the Scripts page and the Script Manager.
+#
 # tools/release_notes.py --json writes next-release.json, what the next weekly release brings (the
 # lines of Monday's notes, by group, the fixes and the new commands and scripts, from the commits of
 # main since the last release), for the Roadmap page's "Coming next". On every run, so it follows
@@ -103,6 +107,7 @@ on:
       - 'marketplace/**'
       - 'tools/generate_catalogue.py'
       - 'tools/check_marketplace.py'
+      - 'tools/generate_sponsors.py'
       - 'tools/community-test-runner/**'
       - 'tools/package_test_runner.py'
 
@@ -256,6 +261,24 @@ jobs:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
 
+      # Who of the contributors and script authors can be supported on GitHub Sponsors. After the
+      # community count and the catalogue, whose people it asks GitHub about. When GitHub or
+      # site-data cannot be read, the previous people stay.
+      - name: Find who can be supported on GitHub Sponsors
+        run: |
+          set -eu
+          if git fetch -q origin site-data; then
+            git show FETCH_HEAD:sponsors.json > previous-sponsors.json 2>/dev/null || rm -f previous-sponsors.json
+            git show FETCH_HEAD:community.json > published-community.json 2>/dev/null || rm -f published-community.json
+          fi
+          community=published-community.json
+          if [ -f out/community.json ]; then community=out/community.json; fi
+          python3 tools/generate_sponsors.py --community "$community" --catalogue out/catalogue.json \
+            --previous previous-sponsors.json --out out/sponsors.json ||
+            echo '::warning::Who can be supported on GitHub Sponsors was not listed; the rest of the site data still is.'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       # What the next release brings, for the Roadmap page's "Coming next": the lines, groups and
       # counts tools/release_notes.py writes into Monday's notes, from the commits of main since the
       # last release, as data. The command reference is regenerated first in a throwaway worktree
@@ -294,10 +317,10 @@ jobs:
             # -f: on the new orphan branch the files of main are staged, not committed.
             git -C publish rm -rqf .
           fi
-          # On a push only catalogue.json and TapirTestRunner.zip are written; community.json,
+          # On a push only catalogue.json, sponsors.json and TapirTestRunner.zip are written; community.json,
           # community-state.json, user-map.json, user-map-state.json and downloads.json stay.
           # An hourly run writes downloads.json too, and leaves the community and map files.
-          for file in community.json community-state.json catalogue.json script-downloads.json next-release.json user-map.json user-map-state.json downloads.json traffic.json TapirTestRunner.zip; do
+          for file in community.json community-state.json catalogue.json sponsors.json script-downloads.json next-release.json user-map.json user-map-state.json downloads.json traffic.json TapirTestRunner.zip; do
             if [ -f "out/$file" ]; then
               cp "out/$file" publish/
               git -C publish add "$file"

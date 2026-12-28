@@ -46,6 +46,7 @@ void PaletteState::Clear ()
     displayNames.Clear ();
     selected.Clear ();
     width = 0;
+    showChanges = true;
     managerDetailsWidth = 0;
     managerFiltersWidth = 0;
     managerPaletteSourceWidth = 0;
@@ -128,6 +129,10 @@ void PaletteState::Load ()
         if (os.Contains ("width") && os.Get ("width", readWidth) && readWidth > 0 && readWidth < 10000) {
             width = static_cast<short> (readWidth);
         }
+        bool readShowChanges = true;
+        if (os.Contains ("showChanges") && os.Get ("showChanges", readShowChanges)) {
+            showChanges = readShowChanges;
+        }
         managerDetailsWidth = ReadWidth (os, "managerDetailsWidth");
         managerFiltersWidth = ReadWidth (os, "managerFiltersWidth");
         managerPaletteSourceWidth = ReadWidth (os, "managerPaletteSourceWidth");
@@ -156,6 +161,9 @@ void PaletteState::Save () const
         os.Add ("selected", selected);
         if (width > 0) {
             os.Add ("width", static_cast<Int32> (width));
+        }
+        if (!showChanges) {
+            os.Add ("showChanges", false);
         }
         if (managerDetailsWidth > 0) {
             os.Add ("managerDetailsWidth", static_cast<Int32> (managerDetailsWidth));
