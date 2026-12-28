@@ -4112,6 +4112,36 @@ static GSErrCode CheckLibraryPartTypeOfElement (Int32 libInd, LibPartTypeId libT
     return APIERR_BADPARS;
 }
 
+// Whether the element, read back, has the library part libInd and its parameters can be read, as
+// GetGDLParametersOfElements reads them (#4610: a Zone answered success and kept its stamp).
+static bool HoldsLibraryPart (const API_Guid& elemGuid, Int32 libInd)
+{
+    API_Element element = {};
+    element.header.guid = elemGuid;
+    Int32 readLibInd = 0;
+    LibPartTypeId libTypeId = {};
+    if (ACAPI_Element_Get (&element) != NoError || !GetLibraryPartOfElement (element, readLibInd, libTypeId) || readLibInd != libInd) {
+        return false;
+    }
+
+    API_ParamOwnerType paramOwner = {};
+    paramOwner.libInd = -1;
+    paramOwner.guid = elemGuid;
+#ifdef ServerMainVers_2600
+    paramOwner.type = element.header.type;
+#else
+    paramOwner.typeID = element.header.typeID;
+#endif
+    if (ACAPI_LibraryPart_OpenParameters (&paramOwner) != NoError) {
+        return false;
+    }
+    API_GetParamsType getParams = {};
+    const bool isRead = ACAPI_LibraryPart_GetActParameters (&getParams) == NoError && getParams.params != nullptr;
+    ACAPI_LibraryPart_CloseParameters ();
+    ACAPI_DisposeAddParHdl (&getParams.params);
+    return isRead;
+}
+
 static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithLibraryPart, LibraryPartGuidTable& guidTable, GS::UniString& errMessage)
 {
     const GS::ObjectState* elementId = elementWithLibraryPart.Get ("elementId");
@@ -4168,11 +4198,12 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
     }
 
     // The element keeps its own parameter list even when its library part is missing, so the
-    // values to keep are read from the element, not from its old library part.
+    // values to keep are read from the element, not from its old library part. They are also what
+    // is put back when Archicad does not keep the change.
     API_ElementMemo oldMemo = {};
     const GS::OnExit disposeOldMemo ([&]() { ACAPI_DisposeElemMemoHdls (&oldMemo); });
+    err = ACAPI_Element_GetMemo (elemGuid, &oldMemo, APIMemoMask_AddPars);
     if (keepParameters || keepSize) {
-        err = ACAPI_Element_GetMemo (elemGuid, &oldMemo, APIMemoMask_AddPars);
         if (err != NoError || oldMemo.params == nullptr) {
             errMessage = GS::UniString::Printf ("Failed to read the GDL parameters of element with guid %T; set keepParameters and keepSize to false to change its library part without keeping them.", APIGuidToString (elemGuid).ToPrintf ());
             return (err != NoError) ? err : APIERR_GENERAL;
@@ -4234,9 +4265,18 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
         return err;
     }
 
+    // The session is closed before the change, so that the element's own parameters can be read
+    // back after it (HoldsLibraryPart); the parameters read stay ours until the end.
     API_GetParamsType getParams = {};
-    const GS::OnExit closeParameters ([&]() {
-        ACAPI_LibraryPart_CloseParameters ();
+    bool parametersOpen = true;
+    const auto closeParameters = [&]() {
+        if (parametersOpen) {
+            ACAPI_LibraryPart_CloseParameters ();
+            parametersOpen = false;
+        }
+    };
+    const GS::OnExit closeAndDispose ([&]() {
+        closeParameters ();
         ACAPI_DisposeAddParHdl (&getParams.params);
     });
 
@@ -4303,7 +4343,9 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
     const GS::Optional<double> newSizeB = GetSizeParameter (getParams.params, "B");
     const double newA = newSizeA.HasValue () ? *newSizeA : getParams.a;
     const double newB = newSizeB.HasValue () ? *newSizeB : getParams.b;
+    closeParameters ();
 
+    const API_Element oldElement = element;
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     switch (elemTypeId) {
@@ -4356,8 +4398,33 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
             // stringers, structures) are read as Objects but cannot be changed this way.
             errMessage += ". If it is a component of a stair or railing: those are not supported, change their library part in the stair or railing settings instead.";
         }
+        return err;
     }
-    return err;
+    if (HoldsLibraryPart (elemGuid, newLibInd)) {
+        return NoError;
+    }
+
+    // Reported in Archicad 30 (#4610): on a Zone the call answers NoError, but the zone keeps its
+    // stamp, and its parameters, now those of the new stamp, can no longer be read. The settings
+    // path, which applies a zone favorite with its stamp, is tried next; the read-back decides.
+    if (elemTypeId == API_ZoneID) {
+        API_Element again = element;
+        if (ACAPI_Element_ChangeParameters ({ elemGuid }, &again, &memo, &mask) == NoError && HoldsLibraryPart (elemGuid, newLibInd)) {
+            return NoError;
+        }
+    }
+
+    // Archicad did not keep the change: the old library part and its parameters are put back.
+    API_Element restored = oldElement;
+    API_ElementMemo restoredMemo = {};
+    restoredMemo.params = oldMemo.params;
+    const bool hasOldParams = oldMemo.params != nullptr;
+    const bool putBack = ACAPI_Element_Change (&restored, &mask, hasOldParams ? &restoredMemo : nullptr, hasOldParams ? APIMemoMask_AddPars : 0, true) == NoError &&
+        HoldsLibraryPart (elemGuid, oldLibInd);
+    errMessage = GS::UniString::Printf ("Archicad did not keep the new library part of element with guid %T: it answered success, but the element kept its old library part or its parameters could no longer be read. %T",
+        APIGuidToString (elemGuid).ToPrintf (),
+        GS::UniString (putBack ? "Its old library part and parameters were put back." : "Putting back its old library part and parameters failed too; undo the command to restore the element.").ToPrintf ());
+    return APIERR_GENERAL;
 }
 
 ChangeLibraryPartOfElementsCommand::ChangeLibraryPartOfElementsCommand () :
