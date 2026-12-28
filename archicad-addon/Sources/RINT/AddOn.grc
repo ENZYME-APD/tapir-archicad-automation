@@ -553,6 +553,17 @@
 /* [254] */ "Reset"
 /* [255] */ "Its key: %T, set in Work Environment"
 /* [256] */ "Use the script's own name"
+/* [257] */ "Update %d scripts"
+/* [258] */ "Show %d scripts in the Tapir palette"
+/* [259] */ "Hide %d scripts in the Tapir palette"
+/* [260] */ "Add %d scripts to the favourites"
+/* [261] */ "Remove %d scripts from the favourites"
+/* [262] */ "Remove %d scripts..."
+/* [263] */ "Remove %d scripts?"
+/* [264] */ "Uninstalled and deleted scripts go to Tapir's removed scripts folder; Undo brings them all back. A script removed from the list stays where it is."
+/* [265] */ "- %T: %T"
+/* [266] */ "%d scripts were removed."
+/* [267] */ "None of the selected scripts has an update"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
