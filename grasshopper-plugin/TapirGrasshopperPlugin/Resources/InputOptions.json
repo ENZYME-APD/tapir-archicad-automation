@@ -283,6 +283,7 @@
     "SetLinkedPropertyObjectsOfElements": {"elementtype": "#ElementType"},
     "SetMEPPreferenceTableRows": {"shape": ["Circular", "Rectangular"]},
     "SetMEPRoutingParameters": {"crosssectionshape": ["Rectangular", "Circular", "Oval", "UShape"]},
+    "SetMarkerLibraryPartOfElements": {"marker": ["Main", "StoryHandle", "Common"]},
     "SetOpeningDefault": {"anchor": "#BeamAnchorPoint", "constraint": ["ForcedVertical", "ForcedHorizontal", "Aligned", "Free"], "coverfillorientation": ["Global", "Rotated", "Distorted", "Centered"], "dividedopeningmode": ["Disconnected", "Connected"], "floorplandisplaymode": ["Symbolic", "SymbolicCut", "SymbolicOverhead", "Projected"], "limittype": ["Infinite", "Finite", "HalfInfinite"], "linkedstatu": ["Linked", "NotLinked"], "openedgestyle": ["Hide", "ShowUncut", "ShowOverhead"], "shapetype": ["Rectangular", "Circular", "Polygonal"]},
     "SetOpeningDetails": {"anchor": "#BeamAnchorPoint", "constraint": ["ForcedVertical", "ForcedHorizontal", "Aligned", "Free"], "limittype": ["Infinite", "Finite", "HalfInfinite"], "linkedstatu": ["Linked", "NotLinked"], "shapetype": ["Rectangular", "Circular", "Polygonal"]},
     "SetOpeningFloorPlanParameters": {"coverfillorientation": ["Global", "Rotated", "Distorted", "Centered"], "dividedopeningmode": ["Disconnected", "Connected"], "floorplandisplaymode": ["Symbolic", "SymbolicCut", "SymbolicOverhead", "Projected"], "openedgestyle": ["Hide", "ShowUncut", "ShowOverhead"]},
