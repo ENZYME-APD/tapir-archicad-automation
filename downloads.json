@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-28T03:04:42Z",
+ "generatedAt": "2026-12-28T03:14:03Z",
  "releases": [
   {
    "tag": "ac-addon-0.1.1",
@@ -852,7 +852,7 @@
     "TapirInstaller_Mac": 1207,
     "TapirInstaller_Mac_<version>": 21,
     "TapirInstaller_Win": 4435,
-    "TapirInstaller_Win_<version>": 157
+    "TapirInstaller_Win_<version>": 158
    }
   },
   {
@@ -883,18 +883,18 @@
    "tag": "3.1.0",
    "published": "2026-12-21T12:58:28Z",
    "files": {
-    "TapirAddOn_AC25_Mac": 878,
+    "TapirAddOn_AC25_Mac": 879,
     "TapirAddOn_AC25_Win": 511,
     "TapirAddOn_AC26_Mac": 591,
-    "TapirAddOn_AC26_Win": 867,
-    "TapirAddOn_AC27_Mac": 1464,
+    "TapirAddOn_AC26_Win": 868,
+    "TapirAddOn_AC27_Mac": 1465,
     "TapirAddOn_AC27_Win": 1251,
-    "TapirAddOn_AC28_Mac": 1544,
+    "TapirAddOn_AC28_Mac": 1545,
     "TapirAddOn_AC28_Win": 1732,
-    "TapirAddOn_AC29_Mac": 2131,
+    "TapirAddOn_AC29_Mac": 2132,
     "TapirAddOn_AC29_Win": 2117,
     "TapirAddOn_AC30_Mac": 794,
-    "TapirAddOn_AC30_Win": 1853,
+    "TapirAddOn_AC30_Win": 1854,
     "TapirInstaller_Mac": 836,
     "TapirInstaller_Mac_<version>": 18,
     "TapirInstaller_Mac_office": 0,

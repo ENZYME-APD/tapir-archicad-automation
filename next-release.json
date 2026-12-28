@@ -196,7 +196,8 @@
   "CreateDoors and CreateWindows with favoriteName no longer leave the next door or window a different width than the tool defaults in Archicad 28.",
   "On Archicad 25 and 26, CreateLineElements and the other 2D creation commands draw in a new worksheet or detail given by its databaseId, and ChangeWindow opens it, instead of failing to switch to it.",
   "ModifyObjects and ModifyLamps say in every Archicad version that an Object or Lamp cannot be shown on all stories below without all stories above, instead of naming a different field per version.",
-  "ModifyMorphs keeps a distorted cover fill matrix in Archicad 26 instead of reporting it as not kept."
+  "ModifyMorphs keeps a distorted cover fill matrix in Archicad 26 instead of reporting it as not kept.",
+  "CreateLibraryParts makes railing post, rail and end parts with parentName \"Railing Post Component\", \"Railing Rail Component\" or \"Railing End Component\" also in German and other non-English Archicad."
  ],
  "newScripts": [
   "Pen Mapping"
