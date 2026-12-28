@@ -1259,6 +1259,59 @@ bool IsVertexPartRef (const API_AnalyticalMemberPartRef& partRef)
     return partRef.partRefType == API_AMPartRef_BegVertex || partRef.partRefType == API_AMPartRef_EndVertex || partRef.partRefType == API_AMPartRef_CustomVertex;
 }
 
+// What an element that is deleted and created again under its own guid has besides its header and its own fields: the
+// Element ID, the classifications and the custom property values set on the element itself.
+class ReplacedElementData {
+public:
+    explicit ReplacedElementData (const API_Guid& elemGuid)
+    {
+        hasId = GetElementId (elemGuid, elementId) == NoError;
+        ACAPI_Element_GetClassificationItems (elemGuid, classificationItems);
+        GS::Array<API_PropertyDefinition> definitions;
+        GS::Array<API_Property> values;
+        if (ACAPI_Element_GetPropertyDefinitions (elemGuid, API_PropertyDefinitionFilter_UserDefined, definitions) == NoError &&
+            ACAPI_Element_GetPropertyValues (elemGuid, definitions, values) == NoError) {
+            for (const API_Property& value : values) {
+                if (!value.isDefault && value.status == API_Property_HasValue) {
+                    properties.Push (value);
+                }
+            }
+        }
+    }
+
+    // The classifications first: which properties an element has follows from them.
+    bool WriteTo (const API_Guid& elemGuid) const
+    {
+        bool written = true;
+        GS::Array<GS::Pair<API_Guid, API_Guid>> itemsNow;
+        ACAPI_Element_GetClassificationItems (elemGuid, itemsNow);
+        for (const GS::Pair<API_Guid, API_Guid>& item : itemsNow) {
+            if (!classificationItems.Contains (item)) {
+                ACAPI_Element_RemoveClassificationItem (elemGuid, item.second);
+            }
+        }
+        for (const GS::Pair<API_Guid, API_Guid>& item : classificationItems) {
+            if (!itemsNow.Contains (item)) {
+                written = ACAPI_Element_AddClassificationItem (elemGuid, item.second) == NoError && written;
+            }
+        }
+        if (!properties.IsEmpty ()) {
+            written = ACAPI_Element_SetProperties (elemGuid, properties) == NoError && written;
+        }
+        GS::UniString idNow;
+        if (hasId && (GetElementId (elemGuid, idNow) != NoError || idNow != elementId)) {
+            written = ChangeElementId (elemGuid, elementId) == NoError && written;
+        }
+        return written;
+    }
+
+private:
+    bool                                    hasId = false;
+    GS::UniString                           elementId;
+    GS::Array<GS::Pair<API_Guid, API_Guid>> classificationItems;
+    GS::Array<API_Property>                 properties;
+};
+
 // Converts one shortest link and returns its result item. ACAPI_Analytical_ConvertAnalyticalLinkToNonShortest only
 // returns the converted link: the element still had its Edge after it in Archicad 30, so the link is replaced by the
 // converted one here. It also returns a vertex end as a CustomVertex; that end is a point already and is kept as it
@@ -1297,6 +1350,7 @@ GS::ObjectState ConvertAnalyticalLinkElement (const API_Guid& analyticalModelGui
     // the link still follows its edge), so the link is made again with the converted end: deleted, and created
     // with the header of the old one, its guid included.
     const API_Element oldElement = element;
+    const ReplacedElementData oldData (elemGuid);
     API_Element newElement = {};
     err = TAPIR_SetElementFromLink (link, newElement);
     if (err != NoError) {
@@ -1314,10 +1368,13 @@ GS::ObjectState ConvertAnalyticalLinkElement (const API_Guid& analyticalModelGui
             ACAPI_Element_Delete ({ newElement.header.guid });
         }
         API_Element restored = oldElement;
-        const bool putBack = ACAPI_Element_Create (&restored, nullptr) == NoError && restored.header.guid == elemGuid;
+        const bool putBack = ACAPI_Element_Create (&restored, nullptr) == NoError && restored.header.guid == elemGuid && oldData.WriteTo (elemGuid);
         return CreateErrorResponse (createErr, putBack
             ? "Archicad did not create the converted link; the link was put back as it was."
             : "Archicad did not create the converted link, and the old one could not be put back: undo the last step.");
+    }
+    if (!oldData.WriteTo (elemGuid)) {
+        return CreateErrorResponse (APIERR_GENERAL, "The link was converted, but its Element ID, classifications or property values could not all be set again; undo the last step to get the old link back.");
     }
 
     API_Element changedElement;
@@ -5660,7 +5717,7 @@ GS::Optional<GS::UniString> ConvertAnalyticalLinksToNonShortestCommand::GetRawRe
         "properties": {
             "links": {
                 "type": "array",
-                "description": "The link each element holds after the conversion, read back from it, in the order of the input: an end that followed an edge is a CustomVertex at a fixed coordinate, an end at a vertex is unchanged. An element that cannot be converted, or a link with both ends at a vertex already, is represented by an error object.",
+                "description": "The link each element holds after the conversion, read back from it, in the order of the input: an end that followed an edge is a CustomVertex at a fixed coordinate, an end at a vertex is unchanged. Archicad changes no link, so it is replaced by the converted one, which keeps its elementId, Element ID, classifications and property values. An element that cannot be converted, or a link with both ends at a vertex already, is represented by an error object.",
                 "items": {
                     "type": "object",
                     "oneOf": [
