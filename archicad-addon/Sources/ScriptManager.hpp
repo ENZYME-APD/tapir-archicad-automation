@@ -106,6 +106,7 @@ public:
         GS::Array<GS::UniString>   tags;
         GS::UniString              authorName;
         GS::UniString              authorGithub;
+        bool                       authorSponsors = false;   // the author has a public GitHub Sponsors page
         GS::UniString              license;
         GS::UniString              entry;
         GS::UniString              changes;   // "model", "files", "read-only" or empty
@@ -297,6 +298,7 @@ private:
     DG::IconItem         railLogo;   // Tapir's logo, at the bottom of the rail
     DG::IconButton       plusButton;   // New script and Add a script file, on Installed
     DG::LeftText         reportLink;   // Report a problem as a link (wide)
+    DG::LeftText         sponsorLink;  // the author's GitHub Sponsors page, under the author line, when they have one
     DG::LeftText         shortcutInfoText;
     DG::RightText        recapText;   // the count in grey at the right of the bar above the list (Installed, Palette)
     // Medium and Fine: the button that opens and closes the filter list, the title and Clear
@@ -438,6 +440,7 @@ private:
     GS::UniString            linkedCreator;
     short                    linkedCategory = -1;
     GS::UniString            linkedLicenceUrl;
+    GS::UniString            linkedSponsorUrl;
     // The sources of localScripts, in the order of the filters (see CollectLocalSources).
     GS::Array<GS::UniString> localSources;
 

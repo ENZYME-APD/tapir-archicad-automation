@@ -223,6 +223,12 @@ build on your Archicad is a contribution on its own — the
 [community test runner](tools/community-test-runner/) does the work. Please report security problems
 privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
 
+### Support the people behind Tapir
+
+Tapir is free. Some of its maintainers, contributors and script authors take support on GitHub Sponsors:
+the [Community page](https://archicad-api.com/community/#support-people) lists them, and their scripts link to
+their page on the website and in the Script Manager. It goes to them directly, not to the project.
+
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).

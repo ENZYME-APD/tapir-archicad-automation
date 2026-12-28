@@ -68,6 +68,7 @@
     'Script': '脚本',
     'Effect': '作用',
     'Author': '作者',
+    'Support on GitHub Sponsors': '在 GitHub Sponsors 上支持',
     'Changes the model': '修改模型',
     'In the palette:': '在面板中：',
     'How to run it': '如何运行',

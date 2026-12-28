@@ -39,7 +39,7 @@ The folder holds nothing else: no binaries, no archives, no copies of
 | `summary` | What it does, at most 160 characters, in plain words. |
 | `category` | One of the categories below. |
 | `tags` | At most 8 lowercase words or hyphenated words, e.g. `doors`, `numbering`. |
-| `author` | `name` (as the author wants to be credited), optional `github` (login without `@`), optional `discord` (user name). |
+| `author` | `name` (as the author wants to be credited), optional `github` (login without `@`), optional `discord` (user name). An author with a public [GitHub Sponsors](https://github.com/sponsors) page gets a link to it on the script's page and in the Script Manager by itself, from `github`. |
 | `license` | The SPDX identifier of an OSI-approved licence. `MIT` unless the author chose another. |
 | `entry` | The `.py` file in the folder that the palette runs. |
 | `versions` | The released versions, newest first. Each has `version` (`MAJOR.MINOR.PATCH` of the script), `archicadVersions` (the Archicad versions it works in, e.g. `[28, 29, 30]`), `minTapirVersion` (the oldest Tapir Add-On with every command it uses) and `changelog` (what changed, in plain words). |
