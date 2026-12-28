@@ -9,6 +9,12 @@
     "entry": "TemplateAlignment.py",
     "versions": [
         {
+            "version": "1.3.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "2.2.0",
+            "changelog": "Preview lists every change Apply would make in the Report tab, and what would fail, from Archicad's dry runs; Apply shows the same list before it asks. Suggest decisions replaces an attribute only by one whose name differs in case, spaces or separators; Beton 1 and Beton 2 are never similar. Apply leaves out decisions that contradict each other and reads again which attributes are used before it deletes any. Compare again keeps your decisions. Finds rows by name, sorts by a click on a column heading, offers only the decisions that fit, and marks the imports it chose as suggested. Attributes in the way of the template's indexes move just above the highest index in use instead of to 1000. Properties move only between the same kinds of value, exactly as stored; a classification item is matched by its name only when one item has it. The report follows a change of the window's language."
+        },
+        {
             "version": "1.2.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "2.2.0",
