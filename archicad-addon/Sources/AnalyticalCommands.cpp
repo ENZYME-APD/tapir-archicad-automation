@@ -1260,8 +1260,8 @@ bool IsVertexPartRef (const API_AnalyticalMemberPartRef& partRef)
 }
 
 // Converts one shortest link and returns its result item. ACAPI_Analytical_ConvertAnalyticalLinkToNonShortest only
-// returns the converted link: the element still had its Edge after it in Archicad 30, so the link is written into
-// the element here. It also returns a vertex end as a CustomVertex; that end is a point already and is kept as it
+// returns the converted link: the element still had its Edge after it in Archicad 30, so the link is replaced by the
+// converted one here. It also returns a vertex end as a CustomVertex; that end is a point already and is kept as it
 // is, so it still follows its member. The result is the link read back from the element.
 GS::ObjectState ConvertAnalyticalLinkElement (const API_Guid& analyticalModelGuid, const API_Guid& elemGuid)
 {
@@ -1293,18 +1293,31 @@ GS::ObjectState ConvertAnalyticalLinkElement (const API_Guid& analyticalModelGui
         link.endElementPartRef = converted.endElementPartRef;
     }
 
-    const API_Elem_Head head = element.header;
-    err = TAPIR_SetElementFromLink (link, element);
+    // Archicad 30 keeps no other part reference that ACAPI_Element_Change writes into a link (it answers NoError and
+    // the link still follows its edge), so the link is made again with the converted end: deleted, and created
+    // with the header of the old one, its guid included.
+    const API_Element oldElement = element;
+    API_Element newElement = {};
+    err = TAPIR_SetElementFromLink (link, newElement);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to fill the analytical link element.");
     }
-    element.header = head;
-    API_Element mask;
-    ACAPI_ELEMENT_MASK_CLEAR (mask);
-    ACAPI_ELEMENT_MASK_SET (mask, API_ExternalElemType, externalElemData);
-    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    newElement.header = oldElement.header;
+    err = ACAPI_Element_Delete ({ elemGuid });
     if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to write the converted link into the element.");
+        return CreateErrorResponse (err, "Failed to replace the link; it was not changed.");
+    }
+    err = ACAPI_Element_Create (&newElement, nullptr);
+    if (err != NoError || newElement.header.guid != elemGuid) {
+        const GSErrCode createErr = err != NoError ? err : APIERR_GENERAL;
+        if (err == NoError) {
+            ACAPI_Element_Delete ({ newElement.header.guid });
+        }
+        API_Element restored = oldElement;
+        const bool putBack = ACAPI_Element_Create (&restored, nullptr) == NoError && restored.header.guid == elemGuid;
+        return CreateErrorResponse (createErr, putBack
+            ? "Archicad did not create the converted link; the link was put back as it was."
+            : "Archicad did not create the converted link, and the old one could not be put back: undo the last step.");
     }
 
     API_Element changedElement;
