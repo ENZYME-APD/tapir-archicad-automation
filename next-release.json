@@ -190,7 +190,13 @@
   "CreateSurfaces with overwriteExisting now replaces an existing surface's texture picture and switches texture options such as mirroring and the alpha channel off when they are sent as false.",
   "The Tapir palette keeps its handle and all its buttons in Archicad's window when it is docked, moved or pulled out, and when Archicad's window changes its width.",
   "The reference of seven commands, GetGDLParametersOfElements and GetConnectedElements among them, says that an item of the answer can be an error.",
-  "SetDetailsOfElements returns its results in the order of the input when drawIndex is set, so an error is at the element it belongs to."
+  "SetDetailsOfElements returns its results in the order of the input when drawIndex is set, so an error is at the element it belongs to.",
+  "ModifyMeshes, ModifyRoofs and ModifyShells in Archicad 25 and 26 now change the cut fill pen and cut fill background pen overrides instead of keeping the old ones.",
+  "ModifyCurtainWalls sets the cut fill pens of a curtain wall in Archicad 25 and 26 too, and GetDetailsOfElements reads them there, instead of refusing them and always reporting them as not overridden.",
+  "CreateDoors and CreateWindows with favoriteName no longer leave the next door or window a different width than the tool defaults in Archicad 28.",
+  "On Archicad 25 and 26, CreateLineElements and the other 2D creation commands draw in a new worksheet or detail given by its databaseId, and ChangeWindow opens it, instead of failing to switch to it.",
+  "ModifyObjects and ModifyLamps say in every Archicad version that an Object or Lamp cannot be shown on all stories below without all stories above, instead of naming a different field per version.",
+  "ModifyMorphs keeps a distorted cover fill matrix in Archicad 26 instead of reporting it as not kept."
  ],
  "newScripts": [
   "Pen Mapping"
