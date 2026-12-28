@@ -1,3 +1,4 @@
+using Grasshopper.Kernel;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,9 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
     // the flexible indices of the patterns go through AdditionalSettings. A
     // "cells" array there replaces the cells built from the cell inputs (the
     // merge replaces arrays), so it has to list every cell.
+    // Replaced by the CurtainWalls tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateCurtainWallsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateCurtainWalls";
@@ -24,6 +28,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateCurtainWallsComponent()
             : base(
                 "CreateCurtainWalls",
+                "Replaced by the CurtainWalls component. " +
                 "Create Curtain Wall elements along reference polylines with a column (primary) and row " +
                 "(secondary) pattern. Everything not given - the frame and panel classes, the surfaces, the " +
                 "boundary and corner frames, the pattern - comes from the favorite or from the Curtain Wall " +
@@ -31,6 +36,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "curtainWallsData";
 
