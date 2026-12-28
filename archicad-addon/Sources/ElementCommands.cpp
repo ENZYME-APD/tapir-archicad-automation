@@ -5620,6 +5620,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.column.coverFillType, elem.column.coverFillForegroundPen, elem.column.coverFillBackgroundPen,
                     elem.column.coverFillTransformationType, elem.column.coverFillTransformation));
                 AddColumnSectionFromMemo (elem.header.guid, typeSpecificDetails);
+                AddColumnAnchorPosition (elem.column, typeSpecificDetails);
                 AddEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddColumnSegmentSurfacesFromMemo (elem.header.guid, typeSpecificDetails);
                 break;

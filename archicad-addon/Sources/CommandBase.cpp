@@ -1245,6 +1245,41 @@ void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
     os.Add ("veneer", CreateColumnVeneerObjectState (memo.columnSegments[0]));
 }
 
+// Archicad takes origoPos as the coreAnchor point when it is written and gives the center of the core
+// when it is read (measured on Archicad 29, #3008). The anchor point is half the core's width and depth
+// away from the center, turned with the column. Only left out where that offset is not known to be
+// right: a custom profile, and off the center also a veneer, a slant, a flip or several segments.
+void AddColumnAnchorPosition (const API_ColumnType& column, GS::ObjectState& os)
+{
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (column.head.guid, &memo, APIMemoMask_ColumnSegment) != NoError || memo.columnSegments == nullptr) {
+        return;
+    }
+    const GSSize nSegments = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.columnSegments)) / sizeof (API_ColumnSegmentType);
+    if (nSegments == 0 || column.coreAnchor < APIAnc_LT || column.coreAnchor > APIAnc_RB) {
+        return;
+    }
+    const API_ColumnSegmentType& segment = memo.columnSegments[0];
+    if (segment.assemblySegmentData.modelElemStructureType != API_BasicStructure) {
+        return;
+    }
+    API_Coord anchor = column.origoPos;
+    if (column.coreAnchor != APIAnc_MM) {
+        if (nSegments > 1 || segment.venThick > 0.0 || column.isSlanted || column.isFlipped) {
+            return;
+        }
+        // The anchors are numbered row by row from the top left one.
+        const double x = (column.coreAnchor % 3 - 1) * segment.assemblySegmentData.nominalWidth / 2.0;
+        const double y = (1 - column.coreAnchor / 3) * segment.assemblySegmentData.nominalHeight / 2.0;
+        const double c = cos (column.axisRotationAngle);
+        const double s = sin (column.axisRotationAngle);
+        anchor.x += c * x - s * y;
+        anchor.y += s * x + c * y;
+    }
+    os.Add ("anchorPosition", Create2DCoordinateObjectState (anchor));
+}
+
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
 {
     API_ElementMemo memo = {};
