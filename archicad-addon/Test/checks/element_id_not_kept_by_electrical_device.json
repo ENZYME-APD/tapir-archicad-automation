@@ -1,5 +1,5 @@
 {
-  "title": "Archicad 30 keeps no new Element ID on an Electrical Device: SetElementInfoStrings and SetPropertyValuesOfElements say so instead of answering success, and a wall still takes it",
+  "title": "Archicad 30 keeps no new Element ID on an Electrical Device: SetElementInfoStrings and SetPropertyValuesOfElements say so instead of answering success, and a wall still takes it (CreateElectricalDevices is available from Archicad 30)",
   "minTapir": "3.1.1",
   "minArchicad": "30",
   "steps": [
