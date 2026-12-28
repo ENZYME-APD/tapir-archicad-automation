@@ -177,6 +177,30 @@
       ]
     },
     {
+      "id": "the original is read back",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          }
+        ],
+        "fields": [
+          "head.renovationFilterGuid"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.head.renovationFilterGuid",
+          "eq": "${orig}",
+          "name": "the original renovation filter"
+        }
+      ]
+    },
+    {
       "id": "a read-only header field is refused",
       "command": "SetElementFields",
       "creates": false,
