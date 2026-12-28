@@ -1,0 +1,153 @@
+{
+  "title": "Splines: GetDetailsOfElements returns the Bezier handles, CreateSplines keeps the ones given and SetDetailsOfElements changes them on a placed spline (#4612)",
+  "minTapir": "3.2.0",
+  "requiresEmpty": [ "Spline" ],
+  "steps": [
+    {
+      "id": "a smoothed spline with four points",
+      "command": "CreateSplines",
+      "params": {
+        "splinesData": [
+          {
+            "coordinates": [
+              { "x": 860.0, "y": 700.0 },
+              { "x": 863.0, "y": 702.0 },
+              { "x": 866.0, "y": 700.0 },
+              { "x": 869.0, "y": 703.0 }
+            ],
+            "closed": false,
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": { "smooth": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "smoothed spline created" }
+      ]
+    },
+    {
+      "id": "the smoothed spline has a handle at each point",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${smooth}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.autoSmooth", "eq": true, "name": "smoothed automatically" },
+        { "path": "detailsOfElements[0].details.bezierHandles", "len": 4, "name": "one handle for each of the four points" },
+        { "path": "detailsOfElements[0].details.bezierHandles[1].nextLength", "gt": 0.0, "name": "the handle of an inner point reaches forward" },
+        { "path": "detailsOfElements[0].details.bezierHandles[1].previousLength", "gt": 0.0, "name": "the handle of an inner point reaches back" }
+      ]
+    },
+    {
+      "id": "a spline with its own handles",
+      "command": "CreateSplines",
+      "params": {
+        "splinesData": [
+          {
+            "coordinates": [
+              { "x": 860.0, "y": 710.0 },
+              { "x": 863.0, "y": 712.0 },
+              { "x": 866.0, "y": 710.0 },
+              { "x": 869.0, "y": 713.0 }
+            ],
+            "closed": false,
+            "floorInd": 0,
+            "bezierHandles": [
+              { "direction": 0.5, "previousLength": 0.0, "nextLength": 1.0 },
+              { "direction": 0.25, "previousLength": 0.75, "nextLength": 1.25 },
+              { "direction": 0.4, "previousLength": 1.5, "nextLength": 0.5 },
+              { "direction": 1.0, "previousLength": 0.8, "nextLength": 0.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "handled": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "spline with its own handles created" }
+      ]
+    },
+    {
+      "id": "the spline kept the handles given",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${handled}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.autoSmooth", "eq": false, "name": "not smoothed automatically" },
+        { "path": "detailsOfElements[0].details.coordinates", "len": 4, "name": "four points" },
+        { "path": "detailsOfElements[0].details.coordinates[1].x", "approx": 863.0, "name": "second point where it was given" },
+        { "path": "detailsOfElements[0].details.bezierHandles", "len": 4, "name": "four handles" },
+        { "path": "detailsOfElements[0].details.bezierHandles[0].direction", "approx": 0.5, "tol": 0.000001, "name": "first direction kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[0].nextLength", "approx": 1.0, "tol": 0.000001, "name": "first forward length kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[1].direction", "approx": 0.25, "tol": 0.000001, "name": "second direction kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[1].previousLength", "approx": 0.75, "tol": 0.000001, "name": "second back length kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[1].nextLength", "approx": 1.25, "tol": 0.000001, "name": "second forward length kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[2].direction", "approx": 0.4, "tol": 0.000001, "name": "third direction kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[2].previousLength", "approx": 1.5, "tol": 0.000001, "name": "third back length kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[2].nextLength", "approx": 0.5, "tol": 0.000001, "name": "third forward length kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[3].direction", "approx": 1.0, "tol": 0.000001, "name": "last direction kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[3].previousLength", "approx": 0.8, "tol": 0.000001, "name": "last back length kept" }
+      ]
+    },
+    {
+      "id": "a spline with fewer handles than points is refused",
+      "command": "CreateSplines",
+      "creates": false,
+      "params": {
+        "splinesData": [
+          {
+            "coordinates": [
+              { "x": 860.0, "y": 720.0 },
+              { "x": 863.0, "y": 722.0 },
+              { "x": 866.0, "y": 720.0 }
+            ],
+            "floorInd": 0,
+            "bezierHandles": [
+              { "direction": 0.0, "previousLength": 0.0, "nextLength": 1.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "bezierHandles", "name": "the error names bezierHandles" }
+      ]
+    },
+    {
+      "id": "change the handles of the smoothed spline",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${smooth}" },
+            "details": {
+              "typeSpecificDetails": {
+                "bezierHandles": [
+                  { "direction": 0.5, "previousLength": 0.0, "nextLength": 1.0 },
+                  { "direction": 0.25, "previousLength": 0.75, "nextLength": 1.25 },
+                  { "direction": 0.4, "previousLength": 1.5, "nextLength": 0.5 },
+                  { "direction": 1.0, "previousLength": 0.8, "nextLength": 0.0 }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the new handles were kept" }
+      ]
+    },
+    {
+      "id": "the placed spline has the new handles and the same points",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${smooth}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.autoSmooth", "eq": false, "name": "no longer smoothed automatically" },
+        { "path": "detailsOfElements[0].details.coordinates", "len": 4, "name": "four points kept" },
+        { "path": "detailsOfElements[0].details.coordinates[2].x", "approx": 866.0, "name": "third point kept" },
+        { "path": "detailsOfElements[0].details.bezierHandles[1].direction", "approx": 0.25, "tol": 0.000001, "name": "second direction changed" },
+        { "path": "detailsOfElements[0].details.bezierHandles[1].nextLength", "approx": 1.25, "tol": 0.000001, "name": "second forward length changed" },
+        { "path": "detailsOfElements[0].details.bezierHandles[2].previousLength", "approx": 1.5, "tol": 0.000001, "name": "third back length changed" }
+      ]
+    }
+  ]
+}

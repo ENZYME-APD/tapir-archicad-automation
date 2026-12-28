@@ -4512,7 +4512,7 @@ GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () co
         "properties": {
             "splinesData": {
                 "type": "array",
-                "description": "Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).",
+                "description": "Array of data to create Splines. A spline given bezierHandles keeps those handles at its points; without them Archicad smooths the curve itself from the point positions.",
                 "items": { "$ref": "#/SplineCreationData" }
             },
             "databaseId": {
@@ -4542,15 +4542,27 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
     if (parameters.Get ("closed", closed)) {
         element.spline.closed = closed;
     }
-    element.spline.autoSmooth = true; // bezierDirs handle-editing not supported by this command
-
     const Int32 nPoints = (Int32) coordinates.GetSize ();
+
+    // The Bezier handles of the points (#4612): given, the spline keeps them (autoSmooth off and
+    // bezierDirs in the memo, one per point); left out, Archicad smooths the curve itself.
+    GS::Array<GS::ObjectState> bezierHandles;
+    const bool handlesGiven = parameters.Get ("bezierHandles", bezierHandles);
+    if (handlesGiven && (Int32) bezierHandles.GetSize () != nPoints) {
+        return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("bezierHandles must have one handle for each of the %d coordinates, not %d.", nPoints, (Int32) bezierHandles.GetSize ()));
+    }
+    element.spline.autoSmooth = !handlesGiven;
+
     memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle (nPoints * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
     if (memo.coords == nullptr) {
         return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the points of the spline.");
     }
     for (Int32 i = 0; i < nPoints; ++i) {
         (*memo.coords)[i] = Get2DCoordinateFromObjectState (coordinates[i]);
+    }
+
+    if (handlesGiven && !SetSplineBezierDirs (bezierHandles, memo)) {
+        return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the Bezier handles of the spline.");
     }
 
     const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator, element.spline.determination);
@@ -4568,7 +4580,10 @@ GSErrCode CreateSplinesCommand::AfterCreateWithReason (const API_Element& /*requ
 
 GS::UniString CreateSplinesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
+    // The bezierHandles given (#4612) are read back too, as Archicad may smooth the curve instead.
+    GS::Array<GS::ObjectState> bezierHandles;
+    const GS::UniString handlesNotKept = parameters.Get ("bezierHandles", bezierHandles) ? GetSplineBezierHandlesNotKept (newElementGuid, bezierHandles) : GS::UniString ();
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters) + handlesNotKept;
 }
 
 CreateObjectsCommand::CreateObjectsCommand () :
