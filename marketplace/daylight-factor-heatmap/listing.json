@@ -1,7 +1,7 @@
 {
     "slug": "daylight-factor-heatmap",
     "name": "Daylight Factor Heatmap",
-    "summary": "Computes the Daylight Factor of the selected zones with Radiance, checks it against your target, draws a heatmap in each zone and exports to Excel or CSV.",
+    "summary": "Computes the Daylight Factor of the selected zones, draws a heatmap in each and exports to Excel or CSV. Uses Radiance, which installs with the script.",
     "category": "zones-areas",
     "tags": ["daylight", "radiance", "en-17037", "zones", "analysis", "excel", "csv"],
     "author": { "name": "Jorge Beneitez", "github": "JBENEITEZ" },

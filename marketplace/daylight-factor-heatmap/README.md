@@ -6,12 +6,15 @@ zone against a target you set (by default 2 % DF over 50 % of the floor). The zo
 coloured in Archicad by their average DF, and **Place heatmaps** draws each zone's grid in its
 colours on the floor plan, with a label and a legend.
 
+**There is nothing extra to install.** Radiance, the open-source lighting simulation, comes with the
+Python package [pyradiance](https://pypi.org/project/pyradiance/), which the palette downloads
+(about 5 MB) the first time the script starts.
+
 ## How to use it
 
 1. Select the zones to analyse on the floor plan (any stories).
-2. Start the script from the Tapir palette. On its first run the palette installs
-   [pyradiance](https://pypi.org/project/pyradiance/), which contains the Radiance programs, so
-   the first start takes a little longer and needs an internet connection.
+2. Start the script from the Tapir palette. The first start takes a little longer and needs an
+   internet connection, as Radiance is downloaded then.
 3. Check the settings and press **Run**. The status line shows the zone Radiance is working on;
    a zone can take minutes. **Stop** stops the run; the zones already done stay in the table.
 4. The table lists per zone the number of grid cells counted, the average and median DF, the
@@ -20,7 +23,8 @@ colours on the floor plan, with a label and a legend.
    target is marked), and the other elements are faded. **Colour zones** colours them again,
    **Clear** removes the colours.
 5. **Place heatmaps...** places a heatmap object in each zone of the table, after saying what it
-   will do (see Heatmap objects below). Run it again after a new **Run** to update the objects.
+   will do (see Heatmap objects below), and clears the colours of the zones, which lie over them.
+   Run it again after a new **Run** to update the objects.
 6. **Export...** writes an Excel workbook (sheets Zones, Cells and Settings) or CSV files (the
    zones, plus `<name> cells.csv` and `<name> settings.csv` next to it).
 
@@ -53,13 +57,13 @@ project's embedded library (once, under `Tapir/`) and places one of it in each z
 layer chosen in the window, at the zone's story and floor level. Each object:
 
 - draws every cell of the zone's grid filled in its colour on the floor plan. Archicad draws
-  plans with the pens of the pen table, so each of the scale's 20 colour bands is drawn with
-  the pen of the pen table nearest to that colour (read when you place the objects);
+  plans with the pens of the pen table, so each of the scale's 10 equal steps is drawn with a
+  pen of its own near its colour (read when you place the objects);
 - crosses the cells below the target DF, so the plan reads without colour too;
 - shows the zone's name, average and median DF and the share of the floor reaching the target,
   the target share and whether it is reached, with a legend of the scale and the target marked
-  under it. The label stays upright; whether it shows, its pen and its text size are settings of
-  the object;
+  under it, on white so it reads on every colour. The label stays upright; whether it shows, its
+  pen and its text size are settings of the object;
 - optionally (*Coloured surface at the work plane in 3D*) shows the cells in 3D as a thin
   surface at the work-plane height, in the scale's own colours.
 
@@ -142,7 +146,7 @@ It runs the Radiance programs `oconv` and `rtrace` of the pyradiance package on 
 - The heatmap object holds at most 12,500 cells around a zone (3,125 m² at the 0.5 m grid);
   larger zones are left out of **Place heatmaps** and need a larger grid. Its cell values are
   rounded to 0.05 % DF.
-- The plan colours are the nearest pens of the pen table, so they depend on it; the 3D surface
+- The plan colours are pens of the pen table, so they depend on it; the 3D surface
   and the window show the exact scale.
 - A heatmap object moved to another layer by hand may not be found again (with Tapir versions
   that cannot tell an object's library part), and then a new one is placed.

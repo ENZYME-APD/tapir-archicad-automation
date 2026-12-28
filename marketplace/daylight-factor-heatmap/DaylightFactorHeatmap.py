@@ -532,7 +532,11 @@ EMPTY_CELL = ".."
 CHUNK_LENGTH = 250
 CHUNK_COUNT = 100
 MAX_SLOTS = CHUNK_COUNT * CHUNK_LENGTH // 2
-HEATMAP_BANDS = 20
+HEATMAP_BANDS = 10
+# The pens of the bands, in CIELAB (lightness 0..100): the least difference of any two, and how much
+# darker than the one before a pen may be.
+MIN_PEN_DIFFERENCE = 12.0
+MAX_PEN_DARKER = 4.0
 
 
 def band_of(value: float, maximum: float) -> int:
@@ -596,8 +600,8 @@ def heatmap_placement(zone: dict) -> tuple[float, float, float]:
 
 
 def label_point(zone: dict, cells: list[dict], size: float) -> tuple[float, float]:
-    """ The label's place in the grid's coordinates: the centre of the cell nearest to the zone's
-    centroid, so it stays inside L-shaped zones. """
+    """ The label's place in the grid's coordinates: the zone's centroid, or the centre of the cell
+    nearest to it when that lies outside the zone, as in some L-shaped zones. """
     outline = zone["outline"]
     area = signed_area(outline)
     if abs(area) > EPSILON:
@@ -606,30 +610,64 @@ def label_point(zone: dict, cells: list[dict], size: float) -> tuple[float, floa
     else:
         cx, cy = centroid([(p[0], p[1], 0.0) for p in outline])[:2]
     nearest = min(cells, key=lambda c: (c["x"] - cx) ** 2 + (c["y"] - cy) ** 2)
-    return (nearest["i"] + 0.5) * size, (nearest["j"] + 0.5) * size
+    # The centroid itself when it is in or next to that cell, so the label is centred in the zone.
+    dx, dy = cx - nearest["x"], cy - nearest["y"]
+    if math.hypot(dx, dy) > size:
+        dx = dy = 0.0
+    angle = heatmap_placement(zone)[2]
+    return ((nearest["i"] + 0.5) * size + dx * math.cos(angle) + dy * math.sin(angle),
+            (nearest["j"] + 0.5) * size - dx * math.sin(angle) + dy * math.cos(angle))
 
 
-def nearest_pens(colors: list[tuple[int, int, int]], pens: list[dict]) -> list[int]:
-    """ The index of the pen nearest to each colour; pens: {"index", "color": {"red", "green", "blue"}},
-    their colour 0..1, as GetPens and GetPenTables give them. The distance weighs red and blue by
-    the mean red, as the eye does. """
+def lab_color(rgb) -> tuple[float, float, float]:
+    """ An sRGB colour (0..255) in CIELAB, where a distance is about what the eye sees. """
+    r, g, b = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (v / 255 for v in rgb)]
+    white = (0.95047, 1.0, 1.08883)
+    xyz = (0.4124 * r + 0.3576 * g + 0.1805 * b, 0.2126 * r + 0.7152 * g + 0.0722 * b, 0.0193 * r + 0.1192 * g + 0.9505 * b)
+    fx, fy, fz = [t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116 for t in (v / w for v, w in zip(xyz, white))]
+    return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+
+
+def pen_table(pens: list[dict]) -> list[tuple[int, tuple[float, float, float]]]:
+    """ The index and the CIELAB colour of each pen; pens: {"index", "color": {"red", "green", "blue"}},
+    their colour 0..1, as GetPens and GetPenTables give them. """
     table = []
     for pen in pens:
         color = pen.get("color") or {}
         try:
-            table.append((int(pen["index"]), (float(color["red"]) * 255, float(color["green"]) * 255,
-                                              float(color["blue"]) * 255)))
+            table.append((int(pen["index"]), lab_color((float(color["red"]) * 255, float(color["green"]) * 255,
+                                                        float(color["blue"]) * 255))))
         except (KeyError, TypeError, ValueError):
             continue
-    if not table:
-        return []
+    return table
 
-    def distance(a, b):
-        mean_red = (a[0] + b[0]) / 2
-        dr, dg, db = a[0] - b[0], a[1] - b[1], a[2] - b[2]
-        return (2 + mean_red / 256) * dr * dr + 4 * dg * dg + (2 + (255 - mean_red) / 256) * db * db
 
-    return [min(table, key=lambda item: (distance(color, item[1]), item[0]))[0] for color in colors]
+def nearest_pen(color: tuple[int, int, int], pens: list[dict]) -> int | None:
+    """ The index of the pen nearest to the colour; in CIELAB, as in RGB a brown was nearer to the
+    scale's dark violet than the blues and violets are. """
+    target = lab_color(color)
+    return min(((math.dist(target, lab), index) for index, lab in pen_table(pens)), default=(0.0, None))[1]
+
+
+def scale_pens(colors: list[tuple[int, int, int]], pens: list[dict]) -> list[int]:
+    """ A pen for each colour of the scale, dark to light: pens near the colours of which none looks like
+    one before it, or is much darker than the last. With only the nearest pens, bands next to each other
+    shared one and looked like one wide band. A pen table without such pens gives the nearest it can. """
+    table = pen_table(pens)
+    paths = [(0.0, [], [])]   # the cost, the pens and their colours, for each pen the last band may take
+    for color in map(lab_color, colors):
+        near = sorted((math.dist(color, lab), index, lab) for index, lab in table)[:60]
+        longer = []
+        for distance, index, lab in near:
+            def cost(path):
+                # breaking a rule costs far more than any distance of a colour
+                alike = sum(max(0.0, MIN_PEN_DIFFERENCE - math.dist(lab, other)) for other in path[2])
+                darker = max(0.0, path[2][-1][0] - lab[0] - MAX_PEN_DARKER) if path[2] else 0.0
+                return path[0] + 1000 * (alike + darker) + distance ** 2
+            before = min(paths, key=cost)
+            longer.append((cost(before), before[1] + [index], before[2] + [lab]))
+        paths = longer
+    return min(paths)[1] if paths else []
 
 
 def heatmap_part_parameters() -> list[dict]:
@@ -655,7 +693,8 @@ def heatmap_part_parameters() -> list[dict]:
         p("dfhPasses", "Integer", 0, "Target reached (1 yes, 0 no)"),
         p("dfhZoneName", "String", "", "Zone"),
         p("dfhTextPen", "PenColor", 1, "Pen of the label, legend and crosses"),
-        p("dfhTextSize", "RealNumber", 2.5, "Text size (mm)"),
+        p("dfhTextSize", "RealNumber", 1.8, "Text size (mm)"),
+        p("dfhPaperPen", "PenColor", 19, "Pen of the label's background"),
         p("dfhFill", "FillPattern", 1, "Fill of the cells (a solid fill)"),
         p("dfhGrid", "Length", 0.5, "Grid size", True),
         p("dfhI0", "Integer", 0, "First column", True),
@@ -704,6 +743,9 @@ def _gdl_cell_loop(body: list[str]) -> list[str]:
 
 
 def heatmap_script_2d() -> str:
+    # STR (value, length, decimals): Archicad draws nothing at all of a script whose length does not hold the
+    # decimals, so it is at least the decimals + 2.
+    # DRAWINDEX goes from 10 (at the back) to 50: the cells, their marks, the paper, the legend, the texts.
     lines = [
         "! The Daylight Factor Heatmap script writes the cells into dfhC1...; each cell is drawn",
         "! with the pen of its colour band, dfhPen1... (the pens nearest to the scale's colours).",
@@ -722,8 +764,10 @@ def heatmap_script_2d() -> str:
         "dfX = dfI * dfSize",
         "dfY = dfJ * dfSize",
         "dfPen = dfPens[dfBand + 1]",
+        "DRAWINDEX 10",
         "POLY2_B 4, 6, dfPen, dfPen, dfX, dfY, 1, dfX + dfSize, dfY, 1, dfX + dfSize, dfY + dfSize, 1, dfX, dfY + dfSize, 1",
         "IF dfhMarkBelow AND dfValue < dfhTarget - 0.0001 THEN",
+        "    DRAWINDEX 20",
         "    PEN dfhTextPen",
         "    LINE2 dfX + dfSize * 0.2, dfY + dfSize * 0.2, dfX + dfSize * 0.8, dfY + dfSize * 0.8",
         "ENDIF",
@@ -733,22 +777,47 @@ def heatmap_script_2d() -> str:
         "! The label and the legend, upright whatever the object's angle",
         "dfU = GLOB_SCALE / 1000",
         "dfLineHeight = dfhTextSize * 1.5 * dfU",
+        "dfLegendLength = 34 * dfU",
+        "dfLegendHeight = 2.5 * dfU",
         'DEFINE STYLE "dfhLabelStyle" "Arial", dfhTextSize, 8, 0',
         'DEFINE STYLE "dfhTickStyle" "Arial", dfhTextSize * 0.8, 2, 0',
         "PEN dfhTextPen",
         "ADD2 dfhLabelX, dfhLabelY",
         "ROT2 -SYMB_ROTANGLE",
+        'dfResult = "not reached"',
+        'IF dfhPasses THEN dfResult = "reached"',
+        'dfText1 = "DF " + STR (dfhAverage, 4, 2) + " %, median " + STR (dfhMedian, 4, 2) + " %"',
+        'dfText2 = STR (dfhShare, 1, 0) + " % of the floor >= " + STR (dfhTarget, 3, 1) + " %"',
+        'dfText3 = "Target " + STR (dfhTargetShare, 1, 0) + " %: " + dfResult',
+        "",
+        "! The paper behind them, as wide as the longest line (STW: its width in mm), so they read on every colour",
+        'SET STYLE "dfhLabelStyle"',
+        "dfHalf = 0",
+        "dfTop = 0",
+        "dfBottom = 0",
         "IF dfhShowLabel THEN",
-        '    SET STYLE "dfhLabelStyle"',
-        '    dfResult = "not reached"',
-        '    IF dfhPasses THEN dfResult = "reached"',
-        "    TEXT2 0, 2 * dfLineHeight, dfhZoneName",
-        '    TEXT2 0, dfLineHeight, "DF " + STR (dfhAverage, 1, 2) + " % average, " + STR (dfhMedian, 1, 2) + " % median"',
-        '    TEXT2 0, 0, STR (dfhShare, 1, 0) + " % of the floor >= " + STR (dfhTarget, 1, 1) + " %, target " + STR (dfhTargetShare, 1, 0) + " %: " + dfResult',
+        "    dfHalf = MAX (STW (dfhZoneName), STW (dfText1), STW (dfText2), STW (dfText3)) * dfU / 2",
+        "    dfTop = 4 * dfLineHeight",
         "ENDIF",
         "IF dfhShowLegend THEN",
-        "    dfLegendLength = 40 * dfU",
-        "    dfLegendHeight = 3 * dfU",
+        "    dfHalf = MAX (dfHalf, dfLegendLength / 2 + 1.2 * dfLineHeight)",
+        "    dfBottom = -dfLegendHeight - 1.9 * dfLineHeight",
+        "ENDIF",
+        "IF dfTop > dfBottom THEN",
+        "    dfHalf = dfHalf + dfU",
+        "    DRAWINDEX 30",
+        "    POLY2_B 4, 6, dfhPaperPen, dfhPaperPen, -dfHalf, dfBottom, 1, dfHalf, dfBottom, 1, dfHalf, dfTop, 1, -dfHalf, dfTop, 1",
+        "ENDIF",
+        "DRAWINDEX 50",
+        "PEN dfhTextPen",
+        "IF dfhShowLabel THEN",
+        "    TEXT2 0, 3 * dfLineHeight, dfhZoneName",
+        "    TEXT2 0, 2 * dfLineHeight, dfText1",
+        "    TEXT2 0, dfLineHeight, dfText2",
+        "    TEXT2 0, 0, dfText3",
+        "ENDIF",
+        "IF dfhShowLegend THEN",
+        "    DRAWINDEX 40",
         "    dfLx = -dfLegendLength / 2",
         "    dfLy = -dfLegendHeight - 0.5 * dfLineHeight",
         f"    dfStep = dfLegendLength / {HEATMAP_BANDS}",
@@ -756,15 +825,16 @@ def heatmap_script_2d() -> str:
         "        dfX = dfLx + (dfK - 1) * dfStep",
         "        POLY2_B 4, 6, dfPens[dfK], dfPens[dfK], dfX, dfLy, 1, dfX + dfStep, dfLy, 1, dfX + dfStep, dfLy + dfLegendHeight, 1, dfX, dfLy + dfLegendHeight, 1",
         "    NEXT dfK",
+        "    DRAWINDEX 50",
         "    PEN dfhTextPen",
         "    RECT2 dfLx, dfLy, dfLx + dfLegendLength, dfLy + dfLegendHeight",
         '    SET STYLE "dfhTickStyle"',
         '    TEXT2 dfLx, dfLy - 0.3 * dfLineHeight, "0 %"',
-        '    TEXT2 dfLx + dfLegendLength, dfLy - 0.3 * dfLineHeight, STR (dfhScaleMax, 1, 1) + "+ %"',
+        '    TEXT2 dfLx + dfLegendLength, dfLy - 0.3 * dfLineHeight, STR (dfhScaleMax, 3, 1) + "+ %"',
         "    IF dfhScaleMax > 0 AND dfhTarget > 0 AND dfhTarget < dfhScaleMax THEN",
         "        dfTx = dfLx + dfLegendLength * dfhTarget / dfhScaleMax",
         "        LINE2 dfTx, dfLy - 0.4 * dfLegendHeight, dfTx, dfLy + 1.4 * dfLegendHeight",
-        '        TEXT2 dfTx, dfLy - 0.3 * dfLineHeight, "target " + STR (dfhTarget, 1, 1) + " %"',
+        '        TEXT2 dfTx, dfLy - 0.3 * dfLineHeight, "target " + STR (dfhTarget, 3, 1) + " %"',
         "    ENDIF",
         "ENDIF",
         "DEL 2",
@@ -861,7 +931,7 @@ def without_heatmaps(elements: list[dict], part: dict | None, run, error) -> lis
 
 
 def heatmap_values(result: dict, settings: dict, encoded: dict, pens: list[int], fill_index: int,
-                   options: dict) -> list[dict]:
+                   options: dict, paper_pen: int | None = None) -> list[dict]:
     """ The GDL parameter values of a zone's heatmap object, for CreateObjects and
     SetGDLParametersOfElements. options: showLegend, show3D, markBelow (booleans). The label's switch,
     pen and text size are not among them: a new object shows its label, and an update leaves them as set. """
@@ -890,6 +960,8 @@ def heatmap_values(result: dict, settings: dict, encoded: dict, pens: list[int],
         "dfhLabelY": label_y,
         "dfhZoneGuid": zone["guid"].lower(),
     }
+    if paper_pen is not None:
+        values["dfhPaperPen"] = paper_pen
     for k, pen in enumerate(pens):
         values[f"dfhPen{k + 1}"] = pen
     for k, chunk in enumerate(encoded["chunks"]):
@@ -1585,8 +1657,10 @@ def main() -> None:
                     self.window.set_status("The zones are too large for the heatmap object at this grid size "
                                            f"(at most {MAX_SLOTS} cells around each zone): use a larger grid.", "warning")
                     return
-                pens = nearest_pens(band_colors(), self.read_pens())
-                if len(pens) != HEATMAP_BANDS:
+                project_pens = self.read_pens()
+                pens = scale_pens(band_colors(), project_pens)
+                paper_pen = nearest_pen((255, 255, 255), project_pens)   # behind the label
+                if not pens:
                     self.window.set_status("Cannot read the pens of the project, which the heatmap colours are drawn "
                                            "with.", "error")
                     return
@@ -1616,9 +1690,9 @@ def main() -> None:
                                                          "Archicad; the library part stays in the embedded library."):
                 return
             with self.window.busy("Placing the heatmaps..."):
-                self._place(new, update, existing, encoded, pens, fill, loaded, part, layer_index, too_large)
+                self._place(new, update, existing, encoded, pens, paper_pen, fill, loaded, part, layer_index, too_large)
 
-        def _place(self, new, update, existing, encoded, pens, fill, loaded, part, layer_index, too_large) -> None:
+        def _place(self, new, update, existing, encoded, pens, paper_pen, fill, loaded, part, layer_index, too_large) -> None:
             settings = self.settings
             options = {"showLegend": self.show_legend.get(), "show3D": self.show_3d.get(),
                        "markBelow": self.mark_below.get()}
@@ -1648,7 +1722,8 @@ def main() -> None:
                     x, y, angle = heatmap_placement(zone)
                     item = {"libraryPartName": HEATMAP_PART_NAME, "coordinates": {"x": x, "y": y, "z": zone["z"]},
                             "angle": angle, "layerIndex": layer_index,
-                            "parameters": heatmap_values(result, settings, encoded[zone["guid"]], pens, fill, options)}
+                            "parameters": heatmap_values(result, settings, encoded[zone["guid"]], pens, fill, options,
+                                                         paper_pen)}
                     if zone.get("floorIndex") is not None:
                         item["floorIndex"] = zone["floorIndex"]
                     data.append(item)
@@ -1663,7 +1738,8 @@ def main() -> None:
                 self.window.set_status(f"Updating {len(update)} heatmap object(s)...")
                 answers = run_tapir("SetGDLParametersOfElements", {"elementsWithGDLParameters": [
                     {"elementId": existing[r["zone"]["guid"].lower()]["elementId"],
-                     "gdlParameters": heatmap_values(r, settings, encoded[r["zone"]["guid"]], pens, fill, options)}
+                     "gdlParameters": heatmap_values(r, settings, encoded[r["zone"]["guid"]], pens, fill, options,
+                                                     paper_pen)}
                     for r in update]}).get("executionResults", [])
                 for result, answer in zip(update, answers):
                     if isinstance(answer, dict) and not answer.get("success", False):
@@ -1687,6 +1763,10 @@ def main() -> None:
                     errors += [f"Moving a heatmap with its zone: {(a.get('error') or {}).get('message', 'failed')}"
                                for a in answers if isinstance(a, dict) and not a.get("success", False)]
             text = f"Placed {placed} and updated {updated} heatmap object(s)."
+            if placed or updated:
+                # The colours of the zones lie over the heatmaps, and everything else is faded.
+                run_tapir("HighlightElements", {"elements": [], "highlightedColors": []})
+                text += " The colours of the zones are cleared to show them; Colour zones brings them back."
             if too_large:
                 text += f" {len(too_large)} zone(s) left out, too large at this grid size."
             if errors:

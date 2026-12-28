@@ -15,6 +15,7 @@ Standard library only. Run: python archicad-addon/Test/test_daylight_factor_heat
 import importlib.util
 import math
 import os
+import re
 import unittest
 
 TEST_DIR = os.path.dirname (os.path.abspath (__file__))
@@ -312,13 +313,34 @@ class TestHeatmapObject (unittest.TestCase):
         lightness = [0.299 * r + 0.587 * g + 0.114 * b for r, g, b in colors]
         self.assertEqual (lightness, sorted (lightness))
 
-    def test_nearest_pens (self):
-        pens = [{'index': 1, 'color': {'red': 0, 'green': 0, 'blue': 0}},
-                {'index': 2, 'color': {'red': 1, 'green': 1, 'blue': 0}},
-                {'index': 3, 'color': {'red': 0.3, 'green': 0.0, 'blue': 0.35}},
-                {'error': {'code': 1, 'message': 'x'}}]
-        self.assertEqual (script.nearest_pens ([(255, 240, 30), (68, 1, 84), (5, 5, 5)], pens), [2, 3, 1])
-        self.assertEqual (script.nearest_pens ([(0, 0, 0)], []), [])
+    @staticmethod
+    def pen_list (*colors):
+        return [{'index': i, 'color': dict (zip (('red', 'green', 'blue'), (v / 255 for v in rgb)))}
+                for i, rgb in enumerate (colors, 1)]
+
+    def test_nearest_pen (self):
+        pens = self.pen_list ((0, 0, 0), (255, 255, 0), (76, 0, 89), (255, 255, 255)) + [{'error': {'code': 1, 'message': 'x'}}]
+        self.assertEqual ([script.nearest_pen (c, pens) for c in ((255, 240, 30), (68, 1, 84), (5, 5, 5), (250, 250, 250))], [2, 3, 1, 4])
+        self.assertIsNone (script.nearest_pen ((0, 0, 0), []))
+        # a dark blue takes a blue pen, not the brown one of Archicad's pen table
+        self.assertEqual (script.nearest_pen ((59, 82, 139), self.pen_list ((88, 57, 54), (0, 64, 128))), 2)
+
+    def test_scale_pens (self):
+        """ Every band has a pen of its own look: with shared ones the steps of the legend looked unequal. """
+        colors = script.band_colors ()
+        # pens of Archicad 30's pen table near the scale, some of them twice, and a grey
+        archicad = self.pen_list ((128, 0, 128), (0, 64, 128), (0, 64, 128), (84, 104, 158), (0, 119, 176), (127, 127, 127),
+                                  (0, 128, 128), (61, 173, 153), (104, 179, 83), (104, 179, 83), (65, 195, 65), (0, 187, 94),
+                                  (150, 225, 150), (236, 226, 0), (220, 210, 20), (0, 0, 0), (255, 255, 255))
+        looks = {p['index']: tuple (p['color'].values ()) for p in archicad}
+        chosen = script.scale_pens (colors, archicad)
+        self.assertEqual (len (chosen), script.HEATMAP_BANDS)
+        self.assertEqual (len ({looks[i] for i in chosen}), script.HEATMAP_BANDS)
+        self.assertNotIn (6, chosen)
+        # a table that has the exact colours gives them; one with a single pen still gives a pen per band
+        self.assertEqual (script.scale_pens (colors, self.pen_list (*reversed (colors))), list (range (script.HEATMAP_BANDS, 0, -1)))
+        self.assertEqual (script.scale_pens (colors, self.pen_list ((0, 0, 0))), [1] * script.HEATMAP_BANDS)
+        self.assertEqual (script.scale_pens (colors, []), [])
 
     def test_placement_follows_the_grid (self):
         zone = self.l_zone ()
@@ -357,7 +379,7 @@ class TestHeatmapObject (unittest.TestCase):
         settings = {'gridSize': 0.5, 'workPlane': 0.85, 'scaleMax': 5.0, 'targetDf': 2.0, 'targetShare': 0.5}
         pens = list (range (1, script.HEATMAP_BANDS + 1))
         written = script.heatmap_values (result, settings, script.encode_cells (cells, values), pens, 7,
-                                         {'showLegend': True, 'show3D': False, 'markBelow': True})
+                                         {'showLegend': True, 'show3D': False, 'markBelow': True}, 19)
         # whether the label shows, its pen and its text size stay as the user set them in the object
         self.assertEqual (set (names) - {w['name'] for w in written}, {'dfhShowLabel', 'dfhTextPen', 'dfhTextSize'})
         self.assertEqual (next (d['value'] for d in definitions if d['name'] == 'dfhShowLabel'), 1)
@@ -402,6 +424,13 @@ class TestHeatmapObject (unittest.TestCase):
                 kept = script.without_heatmaps (elements, {'guid': '{aaaa-1}'}, run, Refused)
                 self.assertEqual ([e['elementId']['guid'] for e in kept], ['wall', 'chair', 'table'])
         self.assertEqual (script.heatmap_zones ([{'elementId': {'guid': 'map'}}], run), [({'elementId': {'guid': 'map'}}, 'zone-1')])
+
+    def test_str_lengths_hold_the_decimals (self):
+        """ Archicad draws nothing at all of a script with STR (x, 1, 2): the length must hold the decimals. """
+        calls = re.findall (r'\bSTR \([^,()]+, (\d+), (\d+)\)', script.heatmap_script_2d () + script.heatmap_script_3d ())
+        self.assertGreater (len (calls), 5)
+        for length, decimals in calls:
+            self.assertGreaterEqual (int (length), int (decimals) + 2 if int (decimals) else 1)
 
     def test_scripts_use_only_the_parameters (self):
         import re
