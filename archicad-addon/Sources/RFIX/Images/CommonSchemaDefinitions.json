@@ -35680,7 +35680,7 @@
             },
             "isEditable": {
         "type": "boolean",
-        "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable."
+        "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable. An expression-based property is created all the same, as Archicad calculates its value, and a warning says that it still reads editable."
             },
             "defaultValue": {
         "$ref": "#/PropertyDefaultValue",
