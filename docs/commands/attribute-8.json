@@ -25,7 +25,7 @@
    "name": "DeleteGraphicOverrideRules",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "description": "Deletes graphic override rules. They are also removed from the combinations that contain them. Available from Archicad 27.",
+   "description": "Deletes graphic override rules. They are also removed from the combinations that contain them.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -102,7 +102,7 @@
    "name": "CreateGraphicOverrideCombinations",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "description": "Creates graphic override combinations from existing rules. Available from Archicad 27.",
+   "description": "Creates graphic override combinations from existing rules.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -150,7 +150,7 @@
    "name": "ModifyGraphicOverrideCombinations",
    "group": "Attribute Commands",
    "version": "1.8.0",
-   "description": "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from Archicad 27.",
+   "description": "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -194,7 +194,7 @@
    "name": "DeleteGraphicOverrideCombinations",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "description": "Deletes graphic override combinations. Their rules are kept. Available from Archicad 27.",
+   "description": "Deletes graphic override combinations. Their rules are kept.",
    "inputSchema": {
     "type": "object",
     "properties": {

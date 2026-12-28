@@ -25,7 +25,7 @@
    "name": "SetGDLParametersOfElements",
    "group": "Element Commands",
    "version": "1.5.7",
-   "description": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it.",
+   "description": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it. The markers of Sections, Elevations and Interior Elevations are changed with the marker's own id: middleMarkerElementId (on the floor plan) and storyHandleMarkerElementId of GetSectionsAndElevationsDetails, and commonMarkerGuid of an Interior Elevation in GetDetailsOfElements. A parameter Archicad sets from the owner's settings, like the marker and text size of an Interior Elevation, is not kept.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -373,6 +373,99 @@
     "code": "\"\"\"Sets the first object to the library part it already uses with ChangeLibraryPartOfElements.\n\nNeeds at least one Object. Giving the part it already has leaves the project unchanged; give the name\nof another library part (see GetAvailableLibraryParts) to replace it.\n\"\"\"\nimport aclib\n\nobjects = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Object'})['elements'][:1]\nif not objects:\n    raise SystemExit ('No object in the project.')\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': objects})['detailsOfElements'][0]\nlibraryPartName = details['details']['libPart']['name']\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeLibraryPartOfElements', {'elementsWithLibraryPart': [{\n    'elementId': objects[0]['elementId'],\n    'libraryPart': {'name': libraryPartName},\n    'keepParameters': True,\n    'keepSize': True\n}]}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeLibraryPartOfElements"
+  },
+  {
+   "name": "GetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog. The Archicad API does not give the symbols of a placed Stair.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "view": {
+      "$ref": "#/StairSymbolViewType",
+      "description": "Optional. Only the symbols of this view are returned."
+     },
+     "symbol": {
+      "$ref": "#/StairSymbolType",
+      "description": "Optional. Only this symbol is returned."
+     },
+     "parameterNames": {
+      "type": "array",
+      "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive). A name a symbol does not have is left out.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "symbols": {
+      "type": "array",
+      "description": "The symbols of the Stair tool defaults. A symbol a view does not have is left out.",
+      "items": {
+       "$ref": "#/StairSymbolParameters"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "symbols"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetStairSymbolParametersOfDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetStairSymbolParametersOfDefaults.py",
+    "description": "Lists the symbols of the Stair tool defaults and their library parts with GetStairSymbolParametersOfDefaults.",
+    "code": "\"\"\"Lists the symbols of the Stair tool defaults and their library parts with GetStairSymbolParametersOfDefaults.\"\"\"\nimport aclib\n\nfor symbol in aclib.RunTapirCommand ('GetStairSymbolParametersOfDefaults', {})['symbols']:\n    print (symbol['view'], symbol['symbol'], symbol.get ('libPart', {}).get ('name'), len (symbol['parameters']), 'parameters')\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetStairSymbolParametersOfDefaults"
+  },
+  {
+   "name": "SetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs). Only the given parameters are changed. They are read back: when Archicad does not keep one, the symbol is put back as it was and the failed execution result names the parameter. Placed Stairs do not change.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbols": {
+      "type": "array",
+      "description": "The symbols to change, with their parameters.",
+      "items": {
+       "$ref": "#/StairSymbolParametersUpdate"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "symbols"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetStairSymbolParametersOfDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetStairSymbolParametersOfDefaults.py",
+    "description": "Gives the walking line of the Stair tool defaults another pen on the floor plan with SetStairSymbolParametersOfDefaults, then restores it.",
+    "code": "\"\"\"Gives the walking line of the Stair tool defaults another pen on the floor plan with SetStairSymbolParametersOfDefaults, then restores it.\"\"\"\nimport aclib\n\ndef GetPen ():\n    symbols = aclib.RunTapirCommand ('GetStairSymbolParametersOfDefaults', {})['symbols']\n    for symbol in symbols:\n        if symbol['view'] == 'FloorPlan' and symbol['symbol'] == 'WalkingLine':\n            for parameter in symbol['parameters']:\n                if parameter['name'] == 'walkingLinePenVisible':\n                    return parameter['value']\n    raise SystemExit ('The walking line of the Stair tool defaults has no walkingLinePenVisible parameter.')\n\ndef SetPen (pen):\n    return aclib.RunTapirCommand ('SetStairSymbolParametersOfDefaults', {\n        'symbols': [{'view': 'FloorPlan', 'symbol': 'WalkingLine', 'parameters': [{'name': 'walkingLinePenVisible', 'value': pen}]}]\n    })\n\noriginalPen = GetPen ()\naclib.PrintJson (SetPen (originalPen % 255 + 1))\nprint ('Pen: {} -> {}'.format (originalPen, GetPen ()))\nSetPen (originalPen)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetStairSymbolParametersOfDefaults"
   },
   {
    "name": "GetZoneStampOfDefaults",
@@ -1307,6 +1400,80 @@
     "index",
     "type",
     "flags"
+   ]
+  },
+  "StairSymbolViewType": {
+   "type": "string",
+   "description": "The view a symbol of a Stair is shown on.",
+   "enum": [
+    "FloorPlan",
+    "ReflectedCeilingPlan"
+   ]
+  },
+  "StairSymbolType": {
+   "type": "string",
+   "description": "The symbol of a Stair.",
+   "enum": [
+    "Grid",
+    "BreakMark",
+    "WalkingLine",
+    "Numbering",
+    "UpDownText",
+    "Description"
+   ]
+  },
+  "StairSymbolParameters": {
+   "type": "object",
+   "description": "A symbol of a Stair with its library part and GDL parameters.",
+   "properties": {
+    "view": {
+     "$ref": "#/StairSymbolViewType"
+    },
+    "symbol": {
+     "$ref": "#/StairSymbolType"
+    },
+    "libPart": {
+     "$ref": "#/LibPartDetails",
+     "description": "The library part of the symbol. Absent when it could not be read."
+    },
+    "parameters": {
+     "type": "array",
+     "description": "The GDL parameters of the symbol.",
+     "items": {
+      "$ref": "#/StoredGDLParameter"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "view",
+    "symbol",
+    "parameters"
+   ]
+  },
+  "StairSymbolParametersUpdate": {
+   "type": "object",
+   "description": "The GDL parameters to change of one symbol of a Stair.",
+   "properties": {
+    "view": {
+     "$ref": "#/StairSymbolViewType"
+    },
+    "symbol": {
+     "$ref": "#/StairSymbolType"
+    },
+    "parameters": {
+     "type": "array",
+     "description": "The parameters to change, each given by name or by index. The others are left as they are.",
+     "items": {
+      "$ref": "#/MarkerParameterUpdate"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "view",
+    "symbol",
+    "parameters"
    ]
   },
   "MarkerParametersOfElement": {

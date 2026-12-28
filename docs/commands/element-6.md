@@ -8,7 +8,7 @@
 
 ### GetElementFields
 
-Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return.
+Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return. The fields of the element header (head.modiStamp, head.renovationFilterGuid, head.lockId ...) are returned only when given by path, so that every field returned without a list can be written back.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#GetElementFields
 
@@ -27,7 +27,7 @@ Example: [archicad-addon/Examples/Element/GetElementFields.py](https://github.co
 
 ### SetElementFields
 
-Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.
+Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment. Of the element header only head.renovationFilterGuid (the setting Show on Renovation Filter) is written; Archicad keeps it for most element types, but not for stairs, railings, sections and elevations.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#SetElementFields
 
@@ -66,7 +66,7 @@ Example: [archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py](https:/
 
 ### SetFieldsOfElementDefaults
 
-Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them.
+Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them. Of the element header only head.renovationFilterGuid is accepted, and it is read back like the others.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#SetFieldsOfElementDefaults
 

@@ -75,7 +75,7 @@
     "Element Commands"
    ],
    "slug": "element",
-   "commandCount": 211,
+   "commandCount": 213,
    "json": "https://archicad-api.com/commands/element.json",
    "markdown": "https://archicad-api.com/commands/element.md",
    "parts": [
@@ -117,7 +117,7 @@
     {
      "json": "https://archicad-api.com/commands/element-8.json",
      "markdown": "https://archicad-api.com/commands/element-8.md",
-     "commandCount": 13
+     "commandCount": 15
     },
     {
      "json": "https://archicad-api.com/commands/element-9.json",
@@ -2488,6 +2488,24 @@
    "groupFile": "https://archicad-api.com/commands/element-8.json",
    "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeLibraryPartOfElements"
+  },
+  {
+   "name": "GetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog.",
+   "groupFile": "https://archicad-api.com/commands/element-8.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetStairSymbolParametersOfDefaults"
+  },
+  {
+   "name": "SetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs).",
+   "groupFile": "https://archicad-api.com/commands/element-8.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetStairSymbolParametersOfDefaults"
   },
   {
    "name": "GetZoneStampOfDefaults",

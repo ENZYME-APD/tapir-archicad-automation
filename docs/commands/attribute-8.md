@@ -8,7 +8,7 @@
 
 ### DeleteGraphicOverrideRules
 
-Deletes graphic override rules. They are also removed from the combinations that contain them. Available from Archicad 27.
+Deletes graphic override rules. They are also removed from the combinations that contain them.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#DeleteGraphicOverrideRules
 
@@ -42,7 +42,7 @@ Example: [archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py](h
 
 ### CreateGraphicOverrideCombinations
 
-Creates graphic override combinations from existing rules. Available from Archicad 27.
+Creates graphic override combinations from existing rules.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#CreateGraphicOverrideCombinations
 
@@ -60,7 +60,7 @@ Example: [archicad-addon/Examples/Attribute/CreateGraphicOverrideCombinations.py
 
 ### ModifyGraphicOverrideCombinations
 
-Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from Archicad 27.
+Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept.
 
 Group: Attribute Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#ModifyGraphicOverrideCombinations
 
@@ -78,7 +78,7 @@ Example: [archicad-addon/Examples/Attribute/ModifyGraphicOverrideCombinations.py
 
 ### DeleteGraphicOverrideCombinations
 
-Deletes graphic override combinations. Their rules are kept. Available from Archicad 27.
+Deletes graphic override combinations. Their rules are kept.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#DeleteGraphicOverrideCombinations
 

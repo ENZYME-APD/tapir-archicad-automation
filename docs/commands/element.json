@@ -174,6 +174,8 @@
     "GetURLReferencesOfElements",
     "SetURLReferencesOfElements",
     "ChangeLibraryPartOfElements",
+    "GetStairSymbolParametersOfDefaults",
+    "SetStairSymbolParametersOfDefaults",
     "GetZoneStampOfDefaults",
     "SetZoneStampOfDefaults",
     "GetCalculatedParametersOfCurtainWallSubElements",
@@ -1104,6 +1106,20 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Changes the library part of the given Object, Lamp, Window, Door, Skylight, Zone and symbol Label elements to another library part of the same type (Wall End parts for wall ends), given by name, index or guid, e.g. to replace missing library parts with ones from the loaded libraries.",
+   "part": 8
+  },
+  {
+   "name": "GetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog.",
+   "part": 8
+  },
+  {
+   "name": "SetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs).",
    "part": 8
   },
   {

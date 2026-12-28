@@ -212,7 +212,7 @@ Example: [archicad-addon/Examples/Element/GetHierarchicalElementOwners.py](https
 
 ### GetElementFieldDefinitions
 
-Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.
+Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The fields of the element header (head.modiStamp, head.renovationFilterGuid ...) are listed too. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.
 
 Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#GetElementFieldDefinitions
 

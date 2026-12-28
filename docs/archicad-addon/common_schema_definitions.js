@@ -3007,7 +3007,7 @@ var gSchemaDefinitions = {
             },
             "ruleGroupName": {
                 "type": "string",
-                "description": "The name of the rule group to put the rule in. Created when it does not exist."
+                "description": "The name of the rule group to put the rule in. Created when it does not exist. Required on Archicad 27 and newer. Archicad 25 and 26 have no rule groups and ignore it."
             },
             "criterionXML": {
                 "type": "string",
@@ -3015,7 +3015,7 @@ var gSchemaDefinitions = {
             },
             "criterion": {
                 "$ref": "#/GraphicOverrideCriterion",
-                "description": "The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
+                "description": "The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it. Available from Archicad 27; Archicad 25 and 26 take criterionXML only."
             },
             "style": {
                 "$ref": "#/GraphicOverrideStyle"
@@ -3023,8 +3023,7 @@ var gSchemaDefinitions = {
         },
         "additionalProperties": false,
         "required": [
-            "name",
-            "ruleGroupName"
+            "name"
         ]
     },
     "GraphicOverrideRuleOrder": {
@@ -17648,6 +17647,80 @@ var gSchemaDefinitions = {
             "Profile"
         ],
         "description": "The type of the parameter."
+    },
+    "StairSymbolViewType": {
+        "type": "string",
+        "description": "The view a symbol of a Stair is shown on.",
+        "enum": [
+            "FloorPlan",
+            "ReflectedCeilingPlan"
+        ]
+    },
+    "StairSymbolType": {
+        "type": "string",
+        "description": "The symbol of a Stair.",
+        "enum": [
+            "Grid",
+            "BreakMark",
+            "WalkingLine",
+            "Numbering",
+            "UpDownText",
+            "Description"
+        ]
+    },
+    "StairSymbolParameters": {
+        "type": "object",
+        "description": "A symbol of a Stair with its library part and GDL parameters.",
+        "properties": {
+            "view": {
+                "$ref": "#/StairSymbolViewType"
+            },
+            "symbol": {
+                "$ref": "#/StairSymbolType"
+            },
+            "libPart": {
+                "$ref": "#/LibPartDetails",
+                "description": "The library part of the symbol. Absent when it could not be read."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "The GDL parameters of the symbol.",
+                "items": {
+                    "$ref": "#/StoredGDLParameter"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "view",
+            "symbol",
+            "parameters"
+        ]
+    },
+    "StairSymbolParametersUpdate": {
+        "type": "object",
+        "description": "The GDL parameters to change of one symbol of a Stair.",
+        "properties": {
+            "view": {
+                "$ref": "#/StairSymbolViewType"
+            },
+            "symbol": {
+                "$ref": "#/StairSymbolType"
+            },
+            "parameters": {
+                "type": "array",
+                "description": "The parameters to change, each given by name or by index. The others are left as they are.",
+                "items": {
+                    "$ref": "#/MarkerParameterUpdate"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "view",
+            "symbol",
+            "parameters"
+        ]
     },
     "MarkerParametersOfElement": {
         "type": "object",
@@ -44843,7 +44916,7 @@ var gSchemaDefinitions = {
             },
             "criterion": {
                 "$ref": "#/GraphicOverrideCriterion",
-                "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
+                "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it. Available from Archicad 27; Archicad 25 and 26 take criterionXML only."
             },
             "style": {
                 "$ref": "#/GraphicOverrideStyle"
@@ -46874,7 +46947,7 @@ var gSchemaDefinitions = {
             },
             "ruleGroupName": {
                 "type": "string",
-                "description": "The name of the rule group to search the rule in. Left out: every rule group is searched."
+                "description": "The name of the rule group to search the rule in. Left out: every rule group is searched. Archicad 25 and 26 have no rule groups and ignore it."
             }
         },
         "additionalProperties": false,

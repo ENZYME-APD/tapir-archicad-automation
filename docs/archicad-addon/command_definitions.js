@@ -6533,7 +6533,7 @@ var gCommands = [{
             },{
                 "name": "GetElementFieldDefinitions",
                 "version": "2.0.1",
-                "description": "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
+                "description": "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The fields of the element header (head.modiStamp, head.renovationFilterGuid ...) are listed too. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -6571,7 +6571,7 @@ var gCommands = [{
             },{
                 "name": "GetElementFields",
                 "version": "2.0.1",
-                "description": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return.",
+                "description": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return. The fields of the element header (head.modiStamp, head.renovationFilterGuid, head.lockId ...) are returned only when given by path, so that every field returned without a list can be written back.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -6618,7 +6618,7 @@ var gCommands = [{
             },{
                 "name": "SetElementFields",
                 "version": "2.0.1",
-                "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
+                "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment. Of the element header only head.renovationFilterGuid (the setting Show on Renovation Filter) is written; Archicad keeps it for most element types, but not for stairs, railings, sections and elevations.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -6708,7 +6708,7 @@ var gCommands = [{
             },{
                 "name": "SetFieldsOfElementDefaults",
                 "version": "2.0.1",
-                "description": "Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them.",
+                "description": "Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them. Of the element header only head.renovationFilterGuid is accepted, and it is read back like the others.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -8295,7 +8295,7 @@ var gCommands = [{
             },{
                 "name": "SetGDLParametersOfElements",
                 "version": "1.5.7",
-                "description": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it.",
+                "description": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it. The markers of Sections, Elevations and Interior Elevations are changed with the marker's own id: middleMarkerElementId (on the floor plan) and storyHandleMarkerElementId of GetSectionsAndElevationsDetails, and commonMarkerGuid of an Interior Elevation in GetDetailsOfElements. A parameter Archicad sets from the owner's settings, like the marker and text size of an Interior Elevation, is not kept.",
                 "inputScheme": {
     "type": "object",
     "properties": {
@@ -8569,6 +8569,79 @@ var gCommands = [{
             "executionResults"
         ]
     }
+            },{
+                "name": "GetStairSymbolParametersOfDefaults",
+                "version": "3.2.0",
+                "description": "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog. The Archicad API does not give the symbols of a placed Stair.",
+                "inputScheme": {
+    "type": "object",
+    "properties": {
+        "view": {
+            "$ref": "#/StairSymbolViewType",
+            "description": "Optional. Only the symbols of this view are returned."
+        },
+        "symbol": {
+            "$ref": "#/StairSymbolType",
+            "description": "Optional. Only this symbol is returned."
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive). A name a symbol does not have is left out.",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "additionalProperties": false
+},
+                "outputScheme": {
+    "type": "object",
+    "properties": {
+        "symbols": {
+            "type": "array",
+            "description": "The symbols of the Stair tool defaults. A symbol a view does not have is left out.",
+            "items": {
+                "$ref": "#/StairSymbolParameters"
+            }
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "symbols"
+    ]
+}
+            },{
+                "name": "SetStairSymbolParametersOfDefaults",
+                "version": "3.2.0",
+                "description": "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs). Only the given parameters are changed. They are read back: when Archicad does not keep one, the symbol is put back as it was and the failed execution result names the parameter. Placed Stairs do not change.",
+                "inputScheme": {
+    "type": "object",
+    "properties": {
+        "symbols": {
+            "type": "array",
+            "description": "The symbols to change, with their parameters.",
+            "items": {
+                "$ref": "#/StairSymbolParametersUpdate"
+            }
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "symbols"
+    ]
+},
+                "outputScheme": {
+    "type": "object",
+    "properties": {
+        "executionResults": {
+            "$ref": "#/ExecutionResults"
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "executionResults"
+    ]
+}
             },{
                 "name": "GetZoneStampOfDefaults",
                 "version": "2.0.2",
@@ -17832,7 +17905,7 @@ var gCommands = [{
             },{
                 "name": "GetGraphicOverrideRulesByName",
                 "version": "1.7.3",
-                "description": "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. Available from Archicad 27.",
+                "description": "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. On Archicad 25 and 26 the rule group is ignored (those versions have none) and includeCriterion has no effect.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -17872,7 +17945,7 @@ var gCommands = [{
             },{
                 "name": "CreateGraphicOverrideRules",
                 "version": "1.7.2",
-                "description": "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. Available from Archicad 27.",
+                "description": "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. On Archicad 25 and 26 the rule group is ignored (those versions have none) and the criterion is given as criterion XML only.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -17906,7 +17979,7 @@ var gCommands = [{
             },{
                 "name": "ModifyGraphicOverrideRules",
                 "version": "1.7.2",
-                "description": "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. Available from Archicad 27.",
+                "description": "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. On Archicad 25 and 26 the criterion is given as criterion XML only.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -17936,7 +18009,7 @@ var gCommands = [{
             },{
                 "name": "DeleteGraphicOverrideRules",
                 "version": "1.7.2",
-                "description": "Deletes graphic override rules. They are also removed from the combinations that contain them. Available from Archicad 27.",
+                "description": "Deletes graphic override rules. They are also removed from the combinations that contain them.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -17989,7 +18062,7 @@ var gCommands = [{
             },{
                 "name": "CreateGraphicOverrideCombinations",
                 "version": "1.7.2",
-                "description": "Creates graphic override combinations from existing rules. Available from Archicad 27.",
+                "description": "Creates graphic override combinations from existing rules.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -18023,7 +18096,7 @@ var gCommands = [{
             },{
                 "name": "ModifyGraphicOverrideCombinations",
                 "version": "1.8.0",
-                "description": "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from Archicad 27.",
+                "description": "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -18053,7 +18126,7 @@ var gCommands = [{
             },{
                 "name": "DeleteGraphicOverrideCombinations",
                 "version": "1.7.2",
-                "description": "Deletes graphic override combinations. Their rules are kept. Available from Archicad 27.",
+                "description": "Deletes graphic override combinations. Their rules are kept.",
                 "inputScheme": {
         "type": "object",
         "properties": {

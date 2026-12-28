@@ -108,6 +108,7 @@ Every script shared so far, by category. Open one to see what it does, its scree
 
 ### Zones and areas
 
+- [Daylight Factor Heatmap](https://archicad-api.com/scripts/?s=daylight-factor-heatmap) Computes the Daylight Factor of the selected zones, draws a heatmap in each and exports to Excel or CSV. Uses Radiance, which installs with the script.
 - [Room Acoustics (RT60, C50, D50)](https://archicad-api.com/scripts/?s=room-acoustics) Reverberation time by Sabine, Eyring and a pyroomacoustics simulation, and C50 and D50, per room from the surfaces around each zone.
 - [Room Heat Load (EN 12831-1)](https://archicad-api.com/scripts/?s=room-heat-load) Works out the design heat load of every heated room from the zones and the elements around them, asking only for what the model cannot tell.
 - [Visibility Graph Analysis](https://archicad-api.com/scripts/?s=visibility-graph-analysis) Space syntax VGA of a story: connectivity, visual integration, mean depth and clustering per point, drawn as a colour map and listed per zone.

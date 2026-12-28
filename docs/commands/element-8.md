@@ -2,13 +2,13 @@
 
 # Tapir commands: Element Commands, part 8 of 23
 
-13 commands of this group (SetGDLParametersOfElements to CreateColumns), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/element.md](https://archicad-api.com/commands/element.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+15 commands of this group (SetGDLParametersOfElements to CreateColumns), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/element.md](https://archicad-api.com/commands/element.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Element Commands
 
 ### SetGDLParametersOfElements
 
-Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it.
+Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it. The markers of Sections, Elevations and Interior Elevations are changed with the marker's own id: middleMarkerElementId (on the floor plan) and storyHandleMarkerElementId of GetSectionsAndElevationsDetails, and commonMarkerGuid of an Interior Elevation in GetDetailsOfElements. A parameter Archicad sets from the owner's settings, like the marker and text size of an Interior Elevation, is not kept.
 
 Group: Element Commands. Added in Tapir 1.5.7. Docs: https://archicad-api.com/archicad-addon/#SetGDLParametersOfElements
 
@@ -118,6 +118,40 @@ Returns:
 Grasshopper: `ChangeLibraryPartOfElementsComponent`
 
 Example: [archicad-addon/Examples/Element/ChangeLibraryPartOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ChangeLibraryPartOfElements.py): Sets the first object to the library part it already uses with ChangeLibraryPartOfElements. Needs at least one Object. Giving the part it already has leaves the project unchanged; give the name of another library part (see GetAvailableLibraryParts) to replace it.
+
+### GetStairSymbolParametersOfDefaults
+
+Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog. The Archicad API does not give the symbols of a placed Stair.
+
+Group: Element Commands. Added in Tapir 3.2.0. Docs: https://archicad-api.com/archicad-addon/#GetStairSymbolParametersOfDefaults
+
+Parameters:
+
+- `view` (StairSymbolViewType): Optional. Only the symbols of this view are returned.
+- `symbol` (StairSymbolType): Optional. Only this symbol is returned.
+- `parameterNames` (array of string): Optional. Only the parameters with these GDL variable names are returned (case-insensitive). A name a symbol does not have is left out.
+
+Returns:
+
+- `symbols` (array of StairSymbolParameters, required): The symbols of the Stair tool defaults. A symbol a view does not have is left out.
+
+Example: [archicad-addon/Examples/Element/GetStairSymbolParametersOfDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetStairSymbolParametersOfDefaults.py): Lists the symbols of the Stair tool defaults and their library parts with GetStairSymbolParametersOfDefaults.
+
+### SetStairSymbolParametersOfDefaults
+
+Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs). Only the given parameters are changed. They are read back: when Archicad does not keep one, the symbol is put back as it was and the failed execution result names the parameter. Placed Stairs do not change.
+
+Group: Element Commands. Added in Tapir 3.2.0. Docs: https://archicad-api.com/archicad-addon/#SetStairSymbolParametersOfDefaults
+
+Parameters:
+
+- `symbols` (array of StairSymbolParametersUpdate, required): The symbols to change, with their parameters.
+
+Returns:
+
+- `executionResults` (ExecutionResults, required)
+
+Example: [archicad-addon/Examples/Element/SetStairSymbolParametersOfDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetStairSymbolParametersOfDefaults.py): Gives the walking line of the Stair tool defaults another pen on the floor plan with SetStairSymbolParametersOfDefaults, then restores it.
 
 ### GetZoneStampOfDefaults
 
@@ -431,6 +465,29 @@ object: A GDL parameter as it is stored with a marker or a Favorite, read withou
 - `valueDescription` (string): The value description for numeric parameter.
 - `itemDescriptions` (array of string): Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.
 - `flags` (array of string ("Hidden", "HiddenFromScript", "Disabled", "Child", "Unique", "Fixed", "BoldName", "Open"), required): The flags of the parameter.
+
+### StairSymbolViewType
+
+string ("FloorPlan", "ReflectedCeilingPlan"): The view a symbol of a Stair is shown on.
+
+### StairSymbolType
+
+string ("Grid", "BreakMark", "WalkingLine", "Numbering", "UpDownText", "Description"): The symbol of a Stair.
+
+### StairSymbolParameters
+
+object: A symbol of a Stair with its library part and GDL parameters.
+- `view` (StairSymbolViewType, required)
+- `symbol` (StairSymbolType, required)
+- `libPart` (LibPartDetails): The library part of the symbol. Absent when it could not be read.
+- `parameters` (array of StoredGDLParameter, required): The GDL parameters of the symbol.
+
+### StairSymbolParametersUpdate
+
+object: The GDL parameters to change of one symbol of a Stair.
+- `view` (StairSymbolViewType, required)
+- `symbol` (StairSymbolType, required)
+- `parameters` (array of MarkerParameterUpdate, required): The parameters to change, each given by name or by index. The others are left as they are.
 
 ### MarkerParametersOfElement
 

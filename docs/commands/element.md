@@ -2,7 +2,7 @@
 
 # Tapir commands: Element Commands
 
-The 211 commands of this group, one line each. Their parameters, results and examples are in 23 files of about 100 KB, so each can be read in one go; the JSON copy of each has the full schemas and the example code. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 213 commands of this group, one line each. Their parameters, results and examples are in 23 files of about 100 KB, so each can be read in one go; the JSON copy of each has the full schemas and the example code. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Part 1: [commands/element-1.md](https://archicad-api.com/commands/element-1.md) ([JSON](https://archicad-api.com/commands/element-1.json))
 
@@ -129,6 +129,8 @@ The 211 commands of this group, one line each. Their parameters, results and exa
 - **GetURLReferencesOfElements** (since 1.8.0): Gets the web link (URL reference) of the given elements: a URL with a description, shown in Archicad in the element's settings under Element Information > Link.
 - **SetURLReferencesOfElements** (since 1.8.0): Sets the web link (URL reference) of the given elements: a URL with a description, shown in Archicad in the element's settings under Element Information > Link.
 - **ChangeLibraryPartOfElements** (since 1.8.0): Changes the library part of the given Object, Lamp, Window, Door, Skylight, Zone and symbol Label elements to another library part of the same type (Wall End parts for wall ends), given by name, index or guid, e.g. to replace missing library parts with ones from the loaded libraries.
+- **GetStairSymbolParametersOfDefaults** (since 3.2.0): Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog.
+- **SetStairSymbolParametersOfDefaults** (since 3.2.0): Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs).
 - **GetZoneStampOfDefaults** (since 2.0.2): Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its library part index, name and main guid, and whether it is missing from the loaded libraries, together with the Zone Category of the defaults and that category's own zone stamp.
 - **SetZoneStampOfDefaults** (since 2.0.2): Changes the zone stamp and/or the Zone Category of the Zone tool defaults.
 - **GetCalculatedParametersOfCurtainWallSubElements** (since 2.0.0): Gets the GDL parameters (name, type, value) of the given Curtain Wall Frame, Panel, Junction and Accessory elements as Archicad calculated them for their place in the curtain wall.

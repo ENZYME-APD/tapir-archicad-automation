@@ -8,7 +8,7 @@
 
 ### ModifyGraphicOverrideRules
 
-Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. Available from Archicad 27.
+Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. On Archicad 25 and 26 the criterion is given as criterion XML only.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#ModifyGraphicOverrideRules
 
@@ -872,7 +872,7 @@ object
 - `graphicOverrideRuleId` (GraphicOverrideRuleId, required)
 - `name` (string): The new name of the rule.
 - `criterionXML` (string): The new criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements.
-- `criterion` (GraphicOverrideCriterion): The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it.
+- `criterion` (GraphicOverrideCriterion): The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it. Available from Archicad 27; Archicad 25 and 26 take criterionXML only.
 - `style` (GraphicOverrideStyle)
 
 ### GraphicOverrideStructureType
