@@ -263,6 +263,14 @@
     {
      "text": "The new Hydraulic Balancing script works out the flow temperature, the flow and valve presetting of every radiator and the head of every pump of an existing heating system from the room heat loads and the radiators in the model, and exports them for the balancing record.",
      "highlight": false
+    },
+    {
+     "text": "SetGDLParametersOfElements takes readBack, which lists for every given parameter, A, B and single array items included, the value asked for, the value the object kept after its parameter script ran, and whether it was kept, changed or cannot be verified.",
+     "highlight": false
+    },
+    {
+     "text": "Tapir Share a Script...",
+     "highlight": false
     }
    ],
    "count": 4
@@ -350,7 +358,10 @@
   "Missing Library Parts finds missing parts with a point in the name, such as Table 1.5, and Drawing Status Report names every drawing Archicad did not update.",
   "Door and Window Numbering by Zone always starts with the door to the north; in some places a rounding error made it the last.",
   "Copy Settings to Selection leaves the selected elements where they are; it also moved them to the source's elevation, and walls and stairs sideways.",
-  "Department Adjacency and Travel Check no longer counts departments behind a window as open to each other and measures to the right door."
+  "Department Adjacency and Travel Check no longer counts departments behind a window as open to each other and measures to the right door.",
+  "GetMEPPorts given an Object, a wall or another element that is not an MEP element now answers \"The element is not an MEP element.\" instead of \"Failed to get the MEP element.\"",
+  "SetActiveGraphicalOverrideCombination no longer hangs on Archicad's warning dialog with a Layout or a manually rebuilt viewpoint in front, and no longer reports success when the combination was not applied.",
+  "Building Material Property Audit finds the Building Materials whose property was never filled in; it said that every one has a value."
  ],
  "newScripts": [
   "Hydraulic Balancing",

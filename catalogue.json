@@ -62,6 +62,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Fixes the check itself: a property that was never filled in was counted as having the value <Undefined>, so the list said that every Building Material has a value. Such a value is now shown as empty, in red, is counted, and gets the new value with Set value. The window now also says in which unit to type a length, area, volume or angle.",
+          "commit": "5ef2366361e11ee7a0b14ab02fb083c4c8ea8b12",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@5ef2366361e11ee7a0b14ab02fb083c4c8ea8b12/marketplace/building-material-property-audit/BuildingMaterialPropertyAudit.py",
+          "sha256": "a831a8d6c1a4e5404c61791ed116ac24083a1a15f024b1c8e22ccd4cda383a63",
+          "date": "2026-12-28",
+          "time": "2026-12-28T13:03:00Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
