@@ -2818,7 +2818,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<UpdateDrawingsCommand> (
             navigatorCommands, "1.1.4",
-            "Performs a drawing update on the given elements."
+            "Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true only when all were updated. Available from Archicad 27."
         );
         err |= RegisterCommand<GetDrawingContentBoxesCommand> (
             navigatorCommands, "1.7.3",
