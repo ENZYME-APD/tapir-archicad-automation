@@ -3629,14 +3629,15 @@ GSErrCode PrepareNewMarkerWithLibraryPart (const API_Element& opening, const GS:
 // --- Markers of Sections, Elevations, Interior Elevations, Details and Worksheets (#4611) ---
 //
 // These markers are object elements of their own (the ids GetSectionsAndElevationsDetails and
-// GetDetailsOfElements give), but ChangeLibraryPartOfElements cannot change them: the DevKit
-// (API_CutPlaneType) defines and changes them only together with their owner, with
-// ACAPI_Element_ChangeExt and the marker as a sub-element (APISubElement_MainMarker,
-// APISubElement_SHMarker, APISubElement_CommonMarker), as its Do_ChangeElem and
-// Do_ChangeInteriorElevation do. ACAPI_Element_ChangeExt answered NoError and kept nothing for the
-// marker parameters of an Elevation, and set the common marker's pen and size of an Interior
-// Elevation (#3567), so everything is read back: the markers must use the new library part, and the
-// owner's marker settings must be as they were. When they are not, the owner is put back.
+// GetDetailsOfElements give), but ACAPI_Element_Change refuses them. ACAPI_Element_ChangeParameters on
+// the marker itself changes them and leaves the owner as it was, as SetGDLParametersOfElements does it
+// (#4604). The DevKit (API_CutPlaneType) changes them together with their owner, with
+// ACAPI_Element_ChangeExt and the marker as a sub-element (Do_ChangeElem, Do_ChangeInteriorElevation).
+// In Archicad 30 that answered NoError and kept nothing for an Elevation and for the common marker of an
+// Interior Elevation, and changing a segment's marker set the common marker's size to 0 and its pen to 1
+// (#3567, #4625). So it is only the second try, and never for those two. Everything is read back: the
+// markers must use the new library part, and the owner's marker settings must be as they were. When
+// they are not, the owner is put back.
 
 enum class ViewMarkerKind {
     Main,
@@ -3813,8 +3814,50 @@ static GSErrCode GetViewMarkerSubElement (const API_Guid& markerGuid, ViewMarker
     return err;
 }
 
+// Gives the placed marker objects themselves the library part and the parameters of `marker`.
+// ACAPI_Element_ChangeParameters skips an element the user cannot edit and answers NoError, so the
+// owner is looked at first.
+static GSErrCode ChangeViewMarkerObjects (const API_Element& owner, const GS::Array<API_Guid>& markerGuids, const API_SubElement& marker)
+{
+    if (!DescribeElementEditRefusal (APIERR_GENERAL, owner.header).IsEmpty ()) {
+        return APIERR_GENERAL;
+    }
+    for (const API_Guid& markerGuid : markerGuids) {
+        API_Element element = {};
+        element.header.guid = markerGuid;
+        GSErrCode err = ACAPI_Element_Get (&element);
+        if (err != NoError) {
+            return err;
+        }
+        element.object.libInd = marker.subElem.object.libInd;
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, libInd);
+        API_ElementMemo memo = {};      // the parameters stay the caller's
+        memo.params = marker.memo.params;
+        err = ACAPI_Element_ChangeParameters ({ markerGuid }, &element, &memo, &mask);
+        if (err != NoError) {
+            return err;
+        }
+    }
+    return NoError;
+}
+
+// Whether every one of these placed marker objects uses the library part.
+static bool UseLibraryPart (const GS::Array<API_Guid>& markerGuids, Int32 libInd)
+{
+    for (const API_Guid& markerGuid : markerGuids) {
+        API_Element marker = {};
+        marker.header.guid = markerGuid;
+        if (ACAPI_Element_Get (&marker) != NoError || marker.object.libInd != libInd) {
+            return false;
+        }
+    }
+    return !markerGuids.IsEmpty ();
+}
+
 // Changes the marker of `kind` of the owner (the segment `segmentIndex` of an Interior Elevation) to
-// `marker`, and nothing else of the owner.
+// `marker` together with its owner, and nothing else of the owner.
 static GSErrCode ChangeViewMarker (const API_Element& owner, ViewMarkerKind kind, Int32 segmentIndex, API_SubElement& marker)
 {
     API_Element element = owner;
@@ -3974,7 +4017,11 @@ static GS::ObjectState SetLibraryPartOfViewMarker (const API_Guid& elemGuid, con
         return CreateFailedExecutionResult (err, errMessage);
     }
 
-    err = ChangeViewMarker (owner, kind, segmentIndex, newMarker);
+    err = ChangeViewMarkerObjects (owner, markerGuids, newMarker);
+    if (typeId != API_ElevationID && !isInteriorElevation && (err != NoError || !UseLibraryPart (markerGuids, libPart.index)) &&
+        DescribeElementEditRefusal (APIERR_GENERAL, owner.header).IsEmpty ()) {
+        err = ChangeViewMarker (owner, kind, segmentIndex, newMarker);
+    }
     if (err != NoError) {
         return CreateFailedExecutionResult (err, GS::UniString::Printf ("Archicad refused to change the %s of element with guid %T: ", GetViewMarkerKindName (kind), guidText.ToPrintf ()) + GetElementChangeFailureMessage (err, owner.header));
     }
@@ -4037,7 +4084,10 @@ static GS::ObjectState SetLibraryPartOfViewMarker (const API_Guid& elemGuid, con
         GS::Array<GS::UniString> settingsBack;
         API_SubElement restoreMarker = originalMarker;
         restoreMarker.subElem.header.guid = guidsAfter.IsEmpty () ? APINULLGuid : guidsAfter[0];
-        GSErrCode backErr = ChangeViewMarker (owner, kind, segmentIndex, restoreMarker);
+        GSErrCode backErr = ChangeViewMarkerObjects (owner, guidsAfter, restoreMarker);
+        if (typeId != API_ElevationID && !isInteriorElevation && (backErr != NoError || !UseLibraryPart (guidsAfter, originalMarker.subElem.object.libInd))) {
+            backErr = ChangeViewMarker (owner, kind, segmentIndex, restoreMarker);
+        }
         if (backErr == NoError && !settingsChanged.IsEmpty ()) {
             backErr = PutBackViewMarkerOwnerSettings (owner, ownerMemo, segmentIndex);
         }
