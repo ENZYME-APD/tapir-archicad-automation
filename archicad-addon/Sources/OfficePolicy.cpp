@@ -4,6 +4,7 @@
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "ObjectStateJSONConversion.hpp"
+#include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
 #include "File.hpp"
 
