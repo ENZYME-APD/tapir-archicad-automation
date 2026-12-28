@@ -1327,7 +1327,7 @@
    "name": "CreateCurtainWalls",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern.",
+   "description": "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern.",
    "part": 12
   },
   {

@@ -2,7 +2,7 @@
 
 # Tapir commands
 
-All 852 commands Tapir adds to Archicad, by group, one line each. The file of each group has their parameters, results, Grasshopper components and examples; its JSON copy has the full schemas and the example code.
+All 853 commands Tapir adds to Archicad, by group, one line each. The file of each group has their parameters, results, Grasshopper components and examples; its JSON copy has the full schemas and the example code.
 
 ## How a Tapir command is sent
 
@@ -46,7 +46,7 @@ lists (for example [commands/element.md](https://archicad-api.com/commands/eleme
 - [MEP Commands / MEP Commands (extended)](https://archicad-api.com/commands/mep.md) ([JSON](https://archicad-api.com/commands/mep.json)): 47 commands, in 3 files
 - [Analytical Commands](https://archicad-api.com/commands/analytical.md) ([JSON](https://archicad-api.com/commands/analytical.json)): 35 commands, in 2 files
 - [Solid Element Operation Commands](https://archicad-api.com/commands/solid-element-operation.md) ([JSON](https://archicad-api.com/commands/solid-element-operation.json)): 11 commands
-- [Script UI Commands](https://archicad-api.com/commands/script-ui.md) ([JSON](https://archicad-api.com/commands/script-ui.json)): 13 commands
+- [Script UI Commands](https://archicad-api.com/commands/script-ui.md) ([JSON](https://archicad-api.com/commands/script-ui.json)): 14 commands
 - [Developer Commands](https://archicad-api.com/commands/developer.md) ([JSON](https://archicad-api.com/commands/developer.json)): 3 commands
 
 ## Application Commands
@@ -366,7 +366,7 @@ Parameters, results and examples: the files of its parts, below (also listed in 
 - **ModifySkylights** (since 2.0.0): Modifies Skylight elements: anchor position and anchor point, fix mode, width, height, azimuth and elevation angles, mirroring, floor plan display option, pens, line types, section fill and pens, surface and the use-the-library-part's-settings flags - the same settings CreateSkylights takes and GetDetailsOfElements returns.
 - **CreateRailings** (since 1.8.0): Creates Railing elements along a reference polyline.
 - **CreateRailingsFromPolyline** (since 2.0.0): Creates Railing elements along a 3D reference polyline: each node has its own elevation and segments can be arcs.
-- **CreateCurtainWalls** (since 1.7.2): Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern.
+- **CreateCurtainWalls** (since 1.7.2): Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern.
 
 [commands/element-13.md](https://archicad-api.com/commands/element-13.md) ([JSON](https://archicad-api.com/commands/element-13.json)):
 
@@ -1168,6 +1168,7 @@ Parameters, results and examples: [commands/script-ui.md](https://archicad-api.c
 - **ShowIFCExportSettings** (since 2.0.0): Opens Archicad's IFC export settings dialog, where the user picks a view and an IFC export translator, waits for the user and returns the chosen view and translator, or cancelled.
 - **PickAttribute** (since 2.0.0): Opens a small dialog with Archicad's attribute picker for the given attribute type (layer, building material, composite, profile or surface; fill and line from Archicad 27), waits for the user and returns the chosen attribute, or cancelled.
 - **PickAttributeFolder** (since 2.0.0): Opens a small dialog with Archicad's attribute folder picker for the given attribute type, waits for the user and returns the chosen folder as its path from the root folder, or cancelled.
+- **ShowQuickPick** (since 3.2.0): Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail.
 
 ## Developer Commands
 

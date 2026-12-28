@@ -172,7 +172,7 @@ The 211 commands of this group, one line each. Their parameters, results and exa
 - **ModifySkylights** (since 2.0.0): Modifies Skylight elements: anchor position and anchor point, fix mode, width, height, azimuth and elevation angles, mirroring, floor plan display option, pens, line types, section fill and pens, surface and the use-the-library-part's-settings flags - the same settings CreateSkylights takes and GetDetailsOfElements returns.
 - **CreateRailings** (since 1.8.0): Creates Railing elements along a reference polyline.
 - **CreateRailingsFromPolyline** (since 2.0.0): Creates Railing elements along a 3D reference polyline: each node has its own elevation and segments can be arcs.
-- **CreateCurtainWalls** (since 1.7.2): Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern.
+- **CreateCurtainWalls** (since 1.7.2): Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern.
 
 ## Part 13: [commands/element-13.md](https://archicad-api.com/commands/element-13.md) ([JSON](https://archicad-api.com/commands/element-13.json))
 

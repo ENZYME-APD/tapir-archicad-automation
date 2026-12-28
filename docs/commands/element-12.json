@@ -429,7 +429,7 @@
    "name": "CreateCurtainWalls",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.",
+   "description": "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -465,8 +465,8 @@
    "example": {
     "path": "archicad-addon/Examples/Element/CreateCurtainWalls.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateCurtainWalls.py",
-    "description": "Creates a 6 m long, 3 m high curtain wall with 1.5 m wide columns and two rows with CreateCurtainWalls, and a second one slanted at 75 degrees. The frame and panel classes come from the Curtain Wall tool defaults, or from favoriteName. angle is in degrees from the horizontal (90 is vertical, less leans to the left of the reference line); a slanted curtain wall needs a straight reference line, and height stays its vertical height.",
-    "code": "\"\"\"Creates a 6 m long, 3 m high curtain wall with 1.5 m wide columns and two rows with CreateCurtainWalls, and a second one slanted at 75 degrees.\n\nThe frame and panel classes come from the Curtain Wall tool defaults, or from favoriteName.\nangle is in degrees from the horizontal (90 is vertical, less leans to the left of the\nreference line); a slanted curtain wall needs a straight reference line, and height stays\nits vertical height.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5], 'logic': 'FixedSizes'},\n    'secondaryPattern': {'sizes': [1.0, 2.0], 'logic': 'FixedSizes'}\n}, {\n    'coordinates': [{'x': 0.0, 'y': 5.0}, {'x': 6.0, 'y': 5.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'angle': 75.0,\n    'primaryPattern': {'sizes': [1.5], 'logic': 'FixedSizes'},\n    'secondaryPattern': {'sizes': [1.0, 2.0], 'logic': 'FixedSizes'}\n}]}))\n"
+    "description": "Creates a 6 m long, 3 m high curtain wall with 1.5 m wide columns and two rows with CreateCurtainWalls, a second one slanted at 75 degrees, and a third with a straight and a curved segment. The frame and panel classes come from the Curtain Wall tool defaults, or from favoriteName. angle is in degrees from the horizontal (90 is vertical, less leans to the left of the reference line); a slanted curtain wall needs a straight reference line, and height stays its vertical height. arcs curves segments of the reference line: begIndex and endIndex are consecutive indices into coordinates, arcAngle is the angle of the arc in radians.",
+    "code": "\"\"\"Creates a 6 m long, 3 m high curtain wall with 1.5 m wide columns and two rows with CreateCurtainWalls, a second one slanted at 75 degrees, and a third with a straight and a curved segment.\n\nThe frame and panel classes come from the Curtain Wall tool defaults, or from favoriteName.\nangle is in degrees from the horizontal (90 is vertical, less leans to the left of the\nreference line); a slanted curtain wall needs a straight reference line, and height stays\nits vertical height. arcs curves segments of the reference line: begIndex and endIndex are\nconsecutive indices into coordinates, arcAngle is the angle of the arc in radians.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5], 'logic': 'FixedSizes'},\n    'secondaryPattern': {'sizes': [1.0, 2.0], 'logic': 'FixedSizes'}\n}, {\n    'coordinates': [{'x': 0.0, 'y': 5.0}, {'x': 6.0, 'y': 5.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'angle': 75.0,\n    'primaryPattern': {'sizes': [1.5], 'logic': 'FixedSizes'},\n    'secondaryPattern': {'sizes': [1.0, 2.0], 'logic': 'FixedSizes'}\n}, {\n    'coordinates': [{'x': 0.0, 'y': 10.0}, {'x': 6.0, 'y': 10.0}, {'x': 12.0, 'y': 10.0}],\n    'arcs': [{'begIndex': 1, 'endIndex': 2, 'arcAngle': 1.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0\n}]}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCurtainWalls"
   }
@@ -556,11 +556,18 @@
     },
     "coordinates": {
      "type": "array",
-     "description": "The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.",
+     "description": "The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one segment, straight unless arcs curves it, so two coordinates give a single-segment curtain wall.",
      "items": {
       "$ref": "#/Coordinate2D"
      },
      "minItems": 2
+    },
+    "arcs": {
+     "type": "array",
+     "description": "Optional curved segments of the reference line, as CreateRailingsFromPolyline takes polylineArcs: begIndex and endIndex are indices into coordinates (from 0) and must be consecutive (endIndex = begIndex + 1); arcAngle is the angle of the arc in radians, positive when it is on the right-hand side of the straight segment. At most one per segment, and none on a slanted curtain wall (angle other than 90). The segments not named stay straight. GetDetailsOfElements returns them as referenceLineArcs. The new curtain wall is read back, and the item fails (and nothing is created) when Archicad did not keep every arc.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
     },
     "zCoordinate": {
      "type": "number",

@@ -5876,6 +5876,13 @@
       "$ref": "#/Coordinate2D"
      }
     },
+    "referenceLineArcs": {
+     "type": "array",
+     "description": "The curved segments of the reference line; empty when every segment is straight. begIndex and endIndex are indices into referenceLine (from 0), in the form CreateCurtainWalls and RecreateCurtainWalls take them as arcs.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
     "flipped": {
      "type": "boolean",
      "description": "The side of the reference line the curtain wall is on (API_CurtainWallType::flipped), as ModifyCurtainWalls takes it."

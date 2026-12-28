@@ -9622,7 +9622,7 @@ var gCommands = [{
             },{
                 "name": "CreateCurtainWalls",
                 "version": "1.7.2",
-                "description": "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.",
+                "description": "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.",
                 "inputScheme": {
     "type": "object",
     "properties": {
@@ -11318,7 +11318,7 @@ var gCommands = [{
             },{
                 "name": "RecreateCurtainWalls",
                 "version": "2.0.1",
-                "description": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad. With dryRun it changes nothing and previews each curtain wall instead: what the new one would get, what would be lost, the database searched for dimensions and what the preview cannot check.",
+                "description": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept, with its curved segments unless arcs is given. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad. With dryRun it changes nothing and previews each curtain wall instead: what the new one would get, what would be lost, the database searched for dimensions and what the preview cannot check.",
                 "inputScheme": {
         "type": "object",
         "properties": {
@@ -30956,6 +30956,95 @@ var gCommands = [{
             "attributeFolder": {
                 "$ref": "#/AttributeFolder",
                 "description": "The chosen folder; its path works as the targetFolder of MoveAttributesAndFolders. Only when not cancelled."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["cancelled"]
+    }
+            },{
+                "name": "ShowQuickPick",
+                "version": "3.2.0",
+                "description": "Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail. Typing filters the list in the add-on (every word typed must be in the label or the detail), Up and Down move the selection, Enter or a double click chooses and Esc cancels. The command waits for the user and returns the id of the item chosen (ids with multiSelect), the text typed when allowCustomText is on and no item is chosen, or cancelled. With the dialog auto close on, it answers at once with the item selected when the dialog opens: the first one value and selectedIds leave in the list.",
+                "inputScheme": {
+        "type": "object",
+        "properties": {
+            "items": {
+                "type": "array",
+                "description": "The items to choose from, listed in this order.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "What the answer gives for this item, e.g. the guid of a view or the name of an option. Unique among the items."
+                        },
+                        "label": {
+                            "type": "string",
+                            "description": "The text listed for the item."
+                        },
+                        "detail": {
+                            "type": "string",
+                            "description": "A second, grey column after the label, e.g. the kind of item. The filter searches it too."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["id", "label"]
+                },
+                "minItems": 1,
+                "maxItems": 30000
+            },
+            "title": {
+                "type": "string",
+                "description": "The title of the dialog. Quick Pick by default."
+            },
+            "placeholder": {
+                "type": "string",
+                "description": "The text above the search field, e.g. what to choose. Type to filter: by default."
+            },
+            "value": {
+                "type": "string",
+                "description": "The text the search field starts with, which filters the list at once."
+            },
+            "selectedIds": {
+                "type": "array",
+                "description": "The ids of the items selected when the dialog opens. Without multiSelect the first of them the filter lists is selected; without any, the first item listed is.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "multiSelect": {
+                "type": "boolean",
+                "description": "Lets the user choose several items (Ctrl, Command on a Mac, or Shift click); the answer gives their ids. False by default."
+            },
+            "allowCustomText": {
+                "type": "boolean",
+                "description": "Lets the user choose the text typed in the search field when no item is chosen, e.g. when the filter lists none; the answer gives the text. False by default."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["items"]
+    },
+                "outputScheme": {
+        "type": "object",
+        "properties": {
+            "cancelled": {
+                "type": "boolean",
+                "description": "True when the user closed the dialog with Cancel or Esc; then nothing else is returned."
+            },
+            "id": {
+                "type": "string",
+                "description": "Without multiSelect, the id of the item chosen."
+            },
+            "ids": {
+                "type": "array",
+                "description": "With multiSelect, the ids of the items chosen, in the order of the items given, also those the filter hid when the user pressed OK.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "text": {
+                "type": "string",
+                "description": "With allowCustomText, the text typed in the search field when the user chose no item."
             }
         },
         "additionalProperties": false,

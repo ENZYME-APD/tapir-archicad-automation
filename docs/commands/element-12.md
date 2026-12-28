@@ -145,7 +145,7 @@ Example: [archicad-addon/Examples/Element/CreateRailingsFromPolyline.py](https:/
 
 ### CreateCurtainWalls
 
-Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.
+Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.
 
 Group: Element Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#CreateCurtainWalls
 
@@ -159,7 +159,7 @@ Returns:
 
 Grasshopper: `CreateCurtainWallsComponent`, `CurtainWallsComponent`
 
-Example: [archicad-addon/Examples/Element/CreateCurtainWalls.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateCurtainWalls.py): Creates a 6 m long, 3 m high curtain wall with 1.5 m wide columns and two rows with CreateCurtainWalls, and a second one slanted at 75 degrees. The frame and panel classes come from the Curtain Wall tool defaults, or from favoriteName. angle is in degrees from the horizontal (90 is vertical, less leans to the left of the reference line); a slanted curtain wall needs a straight reference line, and height stays its vertical height.
+Example: [archicad-addon/Examples/Element/CreateCurtainWalls.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateCurtainWalls.py): Creates a 6 m long, 3 m high curtain wall with 1.5 m wide columns and two rows with CreateCurtainWalls, a second one slanted at 75 degrees, and a third with a straight and a curved segment. The frame and panel classes come from the Curtain Wall tool defaults, or from favoriteName. angle is in degrees from the horizontal (90 is vertical, less leans to the left of the reference line); a slanted curtain wall needs a straight reference line, and height stays its vertical height. arcs curves segments of the reference line: begIndex and endIndex are consecutive indices into coordinates, arcAngle is the angle of the arc in radians.
 
 ## Shared schema definitions
 
@@ -199,7 +199,8 @@ object: The parameters of the new Curtain Wall. Everything not given here - the 
 - `templateElementId` (ElementId): Optional existing Curtain Wall whose settings the new curtain wall takes instead of the tool defaults (or the favorite): its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer, renovation status and slant angle. The fields given here override them. With itself as template, a curtain wall is given a reference line with more or fewer segments by creating it again and deleting the old one (see RecreateCurtainWalls).
 - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
 - `drawIndex` (NewElementDrawIndex)
-- `coordinates` (array of Coordinate2D, required): The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.
+- `coordinates` (array of Coordinate2D, required): The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one segment, straight unless arcs curves it, so two coordinates give a single-segment curtain wall.
+- `arcs` (array of PolyArc): Optional curved segments of the reference line, as CreateRailingsFromPolyline takes polylineArcs: begIndex and endIndex are indices into coordinates (from 0) and must be consecutive (endIndex = begIndex + 1); arcAngle is the angle of the arc in radians, positive when it is on the right-hand side of the straight segment. At most one per segment, and none on a slanted curtain wall (angle other than 90). The segments not named stay straight. GetDetailsOfElements returns them as referenceLineArcs. The new curtain wall is read back, and the item fails (and nothing is created) when Archicad did not keep every arc.
 - `zCoordinate` (number): Optional Z coordinate (absolute elevation) of the bottom of the curtain wall. When omitted, the base level of the favorite (or of the Curtain Wall tool defaults) relative to the floor is kept.
 - `floorIndex` (integer): Optional floor index. When omitted, derived from zCoordinate if that is given, otherwise the current story.
 - `height` (number): Optional height of the curtain wall. With angle 0 it is the depth of the horizontal curtain wall, to the left of the reference line. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.

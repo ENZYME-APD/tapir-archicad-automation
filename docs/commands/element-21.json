@@ -69,7 +69,7 @@
    "name": "RecreateCurtainWalls",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad. With dryRun it changes nothing and previews each curtain wall instead: what the new one would get, what would be lost, the database searched for dimensions and what the preview cannot check.",
+   "description": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept, with its curved segments unless arcs is given. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad. With dryRun it changes nothing and previews each curtain wall instead: what the new one would get, what would be lost, the database searched for dimensions and what the preview cannot check.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -427,6 +427,13 @@
       "$ref": "#/Coordinate2D"
      },
      "minItems": 2
+    },
+    "arcs": {
+     "type": "array",
+     "description": "Optional curved segments of the reference line, as CreateCurtainWalls takes them: indices from 0 into coordinates (or, without coordinates, into the old reference line), each connecting two consecutive points. When given, they replace the old curtain wall's arcs, and an empty list makes every segment straight. When omitted with coordinates, every segment of the new reference line is straight; when omitted without coordinates, the old curtain wall's arcs (its referenceLineArcs in GetDetailsOfElements) are kept. The new curtain wall is read back, and nothing is changed when Archicad did not keep every arc.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
     },
     "height": {
      "type": "number",

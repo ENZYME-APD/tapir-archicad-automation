@@ -1,7 +1,7 @@
 # Tapir
 
 > Tapir is a free, open-source (MIT) add-on for Graphisoft Archicad 25–30, by
-> ENZYME-APD and its community. It adds 852 JSON commands to Archicad's own JSON API, a palette
+> ENZYME-APD and its community. It adds 853 JSON commands to Archicad's own JSON API, a palette
 > that runs Python scripts in one click and a Grasshopper plugin (package `tapir` on the Rhino Package
 > Manager); community MCP servers let AI assistants drive Archicad through it. A new release ships
 > every Monday.
@@ -87,7 +87,7 @@ lists (for example [commands/element.md](https://archicad-api.com/commands/eleme
 - [MEP Commands / MEP Commands (extended)](https://archicad-api.com/commands/mep.md) ([JSON](https://archicad-api.com/commands/mep.json)): 47 commands, one line each, and the 3 files of about 100 KB with their parameters, results, Grasshopper components and examples.
 - [Analytical Commands](https://archicad-api.com/commands/analytical.md) ([JSON](https://archicad-api.com/commands/analytical.json)): 35 commands, one line each, and the 2 files of about 100 KB with their parameters, results, Grasshopper components and examples.
 - [Solid Element Operation Commands](https://archicad-api.com/commands/solid-element-operation.md) ([JSON](https://archicad-api.com/commands/solid-element-operation.json)): 11 commands with their parameters, results, Grasshopper components and examples.
-- [Script UI Commands](https://archicad-api.com/commands/script-ui.md) ([JSON](https://archicad-api.com/commands/script-ui.json)): 13 commands with their parameters, results, Grasshopper components and examples.
+- [Script UI Commands](https://archicad-api.com/commands/script-ui.md) ([JSON](https://archicad-api.com/commands/script-ui.json)): 14 commands with their parameters, results, Grasshopper components and examples.
 - [Developer Commands](https://archicad-api.com/commands/developer.md) ([JSON](https://archicad-api.com/commands/developer.json)): 3 commands with their parameters, results, Grasshopper components and examples.
 - [archicad-addon](https://archicad-api.com/archicad-addon/): The command reference, also as Markdown and JSON: commands.md and commands.json (the index) and one file per command group under commands/.
 - [api-coverage](https://archicad-api.com/api-coverage/): Which parts of the Archicad API Tapir uses, updated several times a day; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/api-coverage.md

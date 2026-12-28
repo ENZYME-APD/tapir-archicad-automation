@@ -503,7 +503,7 @@
     "Script UI Commands"
    ],
    "slug": "script-ui",
-   "commandCount": 13,
+   "commandCount": 14,
    "json": "https://archicad-api.com/commands/script-ui.json",
    "markdown": "https://archicad-api.com/commands/script-ui.md"
   },
@@ -2772,7 +2772,7 @@
    "name": "CreateCurtainWalls",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern.",
+   "description": "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern.",
    "groupFile": "https://archicad-api.com/commands/element-12.json",
    "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCurtainWalls"
@@ -8158,6 +8158,15 @@
    "groupFile": "https://archicad-api.com/commands/script-ui.json",
    "groupMarkdown": "https://archicad-api.com/commands/script-ui.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#PickAttributeFolder"
+  },
+  {
+   "name": "ShowQuickPick",
+   "group": "Script UI Commands",
+   "version": "3.2.0",
+   "description": "Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail.",
+   "groupFile": "https://archicad-api.com/commands/script-ui.json",
+   "groupMarkdown": "https://archicad-api.com/commands/script-ui.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ShowQuickPick"
   },
   {
    "name": "GenerateDocumentation",
