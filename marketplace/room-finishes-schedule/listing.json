@@ -9,6 +9,12 @@
     "entry": "RoomFinishesSchedule.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "The wall area of a zone is now split over the surfaces by the real height of each wall. Before, the height of the zone was used for all of them, so in a room with a low wall that wall got too much and the others too little: 14.45 m² instead of 6.60 m² for a wall 1.2 m high and 6 m long. The Height column shows the height that was used. The total of each zone was right and stays the same."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

@@ -30,7 +30,8 @@ overlap, the gap is minus how deep one reaches into the other.
 
 ## Settings
 
-- *Elements*: *Selection*; doors, windows and objects ticked; no library part text.
+- *Elements*: *Selection*; doors, windows and objects ticked; no library part text. *Current story* takes
+  the elements whose home story it is, not those of another story that only show on it.
 - Margins: doors and windows 0.10 m, objects 0.20 m.
 - *Take the margin from a property*: *(none)*.
 - The per library part table: empty.

@@ -119,10 +119,13 @@ class ClassificationOverview:
         self.items, self.order = {}, []
         failed = []
         with self.window.busy("Reading the classification items..."):
+            elements = get_elements("project")
             tree = run_command("GetAllClassificationsInSystem", {"classificationSystemId": system["classificationSystemId"]})
             self._collect(tree.get("classificationItems", []), "")
             if self.order:
                 self.window.set_status("Reading the classified elements...")
+                # Archicad also gives parts of railings and curtain walls that are not in the project
+                in_project = {e["elementId"]["guid"] for e in elements}
                 results = run_tapir("GetElementsByClassification", {
                     "classificationItemIds": [{"classificationItemId": self.items[g]["classificationItemId"]}
                                               for g in self.order]}).get("elementsOfClassificationItems", [])
@@ -130,11 +133,11 @@ class ClassificationOverview:
                     if "error" in result:
                         failed.append(self.items[guid]["id"] or self.items[guid]["name"])
                     else:
-                        self.items[guid]["elements"] = result.get("elements", [])
+                        self.items[guid]["elements"] = [e for e in result.get("elements", [])
+                                                        if e["elementId"]["guid"] in in_project]
 
-            self.window.set_status("Reading the unclassified elements...")
             classified = {e["elementId"]["guid"] for item in self.items.values() for e in item["elements"]}
-            unclassified = [e for e in get_elements("project") if e["elementId"]["guid"] not in classified]
+            unclassified = [e for e in elements if e["elementId"]["guid"] not in classified]
         self.items[UNCLASSIFIED] = {"id": "", "name": "(not classified in this system)", "parent": "",
                                     "elements": unclassified}
 
