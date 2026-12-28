@@ -27,11 +27,13 @@ How it measures:
 
 - The walkable floor is the zones of the story, joined by the openings of the doors in their walls,
   minus the floor plan cut fill of the walls, columns and curtain walls (and of objects, when
-  ticked). Windows stay part of their wall.
-- A route ends where it reaches an exit: a door's opening, or the outline of an exit zone or stair.
+  ticked). Windows stay part of their wall. A way narrower than 1 cm is closed.
+- A route ends where it reaches an exit: a door's opening at the face of its wall, or the outline of an
+  exit zone or stair.
 - The shortest routes are found exactly on a visibility graph over the corners of the walkable floor
   (Dijkstra's algorithm). Each zone is searched on a grid (every 0.5 m, coarser in very large zones)
-  and at its corners for the point whose route is the longest.
+  and at its corners, and then in ever smaller steps from the farthest of these points, for the point
+  whose route is the longest.
 - The routes hug the wall corners: a real person walks a little further.
 
 ## Settings
@@ -78,9 +80,10 @@ file you choose (default name `Escape travel distances <date> <time>.xlsx`), wit
   in curtain walls are not (the window says how many). Their whole width counts, not the clear
   width of the leaf.
 - Walls, columns and curtain walls count by their floor plan cut fill on their home story; a wall of
-  another story shown on this one is not an obstacle. A wall without a floor plan outline is
-  measured from its reference line and thickness.
-- Curved zone edges are read as straight lines between their ends.
+  another story shown on this one is not an obstacle. A wall that the floor plan does not cut (a low
+  parapet) is measured from its reference line and thickness; a column or curtain wall that it does
+  not cut is not an obstacle.
+- Curves (of zones, walls, round columns and stairs) are followed in short straight pieces, 5° each.
 - The floor plan should be the current window, for *Draw routes* and for objects as obstacles.
 - Works in Archicad 25 to 30 with Tapir 1.8.1 or later. It installs `shapely` and `numpy` from PyPI
   the first time it runs.
