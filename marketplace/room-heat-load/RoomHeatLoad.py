@@ -28,7 +28,8 @@ Germany, DIN/TS 12831-1:2020-04), taken from the zones of the model:
   doors in those walls, the zones next to, below and above each room, and the slabs and roofs
   over and under them. U-values come from the building materials of the composites and basic
   structures (thermal conductivity, EN ISO 6946 surface resistances), for windows, doors and curtain
-  walls from a property of each element, from your entries, or from suggested defaults; the heat loss to the ground follows the EN ISO 13370 equations.
+  walls from a property of each element, from your entries, or from suggested defaults; the heat
+  loss to the ground follows the EN ISO 13370 equations.
 - Ventilation: 0.34 Wh/(m3 K) times the air flow (the larger of infiltration and the minimum air
   change, or both with a heat recovery ventilation) times the temperature difference to outside.
   The building's infiltration, n50 x share x its volume, is shared out to its rooms by their area to
@@ -37,10 +38,11 @@ Germany, DIN/TS 12831-1:2020-04), taken from the zones of the model:
 
 Nothing of the model is read until you press "Read model". Every input says where it came from: the
 model, your entry, physically derived, norm-based or a suggested default, and explains itself on hover.
-"Model problems" lists what looks wrong in the model, and a double-click leads to the elements. Your entries are saved per project in Documents/Tapir/RoomHeatLoad, so running it
-again after a plan change asks only for what is new or changed; "Write to model" can also store each
-room's type and θint in its zone, so that every computer reads them. Nothing in the model changes
-unless you press "Write to model" or create a property.
+"Model problems" lists what looks wrong in the model, and a double-click leads to the elements. Your
+entries are saved per project in Documents/Tapir/RoomHeatLoad, so running it again after a plan change
+asks only for what is new or changed; "Write to model" can also store each room's type and θint in its
+zone, so that every computer reads them. Nothing in the model changes unless you press "Write to model"
+or create a property.
 
 A planning aid, not a certified heat load calculation.
 """

@@ -108,6 +108,13 @@ new constructions and suggested room types. *Only rooms to check* lists just tho
 clears the marks of the rooms it worked out; with only the picked zones calculated, the other rooms
 keep theirs. Everything else keeps your earlier answers.
 
+To calculate one building or part of a larger model, select its zones in Archicad and press **Use
+selected zones**, then pick *Only the picked zones*. The rooms around them still count as neighbours,
+each with its own temperature. Only the picked rooms and the unheated rooms next to them are worked
+out, so a large model is calculated in the time of the rooms you picked. The Rooms, Constructions
+and Model problems tabs then show only the picked rooms and the rooms next to, above and below
+them; untick *Only the picked rooms and their neighbours* on any of them to see the whole model.
+
 ### U-values of windows, doors and curtain walls
 
 Windows of the same library part often have different glazing or sizes, and so different U-values.
@@ -131,13 +138,6 @@ is preselected; several, or only similar names, are listed for you to pick from;
 says that the project has no such property and nothing is read. Your pick, also an empty one, is
 saved with the project. Archicad's IFC properties that are not Archicad properties cannot be read:
 map them to a property first.
-
-To calculate one building or part of a larger model, select its zones in Archicad and press **Use
-selected zones**, then pick *Only the picked zones*. The rooms around them still count as neighbours,
-each with its own temperature. Only the picked rooms and the unheated rooms next to them are worked
-out, so a large model is calculated in the time of the rooms you picked. The Rooms, Constructions
-and Model problems tabs then show only the picked rooms and the rooms next to, above and below
-them; untick *Only the picked rooms and their neighbours* on any of them to see the whole model.
 
 ## Settings
 
@@ -196,24 +196,23 @@ Every value in the window and the export is marked as one of:
     d_t = w + λg (Rsi + Rf + Rse), w the thickness of the external walls; basement walls from the
     depth z below ground level). Where the model gives no R, the suggested U of the construction
     (GEG reference building) is used as the equivalent U to the ground, which leaves the ground's
-    own resistance out; it is labelled so, and your equivalent U replaces it. The heat loss to the ground is
-    A · (U + ΔU_TB) · f_g1 · G_w · (θint − θm,e). That is the norm's f_g1 · f_g2 · (θint − θe),
-    because f_g2 = (θint − θm,e) / (θint − θe).
+    own resistance out; it is labelled so, and your equivalent U replaces it. The heat loss to the
+    ground is A · (U + ΔU_TB) · f_g1 · G_w · (θint − θm,e). That is the norm's f_g1 · f_g2 ·
+    (θint − θe), because f_g2 = (θint − θm,e) / (θint − θe).
   - the infiltration, n50 × 0.05 per hour of the building's volume, shared out to the rooms by
     their envelope area (see *The calculation*).
   - the temperature of an unheated room, from its heat balance: the heat flowing in from the heated
     rooms around it equals the heat flowing out to outside air, the ground and through its
     air change with outside (n_u, the project's default for unheated rooms or the room's own
-    entry). The German annex uses tabulated temperature
-    factors instead.
+    entry). The German annex uses tabulated temperature factors instead.
 - **suggested default**: everything else that has a default (see *Settings*), always with its source.
 
 The result note and the report list the inputs that keep the result from following the norm (a
 physically derived value or suggested default, a measurement basis other than the data set's) and
 the simplifications of the method that apply:
 
-- the infiltration is n50 × a share, the same in every room, not the procedure of the norm or its
-  national annex; this applies to every calculation;
+- the infiltration is n50 × a share, shared out by each room's area to outside air and the ground,
+  not the procedure of the norm or its national annex; this applies to every calculation;
 - the heat loss to the ground follows the EN ISO 13370 equations instead of the annex's tables;
 - the temperatures of unheated rooms come from their heat balance instead of the annex's
   temperature factors;
@@ -307,8 +306,8 @@ norm, which counts the ventilation of the whole building differently.
     every edge is lengthened by the same factor. Heights run from the room's floor to the top of
     its ceiling or roof (level to level), and a floor on the ground or over outside air adds its
     slabs' thickness. The part of that band below the ground level counts as wall to the ground,
-    the rest as wall to outside air. Floor and ceiling areas to the ground and outside air use the moved outline.
-    The volume for the ventilation is always the internal one.
+    the rest as wall to outside air. Floor and ceiling areas to the ground and outside air use the
+    moved outline. The volume for the ventilation is always the internal one.
 
 ## What it changes
 
