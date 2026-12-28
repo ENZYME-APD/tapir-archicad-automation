@@ -20,5 +20,8 @@
     'Ask, report, test': 'Fragen, melden, testen',
     'Discord, bug reports and how to help.': 'Discord, Fehlermeldungen und wie Sie helfen können.',
     'Join in': 'Mitmachen',
-    'Go to the home page': 'Zur Startseite'
+    'Go to the home page': 'Zur Startseite',
+    // links between the pages (website link map)
+    'Tapir itself not working in Archicad? <a href="help/">Troubleshooting</a> has the checks.':
+        'Tapir selbst funktioniert in Archicad nicht? Die <a href="help/">Fehlerbehebung</a> zeigt die Prüfungen.'
 });

@@ -1,0 +1,111 @@
+{
+  "title": "A worksheet or detail whose window was never opened is reached by its databaseId on every Archicad version: CreateLineElements draws in a new worksheet and leaves the floor plan in front, GetElementsInCreationOrder reads it there, and ChangeWindow opens a new detail (#4376: Archicad 26 failed to switch to a new worksheet)",
+  "minTapir": "2.0.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "a new worksheet, never opened",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "worksheetsData": [
+          { "name": "TapirCheck never opened worksheet", "referenceId": "TCNO-W" }
+        ]
+      },
+      "save": { "wDb": "databases[0].databaseId.guid", "wNav": "databases[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "worksheet created" },
+        { "path": "databases[0].navigatorItemId.guid", "exists": true, "name": "its Project Map item found" }
+      ]
+    },
+    {
+      "id": "a line in the new worksheet by its databaseId",
+      "command": "CreateLineElements",
+      "params": {
+        "databaseId": { "guid": "${wDb}" },
+        "linesData": [
+          { "begCoordinate": { "x": 0, "y": 0 }, "endCoordinate": { "x": 3, "y": 0 } }
+        ]
+      },
+      "save": { "line": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "the line was created, not an error" }
+      ]
+    },
+    {
+      "id": "the floor plan is still in front",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "currentWindowType", "eq": "FloorPlan", "name": "the front window was brought back" } ]
+    },
+    {
+      "id": "the line is in the worksheet",
+      "command": "GetElementsInCreationOrder",
+      "creates": false,
+      "params": { "databases": [ { "databaseId": { "guid": "${wDb}" } } ] },
+      "expect": [
+        { "path": "executionResultForDatabases[0].success", "eq": true, "name": "the worksheet was read" },
+        { "path": "elements", "len": 1, "name": "only the line" },
+        { "path": "elements[0].elementId.guid", "eq": "${line}", "name": "the line created in it" }
+      ]
+    },
+    {
+      "id": "a new detail, never opened",
+      "command": "CreateDetails",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "detailsData": [
+          { "name": "TapirCheck never opened detail", "referenceId": "TCNO-D" }
+        ]
+      },
+      "save": { "dDb": "databases[0].databaseId.guid", "dNav": "databases[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "detail created" },
+        { "path": "databases[0].navigatorItemId.guid", "exists": true, "name": "its Project Map item found" }
+      ]
+    },
+    {
+      "id": "open the new detail by its databaseId",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${dDb}" } },
+      "expect": [ { "path": "success", "eq": true, "name": "the detail window was opened" } ]
+    },
+    {
+      "id": "the detail is in front",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "Details", "name": "a detail window" },
+        { "path": "databaseId.guid", "eq": "${dDb}", "name": "the new detail's database" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          { "navigatorItemId": { "guid": "${wNav}" } },
+          { "navigatorItemId": { "guid": "${dNav}" } }
+        ]
+      }
+    }
+  ]
+}

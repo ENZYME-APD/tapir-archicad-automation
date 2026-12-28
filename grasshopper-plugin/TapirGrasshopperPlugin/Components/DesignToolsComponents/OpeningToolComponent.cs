@@ -25,8 +25,8 @@ namespace TapirGrasshopperPlugin.Components.DesignToolsComponents
 
         protected override bool UseLabels => true;
 
-        // The keys of WindowOrDoorDetailSchemaFields (ExtendedElementCommands.cpp),
-        // which the Create and the Modify item schemas of doors and windows take.
+        // Opening details this component supports in both WindowDoorCreationData
+        // and WindowDoorModificationData (CommonSchemaDefinitions.json).
         private static readonly string[] DetailKeys =
         {
             "aboveViewLinePen", "aboveViewLineTypeId", "belowViewLinePen", "belowViewLineTypeId",

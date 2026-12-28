@@ -1,0 +1,298 @@
+{
+  "title": "GetDetailsOfElements reads the default edge type of a shell (defaultEdgeType) and the profile direction of an extruded one (shapeDirection); Archicad keeps neither on a new or an existing shell, so CreateShells and ModifyShells fail the item naming the fields, CreateShells deletes the new shell and ModifyShells puts the shell back (#3693)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "an extruded shell",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": {
+              "origin": {
+                "x": 3100.0,
+                "y": 3140.0,
+                "z": 0.0
+              }
+            },
+            "profile": {
+              "coordinates": [
+                {
+                  "x": -3.0,
+                  "y": 0.0
+                },
+                {
+                  "x": 3.0,
+                  "y": 0.0
+                }
+              ],
+              "arcs": [
+                {
+                  "begIndex": 0,
+                  "endIndex": 1,
+                  "arcAngle": -1.5707963267948966
+                }
+              ]
+            },
+            "extrusionStart": {
+              "x": 0.0,
+              "y": 0.5,
+              "z": 0.0
+            },
+            "extrusionVector": {
+              "x": 0.0,
+              "y": 0.9000188,
+              "z": 0.0
+            }
+          }
+        ]
+      },
+      "save": {
+        "s": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "read its default edge type and profile direction",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultEdgeType",
+          "exists": true,
+          "name": "defaultEdgeType read"
+        },
+        {
+          "path": "detailsOfElements[0].details.shapeDirection.x",
+          "exists": true,
+          "name": "shapeDirection read"
+        }
+      ],
+      "save": {
+        "oldEdge": "detailsOfElements[0].details.defaultEdgeType",
+        "oldX": "detailsOfElements[0].details.shapeDirection.x",
+        "oldY": "detailsOfElements[0].details.shapeDirection.y"
+      }
+    },
+    {
+      "id": "CreateShells: the profile direction of a new shell is not kept once it is created",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": {
+              "origin": {
+                "x": 3120.0,
+                "y": 3140.0,
+                "z": 0.0
+              }
+            },
+            "profile": {
+              "coordinates": [
+                {
+                  "x": -3.0,
+                  "y": 0.0
+                },
+                {
+                  "x": 3.0,
+                  "y": 0.0
+                }
+              ],
+              "arcs": [
+                {
+                  "begIndex": 0,
+                  "endIndex": 1,
+                  "arcAngle": -1.5707963267948966
+                }
+              ]
+            },
+            "extrusionStart": {
+              "x": 0.0,
+              "y": 0.5,
+              "z": 0.0
+            },
+            "extrusionVector": {
+              "x": 0.0,
+              "y": 0.9000188,
+              "z": 0.0
+            },
+            "shapeDirection": {
+              "x": 0.6,
+              "y": 0.8
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "shapeDirection",
+          "name": "shapeDirection named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "the new element is deleted again"
+        }
+      ]
+    },
+    {
+      "id": "CreateShells: a default edge type is not kept",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": {
+              "origin": {
+                "x": 3140.0,
+                "y": 3140.0,
+                "z": 0.0
+              }
+            },
+            "profile": {
+              "coordinates": [
+                {
+                  "x": -3.0,
+                  "y": 0.0
+                },
+                {
+                  "x": 3.0,
+                  "y": 0.0
+                }
+              ],
+              "arcs": [
+                {
+                  "begIndex": 0,
+                  "endIndex": 1,
+                  "arcAngle": -1.5707963267948966
+                }
+              ]
+            },
+            "extrusionStart": {
+              "x": 0.0,
+              "y": 0.5,
+              "z": 0.0
+            },
+            "extrusionVector": {
+              "x": 0.0,
+              "y": 0.9000188,
+              "z": 0.0
+            },
+            "defaultEdgeType": "Ridge"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "defaultEdgeType",
+          "name": "defaultEdgeType named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "the new element is deleted again"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells: neither is kept on an existing shell",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s}"
+            },
+            "defaultEdgeType": "Gable",
+            "shapeDirection": {
+              "x": 0.8,
+              "y": 0.6
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "defaultEdgeType",
+          "name": "defaultEdgeType named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "shapeDirection",
+          "name": "shapeDirection named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "It was put back as it was.",
+          "name": "put back"
+        }
+      ]
+    },
+    {
+      "id": "the shell reads back as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultEdgeType",
+          "eq": "${oldEdge}",
+          "name": "old edge type"
+        },
+        {
+          "path": "detailsOfElements[0].details.shapeDirection.x",
+          "approx": "${oldX}",
+          "name": "old x"
+        },
+        {
+          "path": "detailsOfElements[0].details.shapeDirection.y",
+          "approx": "${oldY}",
+          "name": "old y"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "title": "GetDetailsOfElements reads a linear dimension's 3D placement (dimensionLinePosition3D, direction3D, planeNormal3D) and the base point of an arc dimension chain (arcBasePoint, arcBasePoint3D) (#3794)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "linear dimension on the floor plan",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 840.0, "y": 839.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 840.0, "y": 840.0 } },
+              { "coordinate": { "x": 843.0, "y": 840.0 } }
+            ]
+          }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "the 3D placement read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.dimensionLinePosition3D.x", "approx": 840.0, "tol": 1e-6, "name": "the 3D position is the dimension line position" },
+        { "path": "detailsOfElements[0].details.dimensionLinePosition3D.y", "approx": 839.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.dimensionLinePosition3D.z", "approx": 0.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.direction3D.x", "approx": 0.0, "tol": 1e-6, "name": "a floor plan dimension has no 3D direction (used only in 3D)" },
+        { "path": "detailsOfElements[0].details.direction3D.y", "approx": 0.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.direction3D.z", "approx": 0.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.planeNormal3D.x", "approx": 0.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.planeNormal3D.y", "approx": 0.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.planeNormal3D.z", "approx": 0.0, "tol": 1e-6, "name": "a floor plan dimension has no 3D plane normal (used only in 3D)" },
+        { "path": "detailsOfElements[0].details.arcBasePoint.x", "approx": 0.0, "tol": 1e-6, "name": "a straight dimension chain has no arc base point" },
+        { "path": "detailsOfElements[0].details.arcBasePoint.y", "approx": 0.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.arcBasePoint3D.x", "approx": 0.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.arcBasePoint3D.y", "approx": 0.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.arcBasePoint3D.z", "approx": 0.0, "tol": 1e-6 }
+      ]
+    }
+  ]
+}

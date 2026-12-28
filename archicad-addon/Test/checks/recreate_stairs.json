@@ -33,6 +33,17 @@
             "riserHeight": 0.1538,
             "treadDepth": 0.24,
             "flightWidth": 1.15,
+            "stepNum": 18,
+            "baselinePosition": "Left",
+            "walkingLinePosition": "Center",
+            "extraTopTread": true,
+            "extraBottomTread": false,
+            "rules": {
+              "riserHeightMinValue": 0.1538,
+              "riserHeightMinApplied": true,
+              "riserHeightMaxValue": 0.1538,
+              "riserHeightMaxApplied": true
+            },
             "baseLineEdges": [
               {
                 "segmentType": "Flight"
@@ -71,6 +82,24 @@
           "name": "stair created"
         }
       ]
+    },
+    {
+      "id": "the baseline as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "endX": "detailsOfElements[0].details.baseLinePoints[3].x",
+        "endY": "detailsOfElements[0].details.baseLinePoints[3].y"
+      }
     },
     {
       "id": "[a baseline with the wrong number of edges]",
@@ -207,8 +236,15 @@
         },
         {
           "path": "detailsOfElements[0].details.baseLinePoints[3].x",
-          "approx": 710.0,
+          "approx": "${endX}",
+          "tol": 1e-6,
           "name": "with its old baseline"
+        },
+        {
+          "path": "detailsOfElements[0].details.baseLinePoints[3].y",
+          "approx": "${endY}",
+          "tol": 1e-6,
+          "name": "with its old baseline end y"
         }
       ]
     },

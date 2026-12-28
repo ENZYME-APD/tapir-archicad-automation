@@ -12,6 +12,9 @@ using TapirGrasshopperPlugin.Types.Navigator;
 
 namespace TapirGrasshopperPlugin.Components.NavigatorComponents
 {
+    // Replaced by the Drawings tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateDrawingsComponent : ArchicadExecutorComponent
     {
         public override string CommandName => "CreateDrawings";
@@ -19,10 +22,13 @@ namespace TapirGrasshopperPlugin.Components.NavigatorComponents
         public CreateDrawingsComponent()
             : base(
                 "CreateDrawings",
+                "Replaced by the Drawings component. " +
                 "Create Drawing elements on the specified or active layout from navigator items.",
                 GroupNames.Navigator)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override void AddInputs()
         {

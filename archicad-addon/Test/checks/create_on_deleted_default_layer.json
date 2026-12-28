@@ -1,5 +1,5 @@
 {
-  "title": "CreateCircles without a layerIndex creates the circle when the layer of the Circle tool defaults was deleted, on a layer the project has, instead of failing with APIERR_BADINDEX (#3739)",
+  "title": "CreateCircles without a layerIndex refuses the circle when the layer of the Circle tool defaults was deleted, with an error that names that layer, and does not put it on another layer; with a layerIndex the circle is created on that layer (#3739)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -102,20 +102,35 @@
           { "origin": { "x": 1935.0, "y": 1930.0 }, "radius": 0.3, "floorInd": 0 }
         ]
       },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result" },
+        { "path": "elements[0].elementId", "exists": false, "name": "no circle created (not on a layer the script did not ask for either)" },
+        { "path": "elements[0].error.code", "eq": -2130313114, "name": "refused with APIERR_BADINDEX" },
+        { "path": "elements[0].error.message", "contains": "layer ${idx} (header.layer, from the Circle tool defaults)", "name": "the error names the missing layer and that it came from the tool defaults" },
+        { "path": "elements[0].error.message", "contains": "Pass layerIndex", "name": "the error says to pass layerIndex" }
+      ]
+    },
+    {
+      "id": "the same circle with the layerIndex of the Archicad Layer",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          { "origin": { "x": 1935.0, "y": 1930.0 }, "radius": 0.3, "floorInd": 0, "layerIndex": 1 }
+        ]
+      },
       "save": { "after": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].error.message", "exists": false, "name": "no error about a missing layer" },
+        { "path": "elements[0].error.message", "exists": false, "name": "no error" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" }
       ]
     },
     {
-      "id": "that circle is on a layer the project has",
+      "id": "that circle is on the layer the request named",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{ "elementId": { "guid": "${after}" } }] },
       "expect": [
-        { "path": "detailsOfElements[0].layerIndex", "ne": "${idx}", "name": "not on the deleted layer" },
-        { "path": "detailsOfElements[0].layerIndex", "gt": 0, "name": "on a layer" }
+        { "path": "detailsOfElements[0].layerIndex", "eq": 1, "name": "on layer 1, as layerIndex said" }
       ]
     }
   ],

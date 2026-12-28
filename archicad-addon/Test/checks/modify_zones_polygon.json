@@ -56,6 +56,24 @@
       ]
     },
     {
+      "id": "B as Archicad stored it (Archicad may start the outline at another corner than the one given)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${zb}" } } ] },
+      "save": {
+        "b0x": "detailsOfElements[0].details.polygonOutline[0].x", "b0y": "detailsOfElements[0].details.polygonOutline[0].y",
+        "b1x": "detailsOfElements[0].details.polygonOutline[1].x", "b1y": "detailsOfElements[0].details.polygonOutline[1].y",
+        "b2x": "detailsOfElements[0].details.polygonOutline[2].x", "b2y": "detailsOfElements[0].details.polygonOutline[2].y"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "B has four corners and the closing point" },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 820.0, "name": "B is at the given place (x)" },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 824.0 },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].y", "contains": 803.0, "name": "B is at the given place (y)" },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].y", "contains": 800.0 }
+      ]
+    },
+    {
       "id": "new polygon with a hole for A; then a polygon for B that overlaps only the new A",
       "command": "ModifyZones",
       "creates": false,
@@ -127,8 +145,13 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${zb}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": 820.0, "name": "B keeps its polygon" },
-        { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": 824.0, "name": "B keeps its polygon (corner)" }
+        { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "B keeps its four corners" },
+        { "path": "detailsOfElements[0].details.polygonOutline[0].x", "approx": "${b0x}", "name": "B keeps its polygon" },
+        { "path": "detailsOfElements[0].details.polygonOutline[0].y", "approx": "${b0y}" },
+        { "path": "detailsOfElements[0].details.polygonOutline[1].x", "approx": "${b1x}", "name": "B keeps its polygon (corner)" },
+        { "path": "detailsOfElements[0].details.polygonOutline[1].y", "approx": "${b1y}" },
+        { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": "${b2x}" },
+        { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": "${b2y}" }
       ]
     },
     {

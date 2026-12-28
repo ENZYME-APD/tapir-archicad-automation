@@ -1,0 +1,2478 @@
+{
+ "version": 1,
+ "groups": [
+  "Project Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 1,
+ "parts": 3,
+ "groupIndex": "https://archicad-api.com/commands/project.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetProjectInfo",
+   "group": "Project Commands",
+   "version": "0.1.0",
+   "description": "Retrieves information about the currently loaded project.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "isUntitled": {
+      "type": "boolean",
+      "description": "True, if the project is not saved yet."
+     },
+     "isTeamwork": {
+      "type": "boolean",
+      "description": "True, if the project is a Teamwork (BIMcloud) project."
+     },
+     "projectLocation": {
+      "type": "string",
+      "description": "The location of the project in the filesystem or a BIMcloud project reference. A BIMcloud project reference is returned without the user name and login token.",
+      "minLength": 1
+     },
+     "projectPath": {
+      "type": "string",
+      "description": "The path of the project. A filesystem path or a BIMcloud server relative path.",
+      "minLength": 1
+     },
+     "projectName": {
+      "type": "string",
+      "description": "The name of the project.",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isUntitled",
+     "isTeamwork"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetProjectInfoComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetProjectInfo.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetProjectInfo.py",
+    "description": "Prints the name, path and Teamwork state of the open project with GetProjectInfo.",
+    "code": "\"\"\"Prints the name, path and Teamwork state of the open project with GetProjectInfo.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetProjectInfo'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetProjectInfo"
+  },
+  {
+   "name": "GetProjectInfoFields",
+   "group": "Project Commands",
+   "version": "0.1.2",
+   "description": "Retrieves the names and values of all project info fields.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {
+      "$ref": "#/ProjectInfoFields"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "fields"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetProjectInfoFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetProjectInfoFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetProjectInfoFields.py",
+    "description": "Prints the id, name and value of every Project Info field with GetProjectInfoFields.",
+    "code": "\"\"\"Prints the id, name and value of every Project Info field with GetProjectInfoFields.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetProjectInfoFields'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetProjectInfoFields"
+  },
+  {
+   "name": "SetProjectInfoField",
+   "group": "Project Commands",
+   "version": "0.1.2",
+   "description": "Sets the value of a project info field.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoId": {
+      "type": "string",
+      "description": "The id of the project info field.",
+      "minLength": 1
+     },
+     "projectInfoValue": {
+      "type": "string",
+      "description": "The new value of the project info field. An empty string clears the field."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoId",
+     "projectInfoValue"
+    ]
+   },
+   "outputSchema": null,
+   "grasshopperComponents": [
+    "SetProjectInfoFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetProjectInfoField.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetProjectInfoField.py",
+    "description": "Sets the value of the first Project Info field with SetProjectInfoField, reads it back, then restores it.",
+    "code": "\"\"\"Sets the value of the first Project Info field with SetProjectInfoField, reads it back, then restores it.\"\"\"\nimport aclib\n\nfield = aclib.RunTapirCommand ('GetProjectInfoFields')['fields'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectInfoField', {\n    'projectInfoId': field['projectInfoId'],\n    'projectInfoValue': 'Set by Tapir'\n}))\naclib.RunTapirCommand ('GetProjectInfoFields')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetProjectInfoField', {\n    'projectInfoId': field['projectInfoId'],\n    'projectInfoValue': field['projectInfoValue']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetProjectInfoField"
+  },
+  {
+   "name": "CreateProjectInfoFields",
+   "group": "Project Commands",
+   "version": "1.5.2",
+   "description": "Creates one or more custom project info fields. From Archicad 30 the Project Info group of each field can be given; without it the field goes to the first group.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoFields": {
+      "type": "array",
+      "description": "Array of custom project info fields to create.",
+      "items": {
+       "$ref": "#/ProjectInfoFieldData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoFields"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "fields": {
+      "$ref": "#/CreatedProjectInfoFieldsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "fields"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateProjectInfoFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/CreateProjectInfoFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/CreateProjectInfoFields.py",
+    "description": "Creates a custom Project Info field with CreateProjectInfoFields, then deletes it again. From Archicad 30 the new field goes to the first Project Info group unless projectInfoGroupId is given.",
+    "code": "\"\"\"Creates a custom Project Info field with CreateProjectInfoFields, then deletes it again.\n\nFrom Archicad 30 the new field goes to the first Project Info group unless projectInfoGroupId is given.\n\"\"\"\nimport aclib\n\ncreated = aclib.RunTapirCommand ('CreateProjectInfoFields', {\n    'projectInfoFields': [\n        {'projectInfoName': 'Tapir Example Field', 'projectInfoValue': 'Created by Tapir'}\n    ]\n})['fields'][0]\naclib.PrintJson (created)\nif 'error' in created:\n    raise SystemExit ('The field could not be created.')\n\naclib.RunTapirCommand ('GetProjectInfoFields')\n\nif 'projectInfoFieldId' in created:\n    aclib.RunTapirCommand ('DeleteProjectInfoFields', {'projectInfoFieldIds': [{'projectInfoFieldId': created['projectInfoFieldId']}]})\nelse:\n    aclib.RunTapirCommand ('DeleteProjectInfoFields', {'projectInfoIds': [created['projectInfoId']]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateProjectInfoFields"
+  },
+  {
+   "name": "DeleteProjectInfoFields",
+   "group": "Project Commands",
+   "version": "1.5.4",
+   "description": "Deletes one or more custom project info fields, by their autotext keys or, from Archicad 30, by the ids of the fields of the Project Info groups. Hardcoded fields cannot be deleted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoIds": {
+      "type": "array",
+      "description": "List of project info field ids (autotext keys, as GetProjectInfoFields returns them) to delete. Only custom fields can be deleted. On Archicad 30 a key is matched to the field by its name, so it fails when more than one field has the name; delete such a field by its projectInfoFieldId instead.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "projectInfoFieldIds": {
+      "type": "array",
+      "description": "List of fields of the Project Info groups to delete, by the ids GetProjectInfoGroups returns. Available from Archicad 30. Their results follow the results of projectInfoIds.",
+      "items": {
+       "$ref": "#/ProjectInfoFieldIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteProjectInfoFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/DeleteProjectInfoFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/DeleteProjectInfoFields.py",
+    "description": "Creates a custom Project Info field and deletes it by its autotext key with DeleteProjectInfoFields. Built-in fields cannot be deleted. From Archicad 30 fields can also be deleted by projectInfoFieldIds.",
+    "code": "\"\"\"Creates a custom Project Info field and deletes it by its autotext key with DeleteProjectInfoFields.\n\nBuilt-in fields cannot be deleted. From Archicad 30 fields can also be deleted by projectInfoFieldIds.\n\"\"\"\nimport aclib\n\ncreated = aclib.RunTapirCommand ('CreateProjectInfoFields', {\n    'projectInfoFields': [{'projectInfoName': 'Tapir Field To Delete'}]\n})['fields'][0]\nif 'projectInfoId' not in created:\n    raise SystemExit ('The field could not be created.')\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteProjectInfoFields', {'projectInfoIds': [created['projectInfoId']]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteProjectInfoFields"
+  },
+  {
+   "name": "RenameProjectInfoFields",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Renames custom fields of the Project Info groups. Fixed (built-in) fields cannot be renamed. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoFields": {
+      "type": "array",
+      "description": "The fields of the Project Info groups to rename, each with its new name. Fixed (built-in) fields cannot be renamed.",
+      "items": {
+       "$ref": "#/ProjectInfoFieldRename"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoFields"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "RenameProjectInfoFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/RenameProjectInfoFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/RenameProjectInfoFields.py",
+    "description": "Creates a custom Project Info field, renames it with RenameProjectInfoFields, then deletes it. Built-in fields cannot be renamed. Requires Archicad 30 or later.",
+    "code": "\"\"\"Creates a custom Project Info field, renames it with RenameProjectInfoFields, then deletes it.\n\nBuilt-in fields cannot be renamed. Requires Archicad 30 or later.\n\"\"\"\nimport aclib\n\ncreated = aclib.RunTapirCommand ('CreateProjectInfoFields', {\n    'projectInfoFields': [{'projectInfoName': 'Tapir Example Field'}]\n})['fields'][0]\nif 'projectInfoFieldId' not in created:\n    raise SystemExit ('The field could not be created.')\nfieldId = created['projectInfoFieldId']\n\naclib.PrintJson (aclib.RunTapirCommand ('RenameProjectInfoFields', {\n    'projectInfoFields': [\n        {'projectInfoFieldId': fieldId, 'name': 'Tapir Renamed Field'}\n    ]\n}))\naclib.RunTapirCommand ('GetProjectInfoGroups')\n\naclib.RunTapirCommand ('DeleteProjectInfoFields', {'projectInfoFieldIds': [{'projectInfoFieldId': fieldId}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RenameProjectInfoFields"
+  },
+  {
+   "name": "MoveProjectInfoFields",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Moves fields of the Project Info groups to a group, before another field of it or to its end. A subfield of a calculated field moves with its parent field. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoFields": {
+      "type": "array",
+      "description": "The fields of the Project Info groups to move, in the order the moves are made. A subfield of a calculated field cannot be moved on its own, it moves with its parent field.",
+      "items": {
+       "$ref": "#/ProjectInfoFieldMove"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoFields"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "MoveProjectInfoFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/MoveProjectInfoFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/MoveProjectInfoFields.py",
+    "description": "Creates a custom Project Info field, moves it to the top of the first group with MoveProjectInfoFields, then deletes it. Requires Archicad 30 or later.",
+    "code": "\"\"\"Creates a custom Project Info field, moves it to the top of the first group with MoveProjectInfoFields, then deletes it.\n\nRequires Archicad 30 or later.\n\"\"\"\nimport aclib\n\nfirstGroup = aclib.RunTapirCommand ('GetProjectInfoGroups')['projectInfoGroups'][0]\n\ncreated = aclib.RunTapirCommand ('CreateProjectInfoFields', {\n    'projectInfoFields': [{'projectInfoName': 'Tapir Example Field', 'projectInfoGroupId': firstGroup['projectInfoGroupId']}]\n})['fields'][0]\nif 'projectInfoFieldId' not in created:\n    raise SystemExit ('The field could not be created.')\nfieldId = created['projectInfoFieldId']\n\nmove = {'projectInfoFieldId': fieldId, 'projectInfoGroupId': firstGroup['projectInfoGroupId']}\nif firstGroup['fields']:\n    move['beforeProjectInfoFieldId'] = firstGroup['fields'][0]['projectInfoFieldId']\naclib.PrintJson (aclib.RunTapirCommand ('MoveProjectInfoFields', {'projectInfoFields': [move]}))\naclib.RunTapirCommand ('GetProjectInfoGroups')\n\naclib.RunTapirCommand ('DeleteProjectInfoFields', {'projectInfoFieldIds': [{'projectInfoFieldId': fieldId}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveProjectInfoFields"
+  },
+  {
+   "name": "GetProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the Project Info groups in their order, each with its fields: id, name, value and, when exactly one project info autotext has the name of the field, the autotext key that SetProjectInfoField takes. Available from Archicad 30.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoGroups": {
+      "$ref": "#/ProjectInfoGroups"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoGroups"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetProjectInfoGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetProjectInfoGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetProjectInfoGroups.py",
+    "description": "Prints the Project Info groups in their order, each with its fields, with GetProjectInfoGroups. Requires Archicad 30 or later.",
+    "code": "\"\"\"Prints the Project Info groups in their order, each with its fields, with GetProjectInfoGroups.\n\nRequires Archicad 30 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetProjectInfoGroups'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetProjectInfoGroups"
+  },
+  {
+   "name": "CreateProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Creates Project Info groups with the given names, at the end of the group list. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoGroups": {
+      "type": "array",
+      "description": "The Project Info groups to create, in order. Each is added to the end of the group list.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "The name of the new group. It must not be used by another group.",
+         "minLength": 1
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name"
+       ]
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoGroups"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoGroupIdsOrErrors": {
+      "$ref": "#/ProjectInfoGroupIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoGroupIdsOrErrors"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateProjectInfoGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/CreateProjectInfoGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/CreateProjectInfoGroups.py",
+    "description": "Creates a Project Info group at the end of the group list with CreateProjectInfoGroups, then deletes it. Requires Archicad 30 or later.",
+    "code": "\"\"\"Creates a Project Info group at the end of the group list with CreateProjectInfoGroups, then deletes it.\n\nRequires Archicad 30 or later.\n\"\"\"\nimport aclib\n\ncreated = aclib.RunTapirCommand ('CreateProjectInfoGroups', {\n    'projectInfoGroups': [{'name': 'Tapir Example Group'}]\n})['projectInfoGroupIdsOrErrors'][0]\naclib.PrintJson (created)\nif 'error' in created:\n    raise SystemExit ('The group could not be created.')\n\naclib.RunTapirCommand ('GetProjectInfoGroups')\n\naclib.RunTapirCommand ('DeleteProjectInfoGroups', {'projectInfoGroups': [{'projectInfoGroupId': created['projectInfoGroupId']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateProjectInfoGroups"
+  },
+  {
+   "name": "RenameProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Renames Project Info groups. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoGroups": {
+      "type": "array",
+      "description": "The Project Info groups to rename, each with its new name.",
+      "items": {
+       "$ref": "#/ProjectInfoGroupRename"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoGroups"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "RenameProjectInfoGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/RenameProjectInfoGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/RenameProjectInfoGroups.py",
+    "description": "Creates a Project Info group, renames it with RenameProjectInfoGroups, then deletes it. Requires Archicad 30 or later.",
+    "code": "\"\"\"Creates a Project Info group, renames it with RenameProjectInfoGroups, then deletes it.\n\nRequires Archicad 30 or later.\n\"\"\"\nimport aclib\n\ncreated = aclib.RunTapirCommand ('CreateProjectInfoGroups', {\n    'projectInfoGroups': [{'name': 'Tapir Example Group'}]\n})['projectInfoGroupIdsOrErrors'][0]\nif 'error' in created:\n    raise SystemExit ('The group could not be created.')\ngroupId = created['projectInfoGroupId']\n\naclib.PrintJson (aclib.RunTapirCommand ('RenameProjectInfoGroups', {\n    'projectInfoGroups': [\n        {'projectInfoGroupId': groupId, 'name': 'Tapir Renamed Group'}\n    ]\n}))\naclib.RunTapirCommand ('GetProjectInfoGroups')\n\naclib.RunTapirCommand ('DeleteProjectInfoGroups', {'projectInfoGroups': [{'projectInfoGroupId': groupId}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RenameProjectInfoGroups"
+  },
+  {
+   "name": "DeleteProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Deletes Project Info groups. A group that contains fixed (built-in) fields cannot be deleted. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoGroups": {
+      "type": "array",
+      "description": "The Project Info groups to delete. A group that contains fixed (built-in) fields cannot be deleted.",
+      "items": {
+       "$ref": "#/ProjectInfoGroupIdArrayItem"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoGroups"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteProjectInfoGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/DeleteProjectInfoGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/DeleteProjectInfoGroups.py",
+    "description": "Creates a Project Info group and deletes it with DeleteProjectInfoGroups. A group that holds built-in fields cannot be deleted. Requires Archicad 30 or later.",
+    "code": "\"\"\"Creates a Project Info group and deletes it with DeleteProjectInfoGroups.\n\nA group that holds built-in fields cannot be deleted. Requires Archicad 30 or later.\n\"\"\"\nimport aclib\n\ncreated = aclib.RunTapirCommand ('CreateProjectInfoGroups', {\n    'projectInfoGroups': [{'name': 'Tapir Group To Delete'}]\n})['projectInfoGroupIdsOrErrors'][0]\nif 'error' in created:\n    raise SystemExit ('The group could not be created.')\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteProjectInfoGroups', {\n    'projectInfoGroups': [\n        {'projectInfoGroupId': created['projectInfoGroupId']}\n    ]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteProjectInfoGroups"
+  },
+  {
+   "name": "MoveProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Moves Project Info groups before another group, or to the end of the group list when no other group is given. Available from Archicad 30.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectInfoGroups": {
+      "type": "array",
+      "description": "The Project Info groups to move, in the order the moves are made.",
+      "items": {
+       "$ref": "#/ProjectInfoGroupMove"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "projectInfoGroups"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "MoveProjectInfoGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/MoveProjectInfoGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/MoveProjectInfoGroups.py",
+    "description": "Creates a Project Info group, moves it before the first group with MoveProjectInfoGroups, then deletes it. Without beforeProjectInfoGroupId a group moves to the end of the list. Requires Archicad 30 or later.",
+    "code": "\"\"\"Creates a Project Info group, moves it before the first group with MoveProjectInfoGroups, then deletes it.\n\nWithout beforeProjectInfoGroupId a group moves to the end of the list. Requires Archicad 30 or later.\n\"\"\"\nimport aclib\n\nfirstGroupId = aclib.RunTapirCommand ('GetProjectInfoGroups')['projectInfoGroups'][0]['projectInfoGroupId']\n\ncreated = aclib.RunTapirCommand ('CreateProjectInfoGroups', {\n    'projectInfoGroups': [{'name': 'Tapir Example Group'}]\n})['projectInfoGroupIdsOrErrors'][0]\nif 'error' in created:\n    raise SystemExit ('The group could not be created.')\ngroupId = created['projectInfoGroupId']\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveProjectInfoGroups', {\n    'projectInfoGroups': [\n        {'projectInfoGroupId': groupId, 'beforeProjectInfoGroupId': firstGroupId}\n    ]\n}))\naclib.RunTapirCommand ('GetProjectInfoGroups')\n\naclib.RunTapirCommand ('DeleteProjectInfoGroups', {'projectInfoGroups': [{'projectInfoGroupId': groupId}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveProjectInfoGroups"
+  },
+  {
+   "name": "GetStories",
+   "group": "Project Commands",
+   "version": "1.1.5",
+   "description": "Retrieves information about the story structure of the currently loaded project: index, floor id, name, level, height and, from Archicad 28, the IFC GlobalId of each story.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "firstStory": {
+      "type": "integer",
+      "description": "First story index."
+     },
+     "lastStory": {
+      "type": "integer",
+      "description": "Last story index."
+     },
+     "actStory": {
+      "type": "integer",
+      "description": "Actual (currently visible in 2D) story index."
+     },
+     "skipNullFloor": {
+      "type": "boolean",
+      "description": "Floor indices above ground-floor level may start with 1 instead of 0."
+     },
+     "stories": {
+      "$ref": "#/StoriesParameters"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "firstStory",
+     "lastStory",
+     "actStory",
+     "skipNullFloor",
+     "stories"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetDetailsOfElementsComponent",
+    "GetStoriesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetStories.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetStories.py",
+    "description": "Prints the stories of the project (index, name, level, height) with GetStories.",
+    "code": "\"\"\"Prints the stories of the project (index, name, level, height) with GetStories.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetStories'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetStories"
+  },
+  {
+   "name": "SetStories",
+   "group": "Project Commands",
+   "version": "1.1.5",
+   "description": "Sets the story structure of the currently loaded project to the given list of stories. Existing stories outside the list are deleted, and Archicad deletes every element whose home story they are with them; dryRun lists those stories with the number of elements on each, without changing anything. To add, change or delete a single story, use InsertStory or DeleteStory instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "stories": {
+      "$ref": "#/StoriesSettings"
+     },
+     "dryRun": {
+      "$ref": "#/DryRun",
+      "description": "If true, nothing is changed in the project and no undo step is created: the list is checked as in a real run, and the response lists the existing stories a real run would delete (with the number of elements Archicad would delete with each) and the number of stories it would insert. Default is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "stories"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the story structure was set, or on a dry run, whether the list passed the checks a real run makes first."
+     },
+     "error": {
+      "$ref": "#/Error"
+     },
+     "wouldDeleteStories": {
+      "type": "array",
+      "description": "Only on a successful dry run: the existing stories a real run would delete, from the bottom up. Empty when it would delete none.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "index": {
+         "type": "integer",
+         "description": "The index of the story."
+        },
+        "name": {
+         "type": "string",
+         "description": "The name of the story."
+        },
+        "elementCount": {
+         "type": "integer",
+         "description": "The number of elements whose home story is the story (in the floor plan database): Archicad deletes them together with it."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "index",
+        "name",
+        "elementCount"
+       ]
+      }
+     },
+     "wouldInsertStoryCount": {
+      "type": "integer",
+      "description": "Only on a successful dry run: the number of new stories a real run would add below and above the existing ones until they reach the requested indices. When the requested indices leave a gap above or below the existing stories, this includes the stories in the gap, which the real run deletes again."
+     },
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "success"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetStoriesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/SetStories.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/SetStories.py",
+    "description": "Renames the top story with SetStories, reads the stories back, then restores the original names. SetStories takes the whole story structure: stories left out are deleted, new ones are created. A dry run first shows what leaving out the top story would delete (the story and the number of elements on it) without changing anything.",
+    "code": "\"\"\"Renames the top story with SetStories, reads the stories back, then restores the original names.\n\nSetStories takes the whole story structure: stories left out are deleted, new ones are created.\nA dry run first shows what leaving out the top story would delete (the story and the number\nof elements on it) without changing anything.\n\"\"\"\nimport aclib\n\nstories = aclib.RunTapirCommand ('GetStories')['stories']\noriginal = [\n    {'index': s['index'], 'dispOnSections': s['dispOnSections'], 'level': s['level'], 'name': s['name']}\n    for s in stories\n]\n\nif len (original) > 1:\n    aclib.PrintJson (aclib.RunTapirCommand ('SetStories', {'stories': original[:-1], 'dryRun': True}))\n\nchanged = [dict (s) for s in original]\nchanged[-1]['name'] = 'Tapir Top Story'\naclib.PrintJson (aclib.RunTapirCommand ('SetStories', {'stories': changed}))\naclib.RunTapirCommand ('GetStories')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetStories', {'stories': original}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetStories"
+  },
+  {
+   "name": "InsertStory",
+   "group": "Project Commands",
+   "version": "2.0.1",
+   "description": "Inserts one new story directly above or below an existing story, with its name, height and level line display, and returns the new story as GetStories reports it. Other stories are never deleted; their indices and levels can change with the insertion as in Archicad's Story Settings dialog, so read them again with GetStories.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyIndex": {
+      "type": "integer",
+      "description": "The index of an existing story (see GetStories) next to which the new story is inserted."
+     },
+     "position": {
+      "$ref": "#/StoryInsertionPosition"
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the new story. Default is an empty name."
+     },
+     "height": {
+      "type": "number",
+      "description": "The height of the new story, greater than zero. Default is the height of the story of storyIndex.",
+      "minimum": 0,
+      "not": {
+       "enum": [
+        0
+       ]
+      }
+     },
+     "dispOnSections": {
+      "type": "boolean",
+      "description": "Whether the level line of the new story appears on sections and elevations. Default is what Archicad gives a new story."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "storyIndex",
+     "position"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "story": {
+      "$ref": "#/StoryParameters",
+      "description": "The new story, as GetStories reports it after the insertion."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "story"
+    ]
+   },
+   "grasshopperComponents": [
+    "InsertStoryComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/InsertStory.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/InsertStory.py",
+    "description": "Inserts a new story above the top story with InsertStory, prints it, then deletes it again with DeleteStory. Unlike SetStories, InsertStory only adds a story; no other story is deleted.",
+    "code": "\"\"\"Inserts a new story above the top story with InsertStory, prints it, then deletes it again with DeleteStory.\n\nUnlike SetStories, InsertStory only adds a story; no other story is deleted.\n\"\"\"\nimport aclib\n\naclib.raiseOnError = True\n\nstories = aclib.RunTapirCommand ('GetStories')\nnewStory = aclib.RunTapirCommand ('InsertStory', {\n    'storyIndex': stories['lastStory'],\n    'position': 'Above',\n    'name': 'Tapir Roof Terrace',\n    'height': 3.0,\n    'dispOnSections': True\n})['story']\naclib.PrintJson (newStory)\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteStory', {'storyIndex': newStory['index']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#InsertStory"
+  },
+  {
+   "name": "DeleteStory",
+   "group": "Project Commands",
+   "version": "2.0.1",
+   "description": "Deletes one story. Archicad deletes every element whose home story it is together with it, so a story that is the home story of any element is only deleted with deleteElements: true; otherwise it fails and gives the number of those elements. dryRun reports, without changing anything, whether the story would be deleted and how many elements with it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyIndex": {
+      "type": "integer",
+      "description": "The index of the story to delete (see GetStories)."
+     },
+     "deleteElements": {
+      "type": "boolean",
+      "description": "Archicad deletes every element whose home story is the deleted story. Without true here, a story that is the home story of any element is not deleted, and the response says how many elements it has. Default is false."
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "storyIndex"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Whether the story was deleted, or on a dry run, whether a real run would delete it."
+     },
+     "error": {
+      "$ref": "#/Error"
+     },
+     "wouldDelete": {
+      "type": "boolean",
+      "description": "Present, and true, on a dry run that a real run would delete the story.",
+      "enum": [
+       true
+      ]
+     },
+     "elementCount": {
+      "type": "integer",
+      "description": "The number of elements whose home story is the story (in the floor plan database): the elements deleted with it, or that kept it from being deleted. Absent when the story was not found."
+     },
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "success"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteStoryComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/DeleteStory.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/DeleteStory.py",
+    "description": "Inserts a story, places a wall on it, and deletes the story with DeleteStory. A story that is the home story of elements is only deleted with deleteElements: true, because Archicad deletes those elements with it. A dry run first tells how many elements that would be.",
+    "code": "\"\"\"Inserts a story, places a wall on it, and deletes the story with DeleteStory.\n\nA story that is the home story of elements is only deleted with deleteElements: true, because Archicad\ndeletes those elements with it. A dry run first tells how many elements that would be.\n\"\"\"\nimport aclib\n\naclib.raiseOnError = True\n\nstories = aclib.RunTapirCommand ('GetStories')\nstory = aclib.RunTapirCommand ('InsertStory', {\n    'storyIndex': stories['lastStory'],\n    'position': 'Above',\n    'name': 'Tapir Story To Delete',\n    'height': 3.0\n})['story']\n\naclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 700.0, 'y': 700.0}, 'endCoordinate': {'x': 705.0, 'y': 700.0},\n    'floorIndex': story['index'], 'zCoordinate': 0.0, 'height': 2.5, 'thickness': 0.2\n}]})\n\n# Refused without deleteElements: the response gives the number of elements on the story.\naclib.PrintJson (aclib.RunTapirCommand ('DeleteStory', {'storyIndex': story['index']}, raiseOnError = False))\n\n# What a real run would do, without changing anything.\naclib.PrintJson (aclib.RunTapirCommand ('DeleteStory', {'storyIndex': story['index'], 'deleteElements': True, 'dryRun': True}))\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteStory', {'storyIndex': story['index'], 'deleteElements': True}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteStory"
+  },
+  {
+   "name": "ModifyStory",
+   "group": "Project Commands",
+   "version": "2.0.1",
+   "description": "Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it. It never adds or deletes a story. level moves only this story; height moves every story above with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it. It works from any window: Archicad changes stories only in the floor plan, so the floor plan is brought to the front for the change and the window that was in front is put back afterwards.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyIndex": {
+      "type": "integer",
+      "description": "The index of the story to modify (see GetStories)."
+     },
+     "name": {
+      "type": "string",
+      "description": "The new name of the story."
+     },
+     "level": {
+      "type": "number",
+      "description": "The new level of the story. Only this story moves: the story below gets taller or shorter, and the stories above stay where they are unless height is given too. It must stay above the level of the story below, and, without height, below the level of the story above. On the top story without height its top stays where it is: moving it up makes it shorter by as much, and moving it down taller."
+     },
+     "height": {
+      "type": "number",
+      "description": "The new height of the story, greater than zero. As in Archicad's Story Settings dialog, every story above moves up or down with the top of this story and keeps its height.",
+      "minimum": 0,
+      "not": {
+       "enum": [
+        0
+       ]
+      }
+     },
+     "dispOnSections": {
+      "type": "boolean",
+      "description": "Whether the level line of the story appears on sections and elevations."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "storyIndex"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "story": {
+      "$ref": "#/StoryParameters",
+      "description": "The modified story, as GetStories reports it after the change."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "story"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyStoryComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/ModifyStory.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ModifyStory.py",
+    "description": "Inserts a story above the top story, renames it, changes its height and level with ModifyStory, then deletes it again. Unlike SetStories, ModifyStory changes one story and never adds or deletes one. A new height moves the stories above with the top of the story; a new level moves only the story itself.",
+    "code": "\"\"\"Inserts a story above the top story, renames it, changes its height and level with ModifyStory, then deletes it again.\n\nUnlike SetStories, ModifyStory changes one story and never adds or deletes one. A new height moves the\nstories above with the top of the story; a new level moves only the story itself.\n\"\"\"\nimport aclib\n\naclib.raiseOnError = True\n\nstories = aclib.RunTapirCommand ('GetStories')\nstory = aclib.RunTapirCommand ('InsertStory', {\n    'storyIndex': stories['lastStory'],\n    'position': 'Above',\n    'name': 'Tapir Story To Modify',\n    'height': 3.0\n})['story']\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyStory', {\n    'storyIndex': story['index'],\n    'name': 'Tapir Modified Story',\n    'height': 3.5,\n    'dispOnSections': False\n}))\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyStory', {\n    'storyIndex': story['index'],\n    'level': story['level'] + 0.5\n}))\n\naclib.RunTapirCommand ('DeleteStory', {'storyIndex': story['index']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyStory"
+  },
+  {
+   "name": "GetAutoTextKeys",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Retrieves the available autotext keys (name and embeddable key): the Project Info, layout, drawing, date and other autotexts Archicad lists, and the property based ones, optionally for a specific element. Embed a key in a Text or Label content by surrounding it with '<' and '>'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementId": {
+      "$ref": "#/ElementId",
+      "description": "Optional. The element to retrieve context dependent autotext keys for (its own properties, plus the ones common to all element types, e.g. 'Element ID', 'Area'). When omitted, only the property based autotext keys common to all element types are returned. The other autotexts (Project Info, layout, drawing, date, ...) are returned either way."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "autoTextKeys": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "The autotext's name, as shown in the Insert Autotext dialog of Archicad."
+        },
+        "key": {
+         "type": "string",
+         "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>', e.g. '<PROJECTNAME>' or '<PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548>'."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "key"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "autoTextKeys"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAutoTextKeysComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetAutoTextKeys.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetAutoTextKeys.py",
+    "description": "Prints the autotext keys (name and key) that a Text or Label can embed as <KEY>, with GetAutoTextKeys. Pass an elementId to get the keys of that element's type as well.",
+    "code": "\"\"\"Prints the autotext keys (name and key) that a Text or Label can embed as <KEY>, with GetAutoTextKeys.\n\nPass an elementId to get the keys of that element's type as well.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAutoTextKeys', {}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAutoTextKeys"
+  },
+  {
+   "name": "GetAutoTextName",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Retrieves the display names of one or more autotext keys (as returned inside a '<...>' embedded key), with a direct guid lookup for property-based keys instead of enumerating every property definition.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keys": {
+      "type": "array",
+      "description": "Autotext keys as returned by GetAutoTextKeys or GetProjectInfoFields (without the surrounding '<' and '>'), e.g. 'PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548' or 'PROJECTNAME'.",
+      "items": {
+       "$ref": "#/AutoTextKeyValue"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "keys"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "autoTextNames": {
+      "$ref": "#/AutoTextNamesOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "autoTextNames"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAutoTextNameComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetAutoTextName.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetAutoTextName.py",
+    "description": "Prints the display names of two autotext keys with GetAutoTextName.",
+    "code": "\"\"\"Prints the display names of two autotext keys with GetAutoTextName.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAutoTextName', {'keys': ['PROJECTNAME', 'PROJECTNUMBER']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAutoTextName"
+  },
+  {
+   "name": "GetAllAutoTextKeys",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Retrieves the autotext keys Archicad resolves without a context (Project Info, date and similar autotexts), each with its current value. It is not a complete list: it leaves out the property-based keys (PROPERTY-...) and the autotexts that need a layout, drawing or revision context (e.g. MASTERLAYOUTNAME, CURRENTISSUEID). GetAutoTextKeys lists every key with its name; InterpretAutoTexts resolves any key, optionally for an element.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "autoTexts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string",
+         "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>'."
+        },
+        "value": {
+         "type": "string",
+         "description": "The autotext's current value, as Archicad resolves it without a context."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "key",
+        "value"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "autoTexts"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAllAutoTextKeysComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetAllAutoTextKeys.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetAllAutoTextKeys.py",
+    "description": "Prints the first autotext keys Archicad resolves without a context, each with its current value, with GetAllAutoTextKeys. Property based keys and the ones that need a layout, drawing or revision context are not listed; GetAutoTextKeys lists every key. The keys and values depend on the project, the Archicad version and the UI language.",
+    "code": "\"\"\"Prints the first autotext keys Archicad resolves without a context, each with its current value, with GetAllAutoTextKeys.\n\nProperty based keys and the ones that need a layout, drawing or revision context are not listed;\nGetAutoTextKeys lists every key. The keys and values depend on the project, the Archicad version\nand the UI language.\n\"\"\"\nimport aclib\n\nautoTexts = aclib.RunTapirCommand ('GetAllAutoTextKeys', {})['autoTexts']\nprint (f'{len (autoTexts)} autotext keys, the first ones:')\naclib.PrintJson (autoTexts[:10])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAllAutoTextKeys"
+  },
+  {
+   "name": "InterpretAutoTexts",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Resolves one or more autotexts (e.g. '<LAYOUTID>') to their values, optionally in the context of an element, so a key can be tested before it is written into a Text or Label.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "autoTexts": {
+      "type": "array",
+      "description": "The autotexts to resolve, either as they are written in the content of a Text or Label element, e.g. '<LAYOUTID>' or '<PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548>', or as bare keys without the surrounding '<' and '>', e.g. 'LAYOUTID'.",
+      "items": {
+       "$ref": "#/AutoTextExpression"
+      },
+      "minItems": 1
+     },
+     "elementId": {
+      "$ref": "#/ElementId",
+      "description": "Optional. The element in whose context the autotexts are resolved, e.g. a Text on a layout for layout autotexts. When omitted, they are resolved without an element context."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "autoTexts"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "values": {
+      "type": "array",
+      "description": "One result per input autotext, in the same order.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/InterpretedAutoText"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "values"
+    ]
+   },
+   "grasshopperComponents": [
+    "InterpretAutoTextsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/InterpretAutoTexts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/InterpretAutoTexts.py",
+    "description": "Resolves the project name autotext to its value with InterpretAutoTexts. An autotext can be given as written in a Text ('<PROJECTNAME>') or as a bare key ('PROJECTNAME'). Pass an elementId (e.g. of a Text on a layout) to resolve them in that element's context.",
+    "code": "\"\"\"Resolves the project name autotext to its value with InterpretAutoTexts.\n\nAn autotext can be given as written in a Text ('<PROJECTNAME>') or as a bare key ('PROJECTNAME').\nPass an elementId (e.g. of a Text on a layout) to resolve them in that element's context.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('InterpretAutoTexts', {\n    'autoTexts': ['<PROJECTNAME>', 'PROJECTNAME']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#InterpretAutoTexts"
+  },
+  {
+   "name": "GetNoteAutotexts",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the autotexts available in the notes of an element type (e.g. a Dimension), each with the element types it is available for. The autotexts are identified by the numeric value of their API_NoteAutotextID. For a Dimension, the optional dimensionAppearance (Linear by default) chooses the dimension type. Needs Archicad 26 or later.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "noteOwnerType": {
+      "$ref": "#/ElementType",
+      "description": "The type of the element that owns the note, e.g. 'Dimension', 'RadialDimension', 'LevelDimension' or 'AngleDimension'."
+     },
+     "dimensionAppearance": {
+      "$ref": "#/DimensionAppearance",
+      "description": "Optional dimension type, as in the Dimension Settings, whose note autotexts are listed when noteOwnerType is 'Dimension'. Defaults to Linear. Not allowed with other owner types."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "noteOwnerType"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "noteAutotexts": {
+      "type": "array",
+      "description": "The autotexts available in the notes of the given owner type, in ascending order of autotextId.",
+      "items": {
+       "$ref": "#/NoteAutotextDetails"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "noteAutotexts"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetNoteAutotextsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetNoteAutotexts.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetNoteAutotexts.py",
+    "description": "Prints the autotexts available in the notes of linear and of elevation dimensions, with GetNoteAutotexts. For noteOwnerType 'Dimension' the optional dimensionAppearance (Linear, Cumulative, Baseline or Elevation) chooses the dimension type; it defaults to Linear. Requires Archicad 26 or later.",
+    "code": "\"\"\"Prints the autotexts available in the notes of linear and of elevation dimensions, with GetNoteAutotexts.\n\nFor noteOwnerType 'Dimension' the optional dimensionAppearance (Linear, Cumulative, Baseline or\nElevation) chooses the dimension type; it defaults to Linear.\n\nRequires Archicad 26 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetNoteAutotexts', {'noteOwnerType': 'Dimension'}))\naclib.PrintJson (aclib.RunTapirCommand ('GetNoteAutotexts', {'noteOwnerType': 'Dimension', 'dimensionAppearance': 'Elevation'}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetNoteAutotexts"
+  },
+  {
+   "name": "GetNoteAutoTextKeywords",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Retrieves the keywords of note autotexts (the autotexts of dimension, label and other element notes) by their numeric API_NoteAutotextID values. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "autoTextIds": {
+      "type": "array",
+      "description": "Numeric values of the API_NoteAutotextID enumeration of the Archicad API (the autotexts of dimension, label and other element notes).",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "autoTextIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "keywords": {
+      "type": "array",
+      "description": "One result per input id, in the same order.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/NoteAutoTextKeyword"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "keywords"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetNoteAutoTextKeywordsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetNoteAutoTextKeywords.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetNoteAutoTextKeywords.py",
+    "description": "Prints the keywords of the autotexts available in dimension notes with GetNoteAutoTextKeywords. Requires Archicad 26 or later.",
+    "code": "\"\"\"Prints the keywords of the autotexts available in dimension notes with GetNoteAutoTextKeywords.\n\nRequires Archicad 26 or later.\n\"\"\"\nimport aclib\n\nnoteAutotexts = aclib.RunTapirCommand ('GetNoteAutotexts', {'noteOwnerType': 'Dimension'})['noteAutotexts']\nif not noteAutotexts:\n    raise SystemExit ('No note autotexts found.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetNoteAutoTextKeywords', {\n    'autoTextIds': [a['autotextId'] for a in noteAutotexts]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetNoteAutoTextKeywords"
+  },
+  {
+   "name": "GetHotlinks",
+   "group": "Project Commands",
+   "version": "0.1.0",
+   "description": "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project. Nodes with no placed instance are listed too, with no instances (Archicad 26 and later): those created and not placed yet, and those whose instances were deleted, broken or merged, which Archicad keeps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sourceLocation": {
+      "type": "string",
+      "description": "Optional. Only the hotlink nodes of this source file are listed (the location of a top level node). Archicad keeps a node it created without a placed instance even after it is deleted, so a script lists the nodes of its own file with it. All nodes are listed when it is not given."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinks": {
+      "$ref": "#/Hotlinks"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinks"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetHotLinksComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/GetHotlinks.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetHotlinks.py",
+    "description": "Prints the hotlink nodes of the project (source file, name, type, placed instances and children) with GetHotlinks.",
+    "code": "\"\"\"Prints the hotlink nodes of the project (source file, name, type, placed instances and children) with GetHotlinks.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetHotlinks'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetHotlinks"
+  },
+  {
+   "name": "CreateHotlinkNodes",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Creates hotlink module nodes from source files. A node that already points at the same file is returned instead of duplicated (Archicad 26 and later; 25 cannot see an unplaced node).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkNodes": {
+      "type": "array",
+      "description": "The hotlink module nodes to create. A node that already points at the same source file (compared case-insensitively) is returned as it is, with existing: true, and the name and story settings asked for are ignored. On Archicad 25 a node that has not been placed yet cannot be found, so a repeated request there creates a second node.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sourceLocation": {
+         "type": "string",
+         "description": "Absolute path of the module source file (.mod or .pln)."
+        },
+        "name": {
+         "type": "string",
+         "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
+        },
+        "storyRangeType": {
+         "type": "string",
+         "description": "Optional. Which stories of the source are placed: all of them, or the single reference story. Ignored when a node for the same file already exists.",
+         "enum": [
+          "AllStories",
+          "SingleStory"
+         ]
+        },
+        "refFloorIndex": {
+         "type": "integer",
+         "description": "Optional index of the reference story in the source file. Defaults to 0. Ignored when a node for the same file already exists."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "sourceLocation"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkNodes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkNodes": {
+      "type": "array",
+      "description": "One item per requested node, in order: the node guid with its existing flag, or an error.",
+      "items": {
+       "$ref": "#/HotlinkNodeCreatedOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkNodes"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateHotlinkNodesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/CreateHotlinkNodes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/CreateHotlinkNodes.py",
+    "description": "Saves the first wall as a module in the temp folder, creates a hotlink node from it with CreateHotlinkNodes, then deletes the node. Needs at least one Wall.",
+    "code": "\"\"\"Saves the first wall as a module in the temp folder, creates a hotlink node from it with CreateHotlinkNodes, then deletes the node.\n\nNeeds at least one Wall.\n\"\"\"\nimport os\nimport tempfile\nimport aclib\n\nwalls = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\nmodulePath = os.path.join (tempfile.mkdtemp (), 'TapirExample.mod')\naclib.RunTapirCommand ('SaveAsModuleFile', {'moduleFilePath': modulePath, 'elements': walls})\n\nnode = aclib.RunTapirCommand ('CreateHotlinkNodes', {\n    'hotlinkNodes': [\n        {'sourceLocation': modulePath, 'name': 'Tapir Example', 'storyRangeType': 'AllStories'}\n    ]\n})['hotlinkNodes'][0]\naclib.PrintJson (node)\n\nif 'hotlinkNodeId' in node:\n    aclib.RunTapirCommand ('DeleteHotlinkNodes', {'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId']}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateHotlinkNodes"
+  },
+  {
+   "name": "CreateHotlinkInstances",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Places instances of hotlink module nodes at an origin, rotation and mirroring.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkInstances": {
+      "type": "array",
+      "description": "The hotlink instances to place.",
+      "items": {
+       "$ref": "#/HotlinkInstanceCreation"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkInstances"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateHotlinkInstancesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/CreateHotlinkInstances.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/CreateHotlinkInstances.py",
+    "description": "Places an instance of a hotlink node at (50, 0), rotated by 30 degrees, with CreateHotlinkInstances. The node is made from the first wall, saved as a module in the temp folder; at the end the node is deleted with its instance. Needs at least one Wall.",
+    "code": "\"\"\"Places an instance of a hotlink node at (50, 0), rotated by 30 degrees, with CreateHotlinkInstances.\n\nThe node is made from the first wall, saved as a module in the temp folder; at the end the node is\ndeleted with its instance. Needs at least one Wall.\n\"\"\"\nimport math\nimport os\nimport tempfile\nimport aclib\n\nwalls = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\nmodulePath = os.path.join (tempfile.mkdtemp (), 'TapirExample.mod')\naclib.RunTapirCommand ('SaveAsModuleFile', {'moduleFilePath': modulePath, 'elements': walls})\nnodeId = aclib.RunTapirCommand ('CreateHotlinkNodes', {'hotlinkNodes': [{'sourceLocation': modulePath}]})['hotlinkNodes'][0]['hotlinkNodeId']\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateHotlinkInstances', {\n    'hotlinkInstances': [{\n        'hotlinkNodeId': nodeId,\n        'origin': {'x': 50.0, 'y': 0.0},\n        'rotationAngle': math.radians (30),\n        'mirrored': False\n    }]\n}))\n\naclib.RunTapirCommand ('DeleteHotlinkNodes', {'hotlinkNodes': [{'hotlinkNodeId': nodeId}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateHotlinkInstances"
+  },
+  {
+   "name": "ChangeHotlinkInstances",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Moves, rotates or mirrors placed hotlink instances by changing their transformation. MoveElements and RotateElements do not work on hotlink instances.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkInstances": {
+      "type": "array",
+      "description": "The placed hotlink instances to change. Every field but elementId is optional; a field that is omitted keeps its current value.",
+      "items": {
+       "$ref": "#/HotlinkInstanceChange"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkInstances"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ChangeHotlinkInstancesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/ChangeHotlinkInstances.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ChangeHotlinkInstances.py",
+    "description": "Moves the first placed hotlink instance 1 m along x with ChangeHotlinkInstances, then moves it back. Needs at least one placed Hotlink.",
+    "code": "\"\"\"Moves the first placed hotlink instance 1 m along x with ChangeHotlinkInstances, then moves it back.\n\nNeeds at least one placed Hotlink.\n\"\"\"\nimport aclib\n\ninstances = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Hotlink'})['elements'][:1]\nif not instances:\n    raise SystemExit ('No placed hotlink in the project.')\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': instances})['detailsOfElements'][0]['details']\norigin = details['origin']\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeHotlinkInstances', {\n    'hotlinkInstances': [{\n        'elementId': instances[0]['elementId'],\n        'origin': {'x': origin['x'] + 1.0, 'y': origin['y'], 'z': origin['z']}\n    }]\n}))\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeHotlinkInstances', {\n    'hotlinkInstances': [{\n        'elementId': instances[0]['elementId'],\n        'origin': origin,\n        'rotationAngle': details['rotationAngle'],\n        'mirrored': details['mirrored']\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeHotlinkInstances"
+  },
+  {
+   "name": "UpdateHotlinks",
+   "group": "Project Commands",
+   "version": "1.7.1",
+   "description": "Re-reads the source files of hotlink module nodes and refreshes their cached content in the project, as the Hotlink Manager's Update button does.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkNodes": {
+      "type": "array",
+      "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does. Each result gives the id the node has afterwards, which after a relink may be a new one.",
+      "items": {
+       "$ref": "#/HotlinkNodeReference"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkNodes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/HotlinkNodeChangeResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "UpdateHotlinksComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/UpdateHotlinks.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/UpdateHotlinks.py",
+    "description": "Re-reads the source files of every top-level hotlink node with UpdateHotlinks, as the Hotlink Manager's Update does. Needs at least one hotlink.",
+    "code": "\"\"\"Re-reads the source files of every top-level hotlink node with UpdateHotlinks, as the Hotlink Manager's Update does.\n\nNeeds at least one hotlink.\n\"\"\"\nimport aclib\n\nhotlinks = aclib.RunTapirCommand ('GetHotlinks')['hotlinks']\nif not hotlinks:\n    raise SystemExit ('No hotlink in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdateHotlinks', {\n    'hotlinkNodes': [{'hotlinkNodeId': h['hotlinkNodeId']} for h in hotlinks]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UpdateHotlinks"
+  },
+  {
+   "name": "ChangeHotlinkNodes",
+   "group": "Project Commands",
+   "version": "1.7.1",
+   "description": "Repoints hotlink module nodes at other source files, as the Hotlink Manager's Relink button does. Follow it with UpdateHotlinks to re-read the content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hotlinkNodes": {
+      "type": "array",
+      "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks to re-read the content from the new file, giving it the hotlinkNodeId each result returns: Archicad may give a relinked node a new id, and the id given then no longer has the placed instances.",
+      "items": {
+       "$ref": "#/HotlinkNodeChange"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hotlinkNodes"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/HotlinkNodeChangeResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ChangeHotlinkNodesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Project/ChangeHotlinkNodes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ChangeHotlinkNodes.py",
+    "description": "Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back. Needs at least one hotlink whose source is a file on disk. Archicad may give a relinked node a new id, so each step goes on with the hotlinkNodeId the previous one returned.",
+    "code": "\"\"\"Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back.\n\nNeeds at least one hotlink whose source is a file on disk. Archicad may give a relinked node a new id,\nso each step goes on with the hotlinkNodeId the previous one returned.\n\"\"\"\nimport os\nimport shutil\nimport tempfile\nimport aclib\n\nhotlinks = aclib.RunTapirCommand ('GetHotlinks')['hotlinks']\nif not hotlinks:\n    raise SystemExit ('No hotlink in the project.')\nnode = hotlinks[0]\n\ncopyPath = os.path.join (tempfile.mkdtemp (), os.path.basename (node['location']))\nshutil.copyfile (node['location'], copyPath)\n\ndef Relink (nodeId, path):\n    changed = aclib.RunTapirCommand ('ChangeHotlinkNodes', {\n        'hotlinkNodes': [{'hotlinkNodeId': nodeId, 'sourceLocation': path}]\n    })\n    aclib.PrintJson (changed)\n    updated = aclib.RunTapirCommand ('UpdateHotlinks', {\n        'hotlinkNodes': [{'hotlinkNodeId': changed['executionResults'][0]['hotlinkNodeId']}]\n    })\n    return updated['executionResults'][0]['hotlinkNodeId']\n\nnodeId = Relink (node['hotlinkNodeId'], copyPath)\naclib.RunTapirCommand ('GetHotlinks')\nRelink (nodeId, node['location'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeHotlinkNodes"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AutoTextName": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The autotext's display name, as shown in the Insert Autotext dialog of Archicad."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "AutoTextNameOrError": {
+   "type": "object",
+   "description": "The display name of one autotext key, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/AutoTextName"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "AutoTextNamesOrErrors": {
+   "type": "array",
+   "description": "One result per input key, in the same order.",
+   "items": {
+    "$ref": "#/AutoTextNameOrError"
+   }
+  },
+  "ProjectInfoGroupId": {
+   "type": "object",
+   "description": "The identifier of a Project Info group. Available from Archicad 30.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AutoTextExpression": {
+   "type": "string",
+   "minLength": 1,
+   "description": "An autotext expression to evaluate."
+  },
+  "InterpretedAutoText": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "string",
+     "description": "The resolved value of the autotext."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value"
+   ],
+   "description": "The value returned for an evaluated autotext expression."
+  },
+  "NoteAutotextDetails": {
+   "type": "object",
+   "properties": {
+    "autotextId": {
+     "type": "integer",
+     "description": "The numeric value of the autotext's API_NoteAutotextID in the Archicad API."
+    },
+    "elementTypes": {
+     "type": "array",
+     "description": "The element types the autotext is available for.",
+     "items": {
+      "$ref": "#/ElementType"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "autotextId",
+    "elementTypes"
+   ]
+  },
+  "ProjectInfoGroupRename": {
+   "type": "object",
+   "properties": {
+    "projectInfoGroupId": {
+     "$ref": "#/ProjectInfoGroupId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The new name of the group. It must not be used by another group.",
+     "minLength": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoGroupId",
+    "name"
+   ]
+  },
+  "ProjectInfoGroupMove": {
+   "type": "object",
+   "properties": {
+    "projectInfoGroupId": {
+     "$ref": "#/ProjectInfoGroupId"
+    },
+    "beforeProjectInfoGroupId": {
+     "$ref": "#/ProjectInfoGroupId",
+     "description": "The group to move the group before. When omitted, the group is moved to the end of the group list."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoGroupId"
+   ]
+  },
+  "HotlinkNodeChange": {
+   "type": "object",
+   "properties": {
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId"
+    },
+    "sourceLocation": {
+     "type": "string",
+     "description": "Absolute path of the new module source file (.mod or .pln)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hotlinkNodeId",
+    "sourceLocation"
+   ],
+   "description": "Changes to one hotlink node."
+  },
+  "HotlinkNodeReference": {
+   "type": "object",
+   "properties": {
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hotlinkNodeId"
+   ],
+   "description": "A reference to one hotlink node."
+  },
+  "ProjectInfoFieldMove": {
+   "type": "object",
+   "properties": {
+    "projectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId"
+    },
+    "projectInfoGroupId": {
+     "$ref": "#/ProjectInfoGroupId",
+     "description": "The group to move the field to. To reorder a field within its group, give its current group."
+    },
+    "beforeProjectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId",
+     "description": "The field of the target group to move the field before. When omitted, the field is moved to the end of the group."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoFieldId",
+    "projectInfoGroupId"
+   ]
+  },
+  "ProjectInfoFieldRename": {
+   "type": "object",
+   "properties": {
+    "projectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The new name of the field. It must not be used by another field.",
+     "minLength": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoFieldId",
+    "name"
+   ]
+  },
+  "StoryInsertionPosition": {
+   "type": "string",
+   "description": "Whether the new story is inserted directly above or directly below the story of storyIndex.",
+   "enum": [
+    "Above",
+    "Below"
+   ]
+  },
+  "ProjectInfoGroupIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "projectInfoGroupId": {
+     "$ref": "#/ProjectInfoGroupId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoGroupId"
+   ]
+  },
+  "ProjectInfoFieldId": {
+   "type": "object",
+   "description": "The identifier of a field of a Project Info group. It is not the autotext key that GetProjectInfoFields returns as projectInfoId. Available from Archicad 30.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ProjectInfoFieldIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "projectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoFieldId"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Hotlinks": {
+   "type": "array",
+   "description": "A list of hotlink nodes. At the top level, the nodes with no placed instance (Archicad 26 and later) follow the tree, with an empty instances list: those created and not placed yet (CreateHotlinkNodes), and those whose instances were deleted, broken or merged, which Archicad keeps.",
+   "items": {
+    "$ref": "#/Hotlink"
+   }
+  },
+  "Hotlink": {
+   "type": "object",
+   "description": "The details of a hotlink node.",
+   "properties": {
+    "location": {
+     "type": "string",
+     "description": "The path of the hotlink file."
+    },
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The display name of the hotlink node."
+    },
+    "type": {
+     "$ref": "#/HotlinkType"
+    },
+    "instances": {
+     "$ref": "#/Elements",
+     "description": "The hotlink instance elements placed from the node, in the order Archicad returns them - the input of ChangeHotlinkInstances and DeleteElements. Omitted when the node's instances cannot be read."
+    },
+    "children": {
+     "$ref": "#/Hotlinks",
+     "description": "The children of the hotlink node if it has any."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "location"
+   ]
+  },
+  "HotlinkNodeId": {
+   "type": "object",
+   "description": "The identifier of a hotlink node - the reference to a module source file, which instances are placed from.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "HotlinkOrigin": {
+   "type": "object",
+   "description": "Where a hotlink instance's origin lands, in the project's coordinates.",
+   "properties": {
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "z": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "HotlinkNodeCreated": {
+   "type": "object",
+   "properties": {
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId"
+    },
+    "existing": {
+     "type": "boolean",
+     "description": "True when a node for the same source file already existed and was returned instead of created."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hotlinkNodeId",
+    "existing"
+   ]
+  },
+  "HotlinkNodeCreatedOrError": {
+   "type": "object",
+   "description": "The created (or already existing) node's guid, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/HotlinkNodeCreated"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "HotlinkNodeChanged": {
+   "type": "object",
+   "description": "The result of a successful relink or update of a hotlink node.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId",
+     "description": "The id the node has afterwards, the one GetHotlinks lists and the commands that take a node need from now on. Archicad may give a relinked or updated node a new id and move its placed instances to it; the id given is then no longer the node."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "hotlinkNodeId"
+   ]
+  },
+  "HotlinkNodeChangedOrFailed": {
+   "type": "object",
+   "description": "The node's id afterwards, or why the change failed.",
+   "oneOf": [
+    {
+     "$ref": "#/HotlinkNodeChanged"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "HotlinkNodeChangeResults": {
+   "type": "array",
+   "description": "One result per requested node, in order: success with the id the node has afterwards, or why it failed.",
+   "items": {
+    "$ref": "#/HotlinkNodeChangedOrFailed"
+   }
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "HotlinkType": {
+   "type": "string",
+   "description": "Module or XRef.",
+   "enum": [
+    "Module",
+    "XRef"
+   ]
+  },
+  "ProjectInfoFieldData": {
+   "type": "object",
+   "properties": {
+    "projectInfoName": {
+     "type": "string",
+     "description": "Display name of the project info field.",
+     "minLength": 1
+    },
+    "projectInfoValue": {
+     "type": "string",
+     "description": "Initial value of the project info field."
+    },
+    "projectInfoGroupId": {
+     "$ref": "#/ProjectInfoGroupId",
+     "description": "The Project Info group to create the field in. Available from Archicad 30, where the field goes to the first group when omitted; on older versions giving it is an error."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoName"
+   ]
+  },
+  "HotlinkInstanceChange": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "origin": {
+     "$ref": "#/HotlinkOrigin",
+     "description": "If z is omitted, the instance's current z is kept."
+    },
+    "rotationAngle": {
+     "type": "number",
+     "description": "Rotation about the origin, counter-clockwise, in radians."
+    },
+    "mirrored": {
+     "type": "boolean",
+     "description": "Reflect the module's local X axis before the rotation."
+    },
+    "floorDifference": {
+     "type": "integer"
+    },
+    "skipNested": {
+     "type": "boolean"
+    },
+    "suspendFixAngle": {
+     "type": "boolean"
+    },
+    "ignoreTopFloorLinks": {
+     "type": "boolean"
+    },
+    "relinkWallOpenings": {
+     "type": "boolean"
+    },
+    "adjustLevelDiffs": {
+     "type": "boolean"
+    },
+    "layerIndex": {
+     "type": "integer",
+     "description": "Move the instance to this layer. A layerIndex that is not a layer of the project is refused."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "HotlinkInstanceCreation": {
+   "type": "object",
+   "properties": {
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId",
+     "description": "The node to place, from GetHotlinks or CreateHotlinkNodes. On Archicad 25 a node that has never been placed cannot be read, so a node created through the API can only be placed from Archicad 26 on."
+    },
+    "origin": {
+     "$ref": "#/HotlinkOrigin",
+     "description": "If z is omitted, the instance is placed at 0."
+    },
+    "rotationAngle": {
+     "type": "number",
+     "description": "Optional rotation about the origin, counter-clockwise, in radians. Defaults to 0."
+    },
+    "mirrored": {
+     "type": "boolean",
+     "description": "Optional. Reflects the module's local X axis before the rotation. Defaults to false."
+    },
+    "floorIndex": {
+     "type": "integer",
+     "description": "Optional story the instance is placed on. Defaults to the current story."
+    },
+    "floorDifference": {
+     "type": "integer",
+     "description": "Optional story offset applied to the module's stories. Defaults to the hotlink tool's current default."
+    },
+    "layerIndex": {
+     "type": "integer",
+     "description": "Optional layer of the instance. Defaults to the hotlink tool's current default layer; when that layer has been deleted, the instance is refused with an error that names it. A layerIndex that is not a layer of the project is refused."
+    },
+    "skipNested": {
+     "type": "boolean",
+     "description": "Optional. Do not place hotlinks nested inside the module. Defaults to the hotlink tool's current default."
+    },
+    "suspendFixAngle": {
+     "type": "boolean",
+     "description": "Optional. Rotate fixed-angle elements with the module. Defaults to the hotlink tool's current default."
+    },
+    "ignoreTopFloorLinks": {
+     "type": "boolean",
+     "description": "Optional. Top-linked elements keep their height rather than their top story link. Defaults to the hotlink tool's current default."
+    },
+    "relinkWallOpenings": {
+     "type": "boolean",
+     "description": "Optional. Defaults to the hotlink tool's current default."
+    },
+    "adjustLevelDiffs": {
+     "type": "boolean",
+     "description": "Optional. Defaults to the hotlink tool's current default."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hotlinkNodeId",
+    "origin"
+   ]
+  },
+  "AutoTextKeyValue": {
+   "type": "string",
+   "minLength": 1
+  },
+  "ProjectInfoGroupIdOrError": {
+   "type": "object",
+   "description": "A Project Info group identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ProjectInfoGroupIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ProjectInfoGroupIdsOrErrors": {
+   "type": "array",
+   "description": "A list of Project Info group identifiers or errors.",
+   "items": {
+    "$ref": "#/ProjectInfoGroupIdOrError"
+   }
+  },
+  "CreatedProjectInfoFieldOrError": {
+   "type": "object",
+   "description": "A created project info field or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/CreatedProjectInfoField"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "CreatedProjectInfoFieldsOrErrors": {
+   "type": "array",
+   "description": "A list of created project info fields or errors, one per requested field.",
+   "items": {
+    "$ref": "#/CreatedProjectInfoFieldOrError"
+   }
+  },
+  "DimensionAppearance": {
+   "type": "string",
+   "enum": [
+    "Linear",
+    "Cumulative",
+    "Baseline",
+    "Elevation"
+   ],
+   "description": "The dimension type, as in the Dimension Settings."
+  },
+  "StoryParameters": {
+   "type": "object",
+   "description": "Represents all parameters of a single project story, including its unique identifiers. Used in API responses.",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The story index."
+    },
+    "floorId": {
+     "type": "integer",
+     "description": "Unique ID of the story."
+    },
+    "dispOnSections": {
+     "type": "boolean",
+     "description": "Story level lines should appear on sections and elevations."
+    },
+    "level": {
+     "type": "number",
+     "description": "The story level."
+    },
+    "height": {
+     "type": "number",
+     "description": "Story height, calculated as the level of the story above minus this story's level. The topmost story gets its height from the virtual story that Archicad keeps above it in the story settings; only an Archicad that did not report that virtual story would leave the top story without a height."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the story."
+    },
+    "ifcId": {
+     "type": "string",
+     "description": "The IFC GlobalId of the story, i.e. of the IfcBuildingStorey it is exported as (the same identifier the IFC Project Manager shows). Available from Archicad 28; older versions omit it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "floorId",
+    "dispOnSections",
+    "level",
+    "name"
+   ]
+  },
+  "StoriesParameters": {
+   "type": "array",
+   "description": "A list of project stories, each with their complete parameters.",
+   "items": {
+    "$ref": "#/StoryParameters"
+   }
+  },
+  "StorySettings": {
+   "type": "object",
+   "description": "Contains the configurable settings for creating or modifying a story. Used as input in API requests.",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The story index. Optional. The stories are matched to the existing ones positionally, from the bottom up. Giving the index of any of them pins the numbering of the whole list, so stories below the existing structure - basements with negative indices - can be requested as well. When given for more than one story, the indices must be consecutive."
+    },
+    "dispOnSections": {
+     "type": "boolean",
+     "description": "Story level lines should appear on sections and elevations."
+    },
+    "level": {
+     "type": "number",
+     "description": "The story level."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the story."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "dispOnSections",
+    "level",
+    "name"
+   ]
+  },
+  "StoriesSettings": {
+   "type": "array",
+   "description": "A list of story settings, used as input for creating or modifying multiple stories.",
+   "items": {
+    "$ref": "#/StorySettings"
+   }
+  },
+  "ProjectInfoFields": {
+   "type": "array",
+   "description": "A list of project info fields.",
+   "items": {
+    "$ref": "#/ProjectInfoField"
+   }
+  },
+  "ProjectInfoField": {
+   "type": "object",
+   "properties": {
+    "projectInfoId": {
+     "type": "string",
+     "description": "The id of the project info field."
+    },
+    "projectInfoName": {
+     "type": "string",
+     "description": "The name of the project info field visible on UI."
+    },
+    "projectInfoValue": {
+     "type": "string",
+     "description": "The value of the project info field."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoId",
+    "projectInfoName",
+    "projectInfoValue"
+   ]
+  },
+  "CreatedProjectInfoField": {
+   "type": "object",
+   "properties": {
+    "projectInfoId": {
+     "type": "string",
+     "description": "The id of the project info field: its autotext key, as GetProjectInfoFields returns it and SetProjectInfoField takes it. On Archicad 30 it is given only when exactly one project info autotext has the name of the new field, and omitted otherwise."
+    },
+    "projectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId",
+     "description": "The id of the field in the Project Info groups, as GetProjectInfoGroups returns it. Available from Archicad 30."
+    },
+    "projectInfoName": {
+     "type": "string",
+     "description": "The name of the project info field visible on UI."
+    },
+    "projectInfoValue": {
+     "type": "string",
+     "description": "The value of the project info field."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoName",
+    "projectInfoValue"
+   ]
+  },
+  "ProjectInfoGroups": {
+   "type": "array",
+   "description": "The Project Info groups in their order in the Project Info dialog. Available from Archicad 30.",
+   "items": {
+    "$ref": "#/ProjectInfoGroup"
+   }
+  },
+  "ProjectInfoGroup": {
+   "type": "object",
+   "properties": {
+    "projectInfoGroupId": {
+     "$ref": "#/ProjectInfoGroupId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the group."
+    },
+    "fields": {
+     "type": "array",
+     "description": "The fields of the group in their order, including the subfields of calculated fields (e.g. the address components of a full address field).",
+     "items": {
+      "$ref": "#/ProjectInfoGroupField"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoGroupId",
+    "name",
+    "fields"
+   ]
+  },
+  "ProjectInfoGroupField": {
+   "type": "object",
+   "properties": {
+    "projectInfoFieldId": {
+     "$ref": "#/ProjectInfoFieldId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The name of the field visible on UI."
+    },
+    "value": {
+     "type": "string",
+     "description": "The value of the field. The value of a field with subfields is calculated from the subfields."
+    },
+    "projectInfoId": {
+     "type": "string",
+     "description": "The autotext key of the field, as GetProjectInfoFields returns it and SetProjectInfoField takes it. Given when exactly one project info autotext has the name of the field, omitted otherwise."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectInfoFieldId",
+    "name",
+    "value"
+   ]
+  },
+  "NoteAutoTextKeyword": {
+   "type": "object",
+   "properties": {
+    "keyword": {
+     "type": "string",
+     "description": "The keyword of the note autotext."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "keyword"
+   ]
+  }
+ }
+}

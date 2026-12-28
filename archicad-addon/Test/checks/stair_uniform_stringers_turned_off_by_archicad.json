@@ -1,0 +1,59 @@
+{
+  "title": "Stairs: the left and right stringers of a new stair read uniform (uniformLeftRightSideSupports), and Archicad turns the flag of the flight off itself when its left stringer changes alone (field coverage #3117)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "create a straight stair",
+      "command": "CreateStairs",
+      "params": { "stairsData": [{"baseLinePoints": [{"x": 800.0, "y": 800.0}, {"x": 806.0, "y": 800.0}], "zCoordinate": 0.0, "floorIndex": 0, "totalHeight": 2.8, "flightWidth": 1.2}] },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "show the stringers of the flight and the landing",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "structures": [
+              { "role": "Run", "side": "LeftSide", "visible": true },
+              { "role": "Run", "side": "RightSide", "visible": true },
+              { "role": "Landing", "side": "LeftSide", "visible": true },
+              { "role": "Landing", "side": "RightSide", "visible": true }
+            ]
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "the left and right stringers are uniform",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.run", "eq": true, "name": "flight stringers uniform" },
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.landing", "eq": true, "name": "landing stringers uniform" }
+      ]
+    },
+    {
+      "id": "a wider left stringer of the flight",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": { "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "structures": [{"role": "Run", "side": "LeftSide", "sideStair": {"width": 0.09}}]}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "Archicad turned the flight's uniform stringers off itself",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.run", "eq": false, "name": "flight stringers no longer uniform" },
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.landing", "eq": true, "name": "landing stringers still uniform" }
+      ]
+    }
+  ]
+}

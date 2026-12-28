@@ -1,10 +1,14 @@
 #include "ClassificationCommands.hpp"
+#include "CommandCancel.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
 
 #ifdef ServerMainVers_2900
 #include <chrono>
 #endif
+#include <algorithm>
+#include <string>
+#include <vector>
 
 GetClassificationsOfElementsCommand::GetClassificationsOfElementsCommand () :
     CommandBase (CommonSchema::Used)
@@ -44,6 +48,9 @@ GS::Optional<GS::UniString> GetClassificationsOfElementsCommand::GetRawResponseS
             "elementClassifications": {
                 "$ref": "#/ElementClassificationsOrErrors",
                 "description": "Order of the ids are the same as in the input. Non-existing elements or non-existing classification systems are represented by error objects."
+            },
+            "cancelled": {
+                "$ref": "#/CancelledFlag"
             }
         },
         "additionalProperties": false,
@@ -64,7 +71,12 @@ GS::ObjectState GetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
     GS::ObjectState response;
     const auto& elementClassifications = response.AddList<GS::ObjectState> ("elementClassifications");
 
+    CommandProgress progress ("Classifications", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             elementClassifications (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -103,6 +115,7 @@ GS::ObjectState GetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
         elementClassifications (elementClassification);
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -303,10 +316,15 @@ GS::ObjectState SetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
         }
     }
 
+    CommandProgress progress ("Setting classifications", static_cast<UInt32> (elementClassifications.GetSize ()));
+    UInt32 done = 0;
     // On a dry run the same checks are made, outside an undo scope, and each classification that
     // would be set is reported with the element's classification in that system now.
     CallUndoableCommandOrDryRun (dryRun, "SetClassificationsOfElementsCommand", [&] () -> GSErrCode {
         for (const GS::ObjectState& elementClassification : elementClassifications) {
+            if (!progress.Step (done++)) {
+                return APIERR_CANCEL;
+            }
             const GS::ObjectState* elementId = elementClassification.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
@@ -402,6 +420,9 @@ GS::ObjectState SetClassificationsOfElementsCommand::Execute (const GS::ObjectSt
 
         return NoError;
     });
+    if (progress.IsCancelled ()) {
+        return CreateCancelledErrorResponse (progress);
+    }
 
     if (!dryRun) {
         changeReporter.Report ();
@@ -951,7 +972,11 @@ GS::ObjectState SetClassificationsOfElementDefaultsCommand::Execute (const GS::O
                 const API_Guid classificationItemGuid = GetGuidFromObjectState (*classificationItemId);
 
                 const GSErrCode err = TAPIR_Element_AddClassificationItemDefault (typeID, classificationItemGuid);
-                if (err != NoError) {
+                if (err == APIERR_BADCLASSIFICATION) {
+                    executionResults (CreateFailedExecutionResult (err,
+                        GS::UniString::Printf ("Archicad refused the classification item for the %T tool defaults: the item is not available for that element type.", elementTypeStr.ToPrintf ())));
+                    continue;
+                } else if (err != NoError) {
                     executionResults (CreateFailedExecutionResult (err, "Failed to set classification item for the element defaults"));
                     continue;
                 }
@@ -1908,6 +1933,460 @@ GS::ObjectState ImportClassificationsXmlCommand::Execute (const GS::ObjectState&
     return response;
 }
 
+// The items of a classification system, or the children of an item, in Archicad's order.
+struct ClassificationNode {
+    API_ClassificationItem          item;
+    std::vector<ClassificationNode> children;
+};
+using ClassificationNodes = std::vector<ClassificationNode>;
+
+struct ClassificationTree {
+    API_ClassificationSystem system;
+    ClassificationNodes      roots;
+};
+
+static GSErrCode ReadClassificationNodes (const GS::Array<API_ClassificationItem>& items, ClassificationNodes& nodes)
+{
+    for (const API_ClassificationItem& item : items) {
+        ClassificationNode node { item, {} };
+        GS::Array<API_ClassificationItem> children;
+        GSErrCode err = ACAPI_Classification_GetClassificationItemChildren (item.guid, children);
+        if (err == NoError) {
+            err = ReadClassificationNodes (children, node.children);
+        }
+        if (err != NoError) {
+            return err;
+        }
+        nodes.push_back (std::move (node));
+    }
+    return NoError;
+}
+
+static GSErrCode ReadClassificationTree (const API_Guid& systemGuid, ClassificationTree& tree)
+{
+    tree = {};
+    tree.system.guid = systemGuid;
+    GSErrCode err = ACAPI_Classification_GetClassificationSystem (tree.system);
+    if (err != NoError) {
+        return err;
+    }
+    GS::Array<API_ClassificationItem> roots;
+    err = ACAPI_Classification_GetClassificationSystemRootItems (systemGuid, roots);
+    return err == NoError ? ReadClassificationNodes (roots, tree.roots) : err;
+}
+
+// Finds an item in the tree: the list it is in and its place there.
+static bool FindClassificationNode (ClassificationNodes& nodes, const API_Guid& itemGuid, ClassificationNodes*& siblings, size_t& index)
+{
+    for (size_t i = 0; i < nodes.size (); ++i) {
+        if (nodes[i].item.guid == itemGuid) {
+            siblings = &nodes;
+            index = i;
+            return true;
+        }
+        if (FindClassificationNode (nodes[i].children, itemGuid, siblings, index)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool IsSameClassificationOrder (const ClassificationNodes& one, const ClassificationNodes& other)
+{
+    return std::equal (one.begin (), one.end (), other.begin (), other.end (), [] (const ClassificationNode& a, const ClassificationNode& b) {
+        return a.item.guid == b.item.guid && IsSameClassificationOrder (a.children, b.children);
+    });
+}
+
+static void CollectClassificationItems (const ClassificationNodes& nodes, GS::Array<API_ClassificationItem>& items)
+{
+    for (const ClassificationNode& node : nodes) {
+        items.Push (node.item);
+        CollectClassificationItems (node.children, items);
+    }
+}
+
+// What is different between the tree asked for and the one Archicad has; empty when they are the same.
+static GS::UniString DescribeClassificationTreeDifference (const ClassificationTree& wanted, const ClassificationTree& read)
+{
+    const API_ClassificationSystem& a = wanted.system;
+    const API_ClassificationSystem& b = read.system;
+    if (a.name != b.name || a.description != b.description || a.source != b.source || a.editionVersion != b.editionVersion ||
+        ClassificationSystemDateToString (a) != ClassificationSystemDateToString (b)) {
+        return "the data of the classification system '" + a.name + "' would change";
+    }
+    GS::Array<API_ClassificationItem> wantedItems;
+    GS::Array<API_ClassificationItem> readItems;
+    CollectClassificationItems (wanted.roots, wantedItems);
+    CollectClassificationItems (read.roots, readItems);
+    GS::HashTable<API_Guid, API_ClassificationItem> readItemsByGuid;
+    for (const API_ClassificationItem& item : readItems) {
+        readItemsByGuid.Add (item.guid, item);
+    }
+    for (const API_ClassificationItem& item : wantedItems) {
+        const API_ClassificationItem* readItem = readItemsByGuid.GetPtr (item.guid);
+        if (readItem == nullptr) {
+            return "the item '" + item.id + "' would be deleted";
+        }
+        if (readItem->id != item.id || readItem->name != item.name || readItem->description != item.description) {
+            return "the texts of the item '" + item.id + "' would change";
+        }
+    }
+    if (readItems.GetSize () != wantedItems.GetSize ()) {
+        return "an item would be created";
+    }
+    if (!IsSameClassificationOrder (wanted.roots, read.roots)) {
+        return "the items did not come into the asked order";
+    }
+    return {};
+}
+
+// The elements classified with each item of the tree.
+static GSErrCode ReadElementsOfClassificationNodes (const ClassificationNodes& nodes, GS::HashTable<API_Guid, GS::HashSet<API_Guid>>& elementsOfItems)
+{
+    for (const ClassificationNode& node : nodes) {
+        GS::Array<API_Guid> elemGuids;
+        GSErrCode err = ACAPI_Element_GetElementsWithClassification (node.item.guid, elemGuids);
+        if (err != NoError) {
+            return err;
+        }
+        GS::HashSet<API_Guid> elements;
+        for (const API_Guid& elemGuid : elemGuids) {
+            elements.Add (elemGuid);
+        }
+        elementsOfItems.Add (node.item.guid, elements);
+        err = ReadElementsOfClassificationNodes (node.children, elementsOfItems);
+        if (err != NoError) {
+            return err;
+        }
+    }
+    return NoError;
+}
+
+static bool IsSameGuidSet (const GS::HashSet<API_Guid>& one, const GS::HashSet<API_Guid>& other)
+{
+    if (one.GetSize () != other.GetSize ()) {
+        return false;
+    }
+    for (const API_Guid& guid : one) {
+        if (!other.Contains (guid)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void AppendXmlElement (std::string& xml, const char* tag, const GS::UniString& text)
+{
+    xml.append ("<").append (tag).append (">");
+    const std::string utf8 (text.ToCStr (CC_UTF8).Get ());
+    for (const char c : utf8) {
+        switch (c) {
+            case '&':  xml += "&amp;"; break;
+            case '<':  xml += "&lt;";  break;
+            case '>':  xml += "&gt;";  break;
+            // As character references, so that reading the XML does not make spaces of them.
+            case '\t': xml += "&#9;";  break;
+            case '\n': xml += "&#10;"; break;
+            case '\r': xml += "&#13;"; break;
+            default:   xml += c;       break;
+        }
+    }
+    xml.append ("</").append (tag).append (">");
+}
+
+static void AppendClassificationNodesXml (std::string& xml, const char* tag, const ClassificationNodes& nodes)
+{
+    xml.append ("<").append (tag).append (">");
+    for (const ClassificationNode& node : nodes) {
+        xml += "<Item>";
+        AppendXmlElement (xml, "ID", node.item.id);
+        AppendXmlElement (xml, "Name", node.item.name);
+        AppendXmlElement (xml, "Description", node.item.description);
+        AppendClassificationNodesXml (xml, "Children", node.children);
+        xml += "</Item>";
+    }
+    xml.append ("</").append (tag).append (">");
+}
+
+// The whole system in the XML format of the Classification Manager.
+static GS::UniString ClassificationTreeToXml (const ClassificationTree& tree)
+{
+    const API_ClassificationSystem& system = tree.system;
+#ifdef ServerMainVers_2900
+    const int year = static_cast<int> (system.editionDate.year ());
+    const unsigned month = static_cast<unsigned> (system.editionDate.month ());
+    const unsigned day = static_cast<unsigned> (system.editionDate.day ());
+#else
+    const int year = static_cast<int> (system.editionDate.year);
+    const unsigned month = static_cast<unsigned> (system.editionDate.month);
+    const unsigned day = static_cast<unsigned> (system.editionDate.day);
+#endif
+    std::string xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?><BuildingInformation><Classification><System>";
+    AppendXmlElement (xml, "Name", system.name);
+    AppendXmlElement (xml, "EditionVersion", system.editionVersion);
+    xml += "<EditionDate>";
+    AppendXmlElement (xml, "Year", GS::UniString::Printf ("%d", year));
+    AppendXmlElement (xml, "Month", GS::UniString::Printf ("%u", month));
+    AppendXmlElement (xml, "Day", GS::UniString::Printf ("%u", day));
+    xml += "</EditionDate>";
+    AppendXmlElement (xml, "Description", system.description);
+    AppendXmlElement (xml, "Source", system.source);
+    AppendClassificationNodesXml (xml, "Items", tree.roots);
+    xml += "</System></Classification></BuildingInformation>";
+    return GS::UniString (xml.c_str (), CC_UTF8);
+}
+
+// Puts the item where the move asks for, in the tree read from Archicad. Returns why it cannot be
+// there and leaves the tree as it is; empty when the item is at its new place.
+static GS::UniString MoveClassificationNode (ClassificationNodes& roots, const API_Guid& itemGuid, const GS::ObjectState& move)
+{
+    const GS::ObjectState* parentId = move.Get ("parentClassificationItemId");
+    const GS::ObjectState* previousId = move.Get ("previousClassificationItemId");
+    const GS::ObjectState* nextId = move.Get ("nextClassificationItemId");
+    bool topLevel = false;
+    move.Get ("topLevel", topLevel);
+    GS::UniString position;
+    move.Get ("position", position);
+
+    if ((parentId != nullptr) + topLevel + (previousId != nullptr) + (nextId != nullptr) > 1) {
+        return "Give only one of parentClassificationItemId, topLevel, previousClassificationItemId and nextClassificationItemId: an item placed beside another one gets the parent of that item.";
+    }
+    if (!position.IsEmpty () && (previousId != nullptr || nextId != nullptr)) {
+        return "position cannot be combined with previousClassificationItemId or nextClassificationItemId.";
+    }
+
+    ClassificationNodes* siblings = nullptr;
+    size_t index = 0;
+    if (!FindClassificationNode (roots, itemGuid, siblings, index)) {
+        return "The item is not listed in its classification system.";
+    }
+
+    const GS::ObjectState* targetId = parentId != nullptr ? parentId : previousId != nullptr ? previousId : nextId;
+    const API_Guid targetGuid = targetId != nullptr ? GetGuidFromObjectState (*targetId) : APINULLGuid;
+    ClassificationNodes* targetSiblings = nullptr;
+    size_t targetIndex = 0;
+    if (targetId != nullptr) {
+        if (targetGuid == itemGuid) {
+            return "An item cannot be moved below or beside itself.";
+        }
+        if (FindClassificationNode ((*siblings)[index].children, targetGuid, targetSiblings, targetIndex)) {
+            return "An item cannot be moved below itself.";
+        }
+        if (!FindClassificationNode (roots, targetGuid, targetSiblings, targetIndex)) {
+            return GS::UniString (parentId != nullptr ? "parentClassificationItemId" : previousId != nullptr ? "previousClassificationItemId" : "nextClassificationItemId") +
+                   " is not an item of the classification system of the item to move.";
+        }
+    }
+
+    ClassificationNode node = std::move ((*siblings)[index]);
+    siblings->erase (siblings->begin () + index);
+
+    // Taking the item out can have moved the list the target is in, so it is looked for again.
+    ClassificationNodes* newSiblings = topLevel ? &roots : siblings;
+    if (targetId != nullptr) {
+        FindClassificationNode (roots, targetGuid, targetSiblings, targetIndex);
+        newSiblings = parentId != nullptr ? &(*targetSiblings)[targetIndex].children : targetSiblings;
+    }
+    size_t newIndex = position == "first" ? 0 : newSiblings->size ();
+    if (previousId != nullptr) {
+        newIndex = targetIndex + 1;
+    } else if (nextId != nullptr) {
+        newIndex = targetIndex;
+    }
+    newSiblings->insert (newSiblings->begin () + newIndex, std::move (node));
+    return {};
+}
+
+MoveClassificationItemsCommand::MoveClassificationItemsCommand () :
+    CommandBase (CommonSchema::Used)
+{}
+
+GS::String MoveClassificationItemsCommand::GetName () const
+{
+    return "MoveClassificationItems";
+}
+
+GS::Optional<GS::UniString> MoveClassificationItemsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "classificationItemsToMove": {
+                "type": "array",
+                "description": "The items to move, one after the other. An item moves with the items below it, and only within its classification system.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "classificationItemId": { "$ref": "#/ClassificationItemId", "description": "The item to move." },
+                        "parentClassificationItemId": { "$ref": "#/ClassificationItemId", "description": "Optional. The new parent of the item. Give at most one of parentClassificationItemId, topLevel, previousClassificationItemId and nextClassificationItemId; without any the item stays in its parent." },
+                        "topLevel": { "type": "boolean", "description": "Optional, false by default. true moves the item to the top level of its classification system." },
+                        "previousClassificationItemId": { "$ref": "#/ClassificationItemId", "description": "Optional. The item is placed right after this item, in the same parent." },
+                        "nextClassificationItemId": { "$ref": "#/ClassificationItemId", "description": "Optional. The item is placed right before this item, in the same parent." },
+                        "position": { "type": "string", "description": "Optional, last by default. The place among the children of the parent, or on the top level. Cannot be combined with previousClassificationItemId or nextClassificationItemId.", "enum": [ "first", "last" ] }
+                    },
+                    "additionalProperties": false,
+                    "required": [ "classificationItemId" ]
+                },
+                "minItems": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [ "classificationItemsToMove" ]
+    })";
+}
+
+GS::Optional<GS::UniString> MoveClassificationItemsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": { "executionResults": { "$ref": "#/ExecutionResults" } },
+        "additionalProperties": false,
+        "required": [ "executionResults" ]
+    })";
+}
+
+// The API has no call that moves an item. Importing the XML of a system over itself, with both policies
+// set to replace, puts every item where the XML has it and keeps the items it finds by their id - but it
+// also deletes each item the XML does not hold. So the XML is written from the whole system, and what
+// Archicad has after the import is compared with what was there before while the undo step is still open:
+// any difference but the asked order returns an error, which takes the whole import back.
+GS::ObjectState MoveClassificationItemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> moves;
+    parameters.Get ("classificationItemsToMove", moves);
+
+    struct MovedSystem {
+        ClassificationTree before;
+        ClassificationTree wanted;
+    };
+    std::vector<MovedSystem> systems;
+    std::vector<GS::ObjectState> results;       // empty for a move that can be made
+
+    for (const GS::ObjectState& move : moves) {
+        const GS::ObjectState* itemId = move.Get ("classificationItemId");
+        if (itemId == nullptr) {
+            results.push_back (CreateFailedExecutionResult (APIERR_BADPARS, "classificationItemId is missing"));
+            continue;
+        }
+        API_ClassificationItem item;
+        item.guid = GetGuidFromObjectState (*itemId);
+        API_ClassificationSystem itemSystem;
+        if (ACAPI_Classification_GetClassificationItem (item) != NoError ||
+            ACAPI_Classification_GetClassificationItemSystem (item.guid, itemSystem) != NoError) {
+            results.push_back (CreateFailedExecutionResult (APIERR_BADID, "classification item not found"));
+            continue;
+        }
+        auto system = std::find_if (systems.begin (), systems.end (), [&] (const MovedSystem& s) { return s.before.system.guid == itemSystem.guid; });
+        if (system == systems.end ()) {
+            MovedSystem newSystem;
+            const GSErrCode err = ReadClassificationTree (itemSystem.guid, newSystem.before);
+            if (err != NoError) {
+                results.push_back (CreateFailedExecutionResult (err, "Failed to read the classification system of the item."));
+                continue;
+            }
+            newSystem.wanted = newSystem.before;
+            systems.push_back (std::move (newSystem));
+            system = systems.end () - 1;
+        }
+        const GS::UniString refusal = MoveClassificationNode (system->wanted.roots, item.guid, move);
+        results.push_back (refusal.IsEmpty () ? GS::ObjectState () : CreateFailedExecutionResult (APIERR_BADPARS, refusal));
+    }
+
+    systems.erase (std::remove_if (systems.begin (), systems.end (), [] (const MovedSystem& s) {
+        return IsSameClassificationOrder (s.before.roots, s.wanted.roots);
+    }), systems.end ());
+
+    GSErrCode err = NoError;
+    GS::UniString errorMessage;
+    if (!systems.empty ()) {
+        const GS::HashSet<API_Guid> guidsBefore = AllClassificationGuids ();
+        const auto fail = [&] (GSErrCode code, const GS::UniString& message) -> GSErrCode {
+            errorMessage = message;
+            return code;
+        };
+        const auto import = [&] (const MovedSystem& system) -> GSErrCode {
+            const GS::UniString& name = system.before.system.name;
+            GS::HashTable<API_Guid, GS::HashSet<API_Guid>> elementsBefore;
+            GSErrCode importErr = ReadElementsOfClassificationNodes (system.before.roots, elementsBefore);
+            if (importErr != NoError) {
+                return fail (importErr, "Failed to get the elements classified in '" + name + "', so nothing was moved.");
+            }
+            importErr = ACAPI_Classification_Import (ClassificationTreeToXml (system.wanted), API_ReplaceConflictingSystems, API_ReplaceConflictingItems);
+            if (importErr != NoError) {
+                return fail (importErr, "Archicad did not import '" + name + "' in the new order, so nothing was moved: " +
+                    (importErr == APIERR_BADPARS ? GS::UniString ("an item can have a text with a control character, which the XML cannot hold.") : DescribeDefinitionChangeError (importErr)));
+            }
+
+            ClassificationTree read;
+            importErr = ReadClassificationTree (system.before.system.guid, read);
+            if (importErr != NoError) {
+                return fail (importErr, "Failed to read '" + name + "' back, so nothing was moved.");
+            }
+            const GS::UniString difference = DescribeClassificationTreeDifference (system.wanted, read);
+            if (!difference.IsEmpty ()) {
+                return fail (APIERR_GENERAL, "Nothing was moved: " + difference + ".");
+            }
+            GS::HashTable<API_Guid, GS::HashSet<API_Guid>> elementsAfter;
+            importErr = ReadElementsOfClassificationNodes (read.roots, elementsAfter);
+            if (importErr != NoError) {
+                return fail (importErr, "Failed to get the elements classified in '" + name + "' after the move, so nothing was moved.");
+            }
+            GS::Array<API_ClassificationItem> items;
+            CollectClassificationItems (system.before.roots, items);
+            for (const API_ClassificationItem& item : items) {
+                const GS::HashSet<API_Guid>* before = elementsBefore.GetPtr (item.guid);
+                const GS::HashSet<API_Guid>* after = elementsAfter.GetPtr (item.guid);
+                if (before == nullptr || after == nullptr || !IsSameGuidSet (*before, *after)) {
+                    return fail (APIERR_GENERAL, "Nothing was moved: elements classified in '" + name + "' would lose their classification.");
+                }
+            }
+            return NoError;
+        };
+
+        err = CallUndoableCommand ("Move Classification Items", [&] () -> GSErrCode {
+            for (const MovedSystem& system : systems) {
+                const GSErrCode importErr = import (system);
+                if (importErr != NoError) {
+                    return importErr;
+                }
+            }
+            if (!IsSameGuidSet (guidsBefore, AllClassificationGuids ())) {
+                return fail (APIERR_GENERAL, "Nothing was moved: classification items of another system would change.");
+            }
+            return NoError;
+        });
+        if (err != NoError && errorMessage.IsEmpty ()) {
+            errorMessage = "Archicad did not complete the move, so nothing was moved.";
+        }
+
+        // Once more after the undo step: the new order, or everything as it was.
+        for (const MovedSystem& system : systems) {
+            ClassificationTree read;
+            const GSErrCode readErr = ReadClassificationTree (system.before.system.guid, read);
+            const GS::UniString difference = readErr == NoError
+                ? DescribeClassificationTreeDifference (err == NoError ? system.wanted : system.before, read)
+                : GS::UniString ("it cannot be read");
+            if (!difference.IsEmpty ()) {
+                errorMessage = "The classification system '" + system.before.system.name + "' is not as expected after the move (" + difference + "). Undo the last step in Archicad.";
+                err = err != NoError ? err : readErr != NoError ? readErr : APIERR_GENERAL;
+                break;
+            }
+        }
+    }
+
+    GS::ObjectState response;
+    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    for (const GS::ObjectState& result : results) {
+        if (!result.IsEmpty ()) {
+            executionResults (result);
+        } else {
+            executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, errorMessage));
+        }
+    }
+    return response;
+}
+
 GetClassificationItemVisibilityCommand::GetClassificationItemVisibilityCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -1918,7 +2397,6 @@ GS::String GetClassificationItemVisibilityCommand::GetName () const
     return "GetClassificationItemVisibility";
 }
 
-// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> GetClassificationItemVisibilityCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -1930,43 +2408,9 @@ GS::Optional<GS::UniString> GetClassificationItemVisibilityCommand::GetInputPara
                 "items": {
                     "type": "object",
                     "oneOf": [
-                        {
-                            "type": "object",
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId"
-                            ]
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "elementType": {
-                                    "$ref": "#/ElementType",
-                                    "description": "The tool default of this element type is checked."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementType"
-                            ]
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "attributeId": {
-                                    "$ref": "#/AttributeId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "attributeId"
-                            ]
-                        }
+                        { "$ref": "#/ElementIdArrayItem" },
+                        { "$ref": "#/ClassificationVisibilityToolDefault" },
+                        { "$ref": "#/AttributeIdArrayItem" }
                     ]
                 },
                 "minItems": 1

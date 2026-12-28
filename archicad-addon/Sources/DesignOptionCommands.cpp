@@ -1655,18 +1655,20 @@ GS::ObjectState MoveDesignOptionsToAnotherSetCommand::Execute (const GS::ObjectS
 
         ACAPI_CallUndoableCommand ("Move Design Options to Another Set", [&]() -> GSErrCode {
             for (const GS::ObjectState& designOptionAndSetPair : designOptionAndSetPairs) {
-                DesignOption* optionPtr = nullptr;
-                GS::Guid designOptionGuid = APIGuid2GSGuid (GetGuidFromArrayItem ("designOptionId", designOptionAndSetPair));
-                if (!designOptionGuid.IsNull ()) {
-                    optionPtr = FindDesignOptionItemByGuid (*designOptions, designOptionGuid);
-                    if (optionPtr == nullptr) {
-                        executionResults (CreateFailedExecutionResult (APIERR_BADID, "Not found design option with the given 'designOptionId' parameter"));
-                        continue;
-                    }
+                const GS::Guid designOptionGuid = APIGuid2GSGuid (GetGuidFromArrayItem ("designOptionId", designOptionAndSetPair));
+                if (designOptionGuid.IsNull ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Missing or invalid 'designOptionId' parameter"));
+                    continue;
+                }
+                DesignOption* optionPtr = FindDesignOptionItemByGuid (*designOptions, designOptionGuid);
+                if (optionPtr == nullptr) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADID, "Not found design option with the given 'designOptionId' parameter"));
+                    continue;
                 }
                 GS::UniString setName;
                 if (!designOptionAndSetPair.Get ("setName", setName)) {
-                    executionResults (CreateFailedExecutionResult (APIERR_BADID, "Missing or invalid 'setName' parameter"));
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Missing or invalid 'setName' parameter"));
+                    continue;
                 }
                 DesignOptionSet* setPtr = nullptr;
                 for (auto&& set : *sets) {
@@ -2546,7 +2548,6 @@ GS::String GetHotlinkDesignOptionTablesCommand::GetName () const
     return "GetHotlinkDesignOptionTables";
 }
 
-// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> GetHotlinkDesignOptionTablesCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -2558,28 +2559,8 @@ GS::Optional<GS::UniString> GetHotlinkDesignOptionTablesCommand::GetInputParamet
                 "items": {
                     "type": "object",
                     "oneOf": [
-                        {
-                            "properties": {
-                                "hotlinkNodeId": {
-                                    "$ref": "#/HotlinkNodeId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "hotlinkNodeId"
-                            ]
-                        },
-                        {
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId"
-                            ]
-                        }
+                        { "$ref": "#/HotlinkDesignOptionsByNode" },
+                        { "$ref": "#/HotlinkDesignOptionsByElement" }
                     ]
                 }
             }

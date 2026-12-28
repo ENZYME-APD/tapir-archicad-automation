@@ -1,6 +1,8 @@
 /* हिन्दी: the Help test page (test/index.html). See ../README.md.
    Command names, file names, code, button and menu names of the runner window, and texts the runner or Windows shows stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'A change that passes goes out in the next Monday\'s release. The <a href="../roadmap/">Roadmap</a> shows what is coming, and <a href="../community/#bots">How fixes happen</a> follows a change from a report to a release.':
+        'जो बदलाव पास होता है, वह अगले सोमवार की रिलीज़ में आता है। <a href="../roadmap/">रोडमैप</a> बताता है कि क्या आ रहा है, और <a href="../community/#bots">बग कैसे ठीक होते हैं</a> एक बदलाव को रिपोर्ट से रिलीज़ तक दिखाता है।',
     'Help test Tapir in your own Archicad | Tapir':
         'अपने Archicad में Tapir को टेस्ट करने में मदद करें | Tapir',
     'Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.':
@@ -85,6 +87,8 @@
         'सूची और बटन',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>सूची</strong> टेस्ट का इंतज़ार कर रहे बदलाव (<em>pull requests</em>), कौन-से Archicad संस्करण तैयार हैं और पिछले नतीजे दिखाती है। ग्रे rows वे हैं जिन्हें आप टेस्ट नहीं कर सकते; यह ठीक है।',
+    '<strong>Find, Label and State</strong> above the list shorten it to what you are looking for, for example what is <em>Ready to test</em>. They only change what you see: automatic testing tests the rest too. <em>Reset filters</em> shows everything again.':
+        'सूची के ऊपर <strong>Find, Label और State</strong> उसे उतना छोटा कर देते हैं जितना आप ढूँढ रहे हैं, जैसे जो टेस्ट के लिए तैयार है (<em>Ready to test</em>)। ये सिर्फ़ वह बदलते हैं जो आपको दिखता है: अपने आप टेस्टिंग बाकी को भी टेस्ट करती है। <em>Reset filters</em> फिर से सब कुछ दिखाता है।',
     '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
         '<strong>अपने आप टेस्टिंग:</strong> हर 15 मिनट में यह वह टेस्ट करता है जिसे डेवलपर्स ने टेस्टिंग के लिए चिह्नित किया है। इसे रोकने के लिए <em>Pause automatic testing</em> पर tick लगाएँ। दिन में दो बार, टेस्टिंग के लिए चिह्नित सब कुछ एक <em>Combined test build</em> में जोड़ा जाता है, जिसे यह एक ही बार में टेस्ट करता है: हर बदलाव को उससे अपना अलग नतीजा मिलता है। दिन में एक बार यह मौजूदा Tapir को भी हर जाँच के साथ टेस्ट करता है, ताकि जो गड़बड़ी पहले से थी उसका दोष किसी बदलाव पर न आए।',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
@@ -198,5 +202,8 @@
     '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
         '<strong>लॉग बताता है कि क्या गड़बड़ है।</strong> उसकी आखिरी पंक्तियाँ समस्या और उसे ठीक करने वाला बटन बताती हैं, अक्सर <em>Put my add-on back</em>।',
     '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
-        '<strong>runner के अपने डेस्कटॉप पर।</strong> <em>Show Archicad</em> आपको वहाँ ले जाता है ताकि आप Archicad के सवाल का जवाब दें; यह विंडो आपको वापस लाती है।'
+        '<strong>runner के अपने डेस्कटॉप पर।</strong> <em>Show Archicad</em> आपको वहाँ ले जाता है ताकि आप Archicad के सवाल का जवाब दें; यह विंडो आपको वापस लाती है।',
+    // Links to How Tapir works (dev/), the page for developers
+    'Where your test fits, from a pull request to its release, is on <a href="../dev/#pr">How Tapir works</a>.':
+        'Pull request से release तक, आपका test कहाँ आता है, यह <a href="../dev/#pr">Tapir कैसे काम करता है</a> पर है।',
 });

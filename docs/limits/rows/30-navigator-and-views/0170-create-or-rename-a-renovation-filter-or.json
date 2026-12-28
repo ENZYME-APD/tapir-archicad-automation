@@ -1,0 +1,12 @@
+{
+  "want": {
+    "en": "Create or rename a renovation filter, or set what it shows for each renovation status (Existing, To be Demolished, New: show, hide or override)"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Make and edit the filters in Document &gt; Renovation &gt; Renovation Filter Options. A script can list them with <a href=\"../archicad-addon/#GetRenovationFilters\">GetRenovationFilters</a>, switch the current window's filter with <a href=\"../archicad-addon/#SetActiveRenovationFilter\">SetActiveRenovationFilter</a>, set a saved view's filter with <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a>, and read the renovation override styles, which are built-in graphic override rules, with <a href=\"../archicad-addon/#GetGraphicOverrideRules\">GetGraphicOverrideRules</a>."
+  },
+  "evidence": "The only renovation filter functions are <code>ACAPI_Renovation_GetRenovationFilters</code>, <code>_GetActualRenovationFilter</code> and <code>_SetActualRenovationFilter</code> (<code>ACAPI_Database.h</code>) and <code>ACAPI_Renovation_GetRenovationFilterName</code> (<code>ACAPI_Goodies.h</code>), AC28&ndash;AC30; no function creates, renames or deletes a filter, and no structure holds a filter's settings per renovation status (a filter is only a guid: <code>API_NavigatorView.renovationFilterGuid</code>, <code>API_Elem_Head.renovationFilterGuid</code>). The permissions <code>APIRenovationFilterCreate</code> and <code>APIRenovationFilterDeleteModify</code> (<code>APIdefs_Environment.h</code>) are only Teamwork rights.",
+  "issues": [],
+  "untranslated": true
+}

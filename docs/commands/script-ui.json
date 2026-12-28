@@ -180,6 +180,63 @@
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetScriptUIResult"
   },
   {
+   "name": "ShowScriptProgress",
+   "group": "Script UI Commands",
+   "version": "3.0.0",
+   "description": "Shows a script's progress in the Tapir Palette between its commands: a ring with the percentage of done out of total (spinning without a total) over the Run button, the given text in place of the script pop-up, and a red Stop button over the star. It answers stopRequested once the user clicks Stop, so the script can stop at a safe point; end puts the palette's buttons back. Nothing is shown while the palette is closed. A long Tapir command the script runs shows its own progress in the same ring and gives it back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "What the script is doing, shown in place of the script pop-up, e.g. 'Numbering doors' or 'Check 12 of 35: walls'."
+     },
+     "done": {
+      "type": "integer",
+      "description": "How many of total are done. Accepted for older scripts; the palette shows a spinner, no count.",
+      "minimum": 0
+     },
+     "total": {
+      "type": "integer",
+      "description": "How many steps there are. Accepted for older scripts; the palette shows a spinner, no count.",
+      "minimum": 0
+     },
+     "end": {
+      "type": "boolean",
+      "description": "true: the script is done; the palette puts its buttons back. The progress also goes away when a script the palette started ends. Default: false."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "shown": {
+      "type": "boolean",
+      "description": "The Tapir Palette is open and shows the progress. false when it is closed: the script runs on as before."
+     },
+     "stopRequested": {
+      "type": "boolean",
+      "description": "The user clicked the red Stop button since the script began showing its progress. The script should stop at its next safe point and then call this command with end."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "shown",
+     "stopRequested"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/ScriptUI/ShowScriptProgress.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/ShowScriptProgress.py",
+    "description": "Shows the progress of a script's own loop in the Tapir Palette: a ring over the Run button that fills as the walls are read, and a red Stop button that ends the loop early.",
+    "code": "\"\"\"Shows the progress of a script's own loop in the Tapir Palette: a ring over the Run button that fills as the\nwalls are read, and a red Stop button that ends the loop early.\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements']\nfor i, wall in enumerate (walls):\n    progress = aclib.RunTapirCommand ('ShowScriptProgress', {'text': 'Reading walls', 'done': i, 'total': len (walls)})\n    if progress['stopRequested']:\n        print ('Stopped after {} of {} walls.'.format (i, len (walls)))\n        break\n    aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [wall]})\naclib.RunTapirCommand ('ShowScriptProgress', {'end': True})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ShowScriptProgress"
+  },
+  {
    "name": "OpenSettingsDialog",
    "group": "Script UI Commands",
    "version": "2.0.0",

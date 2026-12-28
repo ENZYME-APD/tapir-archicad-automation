@@ -74,8 +74,10 @@ new parts in Light, Dark and High contrast, and at Text size 130 %.
   - `<!-- site-footer -->` … `<!-- /site-footer -->`: the title block (Project, Product, Docs,
     Community, Revision and Licence) and the fine print.
 - The head also has, in this order: `charset`, `viewport`, `<title data-i18n>`, the `description` meta
-  (with `data-i18n-attrs="content"`), the `canonical` link, the `BreadcrumbList` JSON-LD matching the
-  crumb, and the link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
+  (with `data-i18n-attrs="content"`), the `canonical` link, the two `alternate` links to the page's copies
+  for AI assistants (`index.md`, `type="text/markdown"`, and the site's `llms.txt`, `type="text/plain"`;
+  `tools/check_site_lists.py` checks them), the `BreadcrumbList` JSON-LD matching the crumb, and the
+  link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
   `og:description` equal to the description, `og:url` equal to the canonical URL, then the preview
   image: `og:image` (`https://archicad-api.com/assets/share/<card>.png`), `og:image:width` 1200,
   `og:image:height` 630, `og:image:alt` "Tapir: Automation for Archicad" with
@@ -232,11 +234,18 @@ Every page has, in order:
 
 The header's six nav links are the ways into Tapir: Get started, Scripts, Grasshopper, AI, Docs and
 Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
-page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
+page, `"true"` on the pages under it): Get started for Troubleshooting, Scripts for the script schedule and Share, Grasshopper for the
 guide and the component reference, AI for the AI page and the MCP server page, Docs for the references, the coverage pages,
-the limits and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
-page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
+the limits, Pager and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
+page, in its Product (Get started, Troubleshooting, Scripts, Grasshopper, AI), Docs and Community columns; a new page
 gets a footer link in the column of its section, on every page.
+
+The footer is not enough on its own: few readers scroll to it. Every page **must** also be linked from the
+text of at least one other page, in a sentence or a card where a reader looking for it would look
+(`tools/check_site_lists.py` fails a pull request otherwise). The header, the footer and the breadcrumb do
+not count, as they are the same on every page. [Pager](https://archicad-api.com/pager/)
+(`docs/pager/`) shows, read from the pages each time it opens, which page links to which and the pages
+hardest to find; prefer a second link for a page it lists with one.
 
 The breadcrumb is `Tapir / <section> / <page>` (with one more part for a page under a page, as the
 tutorials are under Tutorials), every part but the last a link, the section being the nav item the page
@@ -279,6 +288,7 @@ Use these from `site.css` before making a new one; a new component that a second
 | Callout | `p.callout` with `strong.callout-label` | One note the reader must not miss |
 | Prose | `.prose` | Running text, at most 46 em wide |
 | Terminal | `.term > .bar + pre` | Code with a title bar. The bar's first span says what to do with the code and where, in words: "Paste into mcp.json", "Run once in a terminal", "Save as CountWalls.py in Documents/Tapir/custom-scripts", "Type in the chat"; the second names the app, system or format it is for. Never only a file name or "terminal" |
+| Code at a line | `.term.lines > .bar + pre > code > .ln-row > .ln` | Lines of a file of the repository, numbered, that a page script reads from `main` and finds by the text of their first line (the finder of `dev/`; `tools/check_site_lists.py` fails when the file or the line is gone). The bar names the file and its lines and links to them on GitHub; the Copy button copies the code without the numbers |
 | Pills, chips | `.pill`, `.chip` (a button with `aria-pressed`) | Tags, filters |
 | Keyboard | `.kbd` | A key or a button name in Archicad or Grasshopper |
 | Video | `a.video > .frame + .text` in `ul.videos` | Video links |
@@ -374,6 +384,7 @@ Before a pull request that touches `docs/`:
 - [ ] Dark and High contrast colours where a new component has its own.
 - [ ] Looked at in Light, Dark and High contrast, 640 px wide and 130 % text.
 - [ ] The page skeleton blocks are identical to the other pages'.
+- [ ] A new page is linked from another page's text, not only from the footer (section 6).
 - [ ] Headings, titles, numbers and labels written as sections 8 and 9 say.
 - [ ] Every changed `data-i18n` key updated in all seven languages.
 - [ ] `python tools/generate_llm_files.py` run and its output committed.

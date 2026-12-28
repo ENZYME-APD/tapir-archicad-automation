@@ -1,0 +1,100 @@
+{
+  "title": "Stairs: Archicad keeps no value written into uniformLeftRightSideSupports (Uniform Stringers on Left and Right): it turns the flag off itself when one stringer changes alone, and SetElementFields fails naming the field for both values, which read back unchanged (docs/limits, field coverage #3117). Archicad 29 and later, as GetElementFields and SetElementFields have no field table before",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "create a straight stair",
+      "command": "CreateStairs",
+      "params": { "stairsData": [{"baseLinePoints": [{"x": 800.0, "y": 800.0}, {"x": 806.0, "y": 800.0}], "zCoordinate": 0.0, "floorIndex": 0, "totalHeight": 2.8, "flightWidth": 1.2}] },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "show the stringers of the flight and the landing",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "structures": [
+              { "role": "Run", "side": "LeftSide", "visible": true },
+              { "role": "Run", "side": "RightSide", "visible": true },
+              { "role": "Landing", "side": "LeftSide", "visible": true },
+              { "role": "Landing", "side": "RightSide", "visible": true }
+            ]
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "the left and right stringers are uniform",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.run", "eq": true, "name": "flight stringers uniform" },
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.landing", "eq": true, "name": "landing stringers uniform" }
+      ]
+    },
+    {
+      "id": "SetElementFields: uniform stringers off is not kept",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [{"elementId": {"guid": "${s}"}, "fields": {"uniformLeftRightSideSupports[0]": false, "uniformLeftRightSideSupports[1]": false}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "uniformLeftRightSideSupports[0] is true", "name": "uniform stringers: the error names the field" }
+      ]
+    },
+    {
+      "id": "the stringers are still uniform",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.run", "eq": true, "name": "flight: uniform stringers kept true" },
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.landing", "eq": true, "name": "landing: uniform stringers kept true" }
+      ]
+    },
+    {
+      "id": "a wider left stringer of the flight",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": { "stairsWithDetails": [{"elementId": {"guid": "${s}"}, "structures": [{"role": "Run", "side": "LeftSide", "sideStair": {"width": 0.09}}]}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "Archicad turned the flight's uniform stringers off itself",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.run", "eq": false, "name": "flight stringers no longer uniform" },
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.landing", "eq": true, "name": "landing stringers still uniform" }
+      ]
+    },
+    {
+      "id": "SetElementFields: uniform stringers on is not kept either",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [{"elementId": {"guid": "${s}"}, "fields": {"uniformLeftRightSideSupports[0]": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "uniformLeftRightSideSupports[0] is false", "name": "uniform stringers on: the error names the field" }
+      ]
+    },
+    {
+      "id": "the flight's stringers are still not uniform",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.uniformLeftRightSideSupports.run", "eq": false, "name": "flight: uniform stringers kept false" },
+        { "path": "detailsOfElements[0].details.structures[1].sideStair.width", "approx": 0.1, "tol": 1e-06, "name": "right stringer width kept" }
+      ]
+    }
+  ]
+}

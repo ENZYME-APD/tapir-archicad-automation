@@ -1,6 +1,6 @@
 {
   "title": "GetSectionsAndElevationsDetails reads the marker reference of a Section and an Elevation (markerReference), CreateSections writes its referToDrawing, and SetSectionsAndElevationsDetails writes it, makes a marker unlinked, refuses a link to a viewpoint, view or drawing (which Archicad does not keep), and fails the item when Archicad does not keep a change (#3672)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "floor plan, story 0",
@@ -207,7 +207,7 @@
       ]
     },
     {
-      "id": "refused: linking an unlinked and a source marker, which Archicad does not keep",
+      "id": "refused before anything is written: a link to a view by an element's guid (Archicad quit on 30 INT on it) and a link to a drawing, which is not taken",
       "command": "SetSectionsAndElevationsDetails",
       "creates": false,
       "params": {
@@ -218,9 +218,9 @@
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "unlinked to linked refused" },
-        { "path": "executionResults[0].error.message", "contains": "does not keep a link", "name": "says why (unlinked to linked)" },
+        { "path": "executionResults[0].error.message", "contains": "not a navigator item", "name": "says why (unlinked to linked)" },
         { "path": "executionResults[1].success", "eq": false, "name": "source to linked refused" },
-        { "path": "executionResults[1].error.message", "contains": "does not keep a link", "name": "says why (source to linked)" }
+        { "path": "executionResults[1].error.message", "contains": "a link to a Drawing is not taken", "name": "says why (source to linked)" }
       ]
     },
     {

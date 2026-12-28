@@ -42,11 +42,7 @@ Parameters: none.
 
 Returns:
 
-- `rules` (array of object, required)
-  - `ruleId` (GuidId, required)
-  - `name` (string, required)
-  - `ruleGroupName` (string, required): Name of the rule group the rule belongs to.
-  - `criterionXML` (string, required): The criterion in Archicad's own XML format. Change its values and pass it to CreateGraphicalOverrideRule to make similar rules.
+- `rules` (array of GraphicalOverrideRuleDetails, required)
 
 Grasshopper: `GetGraphicalOverrideRulesComponent`
 
@@ -83,7 +79,7 @@ Parameters:
 
 Returns:
 
-- `styles` (array of object or ErrorItem, required): The graphic override style of each element in the current window, aligned with the input, or an error.
+- `styles` (array of GraphicalOverrideStyle or ErrorItem, required): The graphic override style of each element in the current window, aligned with the input, or an error.
 
 Grasshopper: `GetGraphicalOverrideStyleOfElementsComponent`
 
@@ -116,6 +112,38 @@ object: The identifier of an attribute.
 
 object: Identifier.
 - `guid` (Guid, required)
+
+### GraphicalOverrideRuleDetails
+
+object: The identifier and name of a graphical override rule.
+- `ruleId` (GuidId, required)
+- `name` (string, required)
+- `ruleGroupName` (string, required): Name of the rule group the rule belongs to.
+- `criterionXML` (string, required): The criterion in Archicad's own XML format. Change its values and pass it to CreateGraphicalOverrideRule to make similar rules.
+
+### GraphicalOverrideStyle
+
+object: The graphical override style returned for one element.
+- `lineType` (OverriddenValue)
+- `lineMarkerTextPen` (OverriddenValue)
+- `overrideLinePenThickness` (boolean)
+- `cutFillType` (OverriddenValue)
+- `cutFillForegroundPen` (OverriddenValue)
+- `cutFillBackgroundPen` (OverriddenValue)
+- `overrideCutFillForegroundThickness` (boolean)
+- `coverFillType` (OverriddenValue)
+- `coverFillForegroundPen` (OverriddenValue)
+- `coverFillBackgroundPen` (OverriddenValue)
+- `overrideCoverFillForegroundThickness` (boolean)
+- `draftFillType` (OverriddenValue)
+- `draftFillForegroundPen` (OverriddenValue)
+- `draftFillBackgroundPen` (OverriddenValue)
+- `overrideDraftFillForegroundThickness` (boolean)
+- `cutSurface` (OverriddenValue)
+- `uncutSurface` (OverriddenValue)
+- `showSkinSeparators` (boolean)
+- `hideCutContours` (boolean)
+- `hideUncutContours` (boolean)
 
 ### Guid
 

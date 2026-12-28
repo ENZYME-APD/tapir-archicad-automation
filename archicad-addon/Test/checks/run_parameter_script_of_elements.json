@@ -1,0 +1,180 @@
+{
+  "title": "RunParameterScriptOfElements runs the Parameter Script of an object, and gives an error item for a nonexistent element and for a wall, which has no parameter script (#4144)",
+  "minTapir": "3.0.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "own object whose Parameter Script counts its runs",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Run Parameter Script 4144",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckRunParameterScript/Tapir Check Run Parameter Script 4144.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5",
+            "parameterScript": "PARAMETERS tapirRuns = tapirRuns + 1",
+            "parameters": [
+              { "name": "tapirRuns", "type": "Integer", "value": 0, "description": "Tapir Runs" }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "library part created" },
+        { "path": "libraryParts[0].name", "eq": "Tapir Check Run Parameter Script 4144", "name": "registered under the name CreateObjects looks for" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new part can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "libraries reloaded" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "place object",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Run Parameter Script 4144",
+            "coordinates": { "x": 980.0, "y": 980.0, "z": 0.0 },
+            "dimensions": { "x": 1.0, "y": 0.5, "z": 0.5 },
+            "useFixSize": false,
+            "angle": 0.0,
+            "reflected": false
+          }
+        ]
+      },
+      "save": { "object": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object placed" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "wall, an element without a library part",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 980.0, "y": 990.0 }, "endCoordinate": { "x": 984.0, "y": 990.0 }, "zCoordinate": 0.0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall placed" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "runs counted before",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "tapirRuns" ], "includePossibleValues": false },
+      "save": { "runsBefore": "gdlParametersOfElements[0].parameters[0].value" },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].name", "eq": "tapirRuns", "name": "the own parameter, asked for by name" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reading does not run the script",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "tapirRuns" ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].value", "eq": "${runsBefore}", "name": "the count is the same without RunParameterScriptOfElements" }
+      ]
+    },
+    {
+      "id": "object: the parameter script runs",
+      "command": "RunParameterScriptOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "success for the object" }
+      ]
+    },
+    {
+      "id": "object: the script's change is kept",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "tapirRuns" ], "includePossibleValues": false },
+      "save": { "runsAfter": "gdlParametersOfElements[0].parameters[0].value" },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].name", "eq": "tapirRuns", "name": "the own parameter" }
+      ]
+    },
+    {
+      "id": "object: the count went up",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "tapirRuns" ], "includePossibleValues": false },
+      "expect": [
+        { "expr": "${runsAfter} - ${runsBefore}", "gt": 0, "name": "the Parameter Script ran and its PARAMETERS change was stored on the object" }
+      ]
+    },
+    {
+      "id": "nonexistent element",
+      "command": "RunParameterScriptOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } } ] },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "an error item for a guid that is no element" }
+      ]
+    },
+    {
+      "id": "wall: no parameter script",
+      "command": "RunParameterScriptOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "no success for a wall, which has no parameter script to run" },
+        { "path": "executionResults[0].error.message", "contains": "no parameter script", "name": "the error says why" }
+      ]
+    },
+    {
+      "id": "mixed batch: one result per element, in order",
+      "command": "RunParameterScriptOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${object}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } },
+          { "elementId": { "guid": "${wall}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3, "name": "three results" },
+        { "path": "executionResults[0].success", "eq": true, "name": "the object succeeds" },
+        { "path": "executionResults[1].success", "eq": false, "name": "the nonexistent element fails" },
+        { "path": "executionResults[2].success", "eq": false, "name": "the wall fails" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckRunParameterScript" }
+        ]
+      }
+    }
+  ]
+}

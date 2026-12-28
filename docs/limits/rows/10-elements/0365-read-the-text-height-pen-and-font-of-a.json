@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Read the text height, text pen and font of a Dimension favorite",
+    "de": "Texthöhe, Textstift und Schrift eines Bemaßungsfavoriten auslesen",
+    "es": "Leer la altura, la pluma y la fuente del texto de un favorito de cota",
+    "fr": "Lire la hauteur, le stylo et la police du texte d’un favori de cotation",
+    "hi": "किसी Dimension favorite की text height, text pen और font पढ़ना",
+    "it": "Leggere l’altezza, la penna e il font del testo di un preferito di quota",
+    "ja": "寸法のお気に入りの文字の高さ、ペン、フォントを読み取る",
+    "zh": "读取标注收藏夹的文字高度、文字画笔和字体"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Place a dimension with the favorite in Archicad and read its text settings with <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a>. <a href=\"../archicad-addon/#GetFavoriteSettings\">GetFavoriteSettings</a> returns the favorite's line pen, marker and text placement.",
+    "de": "Platzieren Sie in Archicad eine Bemaßung mit dem Favoriten und lesen Sie ihre Texteinstellungen mit <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> aus. <a href=\"../archicad-addon/#GetFavoriteSettings\">GetFavoriteSettings</a> gibt Linienstift, Markierung und Textplatzierung des Favoriten zurück.",
+    "es": "Coloque una cota con el favorito en Archicad y lea su configuración de texto con <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a>. <a href=\"../archicad-addon/#GetFavoriteSettings\">GetFavoriteSettings</a> devuelve la pluma de línea, el marcador y la colocación del texto del favorito.",
+    "fr": "Placez une cotation avec le favori dans Archicad et lisez ses paramètres de texte avec <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a>. <a href=\"../archicad-addon/#GetFavoriteSettings\">GetFavoriteSettings</a> renvoie le stylo de ligne, le marqueur et le placement du texte du favori.",
+    "hi": "Archicad में favorite से एक dimension रखें और उसकी text settings <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> से पढ़ें। <a href=\"../archicad-addon/#GetFavoriteSettings\">GetFavoriteSettings</a> favorite का line pen, marker और text placement देता है।",
+    "it": "Posizionate una quota con il preferito in Archicad e leggetene le impostazioni del testo con <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a>. <a href=\"../archicad-addon/#GetFavoriteSettings\">GetFavoriteSettings</a> restituisce la penna della linea, il marcatore e la posizione del testo del preferito.",
+    "ja": "Archicad でお気に入りを使って寸法を配置し、その文字設定を <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> で読み取ってください。<a href=\"../archicad-addon/#GetFavoriteSettings\">GetFavoriteSettings</a> はお気に入りの線のペン、マーカー、文字の配置を返します。",
+    "zh": "请在 Archicad 中用该收藏夹放置一个标注，再用 <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 读取其文字设置。<a href=\"../archicad-addon/#GetFavoriteSettings\">GetFavoriteSettings</a> 返回收藏夹的线条画笔、标记和文字位置。"
+  },
+  "evidence": "<code>API_Favorite</code> (<code>APIdefs_Favorite.h</code>, AC25&ndash;AC30) holds the settings only as <code>element</code>, <code>memo</code> and the marker, properties, classifications and categories; the dimension text settings are <code>API_DimensionType::defNote</code> (<code>APIdefs_Elements.h</code>). In Archicad 28, <code>ACAPI_Favorite_Get</code> gave the same default <code>defNote</code> (height 2, pen 1) for five Dimension favorites of different text height, pen and font, while their <code>linPen</code> and marker were right and <code>GetDetailsOfElements</code> read the right values from dimensions placed with them; <code>ApplyFavoritesToElements</code> does not change a dimension's text size, pen or frame either.",
+  "issues": [
+    4461
+  ]
+}

@@ -62,13 +62,45 @@ class ExpandTest (unittest.TestCase):
         self.assertIn ('x', expanded[1]['properties'])
 
     def test_an_unresolved_ref_raises (self):
-        with self.assertRaises (KeyError):
+        with self.assertRaisesRegex (ValueError, "unresolved"):
             self.expand ({'$ref': '#/NotThere'})
 
     def test_descriptions_can_be_left_out (self):
         node = {'type': 'object', 'description': 'd', 'properties': {'a': {'title': 't', 'type': 'string'}}}
         self.assertEqual (self.expand (node, ignoreDescriptions = True),
                           {'type': 'object', 'properties': {'a': {'type': 'string'}}})
+
+    def test_reference_descriptions (self):
+        for shared, local, expected in [
+            ('General', None, 'General'), (None, 'Local', 'Local'),
+            ('General', 'Local', 'General\n\nLocal'), ('Same', 'Same', 'Same'),
+            ('General', '', 'General'), ('', 'Local', 'Local'), ('', '', None),
+        ]:
+            with self.subTest (shared=shared, local=local):
+                definition = {} if shared is None else {'description': shared}
+                ref = {'$ref': '#/A'}
+                if local is not None:
+                    ref['description'] = local
+                self.assertEqual (expand_schemas.Expand (ref, {'A': definition}, [], False).get ('description'),
+                                  expected)
+
+    def test_nested_callers_keep_independent_notes_and_bounds (self):
+        definitions = {'A': {'description': 'Shared', 'minimum': 0},
+                       'B': {'$ref': '#/A', 'description': 'Middle'}}
+        refs = [{'$ref': '#/B', 'description': 'First', 'minimum': 1},
+                {'$ref': '#/B', 'description': 'Shared'}]
+        self.assertEqual (expand_schemas.Expand (refs, definitions, [], False), [
+            {'description': 'Shared\n\nMiddle\n\nFirst', 'minimum': 1},
+            {'description': 'Shared\n\nMiddle', 'minimum': 0}])
+        self.assertEqual (definitions['A'], {'description': 'Shared', 'minimum': 0})
+
+    def test_ignore_annotations_keeps_properties_and_data (self):
+        data = {'description': 'literal', '$ref': '#/NotASchema'}
+        fields = {'description': {'type': 'string'}, 'title': {'const': data}}
+        definitions = {'A': {'properties': fields, 'description': 'shared', 'examples': [data]}}
+        ref = {'$ref': '#/A', 'title': 'name', 'description': 'local', '$comment': 'note', 'minimum': 2}
+        self.assertEqual (expand_schemas.Expand (ref, definitions, [], True),
+                          {'properties': fields, 'minimum': 2})
 
     def test_none_stays_none (self):
         self.assertIsNone (self.expand (None))

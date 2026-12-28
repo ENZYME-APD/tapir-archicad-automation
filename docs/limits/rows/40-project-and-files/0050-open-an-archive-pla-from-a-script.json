@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Open an archive (.pla) from a script without a dialog",
+    "de": "Ein Archiv (.pla) per Script ohne Dialog öffnen",
+    "es": "Abrir un archivo (.pla) desde un script sin un cuadro de diálogo",
+    "fr": "Ouvrir une archive (.pla) depuis un script sans dialogue",
+    "hi": "Script से बिना dialog के archive (.pla) खोलना",
+    "it": "Aprire un archivio (.pla) da uno script senza finestre di dialogo",
+    "ja": "スクリプトからダイアログなしでアーカイブ（.pla）を開く",
+    "zh": "从脚本打开存档（.pla）而不出现对话框"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> opened archives without a dialog, with the library parts inside the archive, in Archicad 30 on Windows. Other versions and macOS are not tested with these settings: have someone at Archicad there who can answer its dialog for the archive’s library parts, if it appears.",
+    "de": "<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> hat Archive in Archicad 30 unter Windows ohne Dialog geöffnet, mit den Bibliothekselementen aus dem Archiv. Andere Versionen und macOS sind mit diesen Einstellungen nicht getestet: Dort sollte jemand an Archicad sein, der den Dialog zu den Bibliothekselementen des Archivs beantworten kann, falls er erscheint.",
+    "es": "<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> abrió archivos sin cuadro de diálogo, con los elementos de biblioteca que contienen, en Archicad 30 en Windows. Otras versiones y macOS no se han probado con estos ajustes: allí conviene que alguien esté en Archicad para responder al cuadro de diálogo sobre los elementos de biblioteca del archivo, si aparece.",
+    "fr": "<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> a ouvert des archives sans dialogue, avec les éléments de bibliothèque qu’elles contiennent, dans Archicad 30 sous Windows. Les autres versions et macOS ne sont pas testés avec ces réglages : quelqu’un devrait y être devant Archicad pour répondre au dialogue sur les éléments de bibliothèque de l’archive, s’il apparaît.",
+    "hi": "Windows पर Archicad 30 में <a href=\"../archicad-addon/#OpenProject\">OpenProject</a> ने archives को बिना dialog के, archive के अंदर के library parts के साथ खोला। दूसरे versions और macOS इन settings के साथ test नहीं हुए हैं: वहाँ कोई Archicad पर हो जो archive के library parts वाले dialog का उत्तर दे सके, अगर वह दिखे।",
+    "it": "<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> ha aperto archivi senza finestre di dialogo, con gli oggetti di libreria che contengono, in Archicad 30 su Windows. Le altre versioni e macOS non sono stati provati con queste impostazioni: lì è bene che qualcuno sia davanti ad Archicad per rispondere alla finestra di dialogo sugli oggetti di libreria dell’archivio, se appare.",
+    "ja": "Windows の Archicad 30 では、<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> はアーカイブ内のライブラリ部品を使い、ダイアログなしでアーカイブを開きました。他のバージョンと macOS はこの設定では未検証です。アーカイブのライブラリ部品についてのダイアログが表示された場合に答えられる人が Archicad の前にいるようにしてください。",
+    "zh": "在 Windows 版 Archicad 30 中，<a href=\"../archicad-addon/#OpenProject\">OpenProject</a> 使用存档内的库部件打开了存档，没有出现对话框。其他版本和 macOS 尚未用这些设置测试：在那里请安排有人守在 Archicad 前，以便在出现关于存档库部件的对话框时作答。"
+  },
+  "evidence": "<code>API_FileOpenPars</code> (<code>APIdefs_Automate.h</code>) has only <code>libGiven</code>, <code>useStoredLib</code> and <code>archiveLib</code> (&ldquo;library folder to create if archive open&rdquo;, AC25&ndash;AC30) for the library; the <code>useStoredLib</code> comment (AC27&ndash;AC30) says that for an archive &ldquo;the folder chooser dialog appears for selecting the appropriate library folder&rdquo;. Tried on Archicad 30 (Windows): <code>ACAPI_ProjectOperation_Open</code> with <code>APIFType_A_PlanFile</code>, <code>libGiven</code> false and <code>useStoredLib</code> false opened the archive without a dialog. Tried on Archicad 27 (Mac) with other settings: with <code>libGiven</code> true and an <code>archiveLib</code> folder the dialog appeared, whether or not the folder existed.",
+  "issues": [
+    3271
+  ]
+}

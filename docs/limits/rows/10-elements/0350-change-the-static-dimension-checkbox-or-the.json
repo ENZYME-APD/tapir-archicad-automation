@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension",
+    "de": "Das Kontrollkästchen „Statische Bemaßung“ oder die Optionen für mehrschichtige Bauteile (gesamt, Kern, Referenzlinie) einer Linearbemaßung ändern",
+    "es": "Cambiar la casilla «Cota estática» o las opciones de los elementos multicapa (total, núcleo, línea de referencia) de una cota lineal",
+    "fr": "Modifier la case « Cotation statique » ou les options des éléments multicouches (total, noyau, ligne de référence) d’une cotation linéaire",
+    "hi": "किसी linear dimension का Static dimension checkbox या layered element options (total, core, reference line) बदलना",
+    "it": "Cambiare la casella «Quota statica» o le opzioni degli elementi multistrato (totale, nucleo, linea di riferimento) di una quota lineare",
+    "ja": "直線寸法の「静的寸法」チェックボックスまたは複層要素のオプション（全体、コア、基準線）を変更する",
+    "zh": "更改线性标注的“静态标注”复选框或多层构件选项（总厚度、核心、参考线）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "For a static dimension, give coordinates as its witness points in <a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.",
+    "de": "Geben Sie für eine statische Bemaßung in <a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a> Koordinaten als Bemaßungspunkte an, für eine assoziative Bauteile. Ändern Sie die Optionen für mehrschichtige Bauteile in Archicad, in den Bemaßungseinstellungen der ausgewählten Bemaßungen.",
+    "es": "Para una cota estática, indique coordenadas como sus puntos de cota en <a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a>; para una asociativa, indique elementos. Cambie las opciones de los elementos multicapa en Archicad, en la configuración de cotas de las cotas seleccionadas.",
+    "fr": "Pour une cotation statique, donnez des coordonnées comme points de cote dans <a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a> ; pour une cotation associative, donnez des éléments. Modifiez les options des éléments multicouches dans Archicad, dans les Paramètres de cotation des cotations sélectionnées.",
+    "hi": "Static dimension के लिए <a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a> में witness points के रूप में coordinates दें; associative dimension के लिए elements दें। Layered element options को Archicad में, चुने गए dimensions की Dimension Settings में बदलें।",
+    "it": "Per una quota statica, date coordinate come suoi punti di quota in <a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a>; per una associativa, date elementi. Cambiate le opzioni degli elementi multistrato in Archicad, nelle Impostazioni quota delle quote selezionate.",
+    "ja": "静的寸法にするには、<a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a> で寸法点に座標を指定し、関連付け寸法にするには要素を指定してください。複層要素のオプションは、Archicad で選択した寸法の寸法設定で変更してください。",
+    "zh": "要得到静态标注，请在 <a href=\"../archicad-addon/#CreateAssociativeDimensions\">CreateAssociativeDimensions</a> 中以坐标作为标注点；要得到关联标注，请给出构件。多层构件选项请在 Archicad 中所选标注的标注设置里更改。"
+  },
+  "evidence": "<code>API_DimensionType</code> has <code>defStaticDim</code> and <code>compAutoThick</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and the <code>API_DimensionID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) says the setting parameters can be modified, but on Archicad 26, 28 and 29 both are kept as they were, also with each marked in the mask: a dimension of coordinates reads back static and one of walls not static, whatever is written, and two new dimensions created with opposite layered options read back the same ones.",
+  "issues": [
+    3422
+  ]
+}

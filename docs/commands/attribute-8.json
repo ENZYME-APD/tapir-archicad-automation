@@ -1,0 +1,1116 @@
+{
+ "version": 1,
+ "groups": [
+  "Attribute Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 8,
+ "parts": 8,
+ "groupIndex": "https://archicad-api.com/commands/attribute.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "DeleteGraphicOverrideRules",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Deletes graphic override rules. They are also removed from the combinations that contain them. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideRuleIds": {
+      "type": "array",
+      "description": "The graphic override rules to delete.",
+      "items": {
+       "$ref": "#/GraphicOverrideRuleIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideRuleIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteGraphicOverrideRulesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/DeleteGraphicOverrideRules.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DeleteGraphicOverrideRules.py",
+    "description": "Creates a temporary graphic override rule and deletes it again with DeleteGraphicOverrideRules. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a temporary graphic override rule and deletes it again with DeleteGraphicOverrideRules.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\ncreated = aclib.RunTapirCommand ('CreateGraphicOverrideRules', {\n    'graphicOverrideRules': [{'name': 'Tapir Example Rule To Delete', 'ruleGroupName': 'Tapir Examples', 'criterion': {'elementType': 'Wall'}, 'style': {'lineMarkerTextPen': 20}}]\n})['graphicOverrideRuleIds']\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteGraphicOverrideRules', {\n    'graphicOverrideRuleIds': [rule for rule in created if 'graphicOverrideRuleId' in rule]\n}))\n\naclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Examples']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteGraphicOverrideRules"
+  },
+  {
+   "name": "GetGraphicOverrideCombinations",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Gets all graphic override combinations of the project with the rules they contain.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideCombinations": {
+      "type": "array",
+      "description": "The graphic override combinations of the project.",
+      "items": {
+       "$ref": "#/GraphicOverrideCombinationDetails"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideCombinations"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetGraphicOverrideCombinationsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py",
+    "description": "Lists every graphic override combination of the project with the rules it contains with GetGraphicOverrideCombinations.",
+    "code": "\"\"\"Lists every graphic override combination of the project with the rules it contains with GetGraphicOverrideCombinations.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGraphicOverrideCombinations'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGraphicOverrideCombinations"
+  },
+  {
+   "name": "CreateGraphicOverrideCombinations",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Creates graphic override combinations from existing rules. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideCombinations": {
+      "type": "array",
+      "description": "The graphic override combinations to create.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "The name of the combination, unique within the project."
+        },
+        "graphicOverrideRuleIds": {
+         "type": "array",
+         "description": "The rules of the combination, in priority order.",
+         "items": {
+          "$ref": "#/GraphicOverrideRuleIdArrayItem"
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "graphicOverrideRuleIds"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideCombinations"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideCombinationIds": {
+      "type": "array",
+      "description": "The identifiers of the created combinations, or errors, in the order of the input.",
+      "items": {
+       "$ref": "#/GraphicOverrideCombinationIdOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideCombinationIds"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateGraphicOverrideCombinationsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/CreateGraphicOverrideCombinations.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/CreateGraphicOverrideCombinations.py",
+    "description": "Creates a graphic override combination of a temporary rule with CreateGraphicOverrideCombinations. The script deletes the combination and the rule again at the end. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a graphic override combination of a temporary rule with CreateGraphicOverrideCombinations.\n\nThe script deletes the combination and the rule again at the end. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nrule = aclib.RunTapirCommand ('CreateGraphicOverrideRules', {\n    'graphicOverrideRules': [{'name': 'Tapir Example Rule', 'ruleGroupName': 'Tapir Examples', 'criterion': {'elementType': 'Wall'}, 'style': {'lineMarkerTextPen': 20}}]\n})['graphicOverrideRuleIds'][0]\nif 'error' in rule:\n    raise SystemExit ('Could not create the rule: ' + rule['error']['message'])\n\ncombinations = aclib.RunTapirCommand ('CreateGraphicOverrideCombinations', {\n    'graphicOverrideCombinations': [{'name': 'Tapir Example Combination', 'graphicOverrideRuleIds': [rule]}]\n})['graphicOverrideCombinationIds']\naclib.PrintJson (combinations)\n\naclib.RunTapirCommand ('DeleteGraphicOverrideCombinations', {\n    'graphicOverrideCombinationIds': [c for c in combinations if 'graphicOverrideCombinationId' in c]\n})\naclib.RunTapirCommand ('DeleteGraphicOverrideRules', {'graphicOverrideRuleIds': [rule]})\naclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Examples']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateGraphicOverrideCombinations"
+  },
+  {
+   "name": "ModifyGraphicOverrideCombinations",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideCombinations": {
+      "type": "array",
+      "description": "The graphic override combinations to modify.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "graphicOverrideCombinationId": {
+         "$ref": "#/GraphicOverrideCombinationId"
+        },
+        "name": {
+         "type": "string",
+         "description": "The new name of the combination, unique within the project. The current name is kept when omitted."
+        },
+        "graphicOverrideRuleIds": {
+         "type": "array",
+         "description": "The new rules of the combination, in priority order. They replace the current rules. The current rules are kept when omitted.",
+         "items": {
+          "$ref": "#/GraphicOverrideRuleIdArrayItem"
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "graphicOverrideCombinationId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideCombinations"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyGraphicOverrideCombinationsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/ModifyGraphicOverrideCombinations.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/ModifyGraphicOverrideCombinations.py",
+    "description": "Creates a temporary graphic override combination and renames it with ModifyGraphicOverrideCombinations. The script deletes the combination and its rule again at the end. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a temporary graphic override combination and renames it with ModifyGraphicOverrideCombinations.\n\nThe script deletes the combination and its rule again at the end. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nrule = aclib.RunTapirCommand ('CreateGraphicOverrideRules', {\n    'graphicOverrideRules': [{'name': 'Tapir Example Rule', 'ruleGroupName': 'Tapir Examples', 'criterion': {'elementType': 'Wall'}, 'style': {'lineMarkerTextPen': 20}}]\n})['graphicOverrideRuleIds'][0]\nif 'error' in rule:\n    raise SystemExit ('Could not create the rule: ' + rule['error']['message'])\ncombination = aclib.RunTapirCommand ('CreateGraphicOverrideCombinations', {\n    'graphicOverrideCombinations': [{'name': 'Tapir Example Combination', 'graphicOverrideRuleIds': [rule]}]\n})['graphicOverrideCombinationIds'][0]\nif 'error' in combination:\n    raise SystemExit ('Could not create the combination: ' + combination['error']['message'])\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyGraphicOverrideCombinations', {\n    'graphicOverrideCombinations': [{\n        'graphicOverrideCombinationId': combination['graphicOverrideCombinationId'],\n        'name': 'Tapir Example Combination Renamed'\n    }]\n}))\n\naclib.RunTapirCommand ('DeleteGraphicOverrideCombinations', {'graphicOverrideCombinationIds': [combination]})\naclib.RunTapirCommand ('DeleteGraphicOverrideRules', {'graphicOverrideRuleIds': [rule]})\naclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Examples']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyGraphicOverrideCombinations"
+  },
+  {
+   "name": "DeleteGraphicOverrideCombinations",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Deletes graphic override combinations. Their rules are kept. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideCombinationIds": {
+      "type": "array",
+      "description": "The graphic override combinations to delete. Their rules are kept.",
+      "items": {
+       "$ref": "#/GraphicOverrideCombinationIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideCombinationIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteGraphicOverrideCombinationsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/DeleteGraphicOverrideCombinations.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DeleteGraphicOverrideCombinations.py",
+    "description": "Creates a temporary graphic override combination and deletes it with DeleteGraphicOverrideCombinations. Deleting a combination keeps its rules, so the script deletes the temporary rule too. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a temporary graphic override combination and deletes it with DeleteGraphicOverrideCombinations.\n\nDeleting a combination keeps its rules, so the script deletes the temporary rule too. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nrule = aclib.RunTapirCommand ('CreateGraphicOverrideRules', {\n    'graphicOverrideRules': [{'name': 'Tapir Example Rule', 'ruleGroupName': 'Tapir Examples', 'criterion': {'elementType': 'Wall'}, 'style': {'lineMarkerTextPen': 20}}]\n})['graphicOverrideRuleIds'][0]\nif 'error' in rule:\n    raise SystemExit ('Could not create the rule: ' + rule['error']['message'])\ncombinations = aclib.RunTapirCommand ('CreateGraphicOverrideCombinations', {\n    'graphicOverrideCombinations': [{'name': 'Tapir Example Combination To Delete', 'graphicOverrideRuleIds': [rule]}]\n})['graphicOverrideCombinationIds']\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteGraphicOverrideCombinations', {\n    'graphicOverrideCombinationIds': [c for c in combinations if 'graphicOverrideCombinationId' in c]\n}))\n\naclib.RunTapirCommand ('DeleteGraphicOverrideRules', {'graphicOverrideRuleIds': [rule]})\naclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Examples']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteGraphicOverrideCombinations"
+  },
+  {
+   "name": "CreateGraphicOverrideRuleGroups",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Creates empty graphic override rule groups. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleGroupNames": {
+      "type": "array",
+      "description": "The names of the rule groups to create, unique within the project. The groups are created empty.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ruleGroupNames"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateGraphicOverrideRuleGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/CreateGraphicOverrideRuleGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/CreateGraphicOverrideRuleGroups.py",
+    "description": "Creates an empty graphic override rule group with CreateGraphicOverrideRuleGroups, then deletes it. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates an empty graphic override rule group with CreateGraphicOverrideRuleGroups, then deletes it.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Example Group']}))\n\naclib.RunTapirCommand ('GetGraphicOverrideRuleGroups')\n\naclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Example Group']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateGraphicOverrideRuleGroups"
+  },
+  {
+   "name": "GetGraphicOverrideRuleGroups",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Gets all graphic override rule groups of the project with the rules they contain, empty groups included. Available from Archicad 27.",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideRuleGroups": {
+      "type": "array",
+      "description": "The graphic override rule groups of the project, empty ones included.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "graphicOverrideRuleIds": {
+         "type": "array",
+         "description": "The rules of the group.",
+         "items": {
+          "$ref": "#/GraphicOverrideRuleIdArrayItem"
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "graphicOverrideRuleIds"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideRuleGroups"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetGraphicOverrideRuleGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetGraphicOverrideRuleGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideRuleGroups.py",
+    "description": "Lists every graphic override rule group of the project with its rules with GetGraphicOverrideRuleGroups. Requires Archicad 27 or later.",
+    "code": "\"\"\"Lists every graphic override rule group of the project with its rules with GetGraphicOverrideRuleGroups.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\ngroups = aclib.RunTapirCommand ('GetGraphicOverrideRuleGroups')['graphicOverrideRuleGroups']\n\nfor group in groups:\n    print (group['name'], len (group['graphicOverrideRuleIds']), 'rules')\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetGraphicOverrideRuleGroups"
+  },
+  {
+   "name": "SetGraphicOverrideRuleOrder",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Sets the order of the rules in graphic override rule groups, found by name. The listed rules come first, in the given order; the other rules of the group keep their order after them. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideRuleGroups": {
+      "type": "array",
+      "description": "The rule groups to reorder, in the shape GetGraphicOverrideRuleGroups returns them.",
+      "items": {
+       "$ref": "#/GraphicOverrideRuleOrder"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideRuleGroups"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetGraphicOverrideRuleOrderComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/SetGraphicOverrideRuleOrder.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/SetGraphicOverrideRuleOrder.py",
+    "description": "Creates two temporary graphic override rules and reverses their order in their group with SetGraphicOverrideRuleOrder. The script deletes the rules and their group again at the end. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates two temporary graphic override rules and reverses their order in their group with SetGraphicOverrideRuleOrder.\n\nThe script deletes the rules and their group again at the end. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\ngroup = 'Tapir Example Group'\ncreated = aclib.RunTapirCommand ('CreateGraphicOverrideRules', {\n    'graphicOverrideRules': [\n        {'name': 'Tapir Example Rule ' + str (i), 'ruleGroupName': group, 'criterion': {'elementType': 'Wall'}, 'style': {'lineMarkerTextPen': i}}\n        for i in (1, 2)\n    ]\n})['graphicOverrideRuleIds']\nrules = [rule for rule in created if 'graphicOverrideRuleId' in rule]\nif len (rules) != 2:\n    raise SystemExit ('Could not create the rules.')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGraphicOverrideRuleOrder', {\n    'graphicOverrideRuleGroups': [{'name': group, 'graphicOverrideRuleIds': [rules[1], rules[0]]}]\n}))\n\naclib.RunTapirCommand ('DeleteGraphicOverrideRules', {'graphicOverrideRuleIds': rules})\naclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {'ruleGroupNames': [group]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGraphicOverrideRuleOrder"
+  },
+  {
+   "name": "RenameGraphicOverrideRuleGroups",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Renames graphic override rule groups, found by name. Their rules are kept. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleGroups": {
+      "type": "array",
+      "description": "The rule groups to rename. Their rules and the combinations that contain them are kept.",
+      "items": {
+       "$ref": "#/GraphicOverrideRuleGroupRename"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ruleGroups"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "RenameGraphicOverrideRuleGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/RenameGraphicOverrideRuleGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/RenameGraphicOverrideRuleGroups.py",
+    "description": "Creates a temporary graphic override rule group and renames it with RenameGraphicOverrideRuleGroups. The script deletes the group again at the end. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a temporary graphic override rule group and renames it with RenameGraphicOverrideRuleGroups.\n\nThe script deletes the group again at the end. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.RunTapirCommand ('CreateGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Example Group']})\n\naclib.PrintJson (aclib.RunTapirCommand ('RenameGraphicOverrideRuleGroups', {\n    'ruleGroups': [{'name': 'Tapir Example Group', 'newName': 'Tapir Example Group Renamed'}]\n}))\n\naclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Example Group Renamed']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RenameGraphicOverrideRuleGroups"
+  },
+  {
+   "name": "DeleteGraphicOverrideRuleGroups",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Deletes graphic override rule groups, found by name. A group that still contains rules is kept unless its rules are moved to another group or deleted with it. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleGroupNames": {
+      "type": "array",
+      "description": "The names of the rule groups to delete.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "moveRulesToGroup": {
+      "type": "string",
+      "description": "The name of the rule group the rules of the deleted groups are moved to, so they are kept. Created when no rule group has this name."
+     },
+     "deleteRules": {
+      "type": "boolean",
+      "description": "Delete the rules of the deleted groups too. Without this or moveRulesToGroup, a group that still contains rules is not deleted."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ruleGroupNames"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteGraphicOverrideRuleGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/DeleteGraphicOverrideRuleGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DeleteGraphicOverrideRuleGroups.py",
+    "description": "Creates a temporary graphic override rule group with one rule and deletes both with DeleteGraphicOverrideRuleGroups. deleteRules deletes the rules of the group with it; without it a group that still holds rules is kept. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a temporary graphic override rule group with one rule and deletes both with DeleteGraphicOverrideRuleGroups.\n\ndeleteRules deletes the rules of the group with it; without it a group that still holds rules is kept.\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.RunTapirCommand ('CreateGraphicOverrideRules', {\n    'graphicOverrideRules': [{'name': 'Tapir Example Rule', 'ruleGroupName': 'Tapir Example Group To Delete', 'criterion': {'elementType': 'Wall'}, 'style': {'lineMarkerTextPen': 20}}]\n})\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {\n    'ruleGroupNames': ['Tapir Example Group To Delete'],\n    'deleteRules': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteGraphicOverrideRuleGroups"
+  },
+  {
+   "name": "SetGraphicOverrideRuleGroupOrder",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Sets the order of the graphic override rule groups, found by name. The groups not listed keep their order and follow the listed ones. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleGroupNames": {
+      "type": "array",
+      "description": "The names of the rule groups in their new order. The groups not listed keep their order and follow the listed ones. Built-in groups, like the Renovation group, cannot be listed and keep their place.",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ruleGroupNames"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetGraphicOverrideRuleGroupOrderComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/SetGraphicOverrideRuleGroupOrder.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/SetGraphicOverrideRuleGroupOrder.py",
+    "description": "Moves the last graphic override rule group to the top with SetGraphicOverrideRuleGroupOrder, then restores the order. Needs at least two rule groups. Requires Archicad 27 or later.",
+    "code": "\"\"\"Moves the last graphic override rule group to the top with SetGraphicOverrideRuleGroupOrder, then restores the order.\n\nNeeds at least two rule groups. Requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nnames = [group['name'] for group in aclib.RunTapirCommand ('GetGraphicOverrideRuleGroups')['graphicOverrideRuleGroups']]\nif len (names) < 2:\n    raise SystemExit ('Needs at least two graphic override rule groups.')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGraphicOverrideRuleGroupOrder', {'ruleGroupNames': [names[-1]]}))\naclib.RunTapirCommand ('GetGraphicOverrideRuleGroups')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGraphicOverrideRuleGroupOrder', {'ruleGroupNames': names}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGraphicOverrideRuleGroupOrder"
+  },
+  {
+   "name": "MoveGraphicOverrideRules",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Moves graphic override rules to another rule group, or to another place in their own group. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "graphicOverrideRules": {
+      "type": "array",
+      "description": "The rules to move, processed in this order.",
+      "items": {
+       "$ref": "#/GraphicOverrideRuleMove"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "graphicOverrideRules"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "MoveGraphicOverrideRulesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/MoveGraphicOverrideRules.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/MoveGraphicOverrideRules.py",
+    "description": "Creates a temporary graphic override rule and moves it to another rule group with MoveGraphicOverrideRules. The target group is created by the move. The script deletes the rule and both groups again at the end. Requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a temporary graphic override rule and moves it to another rule group with MoveGraphicOverrideRules.\n\nThe target group is created by the move. The script deletes the rule and both groups again at the end.\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nrule = aclib.RunTapirCommand ('CreateGraphicOverrideRules', {\n    'graphicOverrideRules': [{'name': 'Tapir Example Rule To Move', 'ruleGroupName': 'Tapir Example Group A', 'criterion': {'elementType': 'Wall'}, 'style': {'lineMarkerTextPen': 20}}]\n})['graphicOverrideRuleIds'][0]\nif 'error' in rule:\n    raise SystemExit ('Could not create the rule: ' + rule['error']['message'])\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveGraphicOverrideRules', {\n    'graphicOverrideRules': [{'graphicOverrideRuleId': rule['graphicOverrideRuleId'], 'ruleGroupName': 'Tapir Example Group B'}]\n}))\naclib.RunTapirCommand ('GetGraphicOverrideRuleGroups')\n\naclib.RunTapirCommand ('DeleteGraphicOverrideRules', {'graphicOverrideRuleIds': [rule]})\naclib.RunTapirCommand ('DeleteGraphicOverrideRuleGroups', {'ruleGroupNames': ['Tapir Example Group A', 'Tapir Example Group B']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveGraphicOverrideRules"
+  },
+  {
+   "name": "GetUserDataOfAttributes",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Reads the key-value pairs stored on attributes by SetUserDataOfAttributes. An attribute without user data returns no pairs; one holding user data in another layout returns an error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeIds": {
+      "$ref": "#/AttributeIds"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "userDataOfAttributes": {
+      "type": "array",
+      "description": "One item per attribute, in the input order: the pairs stored on the attribute (none when it holds no user data), or an error when the attribute was not found or holds user data in another layout.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/AttributeUserData"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "userDataOfAttributes"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetUserDataOfAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/GetUserDataOfAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetUserDataOfAttributes.py",
+    "description": "Reads the key-value pairs scripts stored on the first three Layers with GetUserDataOfAttributes.",
+    "code": "\"\"\"Reads the key-value pairs scripts stored on the first three Layers with GetUserDataOfAttributes.\"\"\"\nimport aclib\n\nlayers = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Layer'})['attributes'][:3]\n\naclib.PrintJson (aclib.RunTapirCommand ('GetUserDataOfAttributes', {\n    'attributeIds': [{'attributeId': layer['attributeId']} for layer in layers]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetUserDataOfAttributes"
+  },
+  {
+   "name": "SetUserDataOfAttributes",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Stores string values under keys in the user data of attributes, for scripts to keep their own state on an attribute. The given pairs are merged into what each attribute already holds: a key that exists gets the new value, other keys are left as they are, and the keys listed in keysToDelete are removed. Prefix the keys with the script's name so that scripts do not overwrite each other's data. User data in another layout is left unchanged and reported as an error. Archicad does not record this change as an undo step, so Undo does not revert it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeIds": {
+      "$ref": "#/AttributeIds"
+     },
+     "pairs": {
+      "$ref": "#/UserDataPairs",
+      "description": "The key-value pairs to store on each attribute. A key the attribute already holds gets the new value; other keys are left as they are."
+     },
+     "keysToDelete": {
+      "$ref": "#/UserDataKeysToDelete"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result per attribute, in the input order."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetUserDataOfAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/SetUserDataOfAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/SetUserDataOfAttributes.py",
+    "description": "Stores a key-value pair on the first Layer with SetUserDataOfAttributes, reads it back, then removes the key. Undo does not revert user data changes.",
+    "code": "\"\"\"Stores a key-value pair on the first Layer with SetUserDataOfAttributes, reads it back, then removes the key.\n\nUndo does not revert user data changes.\n\"\"\"\nimport aclib\n\nlayer = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Layer'})['attributes'][0]\nattributeIds = [{'attributeId': layer['attributeId']}]\n\naclib.PrintJson (aclib.RunTapirCommand ('SetUserDataOfAttributes', {\n    'attributeIds': attributeIds,\n    'pairs': [{'key': 'tapirExample.note', 'value': 'Checked by a Tapir example'}]\n}))\naclib.RunTapirCommand ('GetUserDataOfAttributes', {'attributeIds': attributeIds})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetUserDataOfAttributes', {\n    'attributeIds': attributeIds,\n    'keysToDelete': ['tapirExample.note']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetUserDataOfAttributes"
+  },
+  {
+   "name": "DeleteUserDataOfAttributes",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Removes the user data of attributes, every key at once. Archicad does not record this change as an undo step, so Undo does not revert it. With dryRun true nothing is removed: the response has dryRun set to true, and each attribute that exists gets wouldDelete.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "attributeIds": {
+      "$ref": "#/AttributeIds"
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "attributeIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/DeletionExecutionResults",
+      "description": "One result per attribute, in the input order. On a dry run an attribute that exists gets wouldDelete."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteUserDataOfAttributesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Attribute/DeleteUserDataOfAttributes.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DeleteUserDataOfAttributes.py",
+    "description": "Creates a temporary Layer with user data and removes all its user data with DeleteUserDataOfAttributes. DeleteUserDataOfAttributes removes every key, also those of other scripts, and Undo does not revert it, so the script works on a layer it creates and deletes.",
+    "code": "\"\"\"Creates a temporary Layer with user data and removes all its user data with DeleteUserDataOfAttributes.\n\nDeleteUserDataOfAttributes removes every key, also those of other scripts, and Undo does not revert it,\nso the script works on a layer it creates and deletes.\n\"\"\"\nimport aclib\n\nlayerId = aclib.RunTapirCommand ('CreateLayers', {'layerDataArray': [{'name': 'Tapir Example User Data Layer'}]})['attributeIds'][0]\nif 'error' in layerId:\n    raise SystemExit ('Could not create the layer: ' + layerId['error']['message'])\naclib.RunTapirCommand ('SetUserDataOfAttributes', {\n    'attributeIds': [layerId],\n    'pairs': [{'key': 'tapirExample.note', 'value': 'To be deleted'}]\n})\n\naclib.PrintJson (aclib.RunTapirCommand ('DeleteUserDataOfAttributes', {'attributeIds': [layerId]}))\naclib.RunTapirCommand ('GetUserDataOfAttributes', {'attributeIds': [layerId]})\n\naclib.RunTapirCommand ('DeleteAttributes', {'attributesToDelete': [{'attributeType': 'Layer', 'attributeId': layerId}]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteUserDataOfAttributes"
+  }
+ ],
+ "schemaDefinitions": {
+  "AttributeIds": {
+   "type": "array",
+   "description": "A list of attributes.",
+   "items": {
+    "$ref": "#/AttributeIdArrayItem"
+   }
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "GraphicOverrideCombinationDetails": {
+   "type": "object",
+   "properties": {
+    "graphicOverrideCombinationId": {
+     "$ref": "#/GraphicOverrideCombinationId"
+    },
+    "name": {
+     "type": "string"
+    },
+    "graphicOverrideRuleIds": {
+     "type": "array",
+     "description": "The rules of the combination, in priority order.",
+     "items": {
+      "$ref": "#/GraphicOverrideRuleIdArrayItem"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "graphicOverrideCombinationId",
+    "name",
+    "graphicOverrideRuleIds"
+   ],
+   "description": "The identifier and name of a graphic override combination."
+  },
+  "GraphicOverrideRuleOrder": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the rule group."
+    },
+    "graphicOverrideRuleIds": {
+     "type": "array",
+     "description": "The rules of the group in their new order. Each must be a rule of this group, listed once. The listed rules come first, in this order; the rules of the group that are not listed keep their order after them.",
+     "items": {
+      "$ref": "#/GraphicOverrideRuleIdArrayItem"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "graphicOverrideRuleIds"
+   ],
+   "description": "The ordered rules of a graphic override rule group."
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "WouldDeleteExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would delete it.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldDelete": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldDelete"
+   ]
+  },
+  "DeletionExecutionResult": {
+   "type": "object",
+   "description": "The result of a deletion for one target. On a dry run a target that passed every check gets wouldDelete instead of being deleted.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/WouldDeleteExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "DeletionExecutionResults": {
+   "type": "array",
+   "description": "A list of deletion results.",
+   "items": {
+    "$ref": "#/DeletionExecutionResult"
+   }
+  },
+  "UserDataKey": {
+   "type": "string",
+   "description": "The key of the value. Scripts should prefix their keys (for example 'myscript.databaseId') so that different scripts do not overwrite each other's data.",
+   "minLength": 1
+  },
+  "AttributeUserData": {
+   "type": "object",
+   "properties": {
+    "pairs": {
+     "$ref": "#/UserDataPairs"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "pairs"
+   ]
+  },
+  "UserDataPair": {
+   "type": "object",
+   "description": "A string value stored under a key in user data.",
+   "properties": {
+    "key": {
+     "$ref": "#/UserDataKey"
+    },
+    "value": {
+     "type": "string",
+     "description": "The stored value: any text, for example an id, a timestamp or a JSON document the script encodes itself."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "key",
+    "value"
+   ]
+  },
+  "UserDataPairs": {
+   "type": "array",
+   "description": "Key-value pairs stored in user data.",
+   "items": {
+    "$ref": "#/UserDataPair"
+   }
+  },
+  "UserDataKeysToDelete": {
+   "type": "array",
+   "description": "The keys to remove from the user data. A key that is not stored is ignored. Applied after pairs.",
+   "items": {
+    "$ref": "#/UserDataKey"
+   }
+  },
+  "GraphicOverrideRuleId": {
+   "type": "object",
+   "description": "The identifier of a graphic override rule.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "GraphicOverrideRuleIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "graphicOverrideRuleId": {
+     "$ref": "#/GraphicOverrideRuleId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "graphicOverrideRuleId"
+   ]
+  },
+  "GraphicOverrideCombinationId": {
+   "type": "object",
+   "description": "The identifier of a graphic override combination.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "GraphicOverrideCombinationIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "graphicOverrideCombinationId": {
+     "$ref": "#/GraphicOverrideCombinationId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "graphicOverrideCombinationId"
+   ]
+  },
+  "GraphicOverrideCombinationIdOrError": {
+   "type": "object",
+   "description": "A graphic override combination identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/GraphicOverrideCombinationIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "GraphicOverrideRuleMove": {
+   "type": "object",
+   "properties": {
+    "graphicOverrideRuleId": {
+     "$ref": "#/GraphicOverrideRuleId"
+    },
+    "ruleGroupName": {
+     "type": "string",
+     "description": "The rule group the rule is moved to; it can be the rule's own group to change its place there. Created when no rule group has this name."
+    },
+    "beforeGraphicOverrideRuleId": {
+     "$ref": "#/GraphicOverrideRuleId",
+     "description": "The rule of the target group the moved rule is put in front of. Left out: the rule becomes the last of the group."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "graphicOverrideRuleId",
+    "ruleGroupName"
+   ]
+  },
+  "GraphicOverrideRuleGroupRename": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The current name of the rule group."
+    },
+    "newName": {
+     "type": "string",
+     "description": "The new name of the rule group. It must not be empty or used by another rule group."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "newName"
+   ]
+  }
+ }
+}
