@@ -17676,14 +17676,11 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 API_Element created = {};
                 created.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&created) == NoError && created.window.openingBase.markGuid == APINULLGuid) {
-                    API_Element unchangedMask = {};
-                    ACAPI_ELEMENT_MASK_CLEAR (unchangedMask);
                     API_ElementMemo noMemo = {};
                     markerOfFavorite->subType = APISubElement_MainMarker;
                     markerOfFavorite->subElem.header.guid = APINULLGuid;
                     markerOfFavorite->subElem.header.floorInd = created.header.floorInd;
-                    ACAPI_ELEMENT_MASK_SETFULL (markerOfFavorite->mask);
-                    ACAPI_Element_ChangeExt (&created, &unchangedMask, &noMemo, 0, 1UL, markerOfFavorite, true, 0);
+                    ChangeMarkerOfElement (created, noMemo, *markerOfFavorite);
                     API_Element readBack = {};
                     readBack.header.guid = element.header.guid;
                     if (ACAPI_Element_Get (&readBack) != NoError || readBack.window.openingBase.markGuid == APINULLGuid) {

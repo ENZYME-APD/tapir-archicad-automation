@@ -2277,7 +2277,7 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
 // Changes the marker of an opening (or a Change Marker) to `marker` and nothing else of the element.
 // ACAPI_Element_ChangeExt refuses a skylight (APIERR_BADID in AC30 INT; the DevKit does not list it,
 // #3946), so the marker of a skylight, an object element of its own, is changed itself.
-static GSErrCode ChangeMarkerOfElement (API_Element& element, API_ElementMemo& memo, API_SubElement& marker)
+GSErrCode ChangeMarkerOfElement (API_Element& element, API_ElementMemo& memo, API_SubElement& marker)
 {
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
