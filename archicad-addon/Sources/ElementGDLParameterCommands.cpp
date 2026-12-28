@@ -1917,6 +1917,21 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
     return NoError;
 }
 
+// Changes the marker of an opening (or a Change Marker) to `marker` and nothing else of the element.
+// ACAPI_Element_ChangeExt refuses a skylight (APIERR_BADID in AC30 INT; the DevKit does not list it,
+// #3946), so the marker of a skylight, an object element of its own, is changed itself.
+static GSErrCode ChangeMarkerOfElement (API_Element& element, API_ElementMemo& memo, API_SubElement& marker)
+{
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    if (GetElemTypeId (element.header) == API_SkylightID && marker.subElem.header.guid != APINULLGuid) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, libInd);
+        return ACAPI_Element_Change (&marker.subElem, &mask, &marker.memo, APIMemoMask_AddPars, true);
+    }
+    ACAPI_ELEMENT_MASK_SETFULL (marker.mask);
+    return ACAPI_Element_ChangeExt (&element, &mask, &memo, 0, 1UL, &marker, true, 0);
+}
+
 // Reads the marker of the opening back after a change and checks that it kept each of
 // `writtenNames` with the value in `writtenParams`. An error names the parameters it did not keep.
 static GSErrCode CheckMarkerParametersKept (const API_Guid& elemGuid, API_AddParType** writtenParams, const GS::Array<GS::String>& writtenNames, GS::UniString& errMessage)
@@ -2525,15 +2540,11 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
                 // opening's (or the Change Marker's) own fields and memo alone, and the marker goes back whole with the
                 // parameters changed above - as ApplyWindowOrDoorFavoriteToDefaults hands a
                 // favorite's marker to ACAPI_Element_ChangeDefaultsExt with a full mask.
-                API_Element mask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (mask);
-                ACAPI_ELEMENT_MASK_SETFULL (marker.mask);
-                err = ACAPI_Element_ChangeExt (&element, &mask, &memo, 0, 1UL, &marker, true, 0);
+                err = ChangeMarkerOfElement (element, memo, marker);
                 if (err != NoError) {
                     errMessage = GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ());
                 } else if (GetElemTypeId (element.header) == API_SkylightID) {
-                    // The DevKit lists windows and doors for ACAPI_Element_ChangeExt, not skylights
-                    // (#3579), so the skylight's marker is read back: a value it did not keep fails.
+                    // The skylight's marker is read back (#3579): a value it did not keep fails.
                     err = CheckMarkerParametersKept (element.header.guid != APINULLGuid ? element.header.guid : elemGuid, marker.memo.params, writtenNames, errMessage);
                 }
             }
@@ -2866,6 +2877,64 @@ static void PrepareNewMarkerOfOpening (const API_Element& opening, API_SubElemen
     }
 }
 
+// The library part with this name, when it can be the marker of the opening (only its type counts).
+static GSErrCode FindMarkerLibraryPartFor (const API_Element& opening, const GS::UniString& libName, API_LibPart& libPart, GS::UniString& errMessage)
+{
+    const API_ElemTypeID openingTypeId = GetElemTypeId (opening.header);
+    const char* openingKind = openingTypeId == API_WindowID ? "Window" : (openingTypeId == API_DoorID ? "Door" : "Skylight");
+    GSErrCode err = SearchMarkerLibraryPart (libName, libPart);
+    if (err != NoError) {
+        errMessage = GS::UniString::Printf ("Not found marker library part with name '%T' for a %s", libName.ToPrintf (), openingKind);
+        return err;
+    }
+
+    // The search fills in the index; the unique ID the ancestry check needs comes with the full record.
+    err = ACAPI_LibraryPart_Get (&libPart);
+    delete libPart.location;
+    libPart.location = nullptr;
+    if (err != NoError || !IsMarkerLibraryPartOf (opening, libPart)) {
+        errMessage = GS::UniString::Printf ("'%T' is not a marker library part for a %s", libName.ToPrintf (), openingKind);
+        return APIERR_BADPARS;
+    }
+    return NoError;
+}
+
+// Gives the marker this library part with the library part's own default parameters, as
+// PrepareWindowOrDoorDefaults gives them to a marker built from the marker parent.
+static GSErrCode SetLibraryPartOfMarker (const API_LibPart& libPart, API_SubElement& marker, GS::UniString& errMessage)
+{
+    double a = 0.0;
+    double b = 0.0;
+    Int32 addParNum = 0;
+    API_AddParType** addPars = nullptr;
+    const GSErrCode err = ACAPI_LibraryPart_GetParams (libPart.index, &a, &b, &addParNum, &addPars);
+    if (err != NoError || addPars == nullptr) {
+        if (addPars != nullptr) {
+            ACAPI_DisposeAddParHdl (&addPars);
+        }
+        errMessage = GS::UniString::Printf ("Failed to get the parameters of library part '%T'", GS::UniString (libPart.docu_UName).ToPrintf ());
+        return err != NoError ? err : APIERR_GENERAL;
+    }
+    if (marker.memo.params != nullptr) {
+        ACAPI_DisposeAddParHdl (&marker.memo.params);
+    }
+    marker.memo.params = addPars;
+    marker.subElem.object.libInd = libPart.index;
+    return NoError;
+}
+
+GSErrCode PrepareNewMarkerWithLibraryPart (const API_Element& opening, const GS::UniString& libName, API_SubElement& marker, GS::UniString& errMessage)
+{
+    API_LibPart libPart = {};
+    const GSErrCode err = FindMarkerLibraryPartFor (opening, libName, libPart, errMessage);
+    if (err != NoError) {
+        return err;
+    }
+    ACAPI_DisposeElemMemoHdls (&marker.memo);
+    PrepareNewMarkerOfOpening (opening, marker);
+    return SetLibraryPartOfMarker (libPart, marker, errMessage);
+}
+
 GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithMarkerLibraryPart;
@@ -2917,20 +2986,9 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             }
 
             API_LibPart libPart = {};
-            err = SearchMarkerLibraryPart (libName, libPart);
+            err = FindMarkerLibraryPartFor (element, libName, libPart, errMessage);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Not found marker library part with name '%T' for element %T", libName.ToPrintf (), APIGuidToString (elemGuid).ToPrintf ())));
-                continue;
-            }
-
-            // The search fills in the index; the unique ID the ancestry check needs comes with the full record.
-            err = ACAPI_LibraryPart_Get (&libPart);
-            delete libPart.location;
-            libPart.location = nullptr;
-            if (err != NoError || !IsMarkerLibraryPartOf (element, libPart)) {
-                const API_ElemTypeID openingTypeId = GetElemTypeId (element.header);
-                const char* openingKind = openingTypeId == API_WindowID ? "Window" : (openingTypeId == API_DoorID ? "Door" : "Skylight");
-                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("'%T' is not a marker library part for the %s of element %T", libName.ToPrintf (), openingKind, APIGuidToString (elemGuid).ToPrintf ())));
+                executionResults (CreateFailedExecutionResult (err, errMessage + GS::UniString::Printf (" (element %T)", APIGuidToString (elemGuid).ToPrintf ())));
                 continue;
             }
 
@@ -2947,34 +3005,22 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             }
 
             // The parameters the marker was read with belong to its previous library part, so it
-            // gets the new library part's own defaults, as PrepareWindowOrDoorDefaults gives them
-            // to a marker built from the marker parent. SetMarkerParametersOfElements changes
-            // them afterwards.
-            double a = 0.0;
-            double b = 0.0;
-            Int32 addParNum = 0;
-            API_AddParType** addPars = nullptr;
-            err = ACAPI_LibraryPart_GetParams (libPart.index, &a, &b, &addParNum, &addPars);
-            if (err != NoError || addPars == nullptr) {
-                if (addPars != nullptr) {
-                    ACAPI_DisposeAddParHdl (&addPars);
-                }
-                executionResults (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, GS::UniString::Printf ("Failed to get the parameters of library part '%T'", libName.ToPrintf ())));
+            // gets the new library part's own defaults. SetMarkerParametersOfElements changes them
+            // afterwards.
+            err = SetLibraryPartOfMarker (libPart, marker, errMessage);
+            if (err != NoError) {
+                executionResults (CreateFailedExecutionResult (err, errMessage));
                 continue;
             }
-            if (marker.memo.params != nullptr) {
-                ACAPI_DisposeAddParHdl (&marker.memo.params);
-            }
-            marker.memo.params = addPars;
-            marker.subElem.object.libInd = libPart.index;
 
             // Only the marker changes, as in SetMarkerParametersOfElements.
-            API_Element mask = {};
-            ACAPI_ELEMENT_MASK_CLEAR (mask);
-            ACAPI_ELEMENT_MASK_SETFULL (marker.mask);
-            err = ACAPI_Element_ChangeExt (&element, &mask, &memo, 0, 1UL, &marker, true, 0);
+            err = ChangeMarkerOfElement (element, memo, marker);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ())));
+                GS::UniString failure = GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ());
+                if (!hasMarker && GetElemTypeId (element.header) == API_SkylightID) {
+                    failure += ": it is a Skylight without a marker, and Archicad adds none to a Skylight that is already placed. Create it with a marker (markerLibraryPartName or favoriteName of CreateSkylights).";
+                }
+                executionResults (CreateFailedExecutionResult (err, failure));
                 continue;
             }
 

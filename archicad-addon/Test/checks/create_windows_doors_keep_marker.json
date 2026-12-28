@@ -1,7 +1,157 @@
 {
   "title": "CreateWindows and CreateDoors still place the tool's marker when it can be read",
-  "minTapir": "1.7.4",
+  "minTapir": "2.0.3",
   "steps": [
+    {
+      "id": "marker library parts of this check, by the subtype ids of Archicad's Window Marker and Door Marker",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheckKeepWindowMarker",
+            "parentId": "45B4A2D0-233C-4C28-B8B1-84C1B7BD7220",
+            "path": "TapirCheckKeepMarker/TapirCheckKeepWindowMarker.gsm",
+            "a": 1.0,
+            "b": 1.0,
+            "script2D": "RECT2 0, 0, A, B"
+          },
+          {
+            "name": "TapirCheckKeepDoorMarker",
+            "parentId": "A18169BC-B873-4C32-B6C4-1CEBFA07F494",
+            "path": "TapirCheckKeepMarker/TapirCheckKeepDoorMarker.gsm",
+            "a": 1.0,
+            "b": 1.0,
+            "script2D": "RECT2 0, 0, A, B"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "window marker library part created" },
+        { "path": "libraryParts[1].guid", "exists": true, "name": "door marker library part created" }
+      ]
+    },
+    {
+      "id": "wall of the first window and door",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 900.0, "y": 905.0 },
+            "endCoordinate": { "x": 906.0, "y": 905.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "firstWall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "first window",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": { "guid": "${firstWall}" },
+            "centerOffset": 1.5,
+            "sillHeight": 0.9,
+            "width": 1.0,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "firstWindow": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "first door",
+      "command": "CreateDoors",
+      "params": {
+        "doorsData": [
+          {
+            "ownerWallId": { "guid": "${firstWall}" },
+            "centerOffset": 4.5,
+            "sillHeight": 0.0,
+            "width": 0.9,
+            "height": 2.1
+          }
+        ]
+      },
+      "save": {
+        "firstDoor": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "[window, door] get the markers",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          {
+            "elementId": { "guid": "${firstWindow}" },
+            "libraryPartName": "TapirCheckKeepWindowMarker"
+          },
+          {
+            "elementId": { "guid": "${firstDoor}" },
+            "libraryPartName": "TapirCheckKeepDoorMarker"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the window takes the marker" },
+        { "path": "executionResults[1].success", "eq": true, "name": "the door takes the marker" }
+      ]
+    },
+    {
+      "id": "[window, door] A of the markers set to another value than the library part's",
+      "command": "SetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerParameters": [
+          {
+            "elementId": { "guid": "${firstWindow}" },
+            "markerParameters": [
+              { "name": "A", "value": 0.77 }
+            ]
+          },
+          {
+            "elementId": { "guid": "${firstDoor}" },
+            "markerParameters": [
+              { "name": "A", "value": 0.66 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "A of the window's marker is set" },
+        { "path": "executionResults[1].success", "eq": true, "name": "A of the door's marker is set" }
+      ]
+    },
+    {
+      "id": "favorites with these markers",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": { "guid": "${firstWindow}" },
+            "favorite": "Tapir check keep marker window"
+          },
+          {
+            "elementId": { "guid": "${firstDoor}" },
+            "favorite": "Tapir check keep marker door"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "window favorite created" },
+        { "path": "executionResults[1].success", "eq": true, "name": "door favorite created" }
+      ]
+    },
     {
       "id": "host wall",
       "command": "CreateWalls",
@@ -27,6 +177,7 @@
         "windowsData": [
           {
             "ownerWallId": { "guid": "${wall}" },
+            "favoriteName": "Tapir check keep marker window",
             "centerOffset": 1.5,
             "sillHeight": 0.9,
             "width": 1.0,
@@ -52,6 +203,7 @@
         "doorsData": [
           {
             "ownerWallId": { "guid": "${wall}" },
+            "favoriteName": "Tapir check keep marker door",
             "centerOffset": 4.5,
             "sillHeight": 0.0,
             "width": 0.9,
@@ -90,8 +242,46 @@
           "path": "markerParametersOfElements[1].parameters",
           "exists": true,
           "name": "door has its marker"
+        },
+        {
+          "path": "markerParametersOfElements[0].libPart.name",
+          "eq": "TapirCheckKeepWindowMarker",
+          "name": "the window's marker is the one the tool was set to"
+        },
+        {
+          "path": "markerParametersOfElements[1].libPart.name",
+          "eq": "TapirCheckKeepDoorMarker",
+          "name": "the door's marker is the one the tool was set to"
+        },
+        {
+          "path": "markerParametersOfElements[0].parameters[0].value",
+          "approx": 0.77,
+          "tol": 1e-6,
+          "name": "A of the window's marker is kept, not the library part's own (#551)"
+        },
+        {
+          "path": "markerParametersOfElements[1].parameters[0].value",
+          "approx": 0.66,
+          "tol": 1e-6,
+          "name": "A of the door's marker is kept, not the library part's own (#551)"
         }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": ["Tapir check keep marker window", "Tapir check keep marker door"]
+      }
+    },
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckKeepMarker" }
+        ]
+      }
     }
   ]
 }
