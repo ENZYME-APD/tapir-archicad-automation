@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-28T03:04:07Z",
+ "generatedAt": "2026-12-28T11:26:04Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,27 +428,27 @@
   }
  ],
  "totals": {
-  "commits": 1974,
-  "discordMessages": 13600,
-  "discordMembers": 777,
+  "commits": 1995,
+  "discordMessages": 13601,
+  "discordMembers": 778,
   "discordMembersChange": {
-   "diff": 68,
+   "diff": 69,
    "days": 30
   },
-  "participants": 676
+  "participants": 677
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 422,
-   "reports": 219,
-   "tests": 63,
+   "commits": 441,
+   "reports": 221,
+   "tests": 73,
    "since": "2026-10",
    "releases": 10,
    "commands": {
     "built": {
-     "count": 29,
+     "count": 32,
      "areas": [
       "MEP",
       "attributes",
@@ -463,7 +463,7 @@
     }
    },
    "components": {
-    "built": 7
+    "built": 9
    },
    "scripts": [
     "Building Material Property Audit",
@@ -507,9 +507,9 @@
     "addon",
     "website"
    ],
-   "assisted": 72,
+   "assisted": 74,
    "pulls": {
-    "count": 366,
+    "count": 389,
     "largest": [
      {
       "number": 4152,
@@ -531,7 +531,7 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 279,
+   "commits": 280,
    "reports": 316,
    "tests": 0,
    "since": "2026-11",
@@ -550,8 +550,8 @@
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 73,
-   "reports": 37,
+   "commits": 99,
+   "reports": 61,
    "tests": 371,
    "since": "2026-05",
    "releases": 16,
@@ -743,7 +743,7 @@
   {
    "name": "Ben Tristem",
    "login": "BenTristem",
-   "commits": 139,
+   "commits": 141,
    "reports": 32,
    "tests": 0,
    "since": "2026-10",
@@ -762,8 +762,9 @@
     "tests",
     "scripts"
    ],
+   "assisted": 1,
    "pulls": {
-    "count": 41,
+    "count": 42,
     "largest": [
      {
       "number": 2710,
@@ -1291,6 +1292,24 @@
    "role": "contributor"
   },
   {
+   "name": "akakaiju",
+   "login": "akakaiju",
+   "commits": 13,
+   "reports": 9,
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 2,
+   "commands": {
+    "asked": {
+     "count": 3,
+     "areas": [
+      "projects"
+     ]
+    }
+   },
+   "role": "contributor"
+  },
+  {
    "name": "Kappa-lo",
    "login": "Kappa-lo",
    "commits": 13,
@@ -1327,24 +1346,6 @@
       "title": "Hatch fill orientation in Get/SetDetailsOfElements"
      }
     ]
-   },
-   "role": "contributor"
-  },
-  {
-   "name": "akakaiju",
-   "login": "akakaiju",
-   "commits": 11,
-   "reports": 8,
-   "tests": 0,
-   "since": "2026-11",
-   "releases": 2,
-   "commands": {
-    "asked": {
-     "count": 3,
-     "areas": [
-      "projects"
-     ]
-    }
    },
    "role": "contributor"
   },
@@ -1594,6 +1595,40 @@
    "role": "contributor"
   },
   {
+   "name": "AhnHG",
+   "login": "Archi-AHG",
+   "commits": 8,
+   "reports": 0,
+   "tests": 0,
+   "since": "2026-12",
+   "releases": 1,
+   "scripts": [
+    "Wall Cladding Auto-Place"
+   ],
+   "parts": [
+    "scripts"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 4,
+    "largest": [
+     {
+      "number": 4162,
+      "title": "Marketplace: Wall Cladding Auto-Place"
+     },
+     {
+      "number": 4221,
+      "title": "Marketplace: Wall Cladding Auto-Place 1.1.0 (choose the object by selecting it)"
+     },
+     {
+      "number": 4432,
+      "title": "Wall Cladding Auto-Place 1.2.0: one bent object per curved wall"
+     }
+    ]
+   },
+   "role": "contributor"
+  },
+  {
    "name": "Developer",
    "commits": 8,
    "reports": 0,
@@ -1646,6 +1681,16 @@
    "role": "contributor"
   },
   {
+   "name": "johnadamarchitect",
+   "login": "johnadamarchitect",
+   "commits": 4,
+   "reports": 4,
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 2,
+   "role": "contributor"
+  },
+  {
    "name": "leceta",
    "login": "leceta",
    "commits": 7,
@@ -1671,37 +1716,6 @@
    },
    "role": "maintainer",
    "maintainerSince": "2022-12"
-  },
-  {
-   "name": "gabrielggordillo-boop",
-   "login": "gabrielggordillo-boop",
-   "commits": 6,
-   "reports": 1,
-   "tests": 0,
-   "since": "2026-11",
-   "releases": 2,
-   "commands": {
-    "asked": {
-     "count": 1,
-     "areas": [
-      "attributes"
-     ]
-    }
-   },
-   "components": {
-    "asked": 1
-   },
-   "role": "contributor"
-  },
-  {
-   "name": "johnadamarchitect",
-   "login": "johnadamarchitect",
-   "commits": 4,
-   "reports": 3,
-   "tests": 0,
-   "since": "2026-11",
-   "releases": 2,
-   "role": "contributor"
   }
  ],
  "memberHistory": [
@@ -1911,7 +1925,7 @@
   },
   {
    "date": "2026-12-28",
-   "members": 777
+   "members": 778
   }
  ]
 }

@@ -192,6 +192,12 @@
    "visitors": 276,
    "clones": 2721,
    "cloners": 329
+  },
+  "2026-12-27": {
+   "views": 614,
+   "visitors": 326,
+   "clones": 7328,
+   "cloners": 261
   }
  },
  "snapshots": [
@@ -2423,67 +2429,67 @@
    "referrers": [
     {
      "site": "Google",
-     "views": 953,
-     "visitors": 653
+     "views": 907,
+     "visitors": 631
     },
     {
      "site": "github.com",
-     "views": 815,
-     "visitors": 548
+     "views": 802,
+     "visitors": 531
     },
     {
      "site": "archicad-api.com",
-     "views": 450,
-     "visitors": 323
+     "views": 458,
+     "visitors": 330
     },
     {
      "site": "chatgpt.com",
-     "views": 161,
-     "visitors": 111
+     "views": 170,
+     "visitors": 118
     },
     {
      "site": "youtube.com",
-     "views": 158,
-     "visitors": 97
+     "views": 141,
+     "visitors": 87
     },
     {
      "site": "pypi.org",
-     "views": 84,
-     "visitors": 61
+     "views": 81,
+     "visitors": 62
     },
     {
      "site": "Bing",
-     "views": 78,
-     "visitors": 64
+     "views": 77,
+     "visitors": 62
     },
     {
      "site": "yandex.ru",
-     "views": 34,
-     "visitors": 26
+     "views": 35,
+     "visitors": 27
     },
     {
      "site": "DuckDuckGo",
-     "views": 21,
-     "visitors": 12
+     "views": 20,
+     "visitors": 14
     },
     {
      "site": "glama.ai",
-     "views": 21,
-     "visitors": 11
+     "views": 19,
+     "visitors": 9
     }
    ],
    "paths": [
     {
      "path": "/",
      "title": "Overview",
-     "views": 3808,
-     "visitors": 2382
+     "views": 3787,
+     "visitors": 2376
     },
     {
      "path": "/releases",
      "title": "/releases",
-     "views": 2068,
-     "visitors": 1382
+     "views": 2102,
+     "visitors": 1392
     },
     {
      "path": "/releases/tag/3.0.0",
@@ -2494,47 +2500,47 @@
     {
      "path": "/releases/tag/3.1.0",
      "title": "/releases/tag/3.1.0",
-     "views": 508,
-     "visitors": 375
-    },
-    {
-     "path": "/releases/tag/2.2.0",
-     "title": "/releases/tag/2.2.0",
-     "views": 285,
-     "visitors": 168
+     "views": 588,
+     "visitors": 440
     },
     {
      "path": "/tree/main/archicad-addon",
      "title": "/tree/main/archicad-addon",
-     "views": 202,
-     "visitors": 152
+     "views": 210,
+     "visitors": 154
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 175,
+     "visitors": 88
     },
     {
      "path": "/issues",
      "title": "/issues",
-     "views": 149,
-     "visitors": 79
+     "views": 160,
+     "visitors": 78
     },
     {
      "path": "/pulls",
      "title": "/pulls",
-     "views": 118,
+     "views": 125,
      "visitors": 31
     },
     {
      "path": "/tree/main",
      "title": "/tree/main",
-     "views": 111,
-     "visitors": 67
+     "views": 107,
+     "visitors": 65
     },
     {
      "path": "/tree/main/archicad-addon/Installer",
      "title": "/tree/main/archicad-addon/Installer",
-     "views": 84,
+     "views": 83,
      "visitors": 59
     }
    ]
   }
  ],
- "generatedAt": "2026-12-28T03:04:43Z"
+ "generatedAt": "2026-12-28T11:26:44Z"
 }

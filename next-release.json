@@ -103,15 +103,31 @@
    "key": "grasshopper",
    "lines": [
     {
+     "text": "Components that change elements, such as MoveElements and SetClassifications, now hand the elements on in their last output, so you can chain them and they run in that order.",
+     "highlight": false
+    },
+    {
      "text": "The ModifyCurtainWallClasses component adds panel classes, such as a door panel class, with its AddPanelClasses_JSON input and returns their class numbers in AddedPanelClasses.",
      "highlight": false
     },
     {
      "text": "SetElementNotificationClient has a ClientId input, so one listener can tell which Archicad a message comes from.",
      "highlight": false
+    },
+    {
+     "text": "The old Create and Modify components that a tool component such as Walls, Slabs or Texts now covers are hidden from the ribbon; saved definitions keep working, and each one names the component that replaces it.",
+     "highlight": false
+    },
+    {
+     "text": "Right-click a Tapir component and choose Add options lists to pick stories, layers, building materials, favorites and the fixed settings of its inputs from a drop-down instead of typing them.",
+     "highlight": false
+    },
+    {
+     "text": "The new Settings and Read Settings components show one panel of a tool's settings dialog, such as Walls' Geometry and Positioning, as plain inputs and outputs named as in Archicad, instead of JSON text.",
+     "highlight": false
     }
    ],
-   "count": 0
+   "count": 2
   },
   {
    "key": "commands",
@@ -305,7 +321,10 @@
   "Room Heat Load works out the floor's heat loss to the ground after EN ISO 13370 for courtyard buildings, buildings with an unheated garage or cellar beside them and rooms with no building outline, where it was too low before.",
   "Room Heat Load shares the infiltration out by each room's area to outside air and the ground, so corridors and inner rooms no longer get infiltration and corner rooms get their share, and unheated rooms have their own air change.",
   "Room Heat Load writes its results in one Undo step on large models, keeps the new or changed marks of rooms it did not calculate, and no longer shares your entries between projects of the same name or untitled projects.",
-  "The Room Heat Load script marks an input as your entry whenever you typed it, and its report no longer says the result follows the norm while the method's simplifications (infiltration, ground, unheated rooms, national data set) apply."
+  "The Room Heat Load script marks an input as your entry whenever you typed it, and its report no longer says the result follows the norm while the method's simplifications (infiltration, ground, unheated rooms, national data set) apply.",
+  "ExecuteAppCommand refuses Tool Settings, New Master Layout, Check for inverted elements and Project Preview in BIMx, whose dialogs left Archicad waiting and the script stuck.",
+  "SetLayoutSettings reports an error when Archicad does not change a layout's master layout, instead of success.",
+  "ModifyRailings changes the nodes and segments of a railing in Archicad 26 (their height, offsets, post, rail end and connection settings) instead of refusing every such change."
  ],
  "newScripts": [
   "Pen Mapping"
