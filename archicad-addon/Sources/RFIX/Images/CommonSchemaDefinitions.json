@@ -17858,7 +17858,7 @@
             },
             "zAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction."
+                "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction. For a Skylight it is not the normal of the roof surface: Archicad 30 returned the same axis, with no lean, for skylights on every sloping plane of a hip roof (#4069); the plane a skylight sits on shows in azimuthAngle and anchorLevel of GetDetailsOfElements."
             },
             "determinant": {
                 "type": "number",
