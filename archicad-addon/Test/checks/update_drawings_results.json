@@ -4,6 +4,63 @@
   "minArchicad": "27",
   "steps": [
     {
+      "id": "Layout Book before: the Layout Map root holds the Layout Book item, which holds the subsets",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorMapId": "LayoutBook"
+      },
+      "save": {
+        "bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.type",
+          "eq": "BookItem",
+          "name": "the Layout Book item"
+        }
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": {
+        "subsetsData": [
+          {
+            "name": "TapirCheck update results"
+          }
+        ]
+      },
+      "save": {
+        "subset": "navigatorItems[0].navigatorItemId.guid"
+      }
+    },
+    {
+      "id": "subset second in the Layout Book",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": {
+        "navigatorItemIdToMove": {
+          "guid": "${subset}"
+        },
+        "parentNavigatorItemId": {
+          "guid": "${bookRoot}"
+        },
+        "previousNavigatorItemId": {
+          "guid": "${bookFirst}"
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
       "id": "floor plan, story 0",
       "command": "ChangeWindow",
       "creates": false,
@@ -106,15 +163,17 @@
       ]
     },
     {
-      "id": "layout",
+      "id": "layout in the subset",
       "command": "CreateLayout",
       "creates": false,
-      "stopOnFail": true,
       "params": {
         "layoutsData": [
           {
             "layoutName": "TapirCheck update results layout",
             "masterLayoutName": "TapirCheck update results master",
+            "parentNavigatorItemId": {
+              "guid": "${subset}"
+            },
             "paperWidth": 420,
             "paperHeight": 297
           }
@@ -122,13 +181,46 @@
       },
       "save": {
         "layoutDb": "databases[0].databaseId.guid"
+      }
+    },
+    {
+      "id": "the layout in the Layout Book",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": {
+        "navigatorMapId": "LayoutBook"
+      },
+      "save": {
+        "layout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
       "expect": [
         {
-          "path": "databases[0].databaseId.guid",
-          "exists": true
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid",
+          "eq": "${subset}",
+          "name": "the moved subset"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name",
+          "contains": "TapirCheck update results layout"
         }
       ]
+    },
+    {
+      "id": "master of the layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${layoutDb}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "master": "layoutSettings[0].masterNavigatorItemId.guid"
+      }
     },
     {
       "id": "drawing of the worksheet",
@@ -303,6 +395,50 @@
           "name": "a missing element is not either"
         }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan"
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${layout}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${master}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${ws}"
+            }
+          }
+        ]
+      }
     }
   ]
 }

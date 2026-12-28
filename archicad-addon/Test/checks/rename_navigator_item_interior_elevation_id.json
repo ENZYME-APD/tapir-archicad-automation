@@ -136,7 +136,7 @@
       },
       "expect": [
         {
-          "path": "success",
+          "path": "executionResults[0].success",
           "eq": true
         }
       ]

@@ -16,10 +16,14 @@
       },
       "expect": [
         {
-          "path": "success",
-          "eq": true
+          "path": "story.index",
+          "eq": 1,
+          "name": "the new story is story 1"
         }
-      ]
+      ],
+      "save": {
+        "newIndex": "story.index"
+      }
     },
     {
       "id": "floor plan, story 0",
@@ -220,6 +224,23 @@
           "eq": true
         }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [
+          "TapirCheck stair other story"
+        ]
+      }
+    },
+    {
+      "command": "DeleteStory",
+      "params": {
+        "storyIndex": "${newIndex}",
+        "deleteElements": true
+      }
     }
   ]
 }
