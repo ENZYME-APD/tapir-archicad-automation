@@ -5249,9 +5249,13 @@ GS::Optional<GS::UniString> DeleteNavigatorItemsCommand::GetInputParametersSchem
         "type": "object",
         "properties": {
             "navigatorItemIds": { "$ref": "#/NavigatorItemIds" },
+            "deleteSubsetContents": {
+                "type": "boolean",
+                "description": "If true, a Layout Book subset that is not empty is deleted together with all the layouts and subsets in it. If false, only an empty subset is deleted, and one that is not empty gives a failed result that says how many layouts and subsets it holds. Items of other types ignore it. Default is false."
+            },
             "dryRun": {
                 "$ref": "#/DryRun",
-                "description": "The checks are the ones made before deleting (corrupt id, item not found, layout subset, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved."
+                "description": "The checks are the ones made before deleting (corrupt id, item not found, layout subset that is not empty while deleteSubsetContents is false, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved."
             }
         },
         "additionalProperties": false,
@@ -5358,6 +5362,134 @@ static GSErrCode LeaveDatabaseBeforeDelete (const API_DatabaseUnId& databaseUnId
     return IsDatabaseInUse (databaseUnId) ? APIERR_BADWINDOW : NoError;
 }
 
+#ifdef ServerMainVers_2900
+
+struct LayoutSubsetContent {
+    GS::Array<API_Guid> items;      // the layouts and subsets, those in a subset always before the subset itself
+    GS::Array<bool>     isSubset;   // for each of items
+    UInt32              layoutCount = 0;
+    UInt32              subsetCount = 0;
+};
+
+static GSErrCode CollectLayoutSubsetContent (const API_Guid& subsetGuid, LayoutSubsetContent& content)
+{
+    API_NavigatorItem subsetItem = {};
+    subsetItem.guid = subsetGuid;
+    subsetItem.mapId = API_LayoutMap;
+    GS::Array<API_NavigatorItem> children;
+    GSErrCode err = ACAPI_Navigator_GetNavigatorChildrenItems (&subsetItem, &children);
+    if (err != NoError) {
+        return err;
+    }
+    for (const API_NavigatorItem& child : children) {
+        const bool isSubset = child.itemType == API_SubSetNavItem;
+        if (isSubset) {
+            err = CollectLayoutSubsetContent (child.guid, content);
+            if (err != NoError) {
+                return err;
+            }
+            ++content.subsetCount;
+        } else {
+            ++content.layoutCount;
+        }
+        content.items.Push (child.guid);
+        content.isSubset.Push (isSubset);
+    }
+    return NoError;
+}
+
+// Deletes an empty subset with Archicad's own JSON command: ACAPI_Navigator_DeleteNavigatorView
+// deletes View Map items only, and no other function of the API deletes a subset. An add-on can call
+// the JSON commands from Archicad 29 on. message is what Archicad says when it refuses.
+static GSErrCode DeleteEmptyLayoutSubset (const API_Guid& guid, GS::UniString& message)
+{
+    GS::ObjectState commandParameters;
+    const auto& items = commandParameters.AddList<GS::ObjectState> ("navigatorItemIds");
+    items (GS::ObjectState ("navigatorItemId", CreateGuidObjectState (guid)));
+
+    GS::ObjectState answer;
+    GSErrCode err = ACAPI_Command_ExecuteJSONRequest (GS::ObjectState ("command", "API.DeleteNavigatorItems", "parameters", commandParameters), answer);
+    const GS::ObjectState* error = answer.Get ("error");
+    GS::Array<GS::ObjectState> results;
+    const GS::ObjectState* result = answer.Get ("result");
+    if (error == nullptr && result != nullptr && result->Get ("executionResults", results) && !results.IsEmpty ()) {
+        error = results[0].Get ("error");
+    }
+    if (error != nullptr) {
+        error->Get ("message", message);
+        if (err == NoError) {
+            err = APIERR_GENERAL;
+        }
+    }
+    return err;
+}
+
+#endif
+
+// Deletes a Layout Book subset, with deleteContents also the layouts and subsets in it, or on a dry run
+// only makes the checks. The content is deleted one by one, from the inside out, so Archicad only ever
+// deletes an empty subset. Every item is read back, because the calls can answer NoError and keep it.
+static GS::ObjectState DeleteLayoutSubset (const API_Guid& guid, bool deleteContents, bool dryRun, bool isTeamwork)
+{
+#ifdef ServerMainVers_2900
+    LayoutSubsetContent content;
+    GSErrCode err = CollectLayoutSubsetContent (guid, content);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Failed to read the content of the layout subset. Nothing was deleted.");
+    }
+    if (!content.items.IsEmpty () && !deleteContents) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString::Printf (
+            "The layout subset is not empty: it holds %u layout(s) and %u subset(s). Nothing was deleted. Set deleteSubsetContents to true to delete them with it, or move them out first.",
+            content.layoutCount, content.subsetCount));
+    }
+    if (dryRun) {
+        return CreateDryRunExecutionResult ("wouldDelete");
+    }
+
+    content.items.Push (guid);
+    content.isSubset.Push (true);
+    for (UIndex i = 0; i < content.items.GetSize (); ++i) {
+        const API_Guid& itemGuid = content.items[i];
+        GS::UniString message;
+        if (content.isSubset[i]) {
+            err = DeleteEmptyLayoutSubset (itemGuid, message);
+        } else {
+            API_NavigatorItem layoutItem = {};
+            err = ACAPI_Navigator_GetNavigatorItem (&itemGuid, &layoutItem);
+            if (err == NoError) {
+                err = LeaveDatabaseBeforeDelete (layoutItem.db.databaseUnId);
+            }
+            if (err == NoError) {
+                err = ACAPI_Database_DeleteDatabase (&layoutItem.db);
+            }
+        }
+        API_NavigatorItem remainingItem = {};
+        if (err == NoError && ACAPI_Navigator_GetNavigatorItem (&itemGuid, &remainingItem) == NoError) {
+            err = isTeamwork ? APIERR_NOACCESSRIGHT : APIERR_GENERAL;
+        }
+        if (err != NoError) {
+            GS::UniString text = content.isSubset[i] ? GS::UniString ("Archicad did not delete the layout subset") : GS::UniString ("Archicad did not delete a layout of the subset");
+            text += " (navigatorItemId " + APIGuidToString (itemGuid) + ").";
+            if (!message.IsEmpty ()) {
+                text += " " + message;
+            }
+            if (isTeamwork) {
+                text += " In a Teamwork project it must be reserved and the user needs the right to delete it.";
+            }
+            text += GS::UniString::Printf (" %u of the %u layout(s) and subset(s) in the subset were deleted before.", i, content.items.GetSize () - 1);
+            return CreateFailedExecutionResult (err, text);
+        }
+    }
+    return CreateSuccessfulExecutionResult ();
+#else
+    (void) guid;
+    (void) deleteContents;
+    (void) dryRun;
+    (void) isTeamwork;
+    return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "Deleting a layout subset requires Archicad 29 or newer. Nothing was deleted.");
+#endif
+}
+
 GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // Flush any pending navigator state from a preceding Create/Rename before walking the
@@ -5372,6 +5504,8 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
     GS::Array<GS::ObjectState> navigatorItemIds;
     parameters.Get ("navigatorItemIds", navigatorItemIds);
     const bool dryRun = IsDryRun (parameters);
+    bool deleteSubsetContents = false;
+    parameters.Get ("deleteSubsetContents", deleteSubsetContents);
 
     API_ProjectInfo projectInfo = {};
     const bool isTeamwork = ACAPI_ProjectOperation_Project (&projectInfo) == NoError && projectInfo.teamwork;
@@ -5416,6 +5550,11 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
             continue;
         }
 
+        if (navItem.itemType == API_SubSetNavItem) {
+            executionResults (DeleteLayoutSubset (guid, deleteSubsetContents, dryRun, isTeamwork));
+            continue;
+        }
+
         GSErrCode err = NoError;
         GS::UniString failureMessage = "Failed to delete navigator item.";
         // With dryRun only the checks made before the delete calls are run; the
@@ -5439,8 +5578,6 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
                 err = ACAPI_Database_DeleteDatabase (&dbInfo);
             }
             failureMessage = "Failed to delete the worksheet or detail. Only independent worksheets and details can be deleted; delete a marker-linked one by deleting its marker.";
-        } else if (navItem.itemType == API_SubSetNavItem) {
-            err = APIERR_NOTSUPPORTED;
         } else if (navItem.mapId == API_ProjectMap) {
             // ACAPI_Navigator_DeleteNavigatorVPItem deletes only the viewpoints of this
             // add-on (CreateAddOnViewpoints) and answers APIERR_BADID for any other one;
@@ -5461,8 +5598,8 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
             err = ACAPI_Navigator_DeleteNavigatorView (&guid, &silentMode);
         }
 
-        // APIERR_NOTSUPPORTED is not only for layout subsets (#1418): ACAPI_Navigator_DeleteNavigatorView
-        // returns it for a View Map folder that still holds items, while it deletes an empty one, and the
+        // ACAPI_Navigator_DeleteNavigatorView returns APIERR_NOTSUPPORTED for a View Map folder
+        // that still holds items (#1418), while it deletes an empty one, and the
         // Project Map items other than independent worksheets and details fail with another error (tested
         // on Archicad 29). So the message says what was refused and why.
         if (err == APIERR_NOTSUPPORTED && navItem.itemType == API_FolderNavItem) {

@@ -1216,10 +1216,10 @@ static GSErrCode MoveLayoutBookItemsInto (const GS::Array<API_Guid>& itemGuids, 
 }
 
 // ChangeLayoutSubsetSettings for one subset. The Archicad API has no function that changes the settings
-// of an existing subset (only ACAPI_Navigator_CreateSubSet and ACAPI_Navigator_GetSubSet), nor one that
-// deletes a subset, so a new subset is created with the old one's settings changed as asked, put right
-// after the old one, and the old one's layouts and subsets are moved into it in their order. These are
-// non-undoable functions: when a move fails, the items moved before are moved back.
+// of an existing subset (only ACAPI_Navigator_CreateSubSet and ACAPI_Navigator_GetSubSet), so a new subset
+// is created with the old one's settings changed as asked, put right after the old one, and the old one's
+// layouts and subsets are moved into it in their order. These are non-undoable functions: when a move
+// fails, the items moved before are moved back.
 static GS::ObjectState ChangeOneLayoutSubset (const GS::ObjectState& item)
 {
     const GS::ObjectState* idOS = item.Get ("navigatorItemId");
@@ -1266,10 +1266,10 @@ static GS::ObjectState ChangeOneLayoutSubset (const GS::ObjectState& item)
     }
     const GS::Optional<API_Guid> newGuid = FindNewLayoutSubsetGuid (subsetsBefore);
     if (!newGuid.HasValue ()) {
-        return CreateErrorResponse (APIERR_GENERAL, "The subset with the new settings was created in the old one but could not be found, so nothing was moved into it. Delete the new, empty subset in Archicad: the Archicad API cannot delete a subset.");
+        return CreateErrorResponse (APIERR_GENERAL, "The subset with the new settings was created in the old one but could not be found, so nothing was moved into it. Delete the new, empty subset in Archicad.");
     }
     const GS::UniString newLeftMessage = " The new, empty subset (navigatorItemId " + APIGuidToString (newGuid.Get ()) +
-        ") was left in the Layout Book: the Archicad API cannot delete a subset, delete it in Archicad.";
+        ") was left in the Layout Book: delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad.";
 
     // The moves run in a command scope, as MoveNavigatorItem runs them.
     GS::Optional<GS::ObjectState> result;
