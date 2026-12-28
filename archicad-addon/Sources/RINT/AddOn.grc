@@ -584,6 +584,20 @@
 /* [ 26] */ "'uv' aborted (exit code 134). If the output above says \"macOS ... or later required\", this 'uv' build needs a newer macOS than the one running. Install a uv version that runs on this macOS, e.g.\ncurl -LsSf https://astral.sh/uv/%s/install.sh | sh\nand point Tapir to it with uv location in Tapir > Settings..., e.g. /Users/<you>/.local/bin/uv"
 }
 
+/* What Tapir did in the model: the count while it works, its summary, and the menu of the Tapir logo in the palette */
+'STR#' ID_ACTIVITY_STRINGS "Tapir Activity Strings" {
+/* [  1] */ "%d made"
+/* [  2] */ "%d changed"
+/* [  3] */ "%d deleted"
+/* [  4] */ ", changed nothing"
+/* [  5] */ " (no longer in the model)"
+/* [  6] */ "click to show"
+/* [  7] */ "Tapir has done nothing in this project yet"
+/* [  8] */ "Light Up What Tapir Changes"
+/* [  9] */ "Tapir Website"
+/* [ 10] */ "What Tapir did"
+}
+
 'STR#' ID_REPORT_STRINGS "Tapir Report Window Strings" {
 /* [  1] */ "----- Tapir Script Execution Report -----"
 /* [  2] */ "ERROR:"

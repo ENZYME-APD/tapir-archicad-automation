@@ -17,6 +17,7 @@
 
 
 #include "AboutDialog.hpp"
+#include "ModelActivity.hpp"
 #include "TapirPalette.hpp"
 #include "ScriptUIPalette.hpp"
 #include "ScriptManager.hpp"
@@ -230,6 +231,8 @@ GSErrCode RegisterInterface (void)
     // after its redrawCountLimit or disabled input turned it off.
     RegisterTapirNotificationBubble ();
 
+    err |= ModelActivity::Register ();
+
     return err;
 }
 
@@ -262,6 +265,7 @@ GSErrCode Initialize (void)
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_RUNSCRIPT_5, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_RUNSCRIPT_6, MenuCommandHandler);
     err |= TapirPalette::RegisterPaletteControlCallBack ();
+    err |= ModelActivity::Install ();
     err |= ScriptUIPalette::RegisterPaletteControlCallBack ();
     err |= ScriptManager::RegisterPaletteControlCallBack ();
     // The add-on's one project event handler: drops the element states of CaptureElementState when
