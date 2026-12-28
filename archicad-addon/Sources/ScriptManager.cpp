@@ -5786,9 +5786,26 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
             return;
         }
         // A folder or repository of config.json, a place of Personal (#4435): the office's are the policy's
-        const GS::UniString key = localSources[static_cast<UIndex> (code - FilterSourceFirst)];
+        GS::UniString key = localSources[static_cast<UIndex> (code - FilterSourceFirst)];
         if (!IsPlaceKey (key)) {
-            return;
+            // Personal of a single place lists no place of its own, so its row stands for that place
+            if (key != FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS)) {
+                return;
+            }
+            GS::UniString onlyPlace;
+            for (const LocalScript& script : localScripts) {
+                if (script.source != key) {
+                    continue;
+                }
+                if (script.place.IsEmpty () || (!onlyPlace.IsEmpty () && onlyPlace != script.place)) {
+                    return;
+                }
+                onlyPlace = script.place;
+            }
+            if (onlyPlace.IsEmpty ()) {
+                return;
+            }
+            key = SourceKey (key, onlyPlace);
         }
         const GS::UniString source = KeyPlace (key);
         for (const LocalScript& script : localScripts) {

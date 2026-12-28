@@ -71,7 +71,7 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   the `.py` files directly in each subfolder are listed after the folder's own files, under a
   bold heading with the subfolder's name, by folder and file name. Only one level is read, and
   folders whose name starts with `.` or `_` and `utilities` folders (helper modules) are skipped.
-  *Add scripts... > Open my scripts folder* in the Script Manager opens `custom-scripts` in
+  *Add scripts... > Open the personal scripts folder* in the Script Manager opens `custom-scripts` in
   Explorer or the Finder (and creates it when it is missing); scripts put there are listed after
   *Reload scripts...*. A file deleted in the Script Manager goes to `Documents/Tapir/removed-scripts`,
   and *Undo* puts it back until Archicad is started again.

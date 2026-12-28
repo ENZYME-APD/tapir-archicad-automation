@@ -125,8 +125,8 @@
         '<strong>从面板运行。</strong>脚本出现在面板列表的 <em>Marketplace</em> 下。',
     'A script from somewhere else, or a folder of your own':
         '来自别处的脚本，或你自己的文件夹',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        '你下载或自己编写的脚本：把它放进用户文件夹中的 <code>Documents/Tapir/custom-scripts</code> 文件夹（Script Manager 中的 <em>Add scripts... &gt; Open my scripts folder</em> 可以打开它），然后在面板列表底部选择 <em>Reload scripts...</em>。',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open the personal scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        '你下载或自己编写的脚本：把它放进用户文件夹中的 <code>Documents/Tapir/custom-scripts</code> 文件夹（Script Manager 中的 <em>Add scripts... &gt; Open the personal scripts folder</em> 可以打开它），然后在面板列表底部选择 <em>Reload scripts...</em>。',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         '放在别处的文件夹，例如事务所共享的文件夹：在 Tapir 的配置文件中告诉它，即用户文件夹中的 <code>Documents/Tapir/config.json</code>（Tapir 第一次运行时会创建它）。把该文件夹加入其中的 <code>localFolders</code> 列表，文件的其余部分保持不变：',
 

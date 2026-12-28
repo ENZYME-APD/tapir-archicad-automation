@@ -125,8 +125,8 @@
         '<strong>パレットから実行する。</strong>スクリプトはパレットの一覧の <em>Marketplace</em> の下にあります。',
     'A script from somewhere else, or a folder of your own':
         'ほかから入手したスクリプト、または自分のフォルダー',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        'ダウンロードしたスクリプトや自分で書いたスクリプトは、ユーザーフォルダーの <code>Documents/Tapir/custom-scripts</code> フォルダーに入れます（Script Manager の <em>Add scripts... &gt; Open my scripts folder</em> で開けます）。その後、パレットの一覧の一番下にある <em>Reload scripts...</em> を選びます。',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open the personal scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'ダウンロードしたスクリプトや自分で書いたスクリプトは、ユーザーフォルダーの <code>Documents/Tapir/custom-scripts</code> フォルダーに入れます（Script Manager の <em>Add scripts... &gt; Open the personal scripts folder</em> で開けます）。その後、パレットの一覧の一番下にある <em>Reload scripts...</em> を選びます。',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         '事務所で共有しているフォルダーなど、別の場所にあるフォルダーは、Tapir の設定ファイル、ユーザーフォルダーの <code>Documents/Tapir/config.json</code> で指定します（初回起動時に Tapir が作成します）。ファイルのほかの部分はそのままにして、<code>localFolders</code> の一覧にフォルダーを追加します:',
 
