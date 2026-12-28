@@ -89,7 +89,8 @@ DISCLAIMER = ("A design aid, not a compliance certificate: check the limits and 
 EPSILON = 1e-9
 TOLERANCE = 0.0005  # m: a measured value this close to a limit passes
 HEIGHT_STEP = 0.001  # m: heights are rounded to whole millimetres, away from the limit
-LENGTH_MARGIN = 1e-6  # m: added to a written distribution length, so Archicad's ceil(L / length) gives the count
+LENGTH_STEP = 1e-4  # m: Archicad keeps a distribution length to 0.1 mm (seen in 30); written lengths are rounded up to
+                    # it, so its ceil(L / length) gives the count and ModifyRailings reads back what was written
 EXTRA_COUNTS = 6  # how many more patterns and baluster divisions than the least the solver may choose
 
 FAIL_COLOR = [200, 40, 40, 255]
@@ -189,7 +190,7 @@ def distribution_for(count: int, length: float, distribution: dict) -> dict:
     """ The change to a distribution that makes it give count repetitions over length, keeping its type. """
     if distribution.get("type") == "Divisions":
         return {"patternAmount": int(count)}
-    return {"length": round(length / count + LENGTH_MARGIN, 7)}
+    return {"length": round(math.ceil(round(length / count / LENGTH_STEP, 4)) * LENGTH_STEP, 4)}
 
 
 def plan_length(points: list[dict], arcs: list[dict], index: int) -> float:
