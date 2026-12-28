@@ -2,6 +2,7 @@
 #include "DeveloperTools.hpp"
 #include "MigrationHelper.hpp"
 #include "SchemaDefinitions.hpp"
+#include "TapirPalette.hpp"
 
 #include "ObjectStateJSONConversion.hpp"
 #include "JSON/SchemaDocument.hpp"
@@ -708,6 +709,7 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
             }
             GS::ObjectState commandResponse;
             GS::UniString reason;
+            TapirPalette::NameBatchCommand (item.name);
             try {
                 commandResponse = item.command->Execute (itemParameters, processControl);
             } catch (const GS::Exception& exception) {

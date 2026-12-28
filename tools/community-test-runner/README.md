@@ -65,6 +65,48 @@ and covers nothing, even while you work in another Archicad version. If it stops
 there (licence, project recovery), its message says so; `show` switches the screen to that
 desktop, with a small window to switch back.
 
+**Several at once** (Windows). **Test up to 4 at once** in the window (kept as `"atOnce"` in the configuration, so
+automatic tests use it too), or `test --at-once 4`, tests up to four pull requests at the same time, each in an
+Archicad of its own with its own build. Only the starts happen one after the other, as each takes about a minute:
+the build takes the place of your Tapir, and as soon as that Archicad has it loaded your own file is back, before the
+next one starts. So do not start an Archicad yourself while one of the runner's is starting: it would load that test's
+build. The line under the buttons says what each one does, and their windows stand side by side in quarters of the main screen.
+- Each test knows its Archicad by its process: it never sends anything to, waits for or closes another one.
+- `main` and the combined build come first, and the members of a combined build wait until it is done. The versions of
+  one pull request are tested one after the other, as its results count them ("1 of 2 versions").
+- `main`'s own test, with every check, is shared by all of them (`MainInParts`): each gets checks that take about as
+  long (timed in the test before, `check-seconds.json`), and one result is posted. What failed, or did not run, is run
+  again in one more fresh Archicad, and that result counts; the result says so and names what passed only then.
+- Another Archicad starts only with 5 GB of free memory, unless it is the only one; the others wait.
+- The next pull requests' builds are fetched while the tests before them run (`runner_ahead.py`), also with one Archicad.
+- A check that stops its Archicad, or **Stop now**, works as with one: the others go on, or all are closed.
+- It needs an `"addonFile"` for that Archicad: the full path of your Tapir in Archicad's Add-Ons folder, which your
+  user must be allowed to write. `setup` sets it where Archicad needs it (up to 28); for Archicad 29 and later put your
+  Tapir there and add the line yourself. An Archicad whose Tapir is in the add-on list only is tested one at a time, as
+  every Archicad reads that one list; with none to run at once the checkbox is gray.
+- `trial`, `check` and trying by hand stay one at a time.
+
+**Hot swap builds** (Windows, Archicad 30 build 3001 only). Normally every test starts an
+Archicad of its own, about a minute each. With this checkbox (`"hotSwap"` in the configuration, or `test --hot-swap`),
+the Archicad of a test stays open, and the next test gets its build into it and a new project, in about 15 seconds. It
+helps most with many small pull requests, and goes together with *Test up to 4 at once*.
+A fresh start stays the measure of what is right:
+- What fails in an Archicad that was already open is run again in a fresh one, and that result counts. Archicad keeps
+  more than its project: a font name an earlier check had used was "found" by the next one. A check that passes only
+  because of an earlier test would not be noticed this way, so the result on GitHub says that it was hot swapped.
+- `main` and the combined build always get a fresh Archicad, and so do checks of the palette, script windows,
+  notifications and the start, which stay those of the first build.
+- A build that changes what a command accepts, or has fewer commands, gets one too, as Archicad keeps that from its
+  start; and so does a test whose new project is not the one a fresh start opens (File > New takes the template of
+  your own *New Project* settings).
+- An Archicad is closed after ten builds or above 6 GB, when a new one needs its memory, and at the end of each pass.
+
+It needs a loader add-on (`hotswap/TapirHotSwap_AC30_Win.apx` in the runner's own folder, `%LOCALAPPDATA%\TapirRunner`),
+which is in no download and not in this repository yet. When an Archicad does not start with the loader, the test runs in a fresh one without it, and so
+does the rest of the pass. Without it, or without an `"addonFile"`, the checkbox is gray. The loader
+relies on places inside Archicad that are different in every version; `VERIFIED` in `runner_hotswap.py` names the builds
+it was tried with, and in any other Archicad every test starts its own.
+
 ## What a test does
 
 For each pull request and each Archicad version:
@@ -135,6 +177,10 @@ yet, a conflict with the others), what is not from this repository, what you nam
 member the combined result does not pass (a failure of its own, a check of its that did not run, or a
 failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
 variable `TEST_BUNDLE=false`, everything is tested alone again.
+
+**The oldest first.** After the combined build and the pull requests that fix a test blocker, the oldest pull request is
+tested first: what passes first is merged first, so the older ones do not get merge conflicts with newer ones. One whose
+previous commit failed is still tested ahead of them.
 
 **Main itself (the baseline).** Before the pull requests of each Archicad version, a pass tests the newest
 build of `main` with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
@@ -248,7 +294,7 @@ that stopped moving.
 |---|---|
 | `prs` | one line per open pull request: own branch or fork, commit, labels, checks, built versions, last results |
 | `test` | what is labelled `needs-test`; `test 869 870` those; `test --all` every open non-draft one |
-| | `--ac 30` (repeatable; `--ac "30 INT"` one language of a version), `--every-check`, `--no-post`, `--retest`, `--brief` |
+| | `--ac 30` (repeatable; `--ac "30 INT"` one language of a version), `--every-check`, `--no-post`, `--retest`, `--brief`, `--at-once 4`, `--hot-swap` |
 | `check [files]` | run checks against an Archicad that is open with an empty, untitled project (default: this checkout's `archicad-addon/Test/checks`); finds the port itself |
 | `try 3373` | try a change by hand (below): its build in an Archicad you see, your Tapir back when you quit it, then what you found is posted; `--ac 29`, `--no-post` |
 | `trial --ac 30 --build x.apx [files]` | the whole load, start, check, quit, restore cycle with a build of your own (an `.apx`, or a `.bundle` on macOS), no GitHub |

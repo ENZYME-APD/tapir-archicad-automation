@@ -203,7 +203,11 @@ properties in one Undo step. It writes these files:
 
 ## Limits
 
-- Archicad 25 to 30. The model is read the same way in every version.
+- Needs Tapir 3.0.0 or later. Written for Archicad 25 to 30, reading the model the same way in every
+  version, but so far tried only in a German Archicad 26 (#4216, #4227, #4231); the other versions
+  are untested.
+- The first time it runs it installs `shapely` 2.1.1 and `numpy` 2.2.6 (both BSD-3-Clause) from
+  PyPI, so that run needs the internet.
 - The walls must be straight for their windows and doors to be counted. Windows and doors in curved
   or polygonal walls, skylights and roof windows are not counted, and the note says how many.
 - Curved zone edges are taken as straight lines between their points.

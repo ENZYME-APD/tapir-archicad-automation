@@ -1,0 +1,116 @@
+{
+  "title": "CreateArcs and SetDetailsOfElements refuse an arc whose end angle is a whole turn from its beginning, or equal to it, instead of answering success for an arc of zero length (#4366)",
+  "minTapir": "3.0.1",
+  "requiresEmpty": [ "Arc" ],
+  "steps": [
+    {
+      "id": "a half arc",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          { "origin": { "x": -720.0, "y": 705.0 }, "radius": 1.0, "begAngle": 0.0, "endAngle": 3.14159, "floorInd": 0 }
+        ]
+      },
+      "save": { "a1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "half arc created" }
+      ]
+    },
+    {
+      "id": "an arc just short of a whole turn",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          { "origin": { "x": -710.0, "y": 705.0 }, "radius": 1.0, "begAngle": 0.0, "endAngle": 6.2, "floorInd": 0 }
+        ]
+      },
+      "save": { "a2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "arc of 6.2 radians created" }
+      ]
+    },
+    {
+      "id": "read both arcs back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a1}" } }, { "elementId": { "guid": "${a2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begAngle", "approx": 0.0, "name": "half arc begins at 0" },
+        { "path": "detailsOfElements[0].details.endAngle", "approx": 3.14159, "name": "half arc ends at 3.14159" },
+        { "path": "detailsOfElements[1].details.begAngle", "approx": 0.0, "name": "long arc begins at 0" },
+        { "path": "detailsOfElements[1].details.endAngle", "approx": 6.2, "name": "long arc ends at 6.2" }
+      ]
+    },
+    {
+      "id": "the same begin and end angle",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          { "origin": { "x": -700.0, "y": 705.0 }, "radius": 1.0, "begAngle": 1.0, "endAngle": 1.0, "floorInd": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.code", "exists": true, "name": "arc with equal angles refused" }
+      ]
+    },
+    {
+      "id": "a whole turn from -pi to pi",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          { "origin": { "x": -690.0, "y": 705.0 }, "radius": 1.0, "begAngle": -3.141592653589793, "endAngle": 3.141592653589793, "floorInd": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.code", "exists": true, "name": "arc of a whole turn from -pi refused" }
+      ]
+    },
+    {
+      "id": "the reported whole turn from 0 to 2*pi",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          { "origin": { "x": -680.0, "y": 705.0 }, "radius": 1.0, "begAngle": 0.0, "endAngle": 6.283185307179586, "floorInd": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.code", "exists": true, "name": "arc of a whole turn refused" },
+        { "path": "elements[0].error.message", "contains": "CreateCircles", "name": "the refusal points to CreateCircles" }
+      ]
+    },
+    {
+      "id": "only the two real arcs were created",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Arc" },
+      "expect": [ { "path": "elements", "len": 2 } ]
+    },
+    {
+      "id": "change the half arc to a whole turn",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${a1}" }, "details": { "typeSpecificDetails": { "endAngle": 6.283185307179586 } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "change to a whole turn refused" }
+      ]
+    },
+    {
+      "id": "the half arc is unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begAngle", "approx": 0.0, "name": "begin angle kept" },
+        { "path": "detailsOfElements[0].details.endAngle", "approx": 3.14159, "name": "end angle kept" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${a1}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${a2}" } } ] } }
+  ]
+}

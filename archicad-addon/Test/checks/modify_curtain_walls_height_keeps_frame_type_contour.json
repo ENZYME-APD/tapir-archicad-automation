@@ -1,0 +1,279 @@
+{
+  "title": "ModifyCurtainWalls height and secondaryPattern keep the type and contour of every frame (#4519)",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [ "CurtainWall" ],
+  "steps": [
+    {
+      "id": "one cell: create the curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 980.0, "y": 980.0 }, { "x": 981.5, "y": 980.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 3.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "c1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "one cell: curtain wall created" }
+      ]
+    },
+    {
+      "id": "one cell: its frames",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
+      "save": {
+        "c1f0": "subelements[0].cWallFrames[0].elementId.guid",
+        "c1f1": "subelements[0].cWallFrames[1].elementId.guid",
+        "c1f2": "subelements[0].cWallFrames[2].elementId.guid",
+        "c1f3": "subelements[0].cWallFrames[3].elementId.guid"
+      },
+      "expect": [
+        { "path": "subelements[0].cWallFrames", "len": 4, "name": "one cell: one column and one row have 4 frames" }
+      ]
+    },
+    {
+      "id": "one cell: make every frame Invisible with a contour of its own",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": {
+        "framesWithDetails": [
+          { "frameId": { "guid": "${c1f0}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c1f1}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c1f2}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c1f3}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "one cell: frame 0 made Invisible with its contour" },
+        { "path": "executionResults[1].success", "eq": true, "name": "one cell: frame 1 made Invisible with its contour" },
+        { "path": "executionResults[2].success", "eq": true, "name": "one cell: frame 2 made Invisible with its contour" },
+        { "path": "executionResults[3].success", "eq": true, "name": "one cell: frame 3 made Invisible with its contour" }
+      ]
+    },
+    {
+      "id": "one cell: frames before the height change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${c1f0}" } },
+          { "elementId": { "guid": "${c1f1}" } },
+          { "elementId": { "guid": "${c1f2}" } },
+          { "elementId": { "guid": "${c1f3}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[*].details.objectType", "eq": [ "Invisible", "Invisible", "Invisible", "Invisible" ], "name": "one cell: every frame is Invisible before" },
+        { "path": "detailsOfElements[*].details.frameContour.a1", "eq": [ 0.03125, 0.03125, 0.03125, 0.03125 ], "name": "one cell: every frame has its own a1 before" },
+        { "path": "detailsOfElements[*].details.frameContour.b2", "eq": [ 0.125, 0.125, 0.125, 0.125 ], "name": "one cell: every frame has its own b2 before" }
+      ]
+    },
+    {
+      "id": "one cell: lower the top with ModifyCurtainWalls height and secondaryPattern",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": { "guid": "${c1}" },
+            "height": 2.95,
+            "secondaryPattern": { "sizes": [ 2.95 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "one cell: height and pattern applied, frames kept" }
+      ]
+    },
+    {
+      "id": "one cell: the frames after the change",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
+      "save": { "c1after": "subelements[0].cWallFrames[*]" },
+      "expect": [
+        { "path": "subelements[0].cWallFrames[0].elementId.guid", "exists": true, "name": "one cell: the curtain wall still has frames" }
+      ]
+    },
+    {
+      "id": "one cell: every frame after the change is still Invisible with its contour",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": "${c1after}" },
+      "expect": [
+        { "path": "detailsOfElements[*].type", "contains": "CurtainWallFrame", "name": "one cell: the frames are read" }
+      ],
+      "expectAny": [
+        {
+          "name": "one cell: every frame, also a piece Archicad added at the new top (4 to 6 frames), is Invisible with a1 0.03125 and b2 0.125",
+          "cases": [
+            [
+              { "path": "detailsOfElements[*].details.objectType", "eq": [ "Invisible", "Invisible", "Invisible", "Invisible" ] },
+              { "path": "detailsOfElements[*].details.frameContour.a1", "eq": [ 0.03125, 0.03125, 0.03125, 0.03125 ] },
+              { "path": "detailsOfElements[*].details.frameContour.b2", "eq": [ 0.125, 0.125, 0.125, 0.125 ] }
+            ],
+            [
+              { "path": "detailsOfElements[*].details.objectType", "eq": [ "Invisible", "Invisible", "Invisible", "Invisible", "Invisible" ] },
+              { "path": "detailsOfElements[*].details.frameContour.a1", "eq": [ 0.03125, 0.03125, 0.03125, 0.03125, 0.03125 ] },
+              { "path": "detailsOfElements[*].details.frameContour.b2", "eq": [ 0.125, 0.125, 0.125, 0.125, 0.125 ] }
+            ],
+            [
+              { "path": "detailsOfElements[*].details.objectType", "eq": [ "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible" ] },
+              { "path": "detailsOfElements[*].details.frameContour.a1", "eq": [ 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125 ] },
+              { "path": "detailsOfElements[*].details.frameContour.b2", "eq": [ 0.125, 0.125, 0.125, 0.125, 0.125, 0.125 ] }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "two rows: create the curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 990.0, "y": 980.0 }, { "x": 991.5, "y": 980.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.625,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 2.885, 0.74 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "c2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "two rows: curtain wall created" }
+      ]
+    },
+    {
+      "id": "two rows: its frames",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c2}" } } ] },
+      "save": {
+        "c2f0": "subelements[0].cWallFrames[0].elementId.guid",
+        "c2f1": "subelements[0].cWallFrames[1].elementId.guid",
+        "c2f2": "subelements[0].cWallFrames[2].elementId.guid",
+        "c2f3": "subelements[0].cWallFrames[3].elementId.guid",
+        "c2f4": "subelements[0].cWallFrames[4].elementId.guid",
+        "c2f5": "subelements[0].cWallFrames[5].elementId.guid",
+        "c2f6": "subelements[0].cWallFrames[6].elementId.guid"
+      },
+      "expect": [
+        { "path": "subelements[0].cWallFrames", "len": 7, "name": "two rows: one column and two rows have 7 frames" }
+      ]
+    },
+    {
+      "id": "two rows: make every frame Invisible with a contour of its own",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": {
+        "framesWithDetails": [
+          { "frameId": { "guid": "${c2f0}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c2f1}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c2f2}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c2f3}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c2f4}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c2f5}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } },
+          { "frameId": { "guid": "${c2f6}" }, "type": "Invisible", "frameContour": { "a1": 0.03125, "a2": 0.03125, "b1": 0.0625, "b2": 0.125 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "two rows: frame 0 made Invisible with its contour" },
+        { "path": "executionResults[1].success", "eq": true, "name": "two rows: frame 1 made Invisible with its contour" },
+        { "path": "executionResults[2].success", "eq": true, "name": "two rows: frame 2 made Invisible with its contour" },
+        { "path": "executionResults[3].success", "eq": true, "name": "two rows: frame 3 made Invisible with its contour" },
+        { "path": "executionResults[4].success", "eq": true, "name": "two rows: frame 4 made Invisible with its contour" },
+        { "path": "executionResults[5].success", "eq": true, "name": "two rows: frame 5 made Invisible with its contour" },
+        { "path": "executionResults[6].success", "eq": true, "name": "two rows: frame 6 made Invisible with its contour" }
+      ]
+    },
+    {
+      "id": "two rows: frames before the height change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${c2f0}" } },
+          { "elementId": { "guid": "${c2f1}" } },
+          { "elementId": { "guid": "${c2f2}" } },
+          { "elementId": { "guid": "${c2f3}" } },
+          { "elementId": { "guid": "${c2f4}" } },
+          { "elementId": { "guid": "${c2f5}" } },
+          { "elementId": { "guid": "${c2f6}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[*].details.objectType", "eq": [ "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible" ], "name": "two rows: every frame is Invisible before" },
+        { "path": "detailsOfElements[*].details.frameContour.a1", "eq": [ 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125 ], "name": "two rows: every frame has its own a1 before" },
+        { "path": "detailsOfElements[*].details.frameContour.b2", "eq": [ 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125 ], "name": "two rows: every frame has its own b2 before" }
+      ]
+    },
+    {
+      "id": "two rows (the reported case): lower the top with ModifyCurtainWalls height and secondaryPattern",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": { "guid": "${c2}" },
+            "height": 3.575,
+            "secondaryPattern": { "sizes": [ 2.885, 0.69 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "two rows: height and pattern applied, frames kept" }
+      ]
+    },
+    {
+      "id": "two rows: the frames after the change",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c2}" } } ] },
+      "save": { "c2after": "subelements[0].cWallFrames[*]" },
+      "expect": [
+        { "path": "subelements[0].cWallFrames[0].elementId.guid", "exists": true, "name": "two rows: the curtain wall still has frames" }
+      ]
+    },
+    {
+      "id": "two rows: every frame after the change is still Invisible with its contour",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": "${c2after}" },
+      "expect": [
+        { "path": "detailsOfElements[*].type", "contains": "CurtainWallFrame", "name": "two rows: the frames are read" }
+      ],
+      "expectAny": [
+        {
+          "name": "two rows: every frame, also a piece Archicad added at the new top (7 to 9 frames), is Invisible with a1 0.03125 and b2 0.125",
+          "cases": [
+            [
+              { "path": "detailsOfElements[*].details.objectType", "eq": [ "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible" ] },
+              { "path": "detailsOfElements[*].details.frameContour.a1", "eq": [ 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125 ] },
+              { "path": "detailsOfElements[*].details.frameContour.b2", "eq": [ 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125 ] }
+            ],
+            [
+              { "path": "detailsOfElements[*].details.objectType", "eq": [ "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible" ] },
+              { "path": "detailsOfElements[*].details.frameContour.a1", "eq": [ 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125 ] },
+              { "path": "detailsOfElements[*].details.frameContour.b2", "eq": [ 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125 ] }
+            ],
+            [
+              { "path": "detailsOfElements[*].details.objectType", "eq": [ "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible", "Invisible" ] },
+              { "path": "detailsOfElements[*].details.frameContour.a1", "eq": [ 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125, 0.03125 ] },
+              { "path": "detailsOfElements[*].details.frameContour.b2", "eq": [ 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125 ] }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

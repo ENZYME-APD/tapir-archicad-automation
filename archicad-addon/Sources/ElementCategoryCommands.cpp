@@ -936,28 +936,7 @@ GS::Optional<GS::UniString> SetRenovationStatusOfElementsCommand::GetInputParame
             "elementsWithRenovationStatus": {
                 "type": "array",
                 "description": "The elements and the renovation status each gets.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "renovationStatus": {
-                            "type": "string",
-                            "description": "The renovation status to set, as GetRenovationStatusNames names it.",
-                            "enum": [
-                                "Existing",
-                                "New",
-                                "Demolished"
-                            ]
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "renovationStatus"
-                    ]
-                }
+                "items": { "$ref": "#/ElementRenovationStatusModificationData" }
             },
             "dryRun": {
                 "$ref": "#/DryRun"

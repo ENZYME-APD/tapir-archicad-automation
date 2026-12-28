@@ -44,7 +44,7 @@ Parameters:
   - `parameters` (array of ElementGDLParameterData): Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.
   - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
-- `databaseId` (DatabaseId): Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
+- `databaseId` (DatabaseId): Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
 
@@ -94,7 +94,7 @@ Parameters:
   - `parameters` (array of ElementGDLParameterData): Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.
   - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
-- `databaseId` (DatabaseId): Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
+- `databaseId` (DatabaseId): Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
 
@@ -112,22 +112,6 @@ Group: Element Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/ar
 
 Parameters: none.
 
-Returns:
-
-- `elementId` (ElementId): The grid element. The zero GUID for the tool defaults.
-- `variation` (string, required): Four-character variation of the object: 'GREL' for a grid element.
-- `floorIndex` (integer, required): Home story index.
-- `layerIndex` (integer, required): Layer attribute index.
-- `pos` (Coordinate2D, required): Insertion point: the start of the grid line.
-- `angle` (number, required): Direction of the grid line in radians.
-- `length` (number, required): Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it.
-- `xRatio` (number, required): The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A.
-- `yRatio` (number, required): The object's yRatio as stored, like xRatio for the B size.
-- `useXYFixSize` (boolean, required): Whether xRatio and yRatio hold the sizes themselves.
-- `level` (number, required): Elevation of the object from its home story.
-- `libInd` (integer, required): Library part index.
-- `libraryPartName` (string, required): Localized name of the library part.
-- `parameters` (array of GridParameterDetails, required): GDL parameters, separators left out. Only when requested.
 
 Grasshopper: `GetGridElementDefaultsComponent`
 
@@ -135,7 +119,7 @@ Example: [archicad-addon/Examples/Element/GetGridElementDefaults.py](https://git
 
 ### GetGridElements
 
-Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters. Needs Archicad 26 or later.
+Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters. A dimension attaches to a grid element like to any object: its snap points from GetSnapPointsOfElements give the inIndex of a CreateAssociativeDimensions witness point. Needs Archicad 26 or later.
 
 Group: Element Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#GetGridElements
 
@@ -375,6 +359,8 @@ object: The placement and library part settings returned for a grid element.
 - `pos` (Coordinate2D, required): Insertion point: the start of the grid line.
 - `angle` (number, required): Direction of the grid line in radians.
 - `length` (number, required): Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it.
+- `begCoordinate` (Coordinate2D, required): Start point of the grid line, the insertion point (pos), as CreateGridElements takes it.
+- `endCoordinate` (Coordinate2D, required): End point of the grid line: length away from begCoordinate along angle (the other way for a mirrored object), as CreateGridElements takes it.
 - `xRatio` (number, required): The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A.
 - `yRatio` (number, required): The object's yRatio as stored, like xRatio for the B size.
 - `useXYFixSize` (boolean, required): Whether xRatio and yRatio hold the sizes themselves.
@@ -540,20 +526,20 @@ object: The text box of a dimension text (API_NoteType): its angle, background a
 - `opaque` (boolean): Whether the text has a background fill (API opaque).
 - `frame` (boolean): Whether the text has a frame (API frame).
 - `backgroundPen` (integer): The pen of the background fill, used while opaque is true (API backgroundPen).
-- `framePen` (integer): The pen of the frame, used while frame is true (API framePen).
-- `layerId` (AttributeId): The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it.
+- `framePen` (integer): The pen of the frame, used while frame is true (API framePen). GetDetailsOfElements leaves it out when Archicad stores 0 (a frame pen never set, as on a level dimension's second text), so the text box read can be written back as it is.
+- `layerId` (AttributeId): The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. The commands that take a textBox write it and read it back: where Archicad keeps the text on the dimension's layer, the item fails naming textBox.layerId and the dimension is put back (a new one is deleted).
 - `justification` (Justification): The alignment of a multiline text (API just).
 - `anchorRow` (DimensionNoteAnchorRow)
 - `anchorPoint` (LabelLeaderLineAnchorPoint): Where the leader line is attached to the text (API anchorPoint).
 - `useLeaderLine` (boolean): Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not. anchorAtTextEnd takes effect only on a text with a leader line (#3852).
 - `anchorAtTextEnd` (boolean): Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd). Archicad keeps it only on a text with a leader line (useLeaderLine).
-- `leaderPen` (integer): The pen of the leader line (API leaderPen).
+- `leaderPen` (integer): The pen of the leader line (API leaderPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set).
 - `leaderLineTypeId` (AttributeId): The line type of the leader line (API leaderLineType). On input it must be an existing line type.
 - `leaderShape` (DimensionLeaderShape)
 - `arrowType` (LabelArrowType): The arrowhead at the beginning of the leader line (API arrowData.arrowType).
 - `arrowVisible` (boolean): Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line).
-- `arrowPen` (integer): The pen of the arrowhead (API arrowData.arrowPen).
-- `arrowSize` (number): The size of the arrowhead in millimeters (API arrowData.arrowSize).
+- `arrowPen` (integer): The pen of the arrowhead (API arrowData.arrowPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set).
+- `arrowSize` (number): The size of the arrowhead in millimeters (API arrowData.arrowSize). GetDetailsOfElements leaves it out when Archicad stores 0 (never set).
 
 ### MeshFloorFill
 
@@ -571,7 +557,7 @@ object: Floor plan cover fill settings of a Mesh (API_MeshType). When modifying 
 
 object: A surface material that may override the one inherited from the element's structure (building material, composite or profile).
 - `overridden` (boolean, required): True if the material is overridden on the element level.
-- `attributeId` (AttributeId)
+- `attributeId` (AttributeId): The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone.
 
 ### OverriddenPen
 
@@ -688,7 +674,7 @@ object: Every user-configurable style setting specific to a Symbol-class Label: 
 - `offset` (Coordinate2D): Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has.
 - `useFixedAngle` (boolean): The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle).
 - `visibility` (StoryVisibility): The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values.
-- `isAutoOnStoryVisibility` (boolean): The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was.
+- `isAutoOnStoryVisibility` (boolean): The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was.
 - `linkToSettings` (LinkToSettings): The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was.
 - `lightIsOn` (boolean): The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was.
 

@@ -101,6 +101,15 @@
       "save": { "master": "layoutSettings[0].masterNavigatorItemId.guid" }
     },
     {
+      "id": "open the layout: Archicad gives the status of a Drawing as Unknown once its layout's window was left and opened again",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${layoutDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
       "id": "Drawing of worksheet one on the layout",
       "command": "CreateDrawings",
       "params": {

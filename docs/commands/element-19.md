@@ -53,6 +53,17 @@ Parameters:
   - `nominalWidth` (number): The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).
   - `cornerFrame` (CurtainWallFrameSettings): The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given.
   - `boundaryFrame` (CurtainWallFrameSettings): The new settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData, the boundaryFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given.
+  - `cutFillPen` (OverriddenPen): The new foreground pen of the cut fill (API_CurtainWallType::cutFillPen, the cutFillPen value GetDetailsOfElements returns): overridden true with a penIndex overrides the pen of the building material, overridden false uses it again. Read back; the item fails and the curtain wall is put back when Archicad does not keep it.
+  - `cutFillBackgroundPen` (OverriddenPen): The new background pen of the cut fill (API_CurtainWallType::cutFillBackgroundPen), as cutFillPen.
+  - `boundaryFramePosition` (CurtainWallBoundaryFramePosition): Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition, the boundaryFramePosition value GetDetailsOfElements returns). Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back.
+  - `linkToSettings` (LinkToSettings): The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings), the linkToSettings GetDetailsOfElements returns. homeStoryDifference moves the curtain wall to the story that many stories above the current one. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.
+  - `segmentDefaults` (CurtainWallSegmentSettings): The default segment data of the curtain wall (API_CurtainWallType::segmentData), the segmentDefaults GetDetailsOfElements returns. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.
+  - `cornerFrameClass` (CurtainWallFrameClassFields): The class fields of the corner frames (cornerFrameData), as cornerFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.
+  - `boundaryFrameClass` (CurtainWallFrameClassFields): The class fields of the boundary frames (boundaryFrameData), as boundaryFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.
+  - `junctionType` (CurtainWallMemberType): The category and library part of the default junction (junctionData), as junctionInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.
+  - `accessoryType` (CurtainWallMemberType): The category and library part of the default accessory (accessoryData), as accessoryInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.
+  - `segment` (object): A segment of the curtain wall to change, an element of its own: its settings and geometry as GetDetailsOfElements reads them on the segment. Written alone: an item with segment holds no other key but elementId. Read back; the item fails naming what Archicad did not keep and the segment is put back.
+  - `junctionPlacement` (CurtainWallJunctionPlacement): Where the junctions are placed (API_CurtainWallType::placementMethod, the junctionPlacement value GetDetailsOfElements returns): at every grid point, or by hand. Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back.
   - `zoneRel` (WallZoneRelation): The new relation of the curtain wall to the zones around it (API_CurtainWallType::zoneRel, the zoneRel value GetDetailsOfElements returns). SubtractFromZone needs Archicad 27 or later; on an older one the item fails.
   - `distanceInside` (number): The new distance of the theoretical inside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceInside, the distanceInside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceOutside moves by the opposite amount; given with distanceOutside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too).
   - `distanceOutside` (number): The new distance of the theoretical outside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceOutside, the distanceOutside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceInside moves by the opposite amount; given with distanceInside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too).
@@ -98,6 +109,9 @@ Parameters:
   - `frameId` (ElementId, required)
   - `frameContour` (CurtainWallFrameContourUpdate)
   - `classIndex` (integer): The frame class (classID) of the frame: 0 to 3 for the built-in classes, 4 and up for the frame classes of the owner curtain wall.
+  - `geometry` (CurtainWallFrameGeometry): The new geometry of the frame, as GetDetailsOfElements reads it in geometry. Written in a change of its own with classFields: not with frameContour, classIndex, type or settings.
+  - `classFields` (CurtainWallFrameClassFields): The new class fields of the frame, as GetDetailsOfElements reads them in classFields. libraryPart.libraryPartIndex is kept and makes the frame a customized one (classIndex -1); the part's own surface replaces the frame's. Written in a change of its own with geometry: not with frameContour, classIndex, type or settings.
+  - `settings` (CurtainWallFrameSettings): The new settings of the frame (its API_CWFrameType), under the names of the settings GetDetailsOfElements reads on the frame and of the cornerFrame and boundaryFrame of ModifyCurtainWalls. Only the given keys are changed; at least one must be given. A frame that does not take them as a frame of its class is made a customized frame (classIndex -1), unless classIndex is given. Read back; the item fails naming the keys Archicad did not keep, and the frame is put back.
   - `type` (CurtainWallFrameObjectType): The object type of the frame (API_CWFrameObjectTypeID), which GetDetailsOfElements reads as objectType. Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here.
 
 Returns:
@@ -119,6 +133,10 @@ Parameters:
 - `panelsWithDetails` (array of object, required): Curtain Wall Panels to modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to change. Only the given fields are changed.
   - `panelId` (ElementId, required)
   - `classIndex` (integer): The panel class to assign, numbered as Archicad numbers them (as in the cells of CreateCurtainWalls): 1 is the first panel class of the owner curtain wall (as listed in its Curtain Wall Settings), 2 the second and so on. The panel takes the settings of the class: its thickness, surfaces, building material, cut line and panel type (generic or GDL object). GetDetailsOfElements returns the classIndex and className of a panel.
+  - `centroid` (Coordinate3D): The centroid of the panel (API_CWPanelType::centroid), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back.
+  - `isHidden` (boolean): Whether the panel is deleted (API_CWPanelType::hidden), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back.
+  - `isDefaultSubElement` (boolean): Whether it is the default panel of the curtain wall (API_CWPanelType::defaultSubElem), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back.
+  - `className` (string): The name of the panel's class (API_CWPanelType::className), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back.
 
 Returns:
 
@@ -203,6 +221,13 @@ object: 2D coordinate.
 - `x` (number, required): X value of the coordinate.
 - `y` (number, required): Y value of the coordinate.
 
+### Coordinate3D
+
+object: 3D coordinate.
+- `x` (number, required): X value of the coordinate.
+- `y` (number, required): Y value of the coordinate.
+- `z` (number): Z value of the coordinate. 0 when left out.
+
 ### Error
 
 object: The details of an error.
@@ -252,6 +277,62 @@ string ("StartWithPattern", "StartFromCenter", "AlignToCenter", "EndWithPattern"
 
 string ("None", "FromBottomLeftToTopRight", "FromTopLeftToBottomRight"): The diagonal frame of a pattern cell: none, or from the bottom left to the top right corner, or from the top left to the bottom right corner.
 
+### CurtainWallLibraryPart
+
+object: The library part of a curtain wall frame, junction or accessory (API_CWFrameType, API_CWJunctionType or API_CWAccessoryType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo, junctionInfo, accessoryInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep.
+- `hasLibraryPart` (boolean): True when it is a GDL object (hasSymbol).
+- `libraryPartGuid` (Guid): The object identifier of the library part (symbolID).
+- `libraryPartIndex` (integer): The index of the library part in the loaded libraries (libInd).
+
+### CurtainWallFrameClassFields
+
+object: The class fields of a curtain wall frame (API_CWFrameType): of the curtain wall's corner or boundary frames, or of a placed frame. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.
+- `className` (string): The name of the frame's class (className).
+- `deleteFlag` (boolean): The flag that marks a class for deletion (deleteFlag).
+- `isDefaultSubElement` (boolean): Whether it is the default frame of the curtain wall (defaultSubElem).
+- `libraryPart` (CurtainWallLibraryPart)
+
+### CurtainWallMemberType
+
+object: The category and library part of a curtain wall's default junction or accessory (API_CWJunctionType or API_CWAccessoryType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the curtain wall back. Archicad keeps the libraryPartIndex of the junction, none of the other keys (see the limits page).
+- `category` (string ("System", "Custom")): System or custom (category), as junctionInfo and accessoryInfo read it.
+- `libraryPart` (CurtainWallLibraryPart)
+
+### CurtainWallSegmentSettings
+
+object: The settings of a curtain wall segment (API_CWSegmentType): of the curtain wall's default segment data or of a placed segment. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.
+- `pen` (integer): The pen index of the segment (pen).
+- `category` (CurtainWallSegmentCategory)
+- `gridAngle` (number): The angle of the rows to the columns of the grid (gridAngle).
+- `segmentType` (string ("Line", "Arc")): Whether the segment is straight or an arc (segmentType).
+
+### CurtainWallSegmentGeometry
+
+object: The geometry of a placed curtain wall segment (API_CWSegmentType), under the names GetDetailsOfElements reads it with on the segment. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the segment back.
+- `begCoordinate` (Coordinate3D): The start of the segment (begC).
+- `endCoordinate` (Coordinate3D): The end of the segment (endC).
+- `gridOrigin` (Coordinate3D): The origin of the grid (gridOrigin).
+- `arcOrigin` (Coordinate3D): The origin of the arc (arcOrigin).
+- `extrusionVector` (Coordinate3D): The extrusion of the segment (extrusion).
+- `isNegativeArc` (boolean): Whether the arc is clockwise (negArc).
+
+### CurtainWallFrameGeometry
+
+object: The geometry of a placed curtain wall frame (API_CWFrameType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the frame back.
+- `begCoordinate` (Coordinate3D): The first point of the frame's reference line (begC).
+- `endCoordinate` (Coordinate3D): The second point of the frame's reference line (endC).
+- `orientationVector` (Coordinate3D): The orientation of the frame (orientation).
+- `begRel` (Coordinate2D): The first point relative to its cell (begRel).
+- `endRel` (Coordinate2D): The second point relative to its cell (endRel).
+
+### CurtainWallJunctionPlacement
+
+string ("AllGridPoints", "Manual"): Where the junctions of a curtain wall are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand.
+
+### CurtainWallBoundaryFramePosition
+
+string ("Outside", "Center", "Inside"): Where the boundary frames of a curtain wall sit on the edge of its grid (API_CurtainWallType::boundaryFramePosition): outside the grid, centered on it, or inside it.
+
 ### WallZoneRelation
 
 string ("Boundary", "ReduceArea", "None", "SubtractFromZone")
@@ -288,18 +369,22 @@ object: The contour of the frame, as GetDetailsOfElements returns it. Only the g
 - `b1` (number): Contour length inside.
 - `b2` (number): Contour length outside.
 
+### CurtainWallSegmentCategory
+
+string ("System", "Custom"): System when the segments are generated from the curtain wall's settings, Custom when a segment has settings of its own (API_CWSegmentType::category).
+
 ### CurtainWallFrameObjectType
 
 string ("Invisible", "GDL", "InvisibleConnectedTurning", "InvisibleConnectedStill"): The object type of a curtain wall frame (API_CWFrameType::objectType, API_CWFrameObjectTypeID): how the frame is drawn.
 
 ### CurtainWallFrameSettings
 
-object: The settings of a kind of default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData), which GetDetailsOfElements reads and ModifyCurtainWalls writes. Lengths are in meters. When written, only the given keys are changed.
+object: The settings of a curtain wall frame (an API_CWFrameType): of a kind of default frame of the curtain wall itself (cornerFrameData or boundaryFrameData), which ModifyCurtainWalls writes, or of a placed frame, which ModifyCurtainWallFrames writes; GetDetailsOfElements reads both. Lengths are in meters. When written, only the given keys are changed.
 - `cutLinePen` (integer): The pen of the cut lines of the frames on the floor plan (API_CWFrameType::cutLinePen).
 - `cutLineTypeId` (AttributeId): The line type of the cut lines of the frames on the floor plan (API_CWFrameType::cutLineType).
 - `useOwnSurface` (boolean): True when the frames use their own surface (surfaceId), false when a GDL frame uses the surfaces of its library part (API_CWFrameType::useOwnMaterial).
 - `buildingMaterialId` (AttributeId): The building material of the frames (API_CWFrameType::buildingMaterial).
-- `surfaceId` (AttributeId): The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface written to the boundary frames but not one written to the corner frames: ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back (the corner frames kept none on Archicad 26, 28 and 30; see the limits page).
+- `surfaceId` (AttributeId): The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface only on frames whose library part has a surface of its own. The corner frames of the template may have a part without one (Regular Double Frame with Cap): ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back; give them another frame part first with cornerFrameClass.libraryPart.libraryPartIndex (see the limits page).
 - `panelConnectionHole` (CurtainWallFramePanelConnectionHoleUpdate)
 - `frameContour` (CurtainWallFrameContourUpdate): The contour of the frames: a1 and a2 are equal and add up to the frame width of the Frame Settings, b2 is the depth outside (h) and b1 + b2 the whole depth (b), in meters.
 - `angle` (number): The angle of the frames (API_CWFrameType::angle), as Archicad stores it; GetDetailsOfElements reads the same number back.
@@ -320,6 +405,12 @@ object: Per-story visibility settings (API_StoryVisibility): the home story, plu
 - `showAllBelow` (boolean): Show on all stories below the home story.
 - `showRelAbove` (integer): Show this many stories above the home story (ignored when showAllAbove is true).
 - `showRelBelow` (integer): Show this many stories below the home story (ignored when showAllBelow is true).
+
+### OverriddenPen
+
+object: A pen index that may override the one inherited from the element's structure. On Archicad versions where the underlying element does not support this override, 'overridden' is always false.
+- `overridden` (boolean, required): True if the pen is overridden on the element level.
+- `penIndex` (integer)
 
 ### TextRunDetails
 
@@ -430,6 +521,6 @@ object: Every user-configurable style setting specific to a Symbol-class Label: 
 - `offset` (Coordinate2D): Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has.
 - `useFixedAngle` (boolean): The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle).
 - `visibility` (StoryVisibility): The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values.
-- `isAutoOnStoryVisibility` (boolean): The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was.
+- `isAutoOnStoryVisibility` (boolean): The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was.
 - `linkToSettings` (LinkToSettings): The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was.
 - `lightIsOn` (boolean): The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was.

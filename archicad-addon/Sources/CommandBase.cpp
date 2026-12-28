@@ -2895,9 +2895,8 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
 #if defined (ServerMainVers_2700)
         return ACAPI_View_GoToView (guidStr.ToCStr ().Get ()) == NoError;
 #else
-        // #4338: Archicad 25 and 26 refuse a worksheet or detail whose window was never opened
-        // (e.g. one just made by CreateWorksheets) as the current database too, so its Project
-        // Map item is opened there as well (APIDo_GoToViewID), and its window when that fails.
+        // #4338: on Archicad 25 and 26 (APIDo_GoToViewID, see MigrationHelper.hpp) the window of
+        // the worksheet or detail is opened when its Project Map item cannot be.
         if (ACAPI_View_GoToView (guidStr.ToCStr ().Get ()) == NoError) {
             return true;
         }

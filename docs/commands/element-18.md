@@ -355,13 +355,13 @@ object: Changes to the settings of a rail connection model (API_RailingRailConne
 ### RailingDefaultSegmentChange
 
 object: Changes to the default segment of the railing (API_RailingType::defSegment), the segment model Archicad makes the segments of the railing from, with the fields GetDetailsOfElements returns in defaultSegment. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Its height is the railing's height. Archicad 30 INT keeps no change to the handrail models of the default segment, nor to the added rails model (railsModel): such a change fails the item, which is put back.
-- `lateralOffset` (number): The sideways offset from the reference line (API_RailingSegmentType::yOffset). Archicad keeps it only while referenceLineLocation is Left or Right, and stores it with the opposite sign when referenceLineLocation is Right, which fails the item.
+- `lateralOffset` (number): The sideways offset from the reference line (API_RailingSegmentType::yOffset), with the sign GetDetailsOfElements returns in defaultSegment: Archicad reads the offset of a default segment whose referenceLineLocation is Right with the opposite sign of the one written, so ModifyRailings writes it with its sign turned and it reads back as given. Archicad keeps it only while referenceLineLocation is Left or Right.
 - `referenceLineLocation` (RailingReferenceLineLocation)
 - `visible` (boolean): Whether the segments made from the model are shown (API_RailingSegmentType::visible).
 - `verticalOffset` (number): The vertical offset (API_RailingSegmentType::zOffset).
-- `slantAngle` (number): The slant angle, in radians (API_RailingSegmentType::slantAngle).
-- `skewAngle` (number): The skew angle, in radians (API_RailingSegmentType::skewAngle).
-- `relativeSkewingAngle` (boolean): Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle).
+- `slantAngle` (RailingSegmentSlantAngle)
+- `skewAngle` (RailingSegmentSkewAngle)
+- `relativeSkewingAngle` (RailingSegmentRelativeSkewingAngle)
 - `toprailModel` (RailingToprailModelChange)
 - `handrailModel` (RailingHandrailModelChange)
 - `handrailsModel` (RailingHandrailModelChange)
@@ -405,6 +405,18 @@ object: Changes to a rail model of a railing segment (API_RailingRailType): rail
 
 string ("Left", "Center", "Right"): Where the segment lies relative to the reference line of the railing (API_RailingSegmentType::refLineLocation): Center on the line, Left or Right of it. A lateralOffset only takes effect with Left or Right. Switching between Left and Right turns the sign of lateralOffset (Archicad 29), so the segment moves to the other side of the line by the same distance.
 
+### RailingSegmentSlantAngle
+
+number: The slant angle, in radians (API_RailingSegmentType::slantAngle).
+
+### RailingSegmentSkewAngle
+
+number: The skew angle, in radians (API_RailingSegmentType::skewAngle).
+
+### RailingSegmentRelativeSkewingAngle
+
+boolean: Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle).
+
 ### RailingSegmentUpdate
 
 object: Partial changes to one railing segment.
@@ -414,6 +426,9 @@ object: Partial changes to one railing segment.
 - `referenceLineLocation` (RailingReferenceLineLocation): The new location of this segment relative to the reference line. Applied before lateralOffset.
 - `visible` (boolean): Whether this segment is shown (API_RailingSegmentType::visible), as GetDetailsOfElements reads it.
 - `verticalOffset` (number): The new vertical offset of this segment (API_RailingSegmentType::zOffset), as GetDetailsOfElements reads it.
+- `slantAngle` (RailingSegmentSlantAngle)
+- `skewAngle` (RailingSegmentSkewAngle)
+- `relativeSkewingAngle` (RailingSegmentRelativeSkewingAngle)
 - `toprail` (RailingToprailUpdate): Changes to the top rail of this segment (API_RailingToprailType), applied after the fields of the segment.
 - `toprailModel` (RailingToprailModelChange)
 - `handrailModel` (RailingHandrailModelChange)
@@ -429,8 +444,9 @@ object: Partial changes to one railing segment.
 
 ### RailingToprailUpdate
 
-object: Changes to the top rail of a segment (API_RailingToprailType).
-- `visible` (boolean, required): Whether the top rail of this segment is shown (API_RailingToprailType::visible).
+object: Changes to the top rail of a segment (API_RailingToprailType): give visible, symbolId or both.
+- `visible` (boolean): Whether the top rail of this segment is shown (API_RailingToprailType::visible).
+- `symbolId` (RailingRailSymbolChange): The library part of the top rail of this segment (API_RailingToprailType::symbID), as GetDetailsOfElements reads it: a library part derived from the Railing Rail Component subtype; any other GUID is refused before anything changes. The top rail is read back, and a symbol Archicad did not keep fails the item.
 
 ### RailingRailUpdate
 

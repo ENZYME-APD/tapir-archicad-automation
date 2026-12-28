@@ -16,6 +16,16 @@ static GS::Array<GS::UniString> WithoutEmptyAndDuplicates (const GS::Array<GS::U
     return result;
 }
 
+// A width in pixels under key; 0 when it is missing or not a sensible width.
+static short ReadWidth (const GS::ObjectState& os, const char* key)
+{
+    Int32 value = 0;
+    if (os.Contains (key) && os.Get (key, value) && value > 0 && value < 10000) {
+        return static_cast<short> (value);
+    }
+    return 0;
+}
+
 IO::Location PaletteState::GetFileLocation ()
 {
     IO::Location fileLoc;
@@ -32,7 +42,17 @@ void PaletteState::Clear ()
     hidden.Clear ();
     followedCreators.Clear ();
     knownScripts.Clear ();
+    arrangement.Clear ();
+    displayNames.Clear ();
     selected.Clear ();
+    width = 0;
+    managerDetailsWidth = 0;
+    managerFiltersWidth = 0;
+    managerPaletteSourceWidth = 0;
+    managerPaletteCategoryWidth = 0;
+    managerSecondWidth = 0;
+    managerStatusWidth = 0;
+    managerShortcutWidth = 0;
 }
 
 void PaletteState::Load ()
@@ -85,6 +105,15 @@ void PaletteState::Load ()
         if (os.Contains ("selected")) {
             os.Get ("selected", readSelected);
         }
+        if (os.Contains ("arrangement")) {
+            os.Get ("arrangement", arrangement);   // kept as it is, "/" repeats
+        }
+        if (os.Contains ("displayNames")) {
+            os.Get ("displayNames", displayNames);   // key, name, key, name...
+            if (displayNames.GetSize () % 2 != 0) {
+                displayNames.DeleteLast ();
+            }
+        }
 
         favourites = WithoutEmptyAndDuplicates (readFavourites);
         recent = WithoutEmptyAndDuplicates (readRecent);
@@ -95,6 +124,17 @@ void PaletteState::Load ()
         followedCreators = WithoutEmptyAndDuplicates (readFollowed);
         knownScripts = WithoutEmptyAndDuplicates (readKnown);
         selected = readSelected;
+        Int32 readWidth = 0;
+        if (os.Contains ("width") && os.Get ("width", readWidth) && readWidth > 0 && readWidth < 10000) {
+            width = static_cast<short> (readWidth);
+        }
+        managerDetailsWidth = ReadWidth (os, "managerDetailsWidth");
+        managerFiltersWidth = ReadWidth (os, "managerFiltersWidth");
+        managerPaletteSourceWidth = ReadWidth (os, "managerPaletteSourceWidth");
+        managerPaletteCategoryWidth = ReadWidth (os, "managerPaletteCategoryWidth");
+        managerSecondWidth = ReadWidth (os, "managerSecondWidth");
+        managerStatusWidth = ReadWidth (os, "managerStatusWidth");
+        managerShortcutWidth = ReadWidth (os, "managerShortcutWidth");
     } catch (...) {
         Clear ();
     }
@@ -114,6 +154,26 @@ void PaletteState::Save () const
             recentList (path);
         }
         os.Add ("selected", selected);
+        if (width > 0) {
+            os.Add ("width", static_cast<Int32> (width));
+        }
+        if (managerDetailsWidth > 0) {
+            os.Add ("managerDetailsWidth", static_cast<Int32> (managerDetailsWidth));
+        }
+        if (managerFiltersWidth > 0) {
+            os.Add ("managerFiltersWidth", static_cast<Int32> (managerFiltersWidth));
+        }
+        if (managerPaletteSourceWidth > 0 && managerPaletteCategoryWidth > 0) {
+            os.Add ("managerPaletteSourceWidth", static_cast<Int32> (managerPaletteSourceWidth));
+            os.Add ("managerPaletteCategoryWidth", static_cast<Int32> (managerPaletteCategoryWidth));
+        }
+        if (managerSecondWidth > 0 && managerStatusWidth > 0) {
+            os.Add ("managerSecondWidth", static_cast<Int32> (managerSecondWidth));
+            os.Add ("managerStatusWidth", static_cast<Int32> (managerStatusWidth));
+        }
+        if (managerShortcutWidth > 0) {
+            os.Add ("managerShortcutWidth", static_cast<Int32> (managerShortcutWidth));
+        }
         const auto& hiddenList = os.AddList<GS::UniString> ("hidden");
         for (const GS::UniString& path : hidden) {
             hiddenList (path);
@@ -125,6 +185,18 @@ void PaletteState::Save () const
         const auto& knownList = os.AddList<GS::UniString> ("knownScripts");
         for (const GS::UniString& slug : knownScripts) {
             knownList (slug);
+        }
+        if (!arrangement.IsEmpty ()) {
+            const auto& arrangementList = os.AddList<GS::UniString> ("arrangement");
+            for (const GS::UniString& entry : arrangement) {
+                arrangementList (entry);
+            }
+        }
+        if (!displayNames.IsEmpty ()) {
+            const auto& namesList = os.AddList<GS::UniString> ("displayNames");
+            for (const GS::UniString& entry : displayNames) {
+                namesList (entry);
+            }
         }
 
         const IO::Location fileLoc = GetFileLocation ();
@@ -156,6 +228,34 @@ static void SetContained (GS::Array<GS::UniString>& list, const GS::UniString& s
         }
     } else {
         list.DeleteAll (str);
+    }
+}
+
+GS::UniString PaletteState::DisplayName (const GS::UniString& scriptKey) const
+{
+    for (UIndex i = 0; i + 1 < displayNames.GetSize (); i += 2) {
+        if (displayNames[i] == scriptKey) {
+            return displayNames[i + 1];
+        }
+    }
+    return GS::EmptyUniString;
+}
+
+void PaletteState::SetDisplayName (const GS::UniString& scriptKey, const GS::UniString& name)
+{
+    for (UIndex i = 0; i + 1 < displayNames.GetSize (); i += 2) {
+        if (displayNames[i] == scriptKey) {
+            if (name.IsEmpty ()) {
+                displayNames.Delete (i, 2);
+            } else {
+                displayNames[i + 1] = name;
+            }
+            return;
+        }
+    }
+    if (!scriptKey.IsEmpty () && !name.IsEmpty ()) {
+        displayNames.Push (scriptKey);
+        displayNames.Push (name);
     }
 }
 
