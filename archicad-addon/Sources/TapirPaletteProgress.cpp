@@ -78,6 +78,15 @@ GS::UniString PaletteString (Int32 index)
     return RSGetIndString (ID_PALETTE_STRINGS, index, ACAPI_GetOwnResModule ());
 }
 
+// "Archicad is busy, about 12 s", from how long the command took the last time.
+GS::UniString BusyText (std::chrono::milliseconds busyFor)
+{
+    const int seconds = static_cast<int> ((busyFor.count () + 500) / 1000);
+    return seconds < 90 ?
+        GS::UniString::Printf (PaletteString (ID_PALETTE_STRINGS_BUSY_SECONDS), seconds) :
+        GS::UniString::Printf (PaletteString (ID_PALETTE_STRINGS_BUSY_MINUTES), (seconds + 30) / 60);
+}
+
 // The colour of Archicad's labels, which follows its dark mode.
 Gfx::Color LabelTextColor ()
 {
@@ -194,10 +203,11 @@ protected:
         // says it.
         const DG::Rect textRect (TextLeft, 1, width - static_cast<short> (2.0f * RingRight), height - 1);
         GS::UniString text = palette.ProgressText ();
-        if (palette.progress.stopDisplayed && !palette.ProgressStopped ()) {
+        const bool isBusy = palette.progress.busyFor.count () > 0 && !palette.ProgressStopped ();
+        if (isBusy || (palette.progress.stopDisplayed && !palette.ProgressStopped ())) {
             GS::UniString withHint = text + " ";
             withHint.Append (GS::UniChar (static_cast<GS::UniChar::Layout> (0x00B7)));   // the middle dot
-            withHint += " " + PaletteString (ID_PALETTE_STRINGS_ESC_TO_STOP);
+            withHint += " " + (isBusy ? BusyText (palette.progress.busyFor) : PaletteString (ID_PALETTE_STRINGS_ESC_TO_STOP));
             const double scale = palette.progressTextItem.GetResolutionFactor ();
             const DG::Rect needed = DG::Utils::GetTextDimensions (withHint, TextFont, 10000, height, scale, false);
             if (needed.GetWidth () <= textRect.GetWidth ()) {
@@ -216,8 +226,17 @@ protected:
         const ThemeColors& colors = Colors ();
         const Rgb arcColor = palette.ProgressStopped () ? colors.stop : colors.arc;
         context.SetLineCap (NewDisplay::LCT_Round);
-        context.SetLineWidth (2.2f);
         context.SetForeColor (arcColor.r, arcColor.g, arcColor.b);
+        if (isBusy) {
+            // A clock: the ring would stand still, as nothing is painted until the command ends.
+            context.SetLineWidth (1.6f);
+            DrawArc (context, cx, cy, RingRadius, 0.0, 1.0);
+            context.MoveTo (cx, cy - RingRadius * 0.55f);
+            context.LineTo (cx, cy);
+            context.LineTo (cx + RingRadius * 0.45f, cy + RingRadius * 0.2f);
+            return;
+        }
+        context.SetLineWidth (2.2f);
         DrawArc (context, cx, cy, RingRadius, turn, 0.7);
     }
 
@@ -464,7 +483,8 @@ void TapirPalette::BeginCommandSpinner (const GS::UniString& commandName)
     progress.commandStopped = false;
     const bool newText = progress.pacer.Begin (commandName.ToCStr (0, MaxUSize, CC_UTF8).Get (), progress.commandBegan);
     palette.TakeCommandText ();
-    if (!progress.displayed || (newText && !progress.scriptShown)) {
+    progress.busyFor = progress.pacer.BusyFor ();
+    if (!progress.displayed || (newText && !progress.scriptShown) || progress.busyFor.count () > 0) {
         // A command that keeps the main thread long and never calls Step shows at least this, with the ring still.
         palette.UpdateProgressDisplay (true);
     }
@@ -482,6 +502,7 @@ void TapirPalette::EndCommandSpinner ()
     }
     const auto now = std::chrono::steady_clock::now ();
     progress.pacer.End (now);
+    progress.busyFor = std::chrono::milliseconds::zero ();
     progress.commandRunning = false;
     progress.commandStoppable = false;
     progress.commandStopped = false;
@@ -499,7 +520,10 @@ void TapirPalette::NameBatchCommand (const GS::UniString& commandName)
     TapirPalette& palette = *instance;
     const auto now = std::chrono::steady_clock::now ();
     palette.progress.pacer.End (now);   // the command of the batch before this one
-    if (palette.progress.pacer.Begin (commandName.ToCStr (0, MaxUSize, CC_UTF8).Get (), now)) {
+    const bool wasBusy = palette.progress.busyFor.count () > 0;
+    const bool newText = palette.progress.pacer.Begin (commandName.ToCStr (0, MaxUSize, CC_UTF8).Get (), now);
+    palette.progress.busyFor = palette.progress.pacer.BusyFor ();
+    if (newText || wasBusy || palette.progress.busyFor.count () > 0) {
         palette.TakeCommandText ();
         palette.UpdateProgressDisplay (true);
     }
@@ -527,6 +551,7 @@ bool TapirPalette::ShowCommandProgress (const GS::UniString& what, bool stopped)
     const bool firstStep = !progress.commandStoppable;
     progress.commandStoppable = true;
     progress.commandStopped = stopped;
+    progress.busyFor = std::chrono::milliseconds::zero ();   // each step repaints: the ring turns
     if (firstStep) {
         palette.progressStopItem.Redraw ();   // shown below, or already shown for a script
     }

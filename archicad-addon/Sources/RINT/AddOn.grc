@@ -130,6 +130,8 @@
 /* [ 43] */ "Choose a script to run"
 /* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
 /* [ 45] */ "Customize Palette..."
+/* [ 46] */ "Archicad is busy, about %d s"
+/* [ 47] */ "Archicad is busy, about %d min"
 }
 
 'STR#' ID_OFFICE_POLICY_STRINGS "Tapir Office Policy Strings" {

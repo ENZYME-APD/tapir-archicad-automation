@@ -263,6 +263,7 @@ private:
         GS::UniString commandName;               // and its own name, in the text's tooltip
         bool          commandStoppable = false;  // a CommandProgress shows
         bool          commandStopped = false;
+        std::chrono::milliseconds busyFor { 0 };  // the running command paints nothing for about this long (CommandTextPacer::BusyFor)
         bool          scriptShown = false;       // between ShowScriptProgress and EndScriptProgress
         GS::UniString scriptText;
         bool          scriptStopped = false;     // set by a click on the Stop button

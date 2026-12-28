@@ -225,6 +225,8 @@
 // A script that needs a newer Tapir than the latest one (#4426)
 #define ID_PALETTE_STRINGS_LATEST_NOT_ENOUGH     44
 #define ID_PALETTE_STRINGS_CUSTOMIZE_PALETTE     45
+#define ID_PALETTE_STRINGS_BUSY_SECONDS          46
+#define ID_PALETTE_STRINGS_BUSY_MINUTES          47
 
 // The texts of the Script Manager's Scripts tab: where a script comes from, how its last run ended, and its right-click menu
 #define ID_LOCAL_SCRIPT_STRINGS         32111
