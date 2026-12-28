@@ -12,7 +12,7 @@
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",
-            "changelog": "First version: the simplified variant, with the pipe lengths assumed from the positions."
+            "changelog": "First version: the simplified variant, with the pipe lengths assumed from the positions. The flow temperature goes up to the highest the heat generator gives when a radiator needs it, and every room that stays cold shows the heat it misses in watts. Risers keep their settings when others are added, a pump that moves in the model is followed, results that no longer fit the inputs are not exported or written, and entries are kept per project file."
         }
     ]
 }

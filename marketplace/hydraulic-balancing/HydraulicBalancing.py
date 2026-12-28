@@ -21,8 +21,9 @@ for existing heating systems), in its simplified variant:
    room's radiators in proportion to their standard outputs at 75/65/20 °C; a radiator with a design output (an
    engineer's value) carries that instead.
 2. For every radiator the lowest flow temperature that covers its share at the design temperature drop.
-   The highest of them that the heat generator can give is the flow temperature of the system; its radiator
-   is the critical one. A radiator that needs more is undersized: an error that does not drive the rest.
+   The highest of them is the flow temperature of the system, at most the highest the heat generator gives;
+   its radiator is the critical one. A radiator that needs more than the heat generator gives is undersized:
+   the system then runs at the heat generator's highest, and the heat its room still misses is reported.
 3. At that flow temperature every other radiator gets its own (larger) temperature drop, and from it its
    flow: load / (c · Δθ).
 4. The pipe lengths are assumed from the positions (a rectilinear path from the pump, along each riser),
@@ -35,9 +36,12 @@ Every value says where it came from: the model, your entry, physically derived, 
 entries are saved per project in Documents/Tapir/HydraulicBalancing, and in the model when you pick
 properties for them. Nothing in the model changes unless you press "Write to model".
 
+"python HydraulicBalancing.py --self-test" checks the numbers with a made-up model, without Archicad.
+
 A planning aid, not a certified calculation.
 """
 
+import hashlib
 import json
 import math
 import re
@@ -101,11 +105,26 @@ NOISE_LIMIT = 20.0          # kPa: above this across a thermostatic valve it may
 MARGINAL_SHARE = 0.02
 MARGINAL_KELVIN = 0.5
 UNDER = ("undersized", "marginal")
+SELF_TEST = "--self-test" in sys.argv
 
 # the panel radiator types and a typical output per metre, 600 mm high, at 75/65/20 °C
 PANEL_OUTPUT = {"10": 620.0, "11": 1000.0, "20": 1080.0, "21": 1320.0, "22": 1650.0, "33": 2350.0}
 PANEL_PATTERN = re.compile(r"(?:^|[^0-9])(10|11|20|21|22|33)(?:[^0-9]|$)")
-RADIATOR_PATTERN = re.compile(r"heizk|radiat|heizfl|konvekt|convector|\bhk\b|\bphk\b|\brhk\b|heater", re.IGNORECASE)
+TYPE_WORD_PATTERN = re.compile(r"(?:\b|_)(?:type?|t|p?hk)[\s._-]*$", re.IGNORECASE)  # "Typ 22", "PHK 22", "T22"
+# "o\u0308" is ö as macOS may write it in a file name; not every "Heizk...": a Heizkessel is a boiler
+RADIATOR_WORD = r"(?:heizk(?:ö|oe|o\u0308?)rper|\bradiator(?:en|s)?|\bp?hk\b|\brhk\b)"
+RADIATOR_PATTERN = re.compile(r"heizk(?:ö|oe|o\u0308?)rper|heizk\b|radiat|heizfl|konvekt|convector|\bhk\b|\bphk\b|\brhk\b|"
+                              r"(?<!water)(?<!water[\s_-])heater", re.IGNORECASE)
+# a part of a radiator, not the radiator: its valve, thermostat, connection, niche or cover. "Ventilheizkörper",
+# "Heizkörper Ventilkompakt" and "radiator with valve" are radiators.
+RADIATOR_PART_PATTERN = re.compile(
+    RADIATOR_WORD + r"[\s_-]*(?:(?!with\b|mit\b|and\b|und\b|incl|inkl)\w+[\s_-]+)?"
+                    r"(?:thermostat|regulier|absperr|r(?:ü|ue)cklauf|eck|durchgangs)*[\s_-]*"
+                    r"(?:(?:ventil|valve)(?!at|[\s_-]*[ck]ompa[ck]t)|verschraubung|thermosta|lockshield)"
+    r"|" + RADIATOR_WORD + r"-?(?:anschlu(?:ss|ß)|nische|verkleidung|konsole|halter)"
+    r"|" + RADIATOR_WORD + r"[\s_-]+(?:connection|connector|niche|cover|bracket)\b"
+    r"|^thermostat\w*[\s_-]*(?:ventil|valve|kopf|head)"
+    r"|(?:ventil|valve|thermostat|kopf|head|verschraubung)\s+(?:f(?:ü|ue)r|for)\s.*" + RADIATOR_WORD, re.IGNORECASE)
 PUMP_PATTERN = re.compile(r"pump|pumpe", re.IGNORECASE)
 PIPE_PATTERN = re.compile(r"rohr|pipe|bogen|elbow|t-st|\btee\b|reduz|transition|muffe|fitting", re.IGNORECASE)
 # the names of the MEP systems of a heating's flow and return (Archicad's German and English templates and usual names)
@@ -115,6 +134,87 @@ GENERATOR_PATTERN = re.compile(r"kessel|boiler|w(?:ä|ae)rmeerzeuger|therme\b|pu
                                r"buffer tank|w(?:ä|ae)rmepumpe|heat pump", re.IGNORECASE)
 HEATING_SYSTEM_PATTERN =re.compile(r"heiz|heating|hzg|warmwasserheizung", re.IGNORECASE)
 BUILT_IN = ("StaticBuiltIn", "DynamicBuiltIn")
+
+
+def suggested_role(part: str) -> str:
+    """ What a library part is, by its name: "radiator", "pump" or "none". """
+    if RADIATOR_PATTERN.search(part) and not RADIATOR_PART_PATTERN.search(part):
+        return "radiator"
+    return "pump" if PUMP_PATTERN.search(part) else "none"
+
+
+def panel_type(name: str, library_part: bool = False) -> str | None:
+    """ The panel radiator type (10, 11, 20, 21, 22, 33) a name holds. The number at the end of a library part's
+    name is no type unless the name says so ("Typ 22"): the parts of older Archicad libraries end with the version of
+    their library, so "Radiator 22" may be the radiator of Archicad 22. """
+    match = PANEL_PATTERN.search(name)
+    if match and library_part and not name[match.end(1):].strip() and \
+            not TYPE_WORD_PATTERN.search(name[:match.start(1)]):
+        return None
+    return match.group(1) if match else None
+
+
+def stacked(radiators: list[dict]) -> list[list[dict]]:
+    """ The radiators of a pump on different storeys standing over each other, stack by stack from left to right. """
+    parent = {r["guid"]: r["guid"] for r in radiators}
+
+    def root(g):
+        while parent[g] != g:
+            parent[g] = parent[parent[g]]
+            g = parent[g]
+        return g
+
+    for i, a in enumerate(radiators):
+        for b in radiators[i + 1:]:
+            if a["pump"] == b["pump"] and a["floor"] != b["floor"] and \
+                    math.hypot(a["x"] - b["x"], a["y"] - b["y"]) <= RISER_TOLERANCE:
+                parent[root(a["guid"])] = root(b["guid"])
+    groups: dict[str, list[dict]] = {}
+    for r in radiators:
+        groups.setdefault(root(r["guid"]), []).append(r)
+    stacks = [g for g in groups.values() if len({r["floor"] for r in g}) > 1]
+    stacks.sort(key=lambda g: (g[0]["pump"], round(min(r["x"] for r in g), 1), round(min(r["y"] for r in g), 1)))
+    return stacks
+
+
+def number_risers(stacks: list[list[dict]], saved: dict[str, dict], present, is_free) -> list[str]:
+    """ The number of each suggested riser, as a text. A riser keeps the number, and with it the settings, it has in
+    saved ({number: {"members": radiator GUIDs, "x", "y", "balancing"}}): it is known by its radiators, else by its
+    place. Only a new riser takes a new number, so one added on the left renumbers no other. saved is brought up to
+    date. present: the GUIDs the model read holds; is_free(number): whether no riser of yours has that name. """
+    pairs = []
+    places = [(sum(r["x"] for r in stack) / len(stack), sum(r["y"] for r in stack) / len(stack)) for stack in stacks]
+    for index, stack in enumerate(stacks):
+        members = {r["guid"] for r in stack}
+        for number, riser in saved.items():
+            shared = len(members & set(riser["members"]))
+            distance = math.dist(places[index], (riser["x"], riser["y"]))
+            if shared or distance <= RISER_TOLERANCE:
+                pairs.append((-shared, distance, index, number))
+    found: dict[int, str] = {}
+    for _shared, _distance, index, number in sorted(pairs):
+        if index not in found and number not in found.values():
+            found[index] = number
+    # a riser that is none any more and has no setting frees its number; one the model read does not hold stays
+    # (another circuit, when only a selection is read)
+    for number in [n for n in saved if n not in found.values()]:
+        if saved[number].get("balancing", "none") == "none" and any(g in present for g in saved[number]["members"]):
+            del saved[number]
+    numbers = []
+    for index, stack in enumerate(stacks):
+        number = found.get(index)
+        riser = saved[number] if number else {}
+        if number is None or not is_free(number):
+            saved.pop(number, None)
+            free = 1
+            while str(free) in saved or str(free) in found.values() or not is_free(str(free)):
+                free += 1
+            number = str(free)
+        members = [r["guid"] for r in stack]
+        members += [g for g in riser.get("members", []) if g not in members and g not in present]
+        saved[number] = {**riser, "members": members, "x": places[index][0], "y": places[index][1]}
+        numbers.append(number)
+    return numbers
 
 
 def needed_lmtd(load: float, standard: float, exponent: float) -> float:
@@ -239,11 +339,12 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             rows[r["key"]] = {"key": r["key"], "room": room_key, "theta": theta, "standard": r["standard"],
                               "share": share, "exponent": r["exponent"], "design": r.get("design") is not None,
                               "ownTheta": r.get("theta") is not None, "flags": []}
-    # 2. the flow temperature each radiator needs at the design drop, and the system's: the highest of those
-    # the heat generator can give (maxFlow); a radiator that needs more is undersized and does not drive the rest
+    # 2. the flow temperature each radiator needs at the design drop, and the system's: the highest of them, at most
+    # what the heat generator gives (maxFlow). A radiator that needs more is undersized: no room may stay colder than
+    # it has to, so the system runs at the heat generator's highest. enough: what the other radiators would need.
     spread = p["spread"]
     limit = p.get("maxFlow")
-    critical = None
+    critical = enough = None
     for row in rows.values():
         if row["share"] <= EPSILON:
             row["lmtd"] = 0.0
@@ -251,17 +352,14 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             continue
         row["lmtd"] = needed_lmtd(row["share"], row["standard"], row["exponent"])
         row["needed"] = flow_temperature(row["lmtd"], spread, row["theta"])
-        if limit is not None and row["needed"] > limit + EPSILON:
-            row["flags"].append("undersized")
-            continue
         if critical is None or row["needed"] > rows[critical]["needed"]:
             critical = row["key"]
-    if critical:
-        system = rows[critical]["needed"]
-    elif any("undersized" in row["flags"] for row in rows.values()):
-        system = limit  # every radiator needs more than the heat generator gives
-    else:
-        system = None
+        if limit is not None and row["needed"] > limit + EPSILON:
+            row["flags"].append("undersized")
+        elif enough is None or row["needed"] > enough:
+            enough = row["needed"]
+    limited = critical is not None and "undersized" in rows[critical]["flags"]
+    system = limit if limited else enough
     # 3. the drop and flow of every radiator at the system's flow temperature
     for row in rows.values():
         row["uncovered"] = 0.0
@@ -269,7 +367,7 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             row.update(spread=None, flowTemp=system, returnTemp=None, flow=0.0)
             continue
         if "undersized" in row["flags"]:
-            # fully open at the design drop, it gives what it can at the system's flow temperature
+            # fully open at the design drop, it gives what it can at the heat generator's highest flow temperature
             excess = system - row["theta"]
             given = 0.0
             if excess > spread + EPSILON:
@@ -286,6 +384,7 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
         drop = spread if row["key"] == critical else spread_at(row["lmtd"], system - row["theta"])
         if drop is None:
             row["flags"].append("cannot")
+            row["uncovered"] = row["share"]
             row.update(spread=None, flowTemp=system, returnTemp=None, flow=0.0)
             continue
         row.update(spread=drop, flowTemp=system, returnTemp=system - drop, flow=row["share"] / (WATER * drop))
@@ -378,7 +477,7 @@ def balance(radiators: list[dict], rooms: dict[str, dict], pumps: dict[str, dict
             elif row["kv"] is not None and row["valveDp"] > NOISE_LIMIT:
                 row["flags"].append("noise")
     return {"rows": rows, "risers": riser_rows, "pumps": pump_rows, "flowTemperature": system, "critical": critical,
-            "medianSpread": median}
+            "limited": limited, "enough": enough, "medianSpread": median}
 
 
 # ---- numbers and files ----
@@ -569,10 +668,10 @@ FLAGS = {
     "small": "much smaller temperature drop than the rest: undersized, a candidate for replacement",
     "large": "return close to the room temperature: very oversized",
     "cannot": "cannot give its share at the system's flow temperature",
-    "undersized": "undersized: cannot give its share below the heat generator's highest flow temperature; "
-                  "calculated fully open, it does not set the flow temperature",
-    "marginal": "just undersized (at most 2 % of its load uncovered, or 0.5 K above the heat generator's highest flow "
-                "temperature): calculated fully open, it does not set the flow temperature",
+    "undersized": "undersized: cannot give its share even at the heat generator's highest flow temperature; "
+                  "calculated fully open",
+    "marginal": "just undersized (at most 2 % of its load missing, or 0.5 K above the heat generator's highest flow "
+                "temperature): calculated fully open",
     "noise": "valve pressure drop above 20 kPa: noise risk; a riser differential pressure controller helps",
 }
 DISCLAIMER = ("A planning aid, not a certified calculation. Check every input; settings that look plausible but "
@@ -601,6 +700,7 @@ class ModelReader:
         self.systems: dict[str, str] = {}         # MEP system attribute guid -> name
         self.network_note = ""
         self.pipe_objects = 0
+        self.parts: set[str] = set()              # the library part names of the objects
         self.hidden = 0
 
     def _ids(self, element_type: str) -> list[dict]:
@@ -817,6 +917,7 @@ class ModelReader:
         if "x" not in origin:
             return
         guid = detail["elementId"]["guid"]
+        self.parts.add(str((d.get("libPart") or {}).get("name") or "?"))
         length, depth = float(size.get("x") or 0.0), float(size.get("y") or 0.0)
         angle = float(d.get("angle") or 0.0)
         x, y = float(origin["x"]), float(origin["y"])
@@ -896,10 +997,13 @@ class HydraulicBalancing:
     def __init__(self):
         self.model: ModelReader | None = None
         self.project_name = "Untitled"
+        self.project_location = ""                 # empty for a project not saved yet
         self.archicad_version = ""
         self.data: dict = {"parameters": {}, "docs": {}, "sources": {}, "libparts": {}, "categories": {},
                            "rooms": {}, "radiators": {}, "types": {}, "series": {}, "pumps": {}, "risers": {},
-                           "scope": {}, "widths": {}, "write": {}}
+                           "suggestedRisers": {}, "scope": {}, "widths": {}, "write": {}}
+        self.riser_numbers: dict[str, str] = {}    # "pump/riser" of a suggested riser -> its number
+        self.risers_by_name = False                # entries of an older version: suggested risers by their name
         self.properties: dict[str, dict] = {}
         self.property_labels: dict[str, str] = {}  # property GUID -> its label in the lists
         self.values: dict[str, dict[str, str]] = {}
@@ -910,7 +1014,9 @@ class HydraulicBalancing:
         self.rooms: dict[str, dict] = {}
         self.problems: list[dict] = []
         self.covered: dict[str, float] = {}  # room -> share of its load its radiators with an output carry
+        self.missing: dict[str, float] = {}  # room -> W of its load that nothing covers: it stays cold
         self.result: dict | None = None
+        self.stale = False                   # an input changed after the last calculation
         self.used: dict = {}
         self.trees: dict[str, ttk.Treeview] = {}
         self.window = ScriptWindow(
@@ -1043,7 +1149,7 @@ class HydraulicBalancing:
             label.grid(row=row, column=0, sticky="w", pady=1)
             Tip(label, _(parameter["ref"]))
             var = tk.StringVar(value=fmt(parameter["default"], 2) if parameter["default"] is not None else "")
-            var.trace_add("write", lambda *_a, key=parameter["key"]: self._show_parameter_source(key))
+            var.trace_add("write", lambda *_a, key=parameter["key"]: self._parameter_changed(key))
             self.parameter_vars[parameter["key"]] = var
             entry = ttk.Entry(values, textvariable=var, width=8)
             entry.grid(row=row, column=1, sticky="w", padx=(8, 0), pady=1)
@@ -1230,6 +1336,8 @@ class HydraulicBalancing:
             ("story", _("Storey"), 80, "w"), ("room", _("Room"), 130, "w"), ("type", _("Type"), 100, "w"),
             ("pump", _("Pump"), 50, "w"), ("riser", _("Riser"), 50, "w"),
             ("share", _("Load W"), 65, "e", _("The room's heat load split by the standard outputs")),
+            ("missing", _("Missing W"), 65, "e", _("What the radiator cannot give of its load at the system's flow "
+                                                   "temperature: the room stays colder by it")),
             ("standard", _("Q75 W"), 65, "e", _("Standard output at 75/65/20 °C")),
             ("needed", _("needs θF °C"), 75, "e", _("The flow temperature this radiator needs at the design drop")),
             ("spread", "Δθ K", 50, "e", _("Its temperature drop at the system's flow temperature")),
@@ -1494,10 +1602,24 @@ class HydraulicBalancing:
 
         def commit(choice):
             for target in self._targets(self.riser_tree, item):
-                self.data["risers"].setdefault(target, {})["balancing"] = names[choice]
+                self._riser_settings(target)["balancing"] = names[choice]
             self._refresh()
 
         self._edit_cell(self.riser_tree, item, "balancing", self.riser_tree.set(item, "balancing"), list(names), commit)
+
+    def _riser_settings(self, key: str) -> dict:
+        """ The saved settings of the riser "pump/riser": of a suggested one by its number, which stays with its
+        radiators, of one you named by its name. """
+        number = self.riser_numbers.get(key)
+        if number is not None:
+            return self.data["suggestedRisers"][number]
+        return self.data["risers"].setdefault(key, {})
+
+    def _balancing(self, key: str) -> str:
+        number = self.riser_numbers.get(key)
+        entry = self.data["risers"].get(key) if number is None else self.data["suggestedRisers"].get(number)
+        balancing = entry.get("balancing") if isinstance(entry, dict) else None
+        return balancing if balancing in BALANCING else "none"
 
     # -- pumps and valve series --
 
@@ -1541,30 +1663,65 @@ class HydraulicBalancing:
         if not selected:
             self.window.set_status(_("Select the pump or heat generator in Archicad first."), "warning")
             return
-        element = selected[0]
-        detail = (get_details_of_elements([element], ["type", "floorIndex", "details"]) or [{}])[0]
-        d = detail.get("details") or {}
-        origin = d.get("origin") if isinstance(d.get("origin"), dict) else None
-        x = y = None
-        try:
-            boxes = run_tapir("Get2DBoundingBoxes", {"elements": [element]}).get("boundingBoxes2D", [])
-            box = boxes[0].get("boundingBox2D", boxes[0]) if boxes and isinstance(boxes[0], dict) else {}
-            if "xMin" in box:
-                x, y = 0.5 * (box["xMin"] + box["xMax"]), 0.5 * (box["yMin"] + box["yMax"])
-        except ArchicadError as e:
-            print(f"No plan box: {e}")
-        if x is None and origin:
-            x, y = float(origin["x"]), float(origin["y"])
-        if x is None:
+        element = {"elementId": selected[0]["elementId"]}
+        location = self._element_locations([element])[0]
+        if not location or "x" not in location:
             self.window.set_status(_("The position of the selected element could not be read."), "warning")
             return
-        floor = int(detail.get("floorIndex", 0))
-        z = float(origin["z"]) if origin and "z" in origin else \
-            (self.model.stories.get(floor, {}).get("level", 0.0) if self.model else 0.0)
-        self.data["pumps"][name] = {"x": x, "y": y, "z": z, "element": element["elementId"]["guid"],
-                                    "type": str(detail.get("type") or "")}
+        self.data["pumps"][name] = {**location, "element": element["elementId"]["guid"]}
         self._refresh()
         self.window.set_status(_("The location of {pump} is taken from the selected element.", pump=name), "ok")
+
+    def _element_locations(self, elements: list[dict]) -> list[dict | None]:
+        """ Where each element is now: {"x", "y", "z", "type"}, the middle of its plan box; {} when its position
+        cannot be read, None when the model holds no such element. """
+        details = get_details_of_elements(elements, ["type", "floorIndex", "details"])
+        try:
+            boxes = run_tapir("Get2DBoundingBoxes", {"elements": elements}).get("boundingBoxes2D", [])
+        except ArchicadError as e:
+            print(f"No plan box: {e}")
+            boxes = []
+        locations: list[dict | None] = []
+        for index in range(len(elements)):
+            detail = details[index] if index < len(details) and isinstance(details[index], dict) else {}
+            if "error" in detail:
+                locations.append(None)
+                continue
+            d = detail.get("details") or {}
+            origin = d.get("origin") if isinstance(d.get("origin"), dict) else {}
+            item = boxes[index] if index < len(boxes) and isinstance(boxes[index], dict) else {}
+            box = item.get("boundingBox2D", item)
+            if "xMin" in box:
+                x, y = 0.5 * (float(box["xMin"]) + float(box["xMax"])), 0.5 * (float(box["yMin"]) + float(box["yMax"]))
+            elif "x" in origin and "y" in origin:
+                x, y = float(origin["x"]), float(origin["y"])
+            else:
+                locations.append({})
+                continue
+            floor = int(detail.get("floorIndex", 0))
+            z = float(origin["z"]) if "z" in origin else \
+                (self.model.stories.get(floor, {}).get("level", 0.0) if self.model else 0.0)
+            locations.append({"x": x, "y": y, "z": z, "type": str(detail.get("type") or "")})
+        return locations
+
+    def _follow_pumps(self) -> list[str]:
+        """ Takes the position of every pump linked to an element from the model again, as the element may have moved.
+        One whose element is gone loses its location and takes the next pump found, else an assumed one. A position
+        that is linked to no element is yours and stays. Returns the pumps that moved or lost their element. """
+        linked = [(name, p) for name, p in self.data["pumps"].items() if p.get("element")]
+        if not linked:
+            return []
+        changed = []
+        locations = self._element_locations([{"elementId": {"guid": p["element"]}} for _name, p in linked])
+        for (name, pump), location in zip(linked, locations):
+            if location is None:
+                self.data["pumps"][name] = {}
+                changed.append(name)
+            elif "x" in location:
+                if "x" in pump and math.dist([pump[c] for c in "xyz"], [location[c] for c in "xyz"]) > 0.001:
+                    changed.append(name)
+                pump.update(location)
+        return changed
 
     def assign_pump(self) -> None:
         name = self._pump_row()
@@ -1660,26 +1817,53 @@ class HydraulicBalancing:
         try:
             project = run_tapir("GetProjectInfo")
             self.project_name = "Untitled" if project.get("isUntitled") else str(project.get("projectName") or "Untitled")
+            self.project_location = "" if project.get("isUntitled") else \
+                str(project.get("projectLocation") or project.get("projectPath") or "")
         except ArchicadError:
             self.project_name = "Untitled"
+            self.project_location = ""
         self._load_data()
         self.window.set_status(_("Press Read model to read the rooms and radiators."))
 
-    def _data_file(self) -> Path:
+    def _data_file(self) -> Path | None:
+        """ The file of this project's entries: its name and a hash of where it is saved, so projects of the same
+        name in other folders get files of their own. None for a project not saved yet: every untitled project
+        would share one file, so its entries are kept only while the window is open. """
+        if not self.project_location:
+            return None
+        name = re.sub(r"[^\w\- ]+", "_", self.project_name).strip() or "Project"
+        key = hashlib.sha256(self.project_location.encode("utf-8")).hexdigest()[:12]
+        return settings_folder() / "HydraulicBalancing" / f"{name} {key}.json"
+
+    def _old_data_file(self) -> Path | None:
+        """ Where the test versions of #4337 kept the entries, by the project name alone: read only while the
+        project's own file does not exist yet, so the entries made so far carry over. """
+        if not self.project_location:
+            return None
         name = re.sub(r"[^\w\- ]+", "_", self.project_name).strip() or "Untitled"
         return settings_folder() / "HydraulicBalancing" / f"{name}.json"
 
     def _load_data(self) -> None:
-        try:
-            with open(self._data_file(), encoding="utf-8") as file:
-                data = json.load(file)
-        except (OSError, ValueError):
-            data = {}
+        data = {}
+        for path in (self._data_file(), self._old_data_file()):
+            if path is None or not path.exists():
+                continue
+            try:
+                with open(path, encoding="utf-8") as file:
+                    data = json.load(file)
+            except (OSError, ValueError):
+                data = {}
+            break
         if not isinstance(data, dict):
             data = {}
         for key in self.data:
             if isinstance(data.get(key), dict):
                 self.data[key] = data[key]
+        self.risers_by_name = bool(data) and "suggestedRisers" not in data
+        self.data["suggestedRisers"] = {
+            number: riser for number, riser in self.data["suggestedRisers"].items()
+            if isinstance(riser, dict) and isinstance(riser.get("members"), list)
+            and isinstance(riser.get("x"), (int, float)) and isinstance(riser.get("y"), (int, float))}
         for key, var in self.parameter_vars.items():
             if isinstance(self.data["parameters"].get(key), str):
                 var.set(self.data["parameters"][key])
@@ -1717,12 +1901,13 @@ class HydraulicBalancing:
         for guid, room in self.rooms.items():
             self.data["rooms"].setdefault(guid, {})["snapshot"] = self._room_snapshot(room)
         path = self._data_file()
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as file:
-                json.dump(self.data, file, indent=1, ensure_ascii=False)
-        except OSError as e:
-            print(f"Cannot save the entries to {path}: {e}")
+        if path is not None:
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with open(path, "w", encoding="utf-8") as file:
+                    json.dump(self.data, file, indent=1, ensure_ascii=False)
+            except OSError as e:
+                print(f"Cannot save the entries to {path}: {e}")
         language = next((key for key, label in LANGUAGES.items() if _(label) == self.language.get()), "auto")
         write_global_settings({"language": language})
 
@@ -1760,6 +1945,21 @@ class HydraulicBalancing:
         if source == "missing" and PARAMETER_BY_KEY[key]["default"] is None:
             text = _("not checked")
         self.parameter_sources[key].configure(text=text)
+
+    def _parameter_changed(self, key: str) -> None:
+        self._show_parameter_source(key)
+        if self.result is not None:
+            self._inputs_changed()
+            self.window.set_status(_("The inputs changed: press Calculate again."), "warning")
+
+    def _inputs_changed(self) -> None:
+        """ An input changed: the results shown no longer belong to the inputs, so they are neither exported nor
+        written until the next Calculate. """
+        if self.result is not None:
+            self.stale = True
+            self.result_note.configure(text=_("The inputs changed: press Calculate again. The results below are those "
+                                              "of the inputs before; they are not exported or written to the model."),
+                                       foreground="#c62828")
 
     def _source_text(self, source: str, ref: str = "") -> str:
         return _(SOURCES[source]) + (f" ({ref})" if ref else "")
@@ -1852,6 +2052,7 @@ class HydraulicBalancing:
                 return
             selection = [{"elementId": {"guid": g}} for g in guids]
         reader = ModelReader(self._progress, bool(self.visible_only.get()), selection)
+        before = self.model, self.values
         try:
             with self.window.busy(_("Reading the model...")):
                 self._load_properties()
@@ -1860,9 +2061,14 @@ class HydraulicBalancing:
                 reader.place(self._radiator_guids() + self._pump_guids())
                 self._progress(_("Reading the properties..."))
                 self._read_values()
+                moved = self._follow_pumps()
         except Stopped:
+            self.model, self.values = before
             self.window.set_status(_("Stopped."), "warning")
             return
+        except ArchicadError:
+            self.model, self.values = before
+            raise
         finally:
             end_progress()
         self._refresh()
@@ -1872,6 +2078,11 @@ class HydraulicBalancing:
                     rooms=rooms)
         if reader.hidden:
             message += _("{count} element(s) the current view hides are left out. ", count=reader.hidden)
+        if moved:
+            message += _("{pumps}: moved or deleted in the model; check the location on the Network and pumps tab. ",
+                         pumps=", ".join(moved))
+        if self._data_file() is None:
+            message += _("The project is not saved yet: your entries are kept only while this window is open. ")
         if not self.rads:
             message += _("Mark the radiators' library parts on the Project tab. ")
         if not self.source_vars["load"].get():
@@ -1919,11 +2130,7 @@ class HydraulicBalancing:
         role = self.data["libparts"].get(libpart)
         if role in ROLES:
             return role
-        if RADIATOR_PATTERN.search(libpart):
-            return "radiator"
-        if PUMP_PATTERN.search(libpart):
-            return "pump"
-        return "none"
+        return suggested_role(libpart)
 
     def _radiator_guids(self) -> list[str]:
         if self.model is None:
@@ -2011,8 +2218,8 @@ class HydraulicBalancing:
     def _type_info(self, name: str) -> dict:
         """ The standard output data of a radiator type: your entries, else the suggestion for a panel type. """
         entry = self.data["types"].get(name) or {}
-        match = PANEL_PATTERN.search(name)
-        suggestion = PANEL_OUTPUT.get(match.group(1)) if match else None
+        panel = panel_type(name, self.model is not None and name in self.model.parts)
+        suggestion = PANEL_OUTPUT.get(panel) if panel else None
         info = {"basis": entry.get("basis", "metre"), "value": parse_number(entry.get("value")),
                 "height": parse_number(entry.get("height")), "section": parse_number(entry.get("section")),
                 "exponent": parse_number(entry.get("exponent")), "source": "entry", "ref": ""}
@@ -2021,7 +2228,7 @@ class HydraulicBalancing:
                 info["value"], info["source"] = suggestion, "suggested"
                 info["height"] = info["height"] or 0.6
                 info["ref"] = _("typical value of a panel radiator type {type}, 600 mm high: enter the manufacturer's",
-                                type=match.group(1))
+                                type=panel)
             else:
                 info["source"] = "missing"
         if info["basis"] == "metre" and info["height"] is None:
@@ -2062,6 +2269,7 @@ class HydraulicBalancing:
     def _refresh(self) -> None:
         if self.model is None:
             return
+        self._inputs_changed()
         self._ensure_pumps()
         zones = self._room_zones()
         exponent_default = self._parameter("exponent")[0] or 1.3
@@ -2177,38 +2385,24 @@ class HydraulicBalancing:
         self._show_types()
         self._show_network()
         self._model_check()
-        if self.result is not None:
-            self.result_note.configure(text=_("The inputs changed: press Calculate again."), foreground="#a15c00")
 
     def _suggest_risers(self) -> None:
         """ Radiators of a pump on different storeys standing over each other are suggested as one riser. """
-        free = [r for r in self.rads.values() if not r["riser"] and r["kind"] == "radiator"]
-        parent = {r["guid"]: r["guid"] for r in free}
-
-        def root(g):
-            while parent[g] != g:
-                parent[g] = parent[parent[g]]
-                g = parent[g]
-            return g
-
-        for i, a in enumerate(free):
-            for b in free[i + 1:]:
-                if a["pump"] == b["pump"] and a["floor"] != b["floor"] and \
-                        math.hypot(a["x"] - b["x"], a["y"] - b["y"]) <= RISER_TOLERANCE:
-                    parent[root(a["guid"])] = root(b["guid"])
-        groups: dict[str, list[dict]] = {}
-        for r in free:
-            groups.setdefault(root(r["guid"]), []).append(r)
-        stacks = [g for g in groups.values() if len({r["floor"] for r in g}) > 1]
-        stacks.sort(key=lambda g: (g[0]["pump"], round(min(r["x"] for r in g), 1), round(min(r["y"] for r in g), 1)))
         taken = {r["riser"] for r in self.rads.values() if r["riser"]}
-        number = 0
-        for group in stacks:
-            number += 1
-            while _("R{number}", number=number) in taken:
-                number += 1
-            for r in group:
-                r["riser"], r["riserSource"] = _("R{number}", number=number), "suggested"
+        stacks = stacked([r for r in self.rads.values() if not r["riser"] and r["kind"] == "radiator"])
+        saved = self.data["suggestedRisers"]
+        numbers = number_risers(stacks, saved, self.model.objects, lambda n: _("R{number}", number=n) not in taken)
+        self.riser_numbers = {}
+        for stack, number in zip(stacks, numbers):
+            name = _("R{number}", number=number)
+            key = f"{stack[0]['pump']}/{name}"
+            self.riser_numbers[key] = number
+            for r in stack:
+                r["riser"], r["riserSource"] = name, "suggested"
+            if self.risers_by_name and key in self.data["risers"]:
+                saved[number].update(self.data["risers"].pop(key))
+        if stacks:
+            self.risers_by_name = False
 
     # -- showing --
 
@@ -2248,6 +2442,8 @@ class HydraulicBalancing:
                 notes.append(_("heated, but no radiator"))
             if room["radiators"] and not room["load"] and room["heating"] == "radiators":
                 notes.append(_("radiators, but no heat load"))
+            if self.result is not None and not self.stale and self.missing.get(guid, 0.0) >= 0.5:
+                notes.append(_("stays cold: {missing} W missing", missing=fmt(self.missing[guid])))
             tree.insert("", "end", iid=guid, tags=("check",) if room["status"] or notes else (), values=(
                 _(room["status"]) if room["status"] else "", self._story_name(room["floor"]), room["number"],
                 room["name"], fmt(room["load"]), _(SOURCES[room["loadSource"]]), fmt(room["theta"], 1),
@@ -2294,7 +2490,8 @@ class HydraulicBalancing:
             count = sum(1 for r in self.rads.values() if r["pump"] == name)
             if "x" in pump:
                 location = f"x {fmt(pump['x'], 2)}  y {fmt(pump['y'], 2)}  z {fmt(pump['z'], 2)}"
-                source = _(SOURCES["model"]) if pump.get("found") else _("the selected element")
+                source = _(SOURCES["model"]) if pump.get("found") else \
+                    _("the selected element") if pump.get("element") else _(SOURCES["entry"])
             else:
                 location, source = _("assumed below its radiators"), _(SOURCES["assumed"])
             tree.insert("", "end", iid=name, values=(name, count, location, source))
@@ -2306,10 +2503,9 @@ class HydraulicBalancing:
                 risers.setdefault(f"{r['pump']}/{r['riser']}", []).append(r)
         for key, members in sorted(risers.items()):
             stories = sorted({m["floor"] for m in members})
-            balancing = (self.data["risers"].get(key) or {}).get("balancing", "none")
             tree.insert("", "end", iid=key, values=(members[0]["pump"], members[0]["riser"], len(members),
                                                     ", ".join(self._story_name(s) for s in stories),
-                                                    _(BALANCING.get(balancing, "None"))))
+                                                    _(BALANCING[self._balancing(key)])))
         tree = self.series_tree
         tree.delete(*tree.get_children())
         for name, entry in self.data["series"].items():
@@ -2341,6 +2537,7 @@ class HydraulicBalancing:
         """ The radiators that can be calculated; everything else goes into the problem list. """
         self.problems = []
         self.covered = {}
+        self.missing = {}
         out = []
         for guid, room in self.rooms.items():
             kinds = [self.rads[g]["kind"] for g in room["radiators"]]
@@ -2360,6 +2557,7 @@ class HydraulicBalancing:
                         for d, g in nearest))
                 else:
                     text += "; " + _("no radiator on its storey")
+                self.missing[guid] = room["load"]
                 self._problem("error", guid, text)
             if "radiator" in kinds and room["load"] is None:
                 self._problem("warning", guid, _("no heat load: its radiators are left out (pick the zone property or "
@@ -2387,6 +2585,7 @@ class HydraulicBalancing:
                 else:
                     fraction = 1.0 - len(missing) / len(heaters)
                 self.covered[guid] = fraction
+                self.missing[guid] = room["load"] * (1.0 - fraction)
                 self._problem("error", guid, _(
                     "{count} of its {total} radiators have no standard output: {uncovered} W of the room's load (their "
                     "share by length) stay uncovered; the others are calculated with the rest", count=len(missing),
@@ -2439,6 +2638,7 @@ class HydraulicBalancing:
         if p["spread"] <= 0 or p["exponent"] <= 0:
             self.window.set_status(_("The temperature drop and the exponent must be above 0."), "error")
             return
+        self._refresh()  # the rooms and radiators take the project's room temperature and exponent
         guids = self._calculable()
         if not guids:
             self._show_problems()
@@ -2463,23 +2663,25 @@ class HydraulicBalancing:
         rooms = {g: {"load": (room["load"] or 0.0) * self.covered.get(g, 1.0), "theta": room["theta"]}
                  for g, room in self.rooms.items()}
         series = self._series()
-        risers = {key: {"balancing": entry.get("balancing", "none")} for key, entry in self.data["risers"].items()
-                  if isinstance(entry, dict)}
+        risers = {key: {"balancing": self._balancing(key)}
+                  for key in {f"{r['pump']}/{r['riser']}" for r in radiators if r["riser"]}}
         with self.window.busy(_("Calculating...")):
             result = balance(radiators, rooms, pumps, risers, series, p)
-        self.result, self.used = result, {"parameters": p, "pumps": pumps}
+        self.result, self.used, self.stale = result, {"parameters": p, "pumps": pumps}, False
         for key, row in result["rows"].items():
+            if row["uncovered"] > EPSILON:
+                self.missing[row["room"]] = self.missing.get(row["room"], 0.0) + row["uncovered"]
             for flag in row["flags"]:
                 if flag == "undersized":
                     self._problem("error", key, _(
                         "undersized: needs a flow temperature of {needed} °C, above the {limit} °C the heat generator "
-                        "gives; {uncovered} W of its {share} W stay uncovered. It does not set the flow temperature",
+                        "gives; {uncovered} W of its {share} W are missing even at {limit} °C",
                         needed=fmt(row["needed"], 1), limit=fmt(p["maxFlow"], 0), uncovered=fmt(row["uncovered"]),
                         share=fmt(row["share"])))
                 elif flag == "marginal":
                     self._problem("note", key, _(
                         "just undersized: needs a flow temperature of {needed} °C, the heat generator gives {limit} °C; "
-                        "{uncovered} W of its {share} W stay uncovered", needed=fmt(row["needed"], 1),
+                        "{uncovered} W of its {share} W are missing", needed=fmt(row["needed"], 1),
                         limit=fmt(p["maxFlow"], 0), uncovered=fmt(row["uncovered"]), share=fmt(row["share"])))
                 else:
                     self._problem("error" if flag == "cannot" else "warning", key, _(FLAGS[flag]))
@@ -2498,7 +2700,12 @@ class HydraulicBalancing:
             if entry["kind"] == "flowLimiting" and entry["minDp"] is None:
                 self._problem("warning", None, _("{series}: enter the minimum pressure drop of the automatic flow "
                                                  "limitation; the thermostatic valve's value is used", series=name))
-        if result["critical"]:
+        if result["limited"]:
+            self._problem("note", result["critical"], _(
+                "the critical radiator: it needs the highest flow temperature, {needed} °C, so the system runs at the "
+                "heat generator's highest, {theta} °C", needed=fmt(result["rows"][result["critical"]]["needed"], 1),
+                theta=fmt(result["flowTemperature"], 1)))
+        elif result["critical"]:
             self._problem("note", result["critical"], _(
                 "the critical radiator: sets the flow temperature of {theta} °C", theta=fmt(result["flowTemperature"], 1)))
         for g in result["risers"].values():
@@ -2511,6 +2718,7 @@ class HydraulicBalancing:
             self._problem("warning", None, _("the total flow {flow} m³/h is below the heat generator's minimum flow "
                                              "{minimum} m³/h", flow=fmt(total_flow, 2), minimum=fmt(p["minGeneratorFlow"], 2)))
         self._problem("note", None, _(SIMPLIFIED))
+        self._show_rooms()
         self._show_results()
         self._show_problems()
         self.notebook.select(4)
@@ -2539,7 +2747,8 @@ class HydraulicBalancing:
             tags = ("total",) if key == result["critical"] else ("check",) if row["flags"] or row.get("range") else ()
             tree.insert("", "end", iid=key, tags=tags, values=(
                 self._story_name(r["floor"]), self._zone_label(r["room"]), r["type"], row["pump"], row["riser"],
-                fmt(row["share"]), fmt(row["standard"]), fmt(row["needed"], 1), fmt(row["spread"], 1),
+                fmt(row["share"]), fmt(row["uncovered"]) if row["uncovered"] > EPSILON else "",
+                fmt(row["standard"]), fmt(row["needed"], 1), fmt(row["spread"], 1),
                 fmt(row["returnTemp"], 1), fmt(row["flow"]), fmt(row["length"], 1), fmt(row["pathLoss"], 1),
                 fmt(row["valveDp"], 1), fmt(row["kv"], 3), row["series"], row["presetting"] or
                 (_("needs valve data") if not row["series"] else ""), self._flag_text(row)))
@@ -2563,18 +2772,24 @@ class HydraulicBalancing:
                     _(BALANCING[g["balancing"]]), setting))
         system = result["flowTemperature"]
         critical = self.rads.get(result["critical"]) if result["critical"] else None
-        if critical:
+        cold = [row for row in result["rows"].values() if row["uncovered"] > EPSILON]
+        if result["limited"]:
+            text = _("Flow temperature of the system: {theta} °C, the heat generator's highest: {count} radiator(s) need "
+                     "more, most of all {type} in {room} ({needed} °C). ", theta=fmt(system, 1),
+                     count=sum(1 for row in result["rows"].values() if set(UNDER) & set(row["flags"])),
+                     type=critical["type"], room=self._zone_label(critical["room"]),
+                     needed=fmt(result["rows"][result["critical"]]["needed"], 1))
+            if result["enough"] is not None:
+                text += _("Without them {theta} °C would be enough. ", theta=fmt(result["enough"], 1))
+        elif critical:
             text = _("Flow temperature of the system: {theta} °C at a {spread} K drop across the critical radiator "
                      "({type} in {room}). ", theta=fmt(system, 1), spread=fmt(self.used["parameters"]["spread"], 0),
                      type=critical["type"], room=self._zone_label(critical["room"]))
         else:
-            text = _("Flow temperature of the system: {theta} °C, the heat generator's highest: every radiator is "
-                     "undersized. ", theta=fmt(system, 1))
-        undersized = [row for row in result["rows"].values() if "undersized" in row["flags"]]
-        if undersized:
-            text += _("{count} radiator(s) undersized (above {limit} °C), {uncovered} W uncovered: see the Problems "
-                      "tab. ", count=len(undersized), limit=fmt(self.used["parameters"]["maxFlow"], 0),
-                      uncovered=fmt(sum(row["uncovered"] for row in undersized)))
+            text = ""  # no radiator has a load
+        if cold:
+            text += _("{count} radiator(s) cannot give their load, {missing} W are missing: see the Problems tab. ",
+                      count=len(cold), missing=fmt(sum(row["uncovered"] for row in cold)))
         text += " ".join(_("{pump}: {flow} m³/h, head {head} kPa ({metres} m).", pump=name, flow=fmt(pump["flow"], 2),
                            head=fmt(pump["head"], 1), metres=fmt(pump["headM"], 2))
                          for name, pump in result["pumps"].items())
@@ -2917,6 +3132,10 @@ class HydraulicBalancing:
         if not self.result:
             self.window.set_status(_("Press Calculate first; there is nothing to export yet."), "warning")
             return
+        if self.stale:
+            self.window.set_status(_("Not exported: the inputs changed after the last calculation. Press Calculate, "
+                                     "then Export."), "warning")
+            return
         stamp = time.strftime("%Y-%m-%d %H%M")
         path = filedialog.asksaveasfilename(parent=self.window.root, title=_("Export the hydraulic balancing"),
                                             initialfile=_("Hydraulic balancing {stamp}.xlsx", stamp=stamp),
@@ -2925,7 +3144,7 @@ class HydraulicBalancing:
             return
         result, p = self.result, self.used["parameters"]
         headers = [_("Storey"), _("Room"), _("Type"), _("Library part"), _("Pump"), _("Riser"), _("Room heat load W"),
-                   _("Load of the radiator W"), "Q75/65/20 W", _("Source of Q75"), "n", "θi °C",
+                   _("Load of the radiator W"), _("Missing W"), "Q75/65/20 W", _("Source of Q75"), "n", "θi °C",
                    _("Needed flow temperature °C"), "θF °C", "Δθ K", "θR °C", _("Flow l/h"), _("Path m"),
                    _("Path pressure loss kPa"), _("Valve pressure drop kPa"), "kv m³/h", _("Valve series"),
                    _("Presetting"), _("Notes"), "GUID"]
@@ -2937,7 +3156,8 @@ class HydraulicBalancing:
             # a room may have no load (its radiators carry design outputs), and any calculated value may be missing:
             # an empty cell, never an error
             rows.append([self._story_name(r["floor"]), self._zone_label(r["room"]), r["type"], r["part"], row["pump"],
-                         row["riser"], cell(room["load"]), cell(row["share"]), cell(row["standard"]),
+                         row["riser"], cell(room["load"]), cell(row["share"]), cell(row["uncovered"]),
+                         cell(row["standard"]),
                          self._source_text(r["standardSource"], r["standardRef"]), cell(row["exponent"], 2),
                          cell(row["theta"], 1), cell(row.get("needed"), 1), cell(row.get("flowTemp"), 1),
                          cell(row.get("spread") or None, 2), cell(row.get("returnTemp"), 1), cell(row.get("flow"), 1),
@@ -2968,11 +3188,11 @@ class HydraulicBalancing:
         room_rows = [[self._story_name(room["floor"]), room["number"], room["name"], round(room["area"], 2),
                       round(room["load"]) if room["load"] is not None else "", _(SOURCES[room["loadSource"]]),
                       round(room["theta"], 1), _(SOURCES[room["thetaSource"]]), _(HEATING[room["heating"]]),
-                      len(room["radiators"]), round(room["standard"]), guid]
+                      len(room["radiators"]), round(room["standard"]), cell(self.missing.get(guid, 0.0)), guid]
                      for guid, room in sorted(self.rooms.items(), key=lambda item: (item[1]["floor"], item[1]["number"]))
                      if room["load"] or room["radiators"]]
         room_headers = [_("Storey"), _("No."), _("Name"), "A m²", _("Heat load W"), _("Source"), "θi °C", _("Source"),
-                        _("Heating"), _("Radiators"), _("Σ standard output W"), "GUID"]
+                        _("Heating"), _("Radiators"), _("Σ standard output W"), _("Missing W"), "GUID"]
         inputs = []
         for parameter in PARAMETERS:
             value, source, ref = self._parameter(parameter["key"])
@@ -3019,7 +3239,8 @@ class HydraulicBalancing:
                   [_("Critical radiator"), f"{critical['type']}, {self._zone_label(critical['room'])}, "
                                            f"{self._story_name(critical['floor'])}" if critical else ""],
                   [_("Heat load of the rooms read W"), round(heated)],
-                  [_("Heat load on the calculated radiators W"), round(calculated)]]
+                  [_("Heat load on the calculated radiators W"), round(calculated)],
+                  [_("Heat load missing in rooms that stay cold W"), round(sum(self.missing.values()))]]
         for name, pump in result["pumps"].items():
             report.append([_("Pump {pump}", pump=name), _("{flow} m³/h, head {head} kPa ({metres} m)",
                                                           flow=fmt(pump["flow"], 2), head=fmt(pump["head"], 1),
@@ -3091,6 +3312,10 @@ class HydraulicBalancing:
                     add(guid, self.source_vars[key].get(), entry[key])
         if self.result:
             targets = {key: var.get() for key, var in self.write_targets.items() if var.get()}
+            if targets and self.stale:
+                self.window.set_status(_("Not written: the inputs changed after the last calculation. Press Calculate, "
+                                         "then Write to model."), "warning")
+                return
             digits = {"share": 0, "flow": 0, "spread": 1, "flowTemp": 1, "returnTemp": 1, "valveDp": 1, "kv": 3,
                       "presetting": 1}
             for guid, row in self.result["rows"].items():
@@ -3281,14 +3506,13 @@ GERMAN = {
     "return close to the room temperature: very oversized": "Rücklauf nahe der Raumtemperatur: stark überdimensioniert",
     "cannot give its share at the system's flow temperature":
         "kann seinen Anteil bei der Vorlauftemperatur der Anlage nicht abgeben",
-    "just undersized (at most 2 % of its load uncovered, or 0.5 K above the heat generator's highest flow temperature): "
-    "calculated fully open, it does not set the flow temperature":
-        "knapp unterdimensioniert (höchstens 2 % seiner Last ungedeckt, oder 0,5 K über der höchsten Vorlauftemperatur "
-        "des Wärmeerzeugers): voll geöffnet gerechnet, bestimmt er die Vorlauftemperatur nicht",
-    "undersized: cannot give its share below the heat generator's highest flow temperature; calculated fully open, it"
-    "does not set the flow temperature":
-        "unterdimensioniert: kann seinen Anteil unter der höchsten Vorlauftemperatur des Wärmeerzeugers nicht abgeben; "
-        "voll geöffnet berechnet, bestimmt er die Vorlauftemperatur nicht",
+    "just undersized (at most 2 % of its load missing, or 0.5 K above the heat generator's highest flow temperature): "
+    "calculated fully open":
+        "knapp unterdimensioniert (höchstens 2 % seiner Last fehlen, oder 0,5 K über der höchsten Vorlauftemperatur "
+        "des Wärmeerzeugers): voll geöffnet gerechnet",
+    "undersized: cannot give its share even at the heat generator's highest flow temperature; calculated fully open":
+        "unterdimensioniert: kann seinen Anteil auch bei der höchsten Vorlauftemperatur des Wärmeerzeugers nicht "
+        "abgeben; voll geöffnet gerechnet",
     "valve pressure drop above 20 kPa: noise risk; a riser differential pressure controller helps":
         "Druckverlust am Ventil über 20 kPa: Geräuschgefahr; ein Strang-Differenzdruckregler hilft",
     "A planning aid, not a certified calculation. Check every input; settings that look plausible but are wrong leave "
@@ -3515,6 +3739,20 @@ GERMAN = {
         "typischer Wert eines Plattenheizkörpers Typ {type}, 600 mm hoch: den Wert des Herstellers eingeben",
     "type {type} and the size": "Typ {type} und Größe",
     "The inputs changed: press Calculate again.": "Die Eingaben haben sich geändert: erneut Berechnen drücken.",
+    "The inputs changed: press Calculate again. The results below are those of the inputs before; they are not exported "
+    "or written to the model.":
+        "Die Eingaben haben sich geändert: erneut Berechnen drücken. Die Ergebnisse unten gehören zu den vorherigen "
+        "Eingaben; sie werden nicht exportiert und nicht in das Modell geschrieben.",
+    "Not exported: the inputs changed after the last calculation. Press Calculate, then Export.":
+        "Nicht exportiert: die Eingaben haben sich seit der letzten Berechnung geändert. Berechnen drücken, dann "
+        "Exportieren.",
+    "Not written: the inputs changed after the last calculation. Press Calculate, then Write to model.":
+        "Nicht geschrieben: die Eingaben haben sich seit der letzten Berechnung geändert. Berechnen drücken, dann In "
+        "Modell schreiben.",
+    "{pumps}: moved or deleted in the model; check the location on the Network and pumps tab. ":
+        "{pumps}: im Modell verschoben oder gelöscht; die Position auf der Registerkarte Netz und Pumpen prüfen. ",
+    "The project is not saved yet: your entries are kept only while this window is open. ":
+        "Das Projekt ist noch nicht gespeichert: Ihre Eingaben bleiben nur, solange dieses Fenster offen ist. ",
     "R{number}": "S{number}",
     "heated, but no radiator": "beheizt, aber ohne Heizkörper",
     "radiators, but no heat load": "Heizkörper, aber keine Heizlast",
@@ -3575,17 +3813,28 @@ GERMAN = {
         "{series}: Mindestdifferenzdruck der Volumenstrombegrenzung eingeben; der Wert des Thermostatventils wird "
         "verwendet",
     "undersized: needs a flow temperature of {needed} °C, above the {limit} °C the heat generator gives; {uncovered} W "
-    "of its {share} W stay uncovered. It does not set the flow temperature":
+    "of its {share} W are missing even at {limit} °C":
         "unterdimensioniert: braucht eine Vorlauftemperatur von {needed} °C, über den {limit} °C des Wärmeerzeugers; "
-        "{uncovered} W seiner {share} W bleiben ungedeckt. Er bestimmt die Vorlauftemperatur nicht",
+        "auch bei {limit} °C fehlen {uncovered} W seiner {share} W",
+    "the critical radiator: it needs the highest flow temperature, {needed} °C, so the system runs at the heat "
+    "generator's highest, {theta} °C":
+        "der ungünstigste Heizkörper: er braucht die höchste Vorlauftemperatur, {needed} °C, daher läuft die Anlage "
+        "mit der höchsten des Wärmeerzeugers, {theta} °C",
     "the critical radiator: sets the flow temperature of {theta} °C":
         "der ungünstigste Heizkörper: bestimmt die Vorlauftemperatur von {theta} °C",
-    "Flow temperature of the system: {theta} °C, the heat generator's highest: every radiator is undersized. ":
-        "Vorlauftemperatur der Anlage: {theta} °C, die höchste des Wärmeerzeugers: jeder Heizkörper ist "
-        "unterdimensioniert. ",
-    "{count} radiator(s) undersized (above {limit} °C), {uncovered} W uncovered: see the Problems tab. ":
-        "{count} Heizkörper unterdimensioniert (über {limit} °C), {uncovered} W ungedeckt: siehe Registerkarte "
-        "Probleme. ",
+    "Flow temperature of the system: {theta} °C, the heat generator's highest: {count} radiator(s) need more, most of "
+    "all {type} in {room} ({needed} °C). ":
+        "Vorlauftemperatur der Anlage: {theta} °C, die höchste des Wärmeerzeugers: {count} Heizkörper brauchen mehr, am "
+        "meisten {type} in {room} ({needed} °C). ",
+    "Without them {theta} °C would be enough. ": "Ohne sie würden {theta} °C genügen. ",
+    "{count} radiator(s) cannot give their load, {missing} W are missing: see the Problems tab. ":
+        "{count} Heizkörper können ihre Last nicht abgeben, es fehlen {missing} W: siehe Registerkarte Probleme. ",
+    "stays cold: {missing} W missing": "bleibt kalt: {missing} W fehlen",
+    "Missing W": "Fehlt W",
+    "What the radiator cannot give of its load at the system's flow temperature: the room stays colder by it":
+        "Was der Heizkörper bei der Vorlauftemperatur der Anlage von seiner Last nicht abgeben kann: um so viel bleibt "
+        "der Raum kälter",
+    "Heat load missing in rooms that stay cold W": "Fehlende Heizlast in Räumen, die kalt bleiben W",
     "{pump} / {riser}: the set point is raised to {dp} kPa, as its farthest radiator needs it":
         "{pump} / {riser}: der Sollwert ist auf {dp} kPa angehoben, da ihn sein fernster Heizkörper braucht",
     "the total flow {flow} m³/h is below the heat generator's minimum flow {minimum} m³/h":
@@ -3637,9 +3886,9 @@ GERMAN = {
         "Auslegungs-Raumtemperatur des Heizkörpers (°C): ersetzt die des Raums",
     "its own design room temperature, {theta} °C": "eigene Auslegungs-Raumtemperatur, {theta} °C",
     "just undersized: needs a flow temperature of {needed} °C, the heat generator gives {limit} °C; {uncovered} W of "
-    "its {share} W stay uncovered":
+    "its {share} W are missing":
         "knapp unterdimensioniert: braucht eine Vorlauftemperatur von {needed} °C, der Wärmeerzeuger gibt {limit} °C; "
-        "{uncovered} W seiner {share} W bleiben ungedeckt",
+        "es fehlen {uncovered} W seiner {share} W",
     # model check
     "Model check": "Modellprüfung",
     "Press Read model.": "Modell lesen drücken.",
@@ -3818,7 +4067,256 @@ GERMAN = {
 }
 
 
+# ---- the self-test (no Archicad needed) ----
+
+class MadeUpArchicad:
+    """ Answers the commands the script reads a model with, from the README's example: storeys at 0, 3 and 6 m, a pump
+    and five radiators, each alone in its room. It writes nothing. """
+
+    def __init__(self):
+        self.project = {"isUntitled": False, "projectName": "Example", "projectLocation": "C:/one/Example.pln"}
+        self.objects: dict[str, dict] = {}
+        self.zones: dict[str, dict] = {}
+        self.add("pump", "Pumpe", 0.0, 0.0, 0, 0.0)
+        for name, x, floor in (("A", 4.0, 0), ("B", 4.0, 1), ("C", 4.0, 2), ("D", 10.0, 0), ("E", 10.0, 1)):
+            self.add(name, "Heizkörper", x, 0.0, floor, 1.0)
+
+    def add(self, guid: str, part: str, x: float, y: float, floor: int, above: float) -> None:
+        self.objects[guid] = {"part": part, "x": x, "y": y, "floor": floor, "z": 3.0 * floor + above}
+        if part != "Pumpe":
+            self.zones[f"room {guid}"] = {"x": x, "y": y, "floor": floor}
+
+    def details(self, elements: list[dict], _fields: list[str]) -> list[dict]:
+        answer = []
+        for guid in (e["elementId"]["guid"] for e in elements):
+            if guid in self.objects:
+                o = self.objects[guid]
+                answer.append({"type": "Object", "floorIndex": o["floor"], "details": {
+                    "origin": {"x": o["x"], "y": o["y"], "z": o["z"]}, "libPart": {"name": o["part"]},
+                    "dimensions": {"x": 1.0, "y": 0.1, "z": 0.6}, "angle": 0.0}})
+            elif guid in self.zones:
+                z = self.zones[guid]
+                corners = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+                answer.append({"type": "Zone", "floorIndex": z["floor"], "details": {
+                    "polygonOutline": [{"x": z["x"] + dx, "y": z["y"] + dy} for dx, dy in corners],
+                    "zCoordinate": 3.0 * z["floor"], "height": 2.8, "name": guid, "numberStr": ""}})
+            else:
+                answer.append({"error": {"code": 1, "message": "no such element"}})
+        return answer
+
+    def run(self, command: str, parameters: dict | None = None) -> dict:
+        parameters = parameters or {}
+        if command == "GetProjectInfo":
+            return self.project
+        if command == "GetStories":
+            return {"stories": [{"index": i, "name": str(i), "level": 3.0 * i} for i in range(3)]}
+        if command == "GetElementsByType":
+            guids = self.zones if parameters["elementType"] == "Zone" else self.objects
+            return {"elements": [{"elementId": {"guid": g}} for g in guids]}
+        if command == "Get2DBoundingBoxes":
+            boxes = []
+            for guid in (e["elementId"]["guid"] for e in parameters["elements"]):
+                o = self.objects.get(guid)
+                boxes.append({"boundingBox2D": {"xMin": o["x"] - 0.5, "xMax": o["x"] + 0.5, "yMin": o["y"] - 0.05,
+                                                "yMax": o["y"] + 0.05}} if o else {"error": {"code": 1}})
+            return {"boundingBoxes2D": boxes}
+        if command == "SetPropertyValuesOfElements":
+            raise AssertionError("the self-test writes nothing")
+        return {}  # no properties, attributes or MEP elements
+
+
+def self_test() -> int:
+    """ Checks the numbers of the README's example and what must survive a change of the model, in a hidden window
+    with a made-up model. Its files go into a temporary folder. """
+    import tempfile
+    model = MadeUpArchicad()
+    failures = 0
+
+    def check(label: str, got, wanted) -> None:
+        nonlocal failures
+        ok = abs(got - wanted) < 0.006 if isinstance(wanted, float) and got is not None else got == wanted
+        failures += 0 if ok else 1
+        shown = f"{got:.2f}" if isinstance(got, float) else got
+        print(f"  {'ok  ' if ok else 'FAIL'} {label}: {shown}" + ("" if ok else f" (expected {wanted})"))
+
+    def ask_no_file(**_options):
+        raise AssertionError("Export asked for a file")
+
+    def window() -> HydraulicBalancing:
+        app = HydraulicBalancing()
+        app.window.root.withdraw()
+        app.load()
+        return app
+
+    def example(app: HydraulicBalancing) -> None:
+        app.data["series"]["presettable"] = {"kind": "presettable", "minDp": "",
+                                             "settings": "1=0.05; 2=0.09; 3=0.14; 4=0.22; 5=0.32; 6=0.45"}
+        for name, load, standard in (("A", 1000, 2000), ("B", 1000, 2000), ("C", 1200, 1500), ("D", 800, 1600),
+                                     ("E", 750, 1500)):
+            app.data["rooms"][f"room {name}"] = {"load": str(load)}
+            app.data["radiators"][name] = {"standard": str(standard), "series": "presettable"}
+
+    def riser_of(app: HydraulicBalancing, guid: str) -> tuple[str, str]:
+        r = app.rads[guid]
+        return r["riser"], app._balancing(f"{r['pump']}/{r['riser']}")
+
+    with tempfile.TemporaryDirectory() as folder:
+        globals().update(
+            run_tapir=model.run, run_command=lambda *_a: {"version": 30, "languageCode": "INT"},
+            get_details_of_elements=model.details, show_progress=lambda *_a: False, end_progress=lambda: None,
+            settings_folder=lambda: Path(folder), GLOBAL_SETTINGS=Path(folder) / "HydraulicBalancing.json")
+        filedialog.asksaveasfilename = ask_no_file
+
+        print("The README's example:")
+        app = window()
+        example(app)
+        app.read_model()
+        app.calculate()
+        rows = app.result["rows"]
+        check("flow temperature °C", round(app.result["flowTemperature"], 1), 69.9)
+        check("critical radiator", app.result["critical"], "C")
+        for name, drop, flow, valve, setting in (("A", 34.67, 24.8, 7.34, "2.0"), ("B", 34.67, 24.8, 6.56, "2.1"),
+                                                 ("C", 15.0, 68.8, 5.78, "4.7"), ("D", 34.67, 19.8, 5.78, "1.8"),
+                                                 ("E", 34.67, 18.6, 5.0, "1.8")):
+            check(f"{name}: drop K", rows[name]["spread"], drop)
+            check(f"{name}: flow l/h", round(rows[name]["flow"], 1), flow)
+            check(f"{name}: valve kPa", rows[name]["valveDp"], valve)
+            check(f"{name}: presetting", rows[name]["presetting"], setting)
+        check("pump head kPa", app.result["pumps"]["P1"]["head"], 9.14)
+        check("pump flow l/h", round(1000.0 * app.result["pumps"]["P1"]["flow"], 1), 156.8)
+
+        print("An input changed after Calculate:")
+        app.parameter_vars["roomTemperature"].set("22")
+        check("the results are marked", app.stale and "inputs changed" in str(app.result_note.cget("text")), True)
+        app.export()  # asks for no file
+        check("Export refuses", str(app.window._status.cget("text")).startswith("Not exported"), True)
+        app.properties["Flow"] = {"id": {"guid": "f"}, "guid": "f", "type": "Real", "builtIn": False, "editable": True}
+        app.write_targets["flow"].set("Flow")
+        app.write_back()  # writes nothing
+        check("Write to model refuses", str(app.window._status.cget("text")).startswith("Not written"), True)
+        app.write_targets["flow"].set("")
+        app.calculate()
+        check("calculated with the new input: flow temperature °C", round(app.result["flowTemperature"], 1), 71.9)
+        check("the results are current", app.stale, False)
+        app.data["rooms"]["room A"]["load"] = "1100"
+        app._refresh()  # as every edit of a table does
+        check("an edit in a table marks them too", app.stale, True)
+        app.data["rooms"]["room A"]["load"] = "1000"
+        app.parameter_vars["roomTemperature"].set("20")
+
+        print("A radiator the heat generator cannot supply (C with 1000 W at 75 °C):")
+        app.data["radiators"]["C"]["standard"] = "1000"
+        app.calculate()
+        row = app.result["rows"]["C"]
+        given = 1000.0 * (15.0 / math.log(55.0 / 40.0) / DT_LN_REFERENCE) ** 1.3
+        check("flow temperature °C: the heat generator's highest", app.result["flowTemperature"], 75.0)
+        check("the others would need °C", round(app.result["enough"], 1), 57.4)
+        check("missing W", row["uncovered"], 1200.0 - given)
+        check("the room's note names the W", app.room_tree.set("room C", "notes"),
+              f"stays cold: {1200.0 - given:.0f} W missing")
+        check("the problem names the W", any(f"{1200.0 - given:.0f} W of its 1200 W are missing" in p["text"]
+                                              for p in app.problems), True)
+        app.data["radiators"]["C"]["standard"] = "1500"
+
+        print("One radiator needs 75.3 °C, the rest 55 °C, the heat generator gives 75 °C:")
+        parameters = {q["key"]: q["default"] for q in PARAMETERS}
+        load = 937.0
+
+        def output(needed: float) -> float:
+            """ The standard output with which a radiator needs this flow temperature for the load. """
+            lmtd = 15.0 / math.log((needed - 20.0) / (needed - 35.0))
+            return load / (lmtd / DT_LN_REFERENCE) ** 1.3
+
+        made = [{"key": n, "room": n, "standard": output(needed), "exponent": 1.3, "pump": "P1", "riser": "",
+                 "x": 1.0, "y": 0.0, "z": 0.0, "series": ""} for n, needed in (("cold", 75.3), ("b", 55.0), ("c", 55.0))]
+        result = balance(made, {r["key"]: {"load": load, "theta": 20.0} for r in made},
+                         {"P1": {"x": 0.0, "y": 0.0, "z": 0.0}}, {}, {}, parameters)
+        check("flow temperature °C", result["flowTemperature"], 75.0)
+        check("missing W (490 W at 55 °C)", round(result["rows"]["cold"]["uncovered"]), 8)
+
+        print("A new stack left of the risers:")
+        app._riser_settings("P1/R1")["balancing"] = "valve"
+        app._riser_settings("P1/R2")["balancing"] = "controller"
+        for name, floor in (("X", 0), ("Y", 1)):
+            model.add(name, "Heizkörper", 1.5, 0.0, floor, 1.0)
+        app.read_model()
+        check("the new riser", riser_of(app, "X"), ("R3", "none"))
+        check("the riser of A, B and C", riser_of(app, "A"), ("R1", "valve"))
+        check("the riser of D and E", riser_of(app, "D"), ("R2", "controller"))
+        app.data["pumps"]["P2"] = {"x": 11.0, "y": 0.0, "z": 0.0}
+        app._refresh()
+        check("D and E on another pump", (app.rads["D"]["pump"], *riser_of(app, "D")), ("P2", "R2", "controller"))
+        del app.data["pumps"]["P2"]
+        for old, new in (("D", "D2"), ("E", "E2")):  # placed again at the same place, as new elements
+            model.objects[new] = model.objects.pop(old)
+        app.read_model()
+        check("D and E replaced", riser_of(app, "D2"), ("R2", "controller"))
+        for old, new in (("D2", "D"), ("E2", "E")):
+            model.objects[new] = model.objects.pop(old)
+        app.read_model()
+
+        print("A pump moved in the model:")
+        model.objects["pump"]["x"] = -2.0
+        app.read_model()
+        check("its new position", app.data["pumps"]["P1"]["x"], -2.0)
+        app.data["pumps"]["P1"] = {"x": 7.0, "y": 0.0, "z": 0.0}  # a position linked to no element
+        app.read_model()
+        check("a position of your own stays", app.data["pumps"]["P1"]["x"], 7.0)
+
+        print("The entries of each project:")
+        app.save_data()
+        app.window.root.destroy()
+        app = window()
+        app.read_model()
+        check("read back: the riser of A", riser_of(app, "A"), ("R1", "valve"))
+        check("read back: the pump", app.data["pumps"]["P1"]["x"], 7.0)
+        first = app._data_file()
+        app.window.root.destroy()
+        model.project["projectLocation"] = "C:/two/Example.pln"
+        app = window()
+        check("a project of the same name elsewhere has none", app.data["pumps"], {})
+        check("and a file of its own", app._data_file() != first, True)
+        old = app._old_data_file()
+        app.window.root.destroy()
+        model.zones = {g: z for g, z in model.zones.items() if g not in ("room X", "room Y")}
+        for name in "XY":
+            del model.objects[name]
+        with open(old, "w", encoding="utf-8") as file:  # as a version before this one saved them
+            json.dump({"pumps": {"P1": {"x": 5.0, "y": 0.0, "z": 0.0}}, "risers": {"P1/R2": {"balancing": "valve"}}}, file)
+        app = window()
+        app.read_model()
+        check("the entries saved by name alone carry over", app.data["pumps"]["P1"]["x"], 5.0)
+        check("with the settings of the suggested risers", riser_of(app, "D"), ("R2", "valve"))
+        app.save_data()
+        check("into the project's own file", app._data_file().exists(), True)
+        app.window.root.destroy()
+        count = len(list((Path(folder) / "HydraulicBalancing").iterdir()))
+        model.project.update(isUntitled=True, projectName="", projectLocation="")
+        app = window()
+        app.save_data()
+        check("an untitled project reads and writes no file",
+              (app.data["pumps"], len(list((Path(folder) / "HydraulicBalancing").iterdir()))), ({}, count))
+        app.window.root.destroy()
+
+    print("Library parts by their names:")
+    for name, wanted in (("Heizkessel", "none"), ("Heizkörperventil", "none"), ("Heizkörper-Thermostatventil", "none"),
+                         ("Radiator Valve 26", "none"), ("Heizkreisverteiler", "none"), ("Water Heater 28", "none"),
+                         ("Heizkörper", "radiator"), ("Heizko\u0308rper 26", "radiator"),
+                         ("Ventilheizkörper Typ 22", "radiator"), ("Heizkörper Ventilkompakt", "radiator"),
+                         ("Radiator with valve", "radiator"), ("PHK 22", "radiator"), ("Konvektor", "radiator"),
+                         ("Heizungspumpe", "pump")):
+        check(name.replace("\u0308", "(combining)"), suggested_role(name), wanted)
+    print("Panel types:")
+    for name, part, wanted in (("Radiator 22", True, None), ("Heizkörper Typ 22", True, "22"), ("PHK 33", True, "33"),
+                               ("Typ 33/500/160", True, "33"), ("22", False, "22"), ("Radiator 22", False, "22")):
+        check(f"{name} ({'library part' if part else 'type'})", panel_type(name, part), wanted)
+    print("All checks passed." if not failures else f"{failures} check(s) failed.")
+    return 1 if failures else 0
+
+
 if __name__ == "__main__":
+    if SELF_TEST:
+        sys.exit(self_test())
     require_archicad(SCRIPT_NAME)
     LANGUAGE = pick_language()
     HydraulicBalancing().run()
