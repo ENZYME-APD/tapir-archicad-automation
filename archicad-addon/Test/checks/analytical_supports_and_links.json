@@ -602,6 +602,7 @@
         { "path": "links[0].link.endElementPartRef.partRefType", "eq": "BegVertex" },
         { "path": "links[1].link.linkSettings.type", "eq": "Rigid" },
         { "path": "links[1].link.linkSettings.rigidSettings.endConnectionType", "eq": "HingeConnection" },
+        { "path": "links[1].link.startElementPartRef.partRefType", "eq": "EndVertex", "name": "shortest link starts at the beam's end" },
         { "path": "links[1].link.endElementPartRef.partRefType", "eq": "Edge" },
         { "path": "links[1].geometry.coordinates", "len": 2, "name": "shortest link has two ends" },
         { "path": "links[1].geometry.coordinates[1].x", "approx": 646.0, "tol": 0.01, "name": "shortest link ends square to the axis" },
@@ -616,7 +617,8 @@
       "params": {
         "elements": [
           { "elementId": { "guid": "${l2}" } },
-          { "elementId": { "guid": "${b1}" } }
+          { "elementId": { "guid": "${b1}" } },
+          { "elementId": { "guid": "${l1}" } }
         ]
       },
       "expect": [
@@ -624,7 +626,8 @@
         { "path": "links[0].link.endElementPartRef.customVertexData.customVertexCoord.x", "approx": 646.0, "tol": 0.01 },
         { "path": "links[0].link.endElementPartRef.customVertexData.customVertexCoord.y", "approx": 602.0, "tol": 0.01 },
         { "path": "links[0].link.startElementPartRef.partRefType", "eq": "EndVertex", "name": "start unchanged" },
-        { "path": "links[1].error.code", "exists": true, "name": "a beam is refused" }
+        { "path": "links[1].error.code", "exists": true, "name": "a beam is refused" },
+        { "path": "links[2].error.code", "exists": true, "name": "a link between two vertices is no shortest link" }
       ]
     },
     {
@@ -645,6 +648,7 @@
       },
       "expect": [
         { "path": "links[0].link.endElementPartRef.partRefType", "eq": "CustomVertex", "name": "conversion stored in the link" },
+        { "path": "links[0].link.startElementPartRef.partRefType", "eq": "EndVertex", "name": "start unchanged in the link" },
         { "path": "links[0].link.linkSettings.rigidSettings.endConnectionType", "eq": "HingeConnection", "name": "settings kept" },
         { "path": "links[0].geometry.coordinates[1].x", "approx": 646.0, "tol": 0.01, "name": "end stays where it was x" },
         { "path": "links[0].geometry.coordinates[1].y", "approx": 602.0, "tol": 0.01, "name": "end stays where it was y" }

@@ -1253,6 +1253,76 @@ GS::ObjectState CreateAnalyticalLink (const API_AnalyticalLinkType& link)
     });
 }
 
+// Whether the part reference is a point already, so no end of a shortest link: a shortest link follows an edge.
+bool IsVertexPartRef (const API_AnalyticalMemberPartRef& partRef)
+{
+    return partRef.partRefType == API_AMPartRef_BegVertex || partRef.partRefType == API_AMPartRef_EndVertex || partRef.partRefType == API_AMPartRef_CustomVertex;
+}
+
+// Converts one shortest link and returns its result item. ACAPI_Analytical_ConvertAnalyticalLinkToNonShortest only
+// returns the converted link: the element still had its Edge after it in Archicad 30, so the link is written into
+// the element here. It also returns a vertex end as a CustomVertex; that end is a point already and is kept as it
+// is, so it still follows its member. The result is the link read back from the element.
+GS::ObjectState ConvertAnalyticalLinkElement (const API_Guid& analyticalModelGuid, const API_Guid& elemGuid)
+{
+    API_Element element;
+    const GS::Optional<GS::ObjectState> elementError = GetElementOfType (elemGuid, API_AnalyticalLinkID, "analytical link", element);
+    if (elementError.HasValue ()) {
+        return *elementError;
+    }
+    API_AnalyticalLinkType link {};
+    GSErrCode err = TAPIR_GetLinkFromElement (element, link);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the link of the element.");
+    }
+
+    API_AnalyticalLinkType converted {};
+    err = TAPIR_ConvertAnalyticalLinkToNonShortest (analyticalModelGuid, elemGuid, converted);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to convert the link.");
+    }
+    const bool convertStart = !IsVertexPartRef (link.startElementPartRef);
+    const bool convertEnd = !IsVertexPartRef (link.endElementPartRef);
+    if (!convertStart && !convertEnd) {
+        return CreateErrorResponse (APIERR_BADPARS, "The link is not a shortest link: both of its ends are at a vertex already. It was not changed.");
+    }
+    if (convertStart) {
+        link.startElementPartRef = converted.startElementPartRef;
+    }
+    if (convertEnd) {
+        link.endElementPartRef = converted.endElementPartRef;
+    }
+
+    const API_Elem_Head head = element.header;
+    err = TAPIR_SetElementFromLink (link, element);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to fill the analytical link element.");
+    }
+    element.header = head;
+    API_Element mask;
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ExternalElemType, externalElemData);
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to write the converted link into the element.");
+    }
+
+    API_Element changedElement;
+    const GS::Optional<GS::ObjectState> changedError = GetElementOfType (elemGuid, API_AnalyticalLinkID, "analytical link", changedElement);
+    if (changedError.HasValue ()) {
+        return *changedError;
+    }
+    API_AnalyticalLinkType changedLink {};
+    err = TAPIR_GetLinkFromElement (changedElement, changedLink);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to read the converted link back.");
+    }
+    if (!IsVertexPartRef (changedLink.startElementPartRef) || !IsVertexPartRef (changedLink.endElementPartRef)) {
+        return CreateErrorResponse (APIERR_GENERAL, "Archicad did not keep the conversion: the link still follows an edge of its member.");
+    }
+    return GS::ObjectState ("link", CreateAnalyticalLinkObjectState (changedLink));
+}
+
 // Creates the items of CreateAnalyticalSupports or CreateAnalyticalLinks in one undo step; createItem (i) creates
 // item i and returns its result item. When Archicad throws while it creates one, ACAPI_CallUndoableCommand returns
 // APIERR_COMMANDFAILED and the step loses every item, so one item failed the whole command (#3842). Then each item
@@ -5577,7 +5647,7 @@ GS::Optional<GS::UniString> ConvertAnalyticalLinksToNonShortestCommand::GetRawRe
         "properties": {
             "links": {
                 "type": "array",
-                "description": "The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.",
+                "description": "The link each element holds after the conversion, read back from it, in the order of the input: an end that followed an edge is a CustomVertex at a fixed coordinate, an end at a vertex is unchanged. An element that cannot be converted, or a link with both ends at a vertex already, is represented by an error object.",
                 "items": {
                     "type": "object",
                     "oneOf": [
@@ -5621,13 +5691,7 @@ GS::ObjectState ConvertAnalyticalLinksToNonShortestCommand::Execute (const GS::O
                 continue;
             }
 
-            API_AnalyticalLinkType link {};
-            const GSErrCode err = TAPIR_ConvertAnalyticalLinkToNonShortest (analyticalModelGuid, elemGuid, link);
-            if (err != NoError) {
-                links (CreateErrorResponse (err, "Failed to convert the link."));
-                continue;
-            }
-            links (GS::ObjectState ("link", CreateAnalyticalLinkObjectState (link)));
+            links (ConvertAnalyticalLinkElement (analyticalModelGuid, elemGuid));
         }
         return NoError;
     });
