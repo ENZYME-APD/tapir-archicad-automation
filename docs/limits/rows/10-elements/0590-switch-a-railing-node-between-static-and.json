@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Switch a railing node between static and associative (<code>isStatic</code>)",
+    "de": "Einen Geländerknoten zwischen statisch und assoziativ umschalten (<code>isStatic</code>)",
+    "es": "Cambiar un nodo de barandilla entre estático y asociativo (<code>isStatic</code>)",
+    "fr": "Basculer un nœud de garde-corps entre statique et associatif (<code>isStatic</code>)",
+    "hi": "रेलिंग नोड को स्थिर और संबद्ध के बीच बदलना (<code>isStatic</code>)",
+    "it": "Passare un nodo di parapetto da statico ad associativo e viceversa (<code>isStatic</code>)",
+    "ja": "手すりのノードを静的と関連付けの間で切り替える (<code>isStatic</code>)",
+    "zh": "在静态和关联之间切换栏杆节点（<code>isStatic</code>）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing: a railing <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> makes is static; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.",
+    "de": "Nichts: Ein Geländer, das <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> erstellt, ist statisch; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> liest <code>isStatic</code> jedes Knotens.",
+    "es": "Nada: una barandilla que crea <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> es estática; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> lee <code>isStatic</code> de cada nodo.",
+    "fr": "Rien : un garde-corps créé par <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> est statique ; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> lit <code>isStatic</code> de chaque nœud.",
+    "hi": "कुछ नहीं: <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> से बनी रेलिंग स्थिर होती है; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> हर नोड का <code>isStatic</code> पढ़ता है।",
+    "it": "Niente: un parapetto creato da <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> è statico; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> legge <code>isStatic</code> di ogni nodo.",
+    "ja": "なし: <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> で作成した手すりは静的です。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> は各ノードの <code>isStatic</code> を読み取ります。",
+    "zh": "无：<a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> 创建的栏杆是静态的；<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 读取每个节点的 <code>isStatic</code>。"
+  },
+  "evidence": "<code>API_RailingNodeType::isStatic</code> (<code>APIdefs_Elements.h</code>: &ldquo;True, if the Railing Node is static.&rdquo;) written false on a node of a static railing with <code>ACAPI_Element_Change</code> and its mask bytes (Tapir&rsquo;s SetElementFields) reads back true (Archicad 30 INT build 3001, checked in Archicad).",
+  "issues": [
+    2883
+  ]
+}

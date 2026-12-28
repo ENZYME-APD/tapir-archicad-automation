@@ -807,12 +807,13 @@ object
 - `drawSegmentMode` (integer)
 - `nCoords` (integer)
 - `nSubPolys` (integer)
-- `nArcs` (integer): The number of curved segments. Their geometry is not returned.
+- `nArcs` (integer): The number of curved segments; their geometry is in arcs.
 - `useRgb` (boolean)
 - `fillPen` (integer)
 - `rgbColor` (ColorRGB)
-- `coordinates` (array of Coordinate2D): Tri: the three corners.
+- `coordinates` (array of Coordinate2D): Tri: the three corners. PLine: the vertices of the polyline, in drawing order.
 - `polygons` (array of DrawingPrimitivePolygon): Poly: the sub polygons, the first one is the outline, the others are holes.
+- `arcs` (array of PolyArc): PLine and Poly, when nArcs is more than 0: the curved segments. begIndex and endIndex are 0 based vertex indices: of coordinates for a PLine, and of the vertices of all polygons one after the other (the outline first, then the holes) for a Poly.
 - `rotAngle` (number)
 - `destBox` (BoundingBox2D): Pict: the bounding box of the picture.
 - `hatchBorder` (DrawingPrimitiveHatchBorder)

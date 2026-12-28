@@ -38,6 +38,8 @@ Parameters:
   - `profileId` (AttributeId): Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.
   - `holes` (array of BeamHoleModification): Replaces all holes currently placed on the beam.
   - `holeDefaults` (BeamHoleDefaults): The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad keeps none of them on a new or an existing beam (see the limits page).
+  - `junctionSequence` (integer): The order of the beam where beams of the same priority meet (sequence of the Archicad API), as GetDetailsOfElements returns it. Archicad numbers it itself and keeps no value written through any write path of the API: an item that changes it fails, naming it, and the beam is put back as it was (see the limits page).
+  - `linkToSettings` (LinkToSettings): The link of the beam to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the beam is put back as it was.
   - `segments` (array of BeamSegmentModification): Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.
   - `begCut` (BeamEndCut): The cut at the start (begCoordinate) of the beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).
   - `endCut` (BeamEndCut): The cut at the end (endCoordinate) of the beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).
@@ -151,6 +153,7 @@ Parameters:
   - `buildingMaterialId` (AttributeId): Cross section building material (round or rectangular, per circleBased). Applied to all segments.
   - `profileId` (AttributeId): Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.
   - `veneer` (ColumnVeneer): Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments.
+  - `linkToSettings` (LinkToSettings): The link of the column to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the column is put back as it was.
   - `begCut` (BeamEndCut): The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).
   - `endCut` (BeamEndCut): The cut at the top of the column, for example a Custom cut under a sloped beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).
   - `segments` (array of ColumnSegmentSurfacesModification): Writes single segments of the column: their surfaces, veneer, cross section, taper and length. Each item writes the segment given by its segmentIndex, else the segment at its position in this list, so the segments GetDetailsOfElements returns can be sent back as they are; segments not listed stay as they are. Applied after the fields above, so a segment's own values win over the ones applied to all segments.
@@ -227,6 +230,11 @@ Parameters:
   - `useObjectMaterials` (boolean): Use the surfaces defined in the library part instead of 'surfaceId'.
   - `directionType` (WindowDoorDirectionType)
   - `fixPoint` (WindowDoorFixPoint)
+  - `jambDepthLeft` (number): The inset of the opening on the left (jambDepth of the Archicad API), as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming it, when Archicad does not keep it, and the element is put back as it was.
+  - `jambDepthRight` (number): The inset of the opening on the right (jambDepth2), as jambDepthLeft.
+  - `jambDepthHead` (number): The inset of the opening at the head, as jambDepthLeft.
+  - `jambDepthSill` (number): The inset of the opening at the sill, as jambDepthLeft.
+  - `wallCutUsing` (boolean): Whether the opening inherits the gables of its wall (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Read back as jambDepthLeft.
 
 Returns:
 
@@ -278,6 +286,11 @@ Parameters:
   - `useObjectMaterials` (boolean): Use the surfaces defined in the library part instead of 'surfaceId'.
   - `directionType` (WindowDoorDirectionType)
   - `fixPoint` (WindowDoorFixPoint)
+  - `jambDepthLeft` (number): The inset of the opening on the left (jambDepth of the Archicad API), as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming it, when Archicad does not keep it, and the element is put back as it was.
+  - `jambDepthRight` (number): The inset of the opening on the right (jambDepth2), as jambDepthLeft.
+  - `jambDepthHead` (number): The inset of the opening at the head, as jambDepthLeft.
+  - `jambDepthSill` (number): The inset of the opening at the sill, as jambDepthLeft.
+  - `wallCutUsing` (boolean): Whether the opening inherits the gables of its wall (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Read back as jambDepthLeft.
 
 Returns:
 
@@ -636,7 +649,7 @@ object: Orientation and distortion parameters of a fill. When modifying an eleme
 
 object: A surface material that may override the one inherited from the element's structure (building material, composite or profile).
 - `overridden` (boolean, required): True if the material is overridden on the element level.
-- `attributeId` (AttributeId)
+- `attributeId` (AttributeId): The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone.
 
 ### OverriddenPen
 

@@ -1,5 +1,5 @@
 {
-  "title": "When Tapir goes online by itself: the onlineChecks setting of config.json (Tapir menu: Check Online at Every Start, Once a Day, Only When I Ask) and what this Archicad's start did online",
+  "title": "When Tapir goes online by itself: the onlineChecks setting of config.json (Tapir > Settings...: Online checks) and what this Archicad's start did online",
   "minTapir": "2.1.1",
   "requiresEmpty": [],
   "steps": [

@@ -18,6 +18,109 @@
             ],
             "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element",
             "note": "APIdefs_Elements.h (AC29, AC30), API_StairType: tread 'Default parameters of treads.', riser 'Default parameters of risers.', structure 'Default parameters of stair structures.', indexed by API_StairPartRoleNum (and API_StairStructureSideNum); API_StairTreadType / API_StairRiserType / API_StairStructureType: sequenceNumber 'The number of the step that the tread belongs to.', subElemId 'The subelement identifier of the tread.', role 'Role of the Stair subelement.' (the array's first index), side (the structure array's second index), isLanding 'True, if the structure is a landing.' (the landing role). libId, isCustom and zOffset are left open: a custom tread may be a setting (#3670)."
+        },
+        {
+            "struct": "API_StairTreadType",
+            "paths": [
+                "owner",
+                "sequenceNumber",
+                "subElemId",
+                "role"
+            ],
+            "reason": "which placed tread it is: the owning stair, the step number, the subelement id and its role, the index of the stair's per-role default it was made from; the tread settings themselves are the stair's tread defaults (tread of API_StairType, written by CreateStairs and ModifyStairs)",
+            "note": "APIdefs_Elements.h (AC30), API_StairTreadType: owner 'GUID of the owning stair.', sequenceNumber 'The number of the step that the tread belongs to.', subElemId 'The subelement identifier of the tread.', role 'Role of the Stair subelement.'"
+        },
+        {
+            "struct": "API_StairRiserType",
+            "paths": [
+                "owner",
+                "sequenceNumber",
+                "subElemId",
+                "role"
+            ],
+            "reason": "which placed riser it is: the owning stair, the step number, the subelement id and its role, the index of the stair's per-role default it was made from; the riser settings themselves are the stair's riser defaults (riser of API_StairType)",
+            "note": "APIdefs_Elements.h (AC30), API_StairRiserType: owner 'GUID of the owning stair.', sequenceNumber 'The number of the step that the riser belongs to.', subElemId 'The subelement identifier of the riser.', role 'Role of the Stair subelement.'"
+        },
+        {
+            "struct": "API_StairStructureType",
+            "paths": [
+                "sequenceNumber",
+                "subElemId",
+                "role",
+                "side",
+                "isLanding"
+            ],
+            "reason": "which placed structure it is: its step number, its subelement id, and its role, side and landing flag, the indexes of the stair's structure[role][side] defaults it was made from; the structure settings themselves are those defaults (structure of API_StairType, written by CreateStairs and ModifyStairs)",
+            "note": "APIdefs_Elements.h (AC30), API_StairStructureType: sequenceNumber 'The number of the step that the structure element belongs to.', subElemId 'The subelement identifier of the structure element.', role 'Role of the Stair subelement.', side (API_StairStructureSideID: 'The stair structure supports the step from the left side.' / '... right side.' / '... from under.'), isLanding 'True, if the structure is a landing.'; API_StairType::structure 'Default parameters of stair structures.', indexed by API_StairPartRoleNum and API_StairStructureSideNum."
+        }
+    ],
+    "refused": [
+        {
+            "struct": "API_StairType",
+            "paths": [
+                "uniformLeftRightSideSupports"
+            ],
+            "reason": "Archicad sets Uniform Stringers on Left and Right itself (off when one stringer changes alone) and keeps no value written there, true or false",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure",
+            "check": {
+                "file": "stair_uniform_stringers_not_kept.json",
+                "row": "flight: uniform stringers kept true"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: SetElementFields of uniformLeftRightSideSupports[0] and [1] false on a stair with uniform stringers, and [0] true after Archicad turned it off, both refused and read back unchanged; ModifyStairs with its own mask bytes the same. stair_uniform_stringers_not_kept.json asserts both."
+        },
+        {
+            "struct": "API_StairType",
+            "paths": [
+                "monolithStructureSymbolData.connectionLinePen"
+            ],
+            "reason": "Archicad draws the connection line of a monolithic structure symbol with the connection detail line pen: a connectionLinePen of its own reads back that pen",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure",
+            "check": {
+                "file": "stair_structure_symbols_every_item.json",
+                "row": "connectionLinePen: the error names the field and its value"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: ModifyStairs (own mask bytes) and SetElementFields of monolithStructureSymbolData[0][0].connectionLinePen alone read back the connectionDetailLinePen; giving connectionDetailLinePen changed both. CreateStairs kept none of its own either (read back the detail pen in all four items)."
+        },
+        {
+            "struct": "API_StairType",
+            "paths": [
+                "structure.data.monolith.sideFill",
+                "structure.data.monolith.surfaceMaterial",
+                "structure.data.monolith.uniformDrainings"
+            ],
+            "reason": "Archicad keeps no side fill, surface or uniform drainings of a monolithic structure's own: each reads back its old value",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure",
+            "check": {
+                "file": "stair_monolith_every_field.json",
+                "row": "the error says: sideFillId is another fill"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: ModifyStairs with each alone (own mask bytes) and SetElementFields of structure[0][2].data.monolith.sideFill, surfaceMaterial and uniformDrainings (true, also with both drainings enabled and equal) read back the old value (surfaceMaterial stays unset). The side structures' monolith data is the inactive variant: a side structure stays Side (stair_monolith_every_field.json)."
+        },
+        {
+            "struct": "API_StairType",
+            "paths": [
+                "structure.data.monolith.bottomOversize"
+            ],
+            "reason": "Archicad keeps no bottom oversize of a monolithic structure's own: it reads back 0",
+            "limits": "Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure",
+            "check": {
+                "file": "stair_monolith_every_field.json",
+                "row": "bottomOversize: the error names the field"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: ModifyStairs (own mask bytes, with thinning off and on), SetElementFields of structure[0][2].data.monolith.bottomOversize and CreateStairs all read back 0."
+        },
+        {
+            "struct": "API_StairTreadType",
+            "paths": [
+                "isCustom"
+            ],
+            "reason": "Archicad keeps no custom flag written into a placed tread: it reads back false",
+            "limits": "Make the treads of a stair custom, or give them a custom vertical offset",
+            "check": {
+                "file": "stair_placed_tread_custom_refused.json",
+                "row": "placed tread isCustom kept false"
+            },
+            "note": "Archicad 30 INT, checked in Archicad: SetElementFields of isCustom true on a placed StairTread read back false; the stair's own tread[].isCustom is refused the same way (limits row 0460)."
         }
     ]
 }

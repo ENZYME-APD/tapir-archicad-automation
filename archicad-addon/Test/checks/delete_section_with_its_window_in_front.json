@@ -1,6 +1,6 @@
 {
   "title": "DeleteElements deletes a section while its own window is in front instead of ending Archicad, and Archicad still answers",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "CutPlane" ],
   "steps": [
     {
@@ -17,12 +17,19 @@
       "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" } ]
     },
     {
+      "id": "the section's own database, read from the section (another check can leave a Section database behind)",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [ { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" } ]
+    },
+    {
       "id": "its viewpoint",
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
-      "expect": [ { "path": "databases[0].databaseId.guid", "exists": true } ]
+      "expect": [ { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the section's own database is among the Section databases" } ]
     },
     {
       "id": "the section's own window in front",

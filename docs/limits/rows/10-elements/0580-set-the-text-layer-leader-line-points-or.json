@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the text layer, the default text, the leader line points or the 3D placement of a dimension, or its measured value",
+    "de": "Die Textebene, den Standardtext, die Hinweislinienpunkte oder die 3D-Lage einer Bemaßung oder ihren Messwert setzen",
+    "es": "Definir la capa del texto, el texto predeterminado, los puntos de la línea de referencia o la posición 3D de una cota, o su valor medido",
+    "fr": "Définir le calque du texte, le texte par défaut, les points de la ligne de rappel ou la position 3D d'une cote, ou sa valeur mesurée",
+    "hi": "किसी आयाम की टेक्स्ट लेयर, डिफ़ॉल्ट टेक्स्ट, लीडर लाइन के बिंदु या 3D स्थिति, या उसका मापा गया मान सेट करना",
+    "it": "Impostare il layer del testo, il testo predefinito, i punti della linea di richiamo o la posizione 3D di una quota, o il suo valore misurato",
+    "ja": "寸法のテキストのレイヤー、既定テキスト、引出線の点、3D配置、または測定値を設定する",
+    "zh": "设置尺寸标注文字的图层、默认文字、引线点或三维位置，或其测量值"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "The text of a dimension is on the dimension's layer: move the dimension to another layer with <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> (layerIndex). Write a witness point's own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.",
+    "de": "Der Text einer Bemaßung liegt auf der Ebene der Bemaßung: Verschieben Sie die Bemaßung auf eine andere Ebene (layerIndex von <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>). Schreiben Sie den eigenen Text eines Messpunkts mit den Bemaßungsbefehlen, und eine Hinweislinie dort, wo Archicad eine hat (Längen- und Winkelbemaßungen). <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> antwortet mit einem Fehler, der jedes dieser Felder nennt, und die Bemaßung bleibt, wie sie war.",
+    "es": "El texto de una cota está en la capa de la cota: mueva la cota a otra capa (layerIndex de <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>). Escriba el texto propio de un punto con los comandos de cotas, y una línea de referencia donde Archicad la tiene (cotas lineales y angulares). <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> responde con un error que nombra cada uno de estos campos, y la cota queda como estaba.",
+    "fr": "Le texte d'une cote est sur le calque de la cote : déplacez la cote sur un autre calque (layerIndex de <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>). Écrivez le texte propre d'un point de cote avec les commandes de cotation, et une ligne de rappel là où Archicad en a une (cotes linéaires et angulaires). <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> répond par une erreur qui nomme chacun de ces champs, et la cote reste comme elle était.",
+    "hi": "आयाम का टेक्स्ट आयाम की लेयर पर होता है: आयाम को दूसरी लेयर पर ले जाएँ (SetDetailsOfElements का layerIndex)। किसी विटनेस पॉइंट का अपना टेक्स्ट आयाम कमांड से लिखें, और लीडर लाइन वहाँ जहाँ Archicad में होती है (रेखीय और कोण आयाम)। <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> इन सभी फ़ील्ड का नाम लेकर त्रुटि देता है, और आयाम पहले जैसा रहता है।",
+    "it": "Il testo di una quota sta sul layer della quota: spostate la quota su un altro layer (layerIndex di <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a>). Scrivete il testo proprio di un punto con i comandi delle quote, e una linea di richiamo dove Archicad ne ha una (quote lineari e angolari). <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> risponde con un errore che nomina ciascuno di questi campi, e la quota resta com'era.",
+    "ja": "寸法のテキストは寸法のレイヤーにあります。寸法を別のレイヤーに移動してください（SetDetailsOfElementsのlayerIndex）。測定点の独自テキストは寸法コマンドで、引出線はArchicadが持つ場所（直線寸法と角度寸法）で書き込みます。<a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a>はこれらの各フィールドを名指すエラーを返し、寸法は元のままです。",
+    "zh": "尺寸标注的文字位于尺寸标注的图层上：将尺寸标注移到另一个图层（SetDetailsOfElements 的 layerIndex）。用尺寸标注命令写入测量点自己的文字，在 Archicad 有引线的地方（线性和角度标注）写入引线。<a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> 返回一个指名这些字段的错误，尺寸标注保持原样。"
+  },
+  "evidence": "<code>API_NoteType</code> (<code>APIdefs_Elements.h</code>, AC30): <code>noteLayer</code>, <code>content</code>, <code>begC</code>, <code>midC</code>, <code>endC</code> (&ldquo;You can only create notes with leader line on angle dimensions, floor plan dimensions and hatches&rdquo;); <code>API_DimensionType</code> <code>refC3D</code>, <code>direction3D</code>, <code>normVect3D</code> (&ldquo;used only in 3D&rdquo;) and <code>arcBase</code>; <code>API_AngleDimensionType</code> <code>base[].loc3D</code>; <code>API_RadialDimensionType</code> <code>dimVal</code> (&ldquo;Radius of dimensioned item&rdquo;). In Archicad 30 INT 3001 each of them written on a new linear, angle, level and radial dimension with <code>ACAPI_Element_Change</code> and with <code>ACAPI_Element_ChangeParameters</code> (mask bits set, Autotext off) read back unchanged; the leader line points of a radial dimension's text made <code>ACAPI_Element_Change</code> answer <code>APIERR_BADPARS</code>, and those of a level dimension's texts are refused whatever the value (#3054).",
+  "issues": [
+    3117
+  ]
+}

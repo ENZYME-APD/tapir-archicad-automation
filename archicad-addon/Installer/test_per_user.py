@@ -602,6 +602,15 @@ class TwinTests (unittest.TestCase):
                 self.assertEqual (tapir_installer.from_url_mac (self.rm.to_url (path)), self.rm.from_url (self.rm.to_url (path)))
                 self.assertEqual (tapir_installer.from_url_mac ('lan.flat:///x/y'), self.rm.from_url ('lan.flat:///x/y'))
 
+    def testUrlsKeepNonAsciiCharacters (self):
+        # Archicad 25 on Windows does not find an add-on whose path has UTF-8 percent codes.
+        path = 'C:\\Users\\Ünal Öz\\Tapir #1\\TapirAddOn_AC25_Win.apx'
+        url = 'lan.flat:///C:/Users/Ünal%20Öz/Tapir%20%231/TapirAddOn_AC25_Win.apx'
+        self.assertEqual (tapir_installer.to_url (path), url)
+        self.assertEqual (tapir_installer.from_url (url).as_posix (), 'C:/Users/Ünal Öz/Tapir #1/TapirAddOn_AC25_Win.apx')
+        # The form that earlier installers wrote is still read.
+        self.assertEqual (tapir_installer.from_url ('lan.flat:///C:/Users/%C3%9Cnal/a.apx').as_posix (), 'C:/Users/Ünal/a.apx')
+
     def testIsTapir (self):
         for name in ['TapirAddOn_AC26_Win.apx', 'TapirAddOn_AC26_Win.apx.bak', 'tapiraddon.BUNDLE', 'Other.apx', 'TapirAddOn_AC29_Mac.bundle.old']:
             with self.subTest (name = name):

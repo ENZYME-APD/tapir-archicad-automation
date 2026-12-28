@@ -2,8 +2,8 @@
 
 // Standard C++ only, no Archicad header: tools/tests/test_online_check_rules.py compiles this file on its own.
 //
-// When Tapir goes online by itself: the "onlineChecks" setting of Documents/Tapir/config.json, which the Tapir menu
-// also sets (OnlineChecks.cpp). It covers what Tapir does online without being asked: the update check at start,
+// When Tapir goes online by itself: the "onlineChecks" setting of Documents/Tapir/config.json, which
+// Tapir > Settings... also sets (SettingsDialog.cpp). It covers what Tapir does online without being asked: the update check at start,
 // and the download of the script repositories a user added and of the marketplace catalogue at start (and again
 // when the palette is opened after one that failed). What a user asks for always goes online: Check for Updates,
 // Reload scripts, the Script Manager.
@@ -32,3 +32,6 @@ bool IsAutomaticOnlineCheckDue (OnlineChecksSetting setting, double lastCheckSec
 // object has it, else the member is added as the object's first. value and key are written as JSON strings. False,
 // and result unchanged, when text is no JSON object.
 bool SetTopLevelJsonString (const std::string& text, const std::string& key, const std::string& value, std::string& result);
+
+// The same with the JSON literal true or false as the value.
+bool SetTopLevelJsonBool (const std::string& text, const std::string& key, bool value, std::string& result);

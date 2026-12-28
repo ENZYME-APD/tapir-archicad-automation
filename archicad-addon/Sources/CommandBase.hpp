@@ -448,6 +448,10 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// The main GUID of the built-in railing component subtype with the international name subtypeName
+// ("Railing Rail Component", "Railing Post Component", "Railing End Component"), the same in every
+// language's library while its name is not. Null when subtypeName is none of these or Archicad gives none.
+GS::Guid GetBuiltInRailingSubtypeMainGuid (const GS::UniString& subtypeName);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);
@@ -460,6 +464,14 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+// The same name for an element of type typeID (GetElemTypeId of its header, or the type read from the
+// element), except that an MEP element (API_ExternalElemID with an MEP class ID, Archicad 28 or later)
+// gets its MEP type as GetMEPElements names it ("RigidSegment", "Terminal", ...) instead of "Unknown"
+// (#4036). Defined in CommandBase.cpp.
+GS::UniString GetElementTypeNonLocalizedName (const API_Elem_Head& header, API_ElemTypeID typeID);
+// The MEP type of an MEP element's class ID, as GetMEPElements names it; empty for any other class ID and
+// before Archicad 28. Defined in MEPCommands.cpp.
+GS::UniString GetMEPElementTypeNameOfClassId (const API_Guid& classId);
 
 // Compares an element as it was with the element as read back; answers an empty text when the
 // fields that matter are the same, otherwise the names of those that differ (with both values).
@@ -725,6 +737,25 @@ GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo
 inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched)
 {
     return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
+}
+
+// Calls an Archicad API function that may throw a C++ exception out of Archicad and returns its
+// error code, or APIERR_GENERAL with `outThrown` set when it threw. Uncaught, such an exception ended
+// the undoable command or closed Archicad; caught, only that one item gets an error. Found in
+// ACAPI_GraphicalOverride_CreateOverrideRule / ChangeOverrideRule for a criterion they cannot use
+// (e.g. "is not" on a multiple choice option set property, Archicad 29), and in the cut functions
+// of ACAPI_CuttingPlane for a mesh with smooth ridges and a level line (MeshBodyEditor::
+// PgonToPolygon2DData, Archicad 29, #4533). An access violation is no C++ exception and is not caught.
+template <typename ApiCall>
+GSErrCode CallCatchingArchicadException (const ApiCall& apiCall, bool& outThrown)
+{
+    outThrown = false;
+    try {
+        return apiCall ();
+    } catch (...) {
+        outThrown = true;
+        return APIERR_GENERAL;
+    }
 }
 
 // Makes one database of a scan over every view and layout database the current one, and tells

@@ -2,9 +2,29 @@
 
 # Tapir commands: Navigator Commands, part 3 of 5
 
-24 commands of this group (Set3DProjectionSettings to ResetZoom), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/navigator.md](https://archicad-api.com/commands/navigator.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+25 commands of this group (Get3DProjectionSettings to ResetZoom), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/navigator.md](https://archicad-api.com/commands/navigator.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Navigator Commands
+
+### Get3DProjectionSettings
+
+Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).
+
+Group: Navigator Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#Get3DProjectionSettings
+
+Parameters: none.
+
+Returns:
+
+- `isPersp` (boolean, required): True for a perspective projection, false for an axonometric one.
+- `cameraElementId` (ElementId): The Camera element the projection was set from. Missing when the projection does not come from a camera.
+- `activeCameraSetElementId` (ElementId): The active Camera Set element. Missing when there is none.
+- `perspective` (PerspectiveProjectionParameters): The perspective parameters. Present only when isPersp is true.
+- `axonometric` (AxonometricProjectionParameters): Present only when isPersp is false.
+
+Grasshopper: `Get3DProjectionSettingsComponent`
+
+Example: [archicad-addon/Examples/Navigator/Get3DProjectionSettings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DProjectionSettings.py): Prints the perspective camera or the axonometric projection of the 3D window with Get3DProjectionSettings.
 
 ### Set3DProjectionSettings
 
@@ -28,15 +48,18 @@ Example: [archicad-addon/Examples/Navigator/Set3DProjectionSettings.py](https://
 
 ### GetCameras
 
-Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.
+Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.
 
 Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetCameras
 
-Parameters: none.
+Parameters:
+
+- `cameraSets` (array of object): The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.
+  - `cameraSetElementId` (ElementId, required): The Camera Set, as GetCameras or CreateCameraSets returns it.
 
 Returns:
 
-- `cameraSets` (array of object, required): The Camera Sets (camera paths) of the project, each with its cameras.
+- `cameraSets` (array of object, required): The Camera Sets (camera paths) of the project, each with its cameras; only those asked for, in their order, when cameraSets is given.
   - `cameraSetElementId` (ElementId, required)
   - `name` (string, required): The name of the Camera Set, as the navigator shows it.
   - `isActive` (boolean, required): True for the active Camera Set.
@@ -369,7 +392,7 @@ Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/
 Parameters:
 
 - `settings` (Filter3DSettings, required): The settings to change, in the form Get3DFilterAndCutSettings returns. Only the given keys are changed.
-- `rebuild` (boolean): If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false.
+- `rebuild` (boolean): If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. When no setting changes, the settings are left as they are and the 3D window, if it is the current window, is rebuilt and regenerated at once. Default: false.
 
 
 Grasshopper: `Set3DFilterAndCutSettingsComponent`
@@ -543,6 +566,14 @@ object: A color with transparency, each component from 0 to 1. Archicad keeps 8 
 - `green` (number)
 - `blue` (number)
 - `alpha` (number)
+
+### AxonometricProjectionParameters
+
+object: The parameters of an axonometric projection.
+- `projectionType` (AxonometryProjectionType, required)
+- `azimuth` (number, required): The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on.
+- `transformationMatrix` (array of number, required): The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers).
+- `sun` (ProjectionSunSettings, required): The sun position of the axonometry.
 
 ### Filter3DMode
 

@@ -93,6 +93,14 @@
          "maximum": 255,
          "description": "Pen index of the dimension text. Optional parameter."
         },
+        "textContent": {
+         "$ref": "#/LevelDimensionTextContent",
+         "description": "Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as GetDetailsOfElements returns it (API note.contentType). Optional parameter; giving customText alone also switches to Custom."
+        },
+        "customText": {
+         "type": "string",
+         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'ANGLE <MEASUREDVALUE>', written with the autotext flag off and read back. Cannot be given with textContent 'Measured'. Optional parameter."
+        },
         "onlyDimensionText": {
          "type": "boolean",
          "description": "Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter."
@@ -468,6 +476,14 @@
          "maximum": 255,
          "description": "Pen index of the dimension text. Optional parameter."
         },
+        "textContent": {
+         "$ref": "#/LevelDimensionTextContent",
+         "description": "Content of the dimension text: 'Measured' (the measured angle) or 'Custom' (customText), as GetDetailsOfElements returns it (API note.contentType). Optional parameter; giving customText alone also switches to Custom."
+        },
+        "customText": {
+         "type": "string",
+         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'ANGLE <MEASUREDVALUE>', written with the autotext flag off and read back. Cannot be given with textContent 'Measured'. Optional parameter."
+        },
         "onlyDimensionText": {
          "type": "boolean",
          "description": "Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter."
@@ -773,7 +789,8 @@
          "$ref": "#/AttributeId"
         },
         "referenceLineLocation": {
-         "$ref": "#/WallReferenceLineLocation"
+         "$ref": "#/WallReferenceLineLocation",
+         "description": "Where the reference line is in the wall. It is read back: a value Archicad does not keep fails the item, and the wall is put back as it was. Archicad keeps the reference line of a Polygonal or Trapezoid wall on its outside, so only Outside is kept there; use flipped to put the wall body on the other side of the reference line."
         },
         "flipped": {
          "type": "boolean",
@@ -903,6 +920,10 @@
         "useCompositePriority": {
          "type": "boolean",
          "description": "When true, the Composite's own priority is used at junctions instead of connectionPriority."
+        },
+        "connectionPriority": {
+         "type": "integer",
+         "description": "The priority of the wall where it meets other elements (wallConnPriority of the Archicad API), as GetDetailsOfElements returns it. Archicad keeps no value written through any write path of the API: an item that changes it fails, naming it, and the wall is put back as it was (see the limits page)."
         },
         "linkToSettings": {
          "$ref": "#/LinkToSettings"
@@ -1559,11 +1580,11 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the frame, used while frame is true (API framePen)."
+     "description": "The pen of the frame, used while frame is true (API framePen). GetDetailsOfElements leaves it out when Archicad stores 0 (a frame pen never set, as on a level dimension's second text), so the text box read can be written back as it is."
     },
     "layerId": {
      "$ref": "#/AttributeId",
-     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it."
+     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. The commands that take a textBox write it and read it back: where Archicad keeps the text on the dimension's layer, the item fails naming textBox.layerId and the dimension is put back (a new one is deleted)."
     },
     "justification": {
      "$ref": "#/Justification",
@@ -1588,7 +1609,7 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the leader line (API leaderPen)."
+     "description": "The pen of the leader line (API leaderPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     },
     "leaderLineTypeId": {
      "$ref": "#/AttributeId",
@@ -1609,7 +1630,7 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen of the arrowhead (API arrowData.arrowPen)."
+     "description": "The pen of the arrowhead (API arrowData.arrowPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     },
     "arrowSize": {
      "type": "number",
@@ -1619,7 +1640,7 @@
        0
       ]
      },
-     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize)."
+     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
     }
    },
    "additionalProperties": false
@@ -1633,7 +1654,8 @@
      "description": "True if the material is overridden on the element level."
     },
     "attributeId": {
-     "$ref": "#/AttributeId"
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
     }
    },
    "additionalProperties": false,
