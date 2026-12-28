@@ -1,12 +1,13 @@
 {
- "generatedAt": "2026-12-28 07:24 UTC",
+ "generatedAt": "2026-12-28 22:59 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 3104,
+  "key, written": 3100,
   "refused (proven)": 322,
   "not needed": 352,
-  "read only": 95,
-  "key, read": 33
+  "read only": 92,
+  "key, read": 36,
+  "generic only": 4
  },
  "types": [
   {
@@ -2678,7 +2679,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, written"
+     "status": "generic only"
     },
     {
      "path": "outerSurfaceMaterial",
@@ -2706,21 +2707,21 @@
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "key, written"
+     "status": "generic only"
     },
     {
      "path": "cutLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "key, written"
+     "status": "generic only"
     },
     {
      "path": "cutLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, written"
+     "status": "generic only"
     },
     {
      "path": "deleteFlag",
@@ -2877,7 +2878,8 @@
     }
    ],
    "counts": {
-    "key, written": 15,
+    "generic only": 4,
+    "key, written": 11,
     "refused (proven)": 5,
     "not needed": 4
    }
@@ -6645,7 +6647,7 @@
      "kind": "UnsignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "segment.nDepthCoord",
@@ -6986,8 +6988,7 @@
     "key, written": 74,
     "not needed": 17,
     "refused (proven)": 6,
-    "read only": 1,
-    "key, read": 1
+    "key, read": 2
    }
   },
   {
@@ -9380,7 +9381,7 @@
      "kind": "UnsignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "segment.nDepthCoord",
@@ -9721,8 +9722,7 @@
     "key, written": 74,
     "not needed": 17,
     "refused (proven)": 6,
-    "read only": 1,
-    "key, read": 1
+    "key, read": 2
    }
   },
   {
@@ -11145,7 +11145,7 @@
      "kind": "UnsignedInt",
      "readOnly": true,
      "variant": null,
-     "status": "read only"
+     "status": "key, read"
     },
     {
      "path": "segment.nDepthCoord",
@@ -11528,7 +11528,8 @@
     "key, written": 73,
     "not needed": 14,
     "refused (proven)": 10,
-    "read only": 5
+    "key, read": 1,
+    "read only": 4
    }
   },
   {

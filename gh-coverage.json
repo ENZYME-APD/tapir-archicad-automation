@@ -1,13 +1,13 @@
 {
- "generatedAt": "2026-12-28 07:21 UTC",
+ "generatedAt": "2026-12-28 22:57 UTC",
  "counts": {
   "done": 840,
-  "open": 5,
+  "open": 11,
   "not applicable": 4
  },
  "parameters": {
-  "all": 800,
-  "partial": 21,
+  "all": 796,
+  "partial": 25,
   "json": 19
  },
  "items": [
@@ -553,7 +553,7 @@
    "id": "ExecuteAppCommand",
    "group": "Application Commands",
    "version": "3.0.0",
-   "brief": "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.",
+   "brief": "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or that opens a dialog (its menu text ends with an ellipsis, or it is Tool Settings, e.g. 'Wall Selection Settings', Check for inverted elements, New Master Layout or Project Preview & Architect Credits in BIMx), is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.",
    "status": "open",
    "reason": "",
    "components": [],
@@ -1252,6 +1252,10 @@
    "reason": "",
    "components": [
     {
+     "name": "ArchicadOptionsValueList",
+     "path": "Components/UtilitiesComponents/ArchicadOptionsValueList.cs"
+    },
+    {
      "name": "GetDetailsOfElementsComponent",
      "path": "Components/ElementsComponents/GetDetailsOfElementsComponent.cs"
     },
@@ -1264,16 +1268,7 @@
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 4017,
-     "title": "Do not merge: Grasshopper task force test build (#4001, #4005, #4008, #4009)"
-    },
-    {
-     "number": 4005,
-     "title": "Grasshopper: drop-down lists for inputs with set options"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -1784,7 +1779,7 @@
    "id": "OpenProject",
    "group": "Project Commands",
    "version": "1.0.7",
-   "brief": "Opens the given project. The unsaved changes of the open project are discarded without asking: Archicad has no query for them, so call SaveProject first when they must be kept.",
+   "brief": "Opens the given project. The unsaved changes of the open project are discarded without asking: Archicad has no query for them, so call SaveProject first when they must be kept. An archive (.pla) is opened with the library parts inside it, in Archicad 30 on Windows without a dialog.",
    "status": "done",
    "reason": "",
    "components": [
@@ -1992,7 +1987,7 @@
    "id": "SaveCurrentWindowAsImage",
    "group": "Project Commands",
    "version": "1.7.2",
-   "brief": "Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does with a picture format. Master layout windows are not supported: save a layout that uses the master layout instead. With overwrite false it refuses to replace an existing file.",
+   "brief": "Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does with a picture format. The image has the size of the window on screen, unless a size is given: for a 2D window one of width, height and resolution, for the 3D window width and height. An image of a 2D window with a given size shows the entire drawing with a margin around it, not only the part the window shows, in the proportions of the window and with at most 4000 pixels on its longer side. The zoom of the window, or the size of the 3D window, is put back afterwards (Archicad fits the zoom of a resized 3D window again). Returns the size of the written image. Master layout windows are not supported: save a layout that uses the master layout instead. With overwrite false it refuses to replace an existing file.",
    "status": "done",
    "reason": "",
    "components": [
@@ -2001,17 +1996,21 @@
      "path": "Components/ProjectComponents/SaveCurrentWindowAsImageComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 6,
+   "parameters": "partial",
+   "parameterCount": 9,
    "coveredParameters": [
     "colorDepth",
     "dithered",
     "entireDrawing",
     "format",
+    "height",
     "imageFilePath",
-    "overwrite"
+    "overwrite",
+    "width"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "resolution"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -3938,7 +3937,7 @@
   {
    "id": "Get3DModelBodiesOfElements",
    "group": "Element Commands",
-   "version": "3.1.1",
+   "version": "3.2.0",
    "brief": "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces. Given a list of elements, the output is aligned with it and an element with no body is reported as absent, with the reasons Archicad's element filters give (a hidden layer, the renovation filter, the partial structure display, the 3D window's element filter) or unknown; an element that does not exist gets an error item. An element behind another one still has its bodies. Also gives the number of bodies in the model and of those that belong to no element. Whether a body is cut by a cutaway or section plane cannot be read from the model.",
    "status": "open",
    "reason": "",
@@ -4067,7 +4066,7 @@
    "id": "GetElementFieldDefinitions",
    "group": "Element Commands",
    "version": "2.0.1",
-   "brief": "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
+   "brief": "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The fields of the element header (head.modiStamp, head.renovationFilterGuid ...) are listed too. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
    "status": "done",
    "reason": "",
    "components": [
@@ -4089,7 +4088,7 @@
    "id": "GetElementFields",
    "group": "Element Commands",
    "version": "2.0.1",
-   "brief": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return.",
+   "brief": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return. The fields of the element header (head.modiStamp, head.renovationFilterGuid, head.lockId ...) are returned only when given by path, so that every field returned without a list can be written back.",
    "status": "done",
    "reason": "",
    "components": [
@@ -4112,7 +4111,7 @@
    "id": "SetElementFields",
    "group": "Element Commands",
    "version": "2.0.1",
-   "brief": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
+   "brief": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment. Of the element header only head.renovationFilterGuid (the setting Show on Renovation Filter) is written; Archicad keeps it for most element types, but not for stairs, railings, sections and elevations.",
    "status": "done",
    "reason": "",
    "components": [
@@ -4158,7 +4157,7 @@
    "id": "SetFieldsOfElementDefaults",
    "group": "Element Commands",
    "version": "2.0.1",
-   "brief": "Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them.",
+   "brief": "Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them. Of the element header only head.renovationFilterGuid is accepted, and it is read back like the others.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5119,7 +5118,7 @@
    "id": "SetGDLParametersOfElements",
    "group": "Element Commands",
    "version": "1.5.7",
-   "brief": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it.",
+   "brief": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it. The markers of Sections, Elevations and Interior Elevations are changed with the marker's own id: middleMarkerElementId (on the floor plan) and storyHandleMarkerElementId of GetSectionsAndElevationsDetails, and commonMarkerGuid of an Interior Elevation in GetDetailsOfElements. A parameter Archicad sets from the owner's settings, like the marker and text size of an Interior Elevation, is not kept.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5128,15 +5127,17 @@
      "path": "Components/ElementsComponents/SetGDLParametersComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 4,
+   "parameters": "partial",
+   "parameterCount": 5,
    "coveredParameters": [
     "dryRun",
     "elementsWithGDLParameters",
     "elementsWithGDLParameters.elementId",
     "elementsWithGDLParameters.gdlParameters"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "readBack"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -5251,6 +5252,36 @@
    "issues": []
   },
   {
+   "id": "GetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "brief": "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog. The Archicad API does not give the symbols of a placed Stair.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 3,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "SetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "brief": "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs). Only the given parameters are changed. They are read back: when Archicad does not keep one, the symbol is put back as it was and the failed execution result names the parameter. Placed Stairs do not change.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 1,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
    "id": "GetZoneStampOfDefaults",
    "group": "Element Commands",
    "version": "2.0.2",
@@ -5342,7 +5373,7 @@
    "id": "SetMarkerLibraryPartOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "brief": "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window, Door or Skylight without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
+   "brief": "Changes which library part the marker of the given Window, Door and Skylight elements uses, and the marker, story handle marker and common marker of Sections, Elevations, Interior Elevations (per segment), Details and Worksheets (marker and segmentIndex), given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the element's type, or of the subtype of the marker's present library part, is accepted. The markers of Sections, Elevations, Interior Elevations, Details and Worksheets are read back: when they do not use the new library part, or the element's marker settings (marker size, pens, the common marker of an Interior Elevation) changed with them, the item fails and the element is put back as it was; a marker the element does not show is not added. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; Archicad adds none to a placed Skylight without a marker, which is an error (create it with markerLibraryPartName of CreateSkylights). An error is also returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5351,14 +5382,17 @@
      "path": "Components/ElementsComponents/SetMarkerLibraryPartOfElementsComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 3,
+   "parameters": "partial",
+   "parameterCount": 5,
    "coveredParameters": [
     "elementsWithMarkerLibraryPart",
     "elementsWithMarkerLibraryPart.elementId",
     "elementsWithMarkerLibraryPart.libraryPartName"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "elementsWithMarkerLibraryPart.marker",
+    "elementsWithMarkerLibraryPart.segmentIndex"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -5995,7 +6029,7 @@
    "id": "CreateCurtainWalls",
    "group": "Element Commands",
    "version": "1.7.2",
-   "brief": "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.",
+   "brief": "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7314,7 +7348,7 @@
    "id": "ModifyCurtainWallPanels",
    "group": "Element Commands",
    "version": "2.0.1",
-   "brief": "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type). ACAPI_Element_Change does not take a panel on its own, so the change is written through the memo of the owner curtain wall, and read back to check that Archicad applied it.",
+   "brief": "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type). The change is read back to check that Archicad applied it.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7336,7 +7370,7 @@
    "id": "ModifyCurtainWallClasses",
    "group": "Element Commands",
    "version": "2.2.0",
-   "brief": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the panel type (Generic or LibraryPart) and the library part of a panel class, such as 'Curtain Wall Panel - Door' for a door panel. It also adds panel classes, each a copy of an existing class with a new name and these settings, so door and sliding door panels can be made without a favorite. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall.",
+   "brief": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the library part of a panel class, such as 'Curtain Wall Panel - Door' for a door panel, and its panel type (Archicad 30 keeps no Generic class, so that is refused: its plain panel is a library part too). It also adds panel classes, each a copy of an existing class with a new name and these settings, so door and sliding door panels can be made without a favorite. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7380,7 +7414,7 @@
    "id": "RecreateCurtainWalls",
    "group": "Element Commands",
    "version": "2.0.1",
-   "brief": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad. With dryRun it changes nothing and previews each curtain wall instead: what the new one would get, what would be lost, the database searched for dimensions and what the preview cannot check.",
+   "brief": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept, with its curved segments unless arcs is given. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad. With dryRun it changes nothing and previews each curtain wall instead: what the new one would get, what would be lost, the database searched for dimensions and what the preview cannot check.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7849,7 +7883,7 @@
    "id": "GetProfileValuesOfElements",
    "group": "Element Commands",
    "version": "2.0.1",
-   "brief": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch.",
+   "brief": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile, its nominal and stretch zone sizes and the value of each profile modifier (one item per Profile wall, one per Profile segment of a beam or column). They are read from the element's own properties, as the element's settings in Archicad show them. A width or height Archicad has no property for is measured on the stretched profile of the element, or, when Archicad returns no profile of a beam or column segment, on the profile attribute (measuredOnProfileAttribute). SetProfileValuesOfElements changes the values.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7892,6 +7926,36 @@
    "components": [],
    "parameters": null,
    "parameterCount": 2,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "CreateWallEnds",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "brief": "Places wall ends at the beginning or the end of straight walls: with the settings of the Wall End tool, or with the library part and the GDL parameters given. A wall end is as high as its wall, whatever height the tool has, and is on the layer of its wall. Curved and polygonal walls, and an end that has a wall end already, are refused. Wall ends are Window elements: GetConnectedElements lists them for a wall, ChangeLibraryPartOfElements and SetGDLParametersOfElements change them.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 6,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "SetProfileValuesOfElements",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "brief": "Sets the values walls, beams and columns give their custom profile: the values of the profile modifiers, and the total, nominal or stretch zone width and height, for one Profile wall or one Profile segment of a beam or column per item. Only that element or segment changes, not the profile attribute or the other elements that use it. A modifier can be reset to the value of the profile. The height of a Profile wall is the height of its profile. Every value is read back: when Archicad does not keep one, such as a width the profile cannot be stretched to, the item is a failed execution result and the element gets its earlier values back. GetProfileValuesOfElements reads the values.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 13,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -8235,6 +8299,10 @@
    "reason": "",
    "components": [
     {
+     "name": "ArchicadOptionsValueList",
+     "path": "Components/UtilitiesComponents/ArchicadOptionsValueList.cs"
+    },
+    {
      "name": "GetFavoritesByTypeComponent",
      "path": "Components/FavoritesComponents/GetFavoritesByTypeComponent.cs"
     }
@@ -8245,16 +8313,7 @@
     "elementType"
    ],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 4017,
-     "title": "Do not merge: Grasshopper task force test build (#4001, #4005, #4008, #4009)"
-    },
-    {
-     "number": 4005,
-     "title": "Grasshopper: drop-down lists for inputs with set options"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -9948,6 +10007,10 @@
    "reason": "",
    "components": [
     {
+     "name": "ArchicadOptionsValueList",
+     "path": "Components/UtilitiesComponents/ArchicadOptionsValueList.cs"
+    },
+    {
      "name": "GetClassificationSystemsComponent",
      "path": "Components/ClassificationsComponents/GetClassificationSystemsComponent.cs"
     }
@@ -9956,16 +10019,7 @@
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 4017,
-     "title": "Do not merge: Grasshopper task force test build (#4001, #4005, #4008, #4009)"
-    },
-    {
-     "number": 4005,
-     "title": "Grasshopper: drop-down lists for inputs with set options"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10084,7 +10138,7 @@
    "id": "UpdateClassificationItems",
    "group": "Classification Commands",
    "version": "1.6.0",
-   "brief": "Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so the elements classified with them. Items cannot be moved to another parent.",
+   "brief": "Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so the elements classified with them. MoveClassificationItems moves items to another place or parent.",
    "status": "done",
    "reason": "",
    "components": [
@@ -10149,6 +10203,21 @@
    "issues": []
   },
   {
+   "id": "MoveClassificationItems",
+   "group": "Classification Commands",
+   "version": "3.2.0",
+   "brief": "Moves Classification Items within their Classification System: right before or after another item, or to the first or last place in a parent item or on the top level. The items below a moved item go with it. Items keep their guid, id, name and description, and the elements classified with them stay classified. Archicad has no call that moves an item, so the whole system is written again in the new order by an import; it is read back, and if anything but the order is different the whole call is taken back and nothing is moved.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 7,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
    "id": "GetClassificationItemVisibility",
    "group": "Classification Commands",
    "version": "1.8.0",
@@ -10180,6 +10249,10 @@
    "reason": "",
    "components": [
     {
+     "name": "ArchicadOptionsValueList",
+     "path": "Components/UtilitiesComponents/ArchicadOptionsValueList.cs"
+    },
+    {
      "name": "GetAttributesByTypeComponent",
      "path": "Components/AttributesComponents/GetAttributesByTypeComponent.cs"
     },
@@ -10194,16 +10267,7 @@
     "attributeType"
    ],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 4017,
-     "title": "Do not merge: Grasshopper task force test build (#4001, #4005, #4008, #4009)"
-    },
-    {
-     "number": 4005,
-     "title": "Grasshopper: drop-down lists for inputs with set options"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -11400,7 +11464,7 @@
    "id": "GetGraphicOverrideRulesByName",
    "group": "Attribute Commands",
    "version": "1.7.3",
-   "brief": "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. Available from Archicad 27.",
+   "brief": "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. On Archicad 25 and 26 the rule group is ignored (those versions have none) and includeCriterion has no effect.",
    "status": "done",
    "reason": "",
    "components": [
@@ -11423,7 +11487,7 @@
    "id": "CreateGraphicOverrideRules",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "brief": "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. Available from Archicad 27.",
+   "brief": "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. On Archicad 25 and 26 the rule group is ignored (those versions have none) and the criterion is given as criterion XML only.",
    "status": "done",
    "reason": "",
    "components": [
@@ -11445,7 +11509,7 @@
    "id": "ModifyGraphicOverrideRules",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "brief": "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. Available from Archicad 27.",
+   "brief": "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. On Archicad 25 and 26 the criterion is given as criterion XML only.",
    "status": "done",
    "reason": "",
    "components": [
@@ -11467,7 +11531,7 @@
    "id": "DeleteGraphicOverrideRules",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "brief": "Deletes graphic override rules. They are also removed from the combinations that contain them. Available from Archicad 27.",
+   "brief": "Deletes graphic override rules. They are also removed from the combinations that contain them.",
    "status": "done",
    "reason": "",
    "components": [
@@ -11509,7 +11573,7 @@
    "id": "CreateGraphicOverrideCombinations",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "brief": "Creates graphic override combinations from existing rules. Available from Archicad 27.",
+   "brief": "Creates graphic override combinations from existing rules.",
    "status": "done",
    "reason": "",
    "components": [
@@ -11531,7 +11595,7 @@
    "id": "ModifyGraphicOverrideCombinations",
    "group": "Attribute Commands",
    "version": "1.8.0",
-   "brief": "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from Archicad 27.",
+   "brief": "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept.",
    "status": "done",
    "reason": "",
    "components": [
@@ -11553,7 +11617,7 @@
    "id": "DeleteGraphicOverrideCombinations",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "brief": "Deletes graphic override combinations. Their rules are kept. Available from Archicad 27.",
+   "brief": "Deletes graphic override combinations. Their rules are kept.",
    "status": "done",
    "reason": "",
    "components": [
@@ -13739,7 +13803,7 @@
    "id": "UpdateDrawings",
    "group": "Navigator Commands",
    "version": "1.1.4",
-   "brief": "Performs a drawing update on the given elements.",
+   "brief": "Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true only when all were updated. Available from Archicad 27.",
    "status": "done",
    "reason": "",
    "components": [
@@ -14042,7 +14106,7 @@
    "id": "ChangeLayoutSubsetSettings",
    "group": "Navigator Commands",
    "version": "2.0.1",
-   "brief": "Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API can neither change the settings of a subset nor delete one, so a new subset is created with the changed settings right after the old one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete it in Archicad. These navigator functions are not undoable.",
+   "brief": "Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API cannot change the settings of a subset, so a new subset is created with the changed settings right after the old one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad. These navigator functions are not undoable.",
    "status": "done",
    "reason": "",
    "components": [
@@ -14379,7 +14443,7 @@
    "id": "SetActiveGraphicalOverrideCombination",
    "group": "Navigator Commands",
    "version": "1.7.2",
-   "brief": "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30.",
+   "brief": "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). A layout, and a section, elevation, interior elevation or 3D document that is not set to Auto-rebuild Model, are refused, because Archicad would ask about it in a dialog a JSON command cannot answer. The combination is read back, and the call fails when Archicad did not apply it. To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30.",
    "status": "done",
    "reason": "",
    "components": [
@@ -15446,7 +15510,7 @@
    "id": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "brief": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
+   "brief": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). showLineAtBeginning, showLineAtMiddle and showLineAtEnd can be changed only when the line is segmented: give continuous false before or in the same item, otherwise the item fails. The name and the reference ID are changed with ModifySections.",
    "status": "done",
    "reason": "",
    "components": [
@@ -15543,7 +15607,7 @@
    "id": "DeleteNavigatorItems",
    "group": "Navigator Commands",
    "version": "1.1.7",
-   "brief": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map. Layout subsets, View Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed execution result. When the layout to delete is the one in the front window, the floor plan is opened first. dryRun reports the result of the checks made before deleting (item not found, layout subset, View Map folder that is not empty) without deleting anything.",
+   "brief": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts, master layouts and subsets of the Layout Book, and independent worksheets and details of the Project Map. A layout subset is deleted from Archicad 29 on, and only when it is empty, unless deleteSubsetContents is true: then all the layouts and subsets in it are deleted too. View Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed execution result. When the layout to delete is the one in the front window, the floor plan is opened first. dryRun reports the result of the checks made before deleting (item not found, layout subset that is not empty, View Map folder that is not empty) without deleting anything.",
    "status": "done",
    "reason": "",
    "components": [
@@ -15552,13 +15616,15 @@
      "path": "Components/NavigatorComponents/DeleteNavigatorItemsComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 2,
+   "parameters": "partial",
+   "parameterCount": 3,
    "coveredParameters": [
     "dryRun",
     "navigatorItemIds"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "deleteSubsetContents"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -19794,6 +19860,21 @@
     "attributeType",
     "title"
    ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "ShowQuickPick",
+   "group": "Script UI Commands",
+   "version": "3.2.0",
+   "brief": "Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail. Typing filters the list in the add-on (every word typed must be in the label or the detail), Up and Down move the selection, Enter or a double click chooses and Esc cancels. The command waits for the user and returns the id of the item chosen (ids with multiSelect), the text typed when allowCustomText is on and no item is chosen, or cancelled. With the dialog auto close on, it answers at once with the item selected when the dialog opens: the first one value and selectedIds leave in the list.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 10,
+   "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
    "issues": []

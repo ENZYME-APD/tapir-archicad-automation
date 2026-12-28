@@ -1,4 +1,4 @@
-A command can set **3104 of 3137** fields of the Archicad element types by name (99 %); 33 more can be read but not set yet, so 100 % can be read or set (3906 fields in all): ✏️ 3104 key, written, 👁️ 33 key, read, ⛔ 322 refused (proven), ➖ 352 not needed, 🔒 95 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+A command can set **3100 of 3140** fields of the Archicad element types by name (99 %); 36 more can be read but not set yet, so 100 % can be read or set (3906 fields in all): ✏️ 3100 key, written, 👁️ 36 key, read, 🔧 4 generic only, ⛔ 322 refused (proven), ➖ 352 not needed, 🔒 92 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
@@ -12,10 +12,10 @@ A command can set **3104 of 3137** fields of the Archicad element types by name 
 | [`API_AngleDimensionType`](#api_angledimensiontype) | 100 % | 100 % | 113 | 60 |  |  | 13 | 36 | 4 |
 | [`API_RoofType`](#api_rooftype) | 100 % | 100 % | 108 | 95 |  |  | 6 | 7 |  |
 | [`API_LabelType`](#api_labeltype) | 100 % | 100 % | 107 | 94 |  |  |  | 11 | 2 |
-| [`API_InteriorElevationType`](#api_interiorelevationtype) | 100 % | 100 % | 102 | 73 |  |  | 10 | 14 | 5 |
+| [`API_InteriorElevationType`](#api_interiorelevationtype) | 99 % | 100 % | 102 | 73 | 1 |  | 10 | 14 | 4 |
 | [`API_DimensionType`](#api_dimensiontype) | 100 % | 100 % | 101 | 69 |  |  | 22 | 9 | 1 |
-| [`API_CutPlaneType`](#api_cutplanetype) | 99 % | 100 % | 99 | 74 | 1 |  | 6 | 17 | 1 |
-| [`API_ElevationType`](#api_elevationtype) | 99 % | 100 % | 99 | 74 | 1 |  | 6 | 17 | 1 |
+| [`API_CutPlaneType`](#api_cutplanetype) | 97 % | 100 % | 99 | 74 | 2 |  | 6 | 17 |  |
+| [`API_ElevationType`](#api_elevationtype) | 97 % | 100 % | 99 | 74 | 2 |  | 6 | 17 |  |
 | [`API_LevelDimensionType`](#api_leveldimensiontype) | 100 % | 100 % | 89 | 75 |  |  | 14 |  |  |
 | [`API_RailingSegmentType`](#api_railingsegmenttype) | 98 % | 100 % | 81 | 48 | 1 |  | 16 | 6 | 10 |
 | [`API_MorphType`](#api_morphtype) | 100 % | 100 % | 72 | 68 |  |  | 3 | 1 |  |
@@ -39,7 +39,7 @@ A command can set **3104 of 3137** fields of the Archicad element types by name 
 | [`API_TextType`](#api_texttype) | 100 % | 100 % | 32 | 31 |  |  |  |  | 1 |
 | [`API_CameraType`](#api_cameratype) | 100 % | 100 % | 30 | 26 |  |  | 4 |  |  |
 | [`API_ArcType`](#api_arctype) | 100 % | 100 % | 24 | 22 |  |  | 1 | 1 |  |
-| [`API_CWPanelType`](#api_cwpaneltype) | 100 % | 100 % | 24 | 15 |  |  | 5 | 4 |  |
+| [`API_CWPanelType`](#api_cwpaneltype) | 73 % | 73 % | 24 | 11 |  | 4 | 5 | 4 |  |
 | [`API_CircleType`](#api_circletype) | 100 % | 100 % | 24 | 22 |  |  | 1 | 1 |  |
 | [`API_CWSegmentType`](#api_cwsegmenttype) | 100 % | 100 % | 23 | 3 |  |  | 17 | 3 |  |
 | [`API_DetailType`](#api_detailtype) | 95 % | 100 % | 22 | 19 | 1 |  |  | 2 |  |
@@ -72,4 +72,4 @@ A command can set **3104 of 3137** fields of the Archicad element types by name 
 | [`API_RailingFinishType`](#api_railingfinishtype) | 0 % | 100 % | 2 |  | 1 |  |  | 1 |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 0 % | 1 |  |  |  |  | 1 |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-28 07:24 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-28 22:59 UTC.
