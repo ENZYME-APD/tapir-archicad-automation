@@ -39,6 +39,8 @@ from utilities.ui import ScriptWindow, make_tree, require_archicad
 
 SCRIPT_NAME = "Property Value Importer"
 FIXED_HEADERS = {"guid", "element id", "type", "story"}
+# the propertyValueType of GetAllProperties whose values compare as numbers
+NUMBER_TYPES = {"Integer", "Real"}
 MAX_PREVIEW_ROWS = 5000
 SPREADSHEET_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 RELATIONSHIP_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -132,9 +134,13 @@ def _number(text: str) -> float | None:
     return float(cleaned.replace(",", "."))
 
 
-def same_value(current: str, new: str) -> bool:
+def same_value(current: str, new: str, value_type: str | None) -> bool:
+    """ Whether writing new would change nothing. Only number properties compare as numbers ("2,50" is 2.5); in a
+    text, "007" and "7" are different values. """
     if current.strip() == new.strip():
         return True
+    if value_type not in NUMBER_TYPES:
+        return False
     a, b = _number(current), _number(new)
     return a is not None and b is not None and abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
 
@@ -309,7 +315,7 @@ class PropertyValueImporter:
                     name = property_header(prop)
                     if now is None or not now["available"]:
                         rows_out.append(((label, name, "", new, "Property not available for this element"), "problem"))
-                    elif same_value(now["value"], new):
+                    elif same_value(now["value"], new, prop.get("propertyValueType")):
                         unchanged += 1
                     else:
                         changes.append({"guid": guid, "property": prop, "new": new, "row": len(change_rows)})

@@ -2,7 +2,7 @@
 
 # Tapir commands: Element Commands
 
-The 206 commands of this group, one line each. Their parameters, results and examples are in 22 files of about 100 KB, so each can be read in one go; the JSON copy of each has the full schemas and the example code. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 208 commands of this group, one line each. Their parameters, results and examples are in 22 files of about 100 KB, so each can be read in one go; the JSON copy of each has the full schemas and the example code. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Part 1: [commands/element-1.md](https://archicad-api.com/commands/element-1.md) ([JSON](https://archicad-api.com/commands/element-1.json))
 
@@ -70,7 +70,7 @@ The 206 commands of this group, one line each. Their parameters, results and exa
 - **GetHierarchicalElementOwners** (since 1.7.3): Gets the owner of each given element in its hierarchical element: the root (e.g. the Curtain Wall, Stair or Railing of a frame, tread or post) or the immediate parent.
 - **GetElementFieldDefinitions** (since 2.0.1): Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason.
 - **GetElementFields** (since 2.0.1): Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones.
-- **SetElementFields** (since 2.0.1): Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command.
+- **SetElementFields** (since 2.0.1): Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command.
 
 ## Part 6: [commands/element-6.md](https://archicad-api.com/commands/element-6.md) ([JSON](https://archicad-api.com/commands/element-6.json))
 
@@ -198,7 +198,7 @@ The 206 commands of this group, one line each. Their parameters, results and exa
 - **CreateObjects** (since 1.5.7): Creates Object elements based on the given parameters.
 - **CreateLamps** (since 1.5.7): Creates Lamp elements based on the given parameters.
 - **GetGridElementDefaults** (since 1.7.2): Returns the Grid Tool defaults: library part, size and GDL parameters of a new grid element.
-- **GetGridElements** (since 1.7.2): Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters.
+- **GetGridElements** (since 1.7.2): Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters.
 - **CreateGridElements** (since 1.7.2): Creates grid elements, the elements the Grid Tool places, from begin and end coordinates, with optional story, layer and GDL parameters.
 - **CreateMeshes** (since 1.2.0): Creates Mesh elements based on the given parameters.
 - **CreateLabels** (since 1.2.5): Creates Label elements based on the given parameters, optionally on a given layer.
@@ -227,7 +227,7 @@ The 206 commands of this group, one line each. Their parameters, results and exa
 
 - **ModifyMorphs** (since 1.4.0): Modifies Morph elements based on the given parameters.
 - **ModifyRoofs** (since 1.4.0): Modifies single-plane and multi-plane Roof elements based on the given parameters.
-- **ModifyShells** (since 1.8.0): Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.
+- **ModifyShells** (since 1.8.0): Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.
 - **ModifyMeshes** (since 1.5.4): Modifies the attributes of Mesh elements based on the given parameters.
 
 ## Part 18: [commands/element-18.md](https://archicad-api.com/commands/element-18.md) ([JSON](https://archicad-api.com/commands/element-18.json))
@@ -253,10 +253,10 @@ The 206 commands of this group, one line each. Their parameters, results and exa
 - **RecreateRailings** (since 2.0.1): Recreates Railing elements on a new reference line - with more or fewer nodes and segments, in 2D as CreateRailings takes it or with an elevation per node and arcs as CreateRailingsFromPolyline takes it - because the Archicad API cannot change the reference line of an existing railing.
 - **RecreateStairs** (since 2.0.1): Recreates Stair elements on a new baseline (with its landings, winders and curved edges, as CreateStairs takes it), because the Archicad API cannot change the baseline of an existing stair.
 - **RecreateWindows** (since 2.0.1): Recreates Window elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a window into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).
-- **RecreateDoors** (since 2.0.1): Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).
 
 ## Part 21: [commands/element-21.md](https://archicad-api.com/commands/element-21.md) ([JSON](https://archicad-api.com/commands/element-21.json))
 
+- **RecreateDoors** (since 2.0.1): Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).
 - **RecreateSkylights** (since 2.0.1): Recreates Skylight elements on another roof or shell (ownerId, optionally at a new anchorPosition on it), because Archicad does not move a skylight onto another roof or shell through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).
 - **RecreateZones** (since 2.0.1): Recreates automatic Zone elements as manual zones (makeManual), because Archicad does not turn an automatic zone into a manual one through ACAPI_Element_Change (seen in Archicad 29).
 - **RecreateAngleDimensions** (since 2.0.1): Recreates Angle Dimension elements on new lines with a new arc position (firstLine, secondLine and arcPosition, as CreateAngleDimensions takes them), because Archicad does not move the lines or the arc of an angle dimension through ACAPI_Element_Change (seen in Archicad 29).
@@ -270,8 +270,10 @@ The 206 commands of this group, one line each. Their parameters, results and exa
 - **RemoveElementNotificationClient** (since 1.2.8): Removes an element notification client.
 - **RegularizePolygons** (since 1.7.3): Regularizes polygons with Archicad's own polygon regularization, before they are used to create slabs, zones or fills: removes duplicate points, fixes the orientation, resolves self-intersections and touching holes.
 - **RegularizePolylines** (since 1.7.3): Regularizes polylines with Archicad's own polyline regularization: removes repeated consecutive points.
-- **GetSplineMaxDistances** (since 2.0.0): Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.
 
 ## Part 22: [commands/element-22.md](https://archicad-api.com/commands/element-22.md) ([JSON](https://archicad-api.com/commands/element-22.json))
 
+- **GetSplineMaxDistances** (since 2.0.0): Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.
 - **GetProfileValuesOfElements** (since 2.0.1): Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column).
+- **GetRenovationStatusOfElements** (since 3.1.0): Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included.
+- **SetRenovationStatusOfElements** (since 3.1.0): Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does.

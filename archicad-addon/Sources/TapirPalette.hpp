@@ -40,8 +40,21 @@ public:
     LocalScriptActions GetLocalScriptActions ();
 
     // Returns true when the update quits Archicad ("Update and Restart Archicad"), so the caller must not run a
-    // script; an update installed when Archicad closes, or none, returns false.
-    bool UpdateAddOn ();
+    // script; an update installed when Archicad closes, or none, returns false. reason: why the update is offered
+    // ("<script> needs Tapir 3.2.0 or newer..."), shown first in its dialog; empty for the menu item.
+    bool UpdateAddOn (const GS::UniString& reason = GS::EmptyUniString);
+    // What a script that needs a newer Tapir (its min-tapir-version) can be offered (#4426), from what the latest
+    // lookup found and an update waiting for Archicad to close. version: the latest (or the waiting) Tapir.
+    //  Update: a newer Tapir with an Add-On for this Archicad is known and is enough;
+    //  NotEnough: the latest Tapir known (or the one waiting) is older than the script needs;
+    //  NotForThisArchicad: the latest Tapir is enough but has no Add-On for this Archicad yet;
+    //  Pending: an update that is enough waits for Archicad to close;
+    //  Unknown: the latest Tapir is not known (no lookup yet, the onlineChecks setting, or it failed).
+    enum class ScriptUpdateOffer { Update, NotEnough, NotForThisArchicad, Pending, Unknown };
+    static ScriptUpdateOffer GetScriptUpdateOffer (const GS::UniString& minTapirVersion, GS::UniString& version);
+    // A script that needs a newer Tapir was run: the update dialog with the reason when the update is known and
+    // enough, else what stands in the way, or Check for Updates when the latest Tapir is not known.
+    void OfferUpdateForScript (const GS::UniString& minTapirVersion, const GS::UniString& reason);
     // True, with the version to install, while an update of this Add-On file waits for Archicad to close.
     static bool GetPendingAddOnUpdate (GS::UniString& version);
     // Adds this Archicad to an update of the same Add-On file that another Archicad arranged, so that the installer
@@ -58,6 +71,14 @@ public:
     // At Archicad's start (Initialize): looks up the latest release on its own thread when the onlineChecks setting
     // says so (OnlineChecks), else shows what the last lookup found. Needs no palette.
     static void StartUpdateCheckAtStart ();
+    // "Update Tapir Automatically" in the Tapir menu (AutomaticUpdateRules.hpp): when a newer release is known and Tapir
+    // may update itself, downloads the installer on its own thread and starts it without a window; it installs the
+    // release when Archicad closes. Returns true when that is under way, so nothing need be offered.
+    static bool StartAutomaticUpdate ();
+    static void StopAutomaticUpdateOnQuit ();
+    // The menu item's click: turns it on or off, or tells why Tapir cannot update itself.
+    static void ToggleAutomaticUpdates ();
+    static void ApplyAutomaticUpdateMenuItemState ();
     // Looks up the latest release on its own thread; once it is done, the palette and the menu show the result, it
     // is saved for the next starts, and with showResult CheckForUpdates runs again to tell it.
     static void StartUpdateLookup (bool showResult);
@@ -91,7 +112,12 @@ public:
     // The timer's: turns the ring between commands, and ends the spinner a moment after the last.
     static void TickProgress ();
 
+    // Archicad gave the palette another frame (docked elsewhere, floating): makes it fit what is in it again.
+    static void FitToFrame ();
+
     static constexpr short ScriptShortcutSlotCount = 6;
+    // The folder that takes every script placed in no folder, made when one needs it
+    static constexpr const char* DefaultScriptFolderName = "Scripts";
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
 
     void GetAvailableScripts (GS::Array<std::pair<GS::UniString, IO::Location>>& outScripts);
@@ -103,8 +129,6 @@ public:
     // The keys assigned to the slot's menu item in Work Environment, e.g. "Ctrl+Alt+H"; empty = none, or
     // before Archicad 29, whose API cannot read them.
     GS::UniString GetShortcutKeys (short slotIndex) const;
-    static bool CanReadShortcutKeys ();   // false before Archicad 29
-    void OpenShortcutsDialog ();
 
     // Lists the enabled scripts of Documents/Tapir/marketplace/installed.json again in the Marketplace section of the
     // script list, keeping the selected script. The Script Manager calls it after a catalogue fetch, Install, Update,
@@ -198,6 +222,10 @@ private:
         GS::UniString marketplaceSlug;   // a marketplace script's slug in installed.json
         bool marketplaceHidden = false;  // a marketplace script not "enabled" in installed.json: not in the dropdown
         GS::UniString keptBuiltInEntry;  // a kept copy of a built-in script (#3047): the built-in script's file name
+        GS::UniString marketplaceVersion;   // a marketplace script's installed version
+        // Not allowed by the office policy (#3040, OfficePolicy.hpp): neither listed nor run. Set by ApplyOfficePolicy;
+        // the script stays in its list, so a script added with Add scripts is still saved in the preferences.
+        bool heldByPolicy = false;
 
         explicit PopUpItemData (
             const IO::Location& _fileLocation,
@@ -221,6 +249,10 @@ private:
     DG::UserItem   resizeHandleItem;    // the grip at the right end, dragged to make the palette wider or narrower
     class ResizeHandle;
     ResizeHandle*  resizeHandle = nullptr;   // owned; deleted by DetachResizeHandle, where its type is complete
+    // Archicad gives the palette its kept size after PanelOpened (#4417), so the window is fitted to its items again
+    // on every idle event until then, and on every resize Archicad makes.
+    std::chrono::steady_clock::time_point fitUntil;
+    bool           changingWidth = false;    // while SetPaletteWidth or FitPaletteToItems resizes the window
     class ProgressDrawer;
     ProgressDrawer* progressDrawer = nullptr;   // owned; deleted by DetachProgressDrawer, where its type is complete
     struct ProgressState {
@@ -304,10 +336,12 @@ private:
         // Heading: a disabled heading, the "Marketplace" one (#2408) or the name of a subfolder of the
         // custom-scripts folder (#2963)
         // NoScript: the dropdown's first item, "Tapir", shown until the user chooses a script
-        enum class Kind { Script, Separator, Reload, Heading, NoScript };
+        enum class Kind { Script, Separator, Reload, Customize, Heading, NoScript };
         Kind kind = Kind::Separator;
         GS::Ref<PopUpItemData> script;   // set for Kind::Script only
         GS::UniString headingText;       // Kind::Heading only; empty: the "Marketplace" heading
+        GS::UniString sectionKey;        // a heading that folds its section on a click; empty: not foldable
+        GS::UniString indent;            // spaces before a script's name in the dropdown, under its heading
 
         VisibleItem () = default;
         VisibleItem (Kind _kind, const GS::Ref<PopUpItemData>& _script = GS::Ref<PopUpItemData> ())
@@ -351,6 +385,9 @@ private:
     // The dropdown's items for the script list. forDropdown: the favourites first. Otherwise the layout every Tapir
     // version builds, without favourites, which the item index in the preferences counts in.
     VisibleItemList BuildVisibleItems (bool forDropdown) const;
+    // The dropdown's scripts by its sections, unfolded and with the favourites in their section, in
+    // palette.json's arrangement format (PaletteState::Arrangement): where the Script Manager's Palette tab starts.
+    GS::Array<GS::UniString> GetDefaultArrangement () const;
     // Fills scriptSelectionPopUp and visibleItems from the script list and selects scriptToSelect (SelectScript).
     void RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSelect);
     // Selects the item of the script with the same file, else the first script, else the first item that is no
@@ -401,6 +438,17 @@ private:
     void SetScriptHidden (const LocalScript& script, bool isHidden);
     void ReloadAllScripts (bool download);
     bool IsHiddenInDropdown (const PopUpItemData& popUpItemData) const;
+    // The office policy (#3040): sets heldByPolicy of every listed script; IsAllowedByOfficePolicy is its rule for one
+    // script of the list it is in. heldByPolicyCount: how many it held back, for the dropdown's note.
+    void ApplyOfficePolicy ();
+    bool IsAllowedByOfficePolicy (const PopUpItemData& popUpItemData, const ScriptList& list) const;
+    UInt32 heldByPolicyCount = 0;
+    // The slugs of the office policy's marketplace catalogue (ScriptManager::KnownCatalogueSlugs); readAgain reads a
+    // catalogue on a file server, or the cached copy, again. officeCatalogueKnown: false while it is not known, when
+    // the installed marketplace scripts are held back.
+    void ReadOfficeCatalogue (bool readAgain);
+    std::vector<GS::UniString> officeCatalogueSlugs;
+    bool officeCatalogueKnown = false;
     static GS::UniString GetScriptWebUrl (const PopUpItemData& popUpItemData);   // its page on GitHub; empty for a local file
     bool IsSelectedScriptFromGitHub () const;
     void RefreshScriptListShortcutLabels ();   // appends "  [Shortcut N]" to scripts assigned to a slot
@@ -412,6 +460,9 @@ private:
 
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
     virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
+    virtual void PanelMoved (const DG::PanelMoveEvent& ev) override;       // in TapirPaletteResize.cpp
+    virtual void PanelResized (const DG::PanelResizeEvent& ev) override;   // in TapirPaletteResize.cpp
+    virtual void PanelIdle (const DG::PanelIdleEvent& ev) override;        // in TapirPaletteResize.cpp
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void UserControlChanged (const DG::UserControlChangeEvent& ev) override;
     // These override the ItemObserver functions of the button and pop-up observer bases.
@@ -442,6 +493,8 @@ private:
     void AttachResizeHandle ();
     void DetachResizeHandle ();
     void SetPaletteWidth (short width);
+    void FitPaletteToItems ();
+    void FitPaletteToItemsForAWhile ();   // now, and on the idle events of the next seconds
     short GetPaletteWidth () const;
     short GetWidestPalette () const;
 

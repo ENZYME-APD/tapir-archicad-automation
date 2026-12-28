@@ -2889,8 +2889,6 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     if (!resolved) {
         return false;
     }
-    // #4362: a worksheet or detail just made by CreateWorksheets or CreateDetails is opened from
-    // its Project Map item. Archicad 25 and 26 do it with APIDo_GoToViewID (MigrationHelper.hpp).
     const GS::Optional<API_Guid> projectMapItem = FindProjectMapItemOfWorksheetOrDetail (database);
     if (projectMapItem.HasValue ()) {
         const GS::UniString guidStr = APIGuidToString (projectMapItem.Get ());

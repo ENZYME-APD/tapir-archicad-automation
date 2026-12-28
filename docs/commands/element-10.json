@@ -1675,7 +1675,7 @@
     },
     "polygon": {
      "type": "array",
-     "description": "The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point.",
+     "description": "The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, with BottomCenter its bottom edge is on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point, placed by the anchor as Archicad places it.",
      "items": {
       "$ref": "#/Coordinate2D"
      },
@@ -1800,7 +1800,7 @@
     },
     "polygon": {
      "type": "array",
-     "description": "The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint (the origin of the opening's own coordinate system). Left out when the opening has no polygon.",
+     "description": "The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint: anchorPoint + x * xAxis + y * yAxis is the vertex in world coordinates, whatever the anchor (extrusionParameters.anchor). With the BottomCenter anchor, for example, the polygon's bottom edge is at y 0 and it is centred on x 0; with TopCenter its top edge is at y 0. Left out when the opening has no polygon.",
      "items": {
       "$ref": "#/Coordinate2D"
      }

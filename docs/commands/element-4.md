@@ -448,8 +448,9 @@ object
 - `thickness` (number, required)
 - `level` (number, required): Height of the pivot line (single-plane) or the pivot polygon (multi-plane) above the level of the roof's home story (story-relative). The pivot line lies on the roof's underside: a single-plane roof's top surface is thickness / cos(angle) higher at the pivot line. ModifyRoofs and CreateRoofs take the absolute zCoordinate as their 'level' instead.
 - `zCoordinate` (number, required): Absolute elevation (from the project zero) of the pivot line (single-plane) or the pivot polygon (multi-plane): level plus the elevation of the home story. For a single-plane roof it is the elevation of the roof's underside at the pivot line, not of its top. This is the value ModifyRoofs and CreateRoofs take as 'level'.
-- `junctionOrder` (integer): The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. Read only: Archicad does not keep a written value as given (it stores a multiple of it), so CreateRoofs and ModifyRoofs do not take it.
-- `linkToSettings` (LinkToSettings): The link of the roof to its home story. Read only: the home story is set with floorIndex or level.
+- `junctionOrder` (integer): The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. It is the value Archicad keeps, not the number the dialog shows: a roof of the default settings reads 5200. ModifyRoofs takes the same key.
+- `linkToSettings` (LinkToSettings): The link of the roof to its home story. ModifyRoofs takes homeStoryDifference with the same key; the home story itself is set with floorIndex or level.
+- `edgeTrim` (RoofEdgeTrim): The edge trim Archicad keeps for the roof as a whole (API_ShellBaseType::edgeTrim): its type and, for CustomAngle, its angle in radians. ModifyRoofs takes the same key. The trims of the roof's own edges are edgeTrims.
 - `buildingMaterialId` (AttributeId)
 - `compositeId` (AttributeId)
 - `topMaterial` (OverriddenMaterial)
@@ -542,7 +543,7 @@ object: Orientation and distortion parameters of a fill. When modifying an eleme
 
 object: A surface material that may override the one inherited from the element's structure (building material, composite or profile).
 - `overridden` (boolean, required): True if the material is overridden on the element level.
-- `attributeId` (AttributeId)
+- `attributeId` (AttributeId): The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone.
 
 ### OverriddenPen
 

@@ -2,9 +2,30 @@
 
 # Tapir commands: Element Commands, part 21 of 22
 
-14 commands of this group (RecreateSkylights to GetSplineMaxDistances), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/element.md](https://archicad-api.com/commands/element.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+14 commands of this group (RecreateDoors to RegularizePolylines), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/element.md](https://archicad-api.com/commands/element.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Element Commands
+
+### RecreateDoors
+
+Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29). The new door is created as CreateDoors creates one, from the Door tool defaults with the tool's marker, with the old door's settings (size, sill, anchor, reveal, sides, pens, line types, surfaces and the rest of API_DoorType), library part and GDL parameters, layer and renovation status; its marker gets the old marker's parameters when both are of the same marker library part. It also gets the old door's Element ID, classifications, element categories and property values, and the old door is then deleted. Each door is recreated in its own undo step, and when any step fails nothing is changed for that door. The new door has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old door, group).
+
+Group: Element Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#RecreateDoors
+
+Parameters:
+
+- `doors` (array of object, required): The doors to recreate in another wall.
+  - `elementId` (ElementId, required): The door to recreate.
+  - `ownerWallId` (ElementId, required): The wall to place the new door in, as CreateDoors takes it: a wall that is not polygonal. It may also be the door's own wall.
+  - `centerOffset` (number): Optional position of the center of the new door along the wall, from the wall's beginning (API_WindowType::objLoc), as CreateDoors and ModifyDoors take it and GetDetailsOfElements returns it. When omitted, the old door's centerOffset is kept.
+
+Returns:
+
+- `results` (RecreatedElementsOrErrors, required): One item per input door: the new door, or an error. After an error nothing was changed for that door. Labels of the old door are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.
+
+Grasshopper: `RecreateDoorsComponent`
+
+Example: [archicad-addon/Examples/Element/RecreateDoors.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateDoors.py): Creates two walls and a door in the first one, then moves the door into the second wall with RecreateDoors, keeping its position along the wall. Archicad does not move a door into another wall through ModifyDoors (ACAPI_Element_Change keeps its owner), so RecreateDoors creates it again in ownerWallId with the old door's settings, library part and GDL parameters, and deletes the old one. Without centerOffset the door keeps its old position along the wall. The result gives the new door and lists what could not be carried over (labels, dimensions, group).
 
 ### RecreateSkylights
 
@@ -110,7 +131,8 @@ Parameters:
   - `relativeTopStory` (number): Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height.
   - `floorThickness` (number): Thickness of the floor finish (subfloor thickness) of the zone.
   - `roomLSize` (number): Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks.
-  - `linkToSettings` (LinkToSettings): The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created.
+  - `linkToSettings` (LinkToSettings): The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode, an instruction for creating an element, is written and read back too: Archicad does not keep it on an existing zone, so the item fails and the zone is put back as it was.
+  - `boundaryMethod` (string ("ReferenceLine", "InnerEdge")): How an automatic zone finds its boundary: the reference lines of the walls around it or their inner edges, as GetDetailsOfElements returns it. Written on its own, last, with every write path of the API, and read back: Archicad keeps it on an automatic zone; on a manual zone it keeps none, and the item fails, naming it, and the zone is put back as it was.
   - `contourLine` (ZoneContourLine): Contour line of the zone. Only the given fields are changed.
   - `coverFill` (ZoneCoverFill): Cover fill of the zone. Only the given fields are changed.
   - `surface` (ZoneSurface): 3D surface of the zone (the Model panel). Only the given fields are changed.
@@ -293,24 +315,6 @@ Grasshopper: `RegularizePolylinesComponent`
 
 Example: [archicad-addon/Examples/Element/RegularizePolylines.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RegularizePolylines.py): Removes the repeated points of a polyline with RegularizePolylines, and reports which input point each result point came from. The result is in the format of CreatePolylines; nothing is created.
 
-### GetSplineMaxDistances
-
-Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline. The output is aligned with the input array. Changes nothing in the project.
-
-Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetSplineMaxDistances
-
-Parameters:
-
-- `splines` (array of SplineDistanceInput, required): The spline segments to measure and the coordinates to measure from them.
-
-Returns:
-
-- `results` (array of SplineMaxDistance or ErrorItem, required): The result of each input item, in the same order, or an error.
-
-Grasshopper: `GetSplineMaxDistancesComponent`
-
-Example: [archicad-addon/Examples/Element/GetSplineMaxDistances.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSplineMaxDistances.py): GetSplineMaxDistances measures how far coordinates are from a segment of a Spline element (between its fit points segmentIndex and segmentIndex + 1), with the spline's own Bezier handles, and returns the largest distance. Here a spline is created and the midpoint of the straight line between its first two fit points is measured from its first segment.
-
 ## Shared schema definitions
 
 Types that parameters and results refer to by name.
@@ -427,18 +431,6 @@ object: A 3D bounding box of an element.
 - `xMax` (number, required): The maximum X value of the bounding box.
 - `yMax` (number, required): The maximum Y value of the bounding box.
 - `zMax` (number, required): The maximum Z value of the bounding box.
-
-### SplineMaxDistance
-
-object: The maximum-distance result for a spline input.
-- `maxDistance` (number, required): The largest distance of the given coordinates from the spline segment.
-
-### SplineDistanceInput
-
-object: A spline input for a maximum-distance calculation.
-- `elementId` (ElementId, required): A Spline element.
-- `segmentIndex` (integer, required): The segment of the spline between its fit points segmentIndex and segmentIndex + 1, from 0 to the number of fit points - 2 (the fit points are the coordinates GetDetailsOfElements returns for the spline).
-- `coordinates` (array of Coordinate2D, required): The 2D coordinates to measure from the segment.
 
 ### RecreatedElementLostRelation
 
@@ -593,7 +585,7 @@ object: An input point or segment by its index (segment i runs from point i to p
 
 object
 - `elementId` (ElementId, required): A Text element or a Label of the Text class.
-- `from` (integer, required): The position in the content where the replaced range starts.
+- `from` (integer, required): The position in the content where the replaced range starts, counted in characters; the content's length with range 0 appends to the end.
 - `range` (integer, required): The number of characters to replace; 0 inserts the content at 'from'. The range may not reach over a line end into another paragraph.
 - `content` (string, required): The new content of the range; an empty string deletes the range. It must not contain line ends.
 

@@ -543,7 +543,8 @@ GS::Optional<GS::UniString> GetDatabaseIdFromNavigatorItemIdCommand::GetRawRespo
     "type": "object",
     "properties": {
         "databases": {
-            "$ref": "#/Databases"
+            "$ref": "#/DatabaseIdsOrErrors",
+            "description": "The database of each navigator item of the input, in the same order; an error for an item that is not found or has no database."
         }
     },
     "additionalProperties": false,
@@ -1956,6 +1957,16 @@ static double GetRotationOfTranmat (const API_Tranmat& tranmat)
     return rotAngle;
 }
 
+static GS::UniString StructureDisplayToString (API_StructureDisplay structureDisplay)
+{
+    switch (structureDisplay) {
+        case API_CoreOnly:        return "CoreOnly";
+        case API_WithoutFinishes: return "WithoutFinishes";
+        case API_StructureOnly:   return "StructureOnly";
+        default:                  return "EntireStructure";
+    }
+}
+
 GS::ObjectState GetViewSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> navigatorItemIds;
@@ -2033,14 +2044,7 @@ GS::ObjectState GetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             }
         }
 
-        const char* structureDisplayStr = "EntireStructure";
-        switch (navigatorView.structureDisplay) {
-            case API_CoreOnly:        structureDisplayStr = "CoreOnly";        break;
-            case API_WithoutFinishes: structureDisplayStr = "WithoutFinishes"; break;
-            case API_StructureOnly:   structureDisplayStr = "StructureOnly";   break;
-            default: break;
-        }
-        viewSetting.Add ("structureDisplay", GS::UniString (structureDisplayStr));
+        viewSetting.Add ("structureDisplay", StructureDisplayToString (navigatorView.structureDisplay));
 
         if (navigatorView.renovationFilterGuid != APINULLGuid) {
             viewSetting.Add ("renovationFilterGuid", CreateGuidObjectState (navigatorView.renovationFilterGuid));
@@ -2152,6 +2156,103 @@ static bool StoreZoomForTransformation (const API_NavigatorItem& navigatorItem, 
         ACAPI_Database_ChangeCurrentDatabase (&startDb);
     }
     return navigatorView.saveZoom;
+}
+
+// The settings given to SetViewSettings that the view does not have after the change, each with the
+// value the view has instead; empty when Archicad kept them all. written is the view as it was passed
+// to Archicad, kept the view read back.
+static GS::UniString GetViewSettingsNotKept (const GS::ObjectState& given, const API_NavigatorView& written, const API_NavigatorView& kept, bool transformationGiven)
+{
+    const double tolerance = 1e-6;
+    GS::UniString notKept;
+    bool emptyNameIgnored = false;
+    bool saveFlagIgnored = false;
+
+    const auto checkName = [&] (const char* field, const GS::UniString& writtenName, const GS::UniString& keptName) {
+        if (given.Contains (field) && keptName.Compare (writtenName, CaseInsensitive) != GS::UniString::Equal) {
+            notKept += GS::UniString (" ") + field + " '" + keptName + "'.";
+            emptyNameIgnored |= writtenName.IsEmpty ();
+        }
+    };
+    const auto checkBool = [&] (const char* field, bool isGiven, bool writtenValue, bool keptValue) {
+        if (isGiven && writtenValue != keptValue) {
+            notKept += GS::UniString (" ") + field + (keptValue ? " true." : " false.");
+        }
+    };
+
+    checkName ("modelViewOptions", written.modelViewOptName, kept.modelViewOptName);
+    checkName ("layerCombination", written.layerCombination, kept.layerCombination);
+    checkName ("dimensionStyle", written.dimName, kept.dimName);
+    checkName ("penSetName", written.penSetName, kept.penSetName);
+    checkName ("graphicOverrideCombination", written.overrideCombination, kept.overrideCombination);
+    checkName ("d3styleName", written.d3styleName, kept.d3styleName);
+    checkName ("renderingSceneName", written.renderingSceneName, kept.renderingSceneName);
+    checkBool ("usePhotoRendering", given.Contains ("usePhotoRendering"), written.usePhotoRendering, kept.usePhotoRendering);
+    checkBool ("ignoreSavedZoom", given.Contains ("ignoreSavedZoom"), written.ignoreSavedZoom, kept.ignoreSavedZoom);
+
+    if (given.Contains ("drawingScale") && written.drawingScale != kept.drawingScale) {
+        notKept += GS::UniString::Printf (" drawingScale %d.", (int) kept.drawingScale);
+    }
+    if (given.Contains ("structureDisplay") && written.structureDisplay != kept.structureDisplay) {
+        notKept += GS::UniString (" structureDisplay ") + StructureDisplayToString (kept.structureDisplay) + ".";
+    }
+    if ((given.Contains ("renovationFilterGuid") || given.Contains ("renovationFilterName")) &&
+        written.renovationFilterGuid != kept.renovationFilterGuid) {
+        notKept += " renovationFilterGuid " + APIGuidToString (kept.renovationFilterGuid) + ".";
+    }
+
+    // A zoom box given together with a saveFlags.zoom of false is not meant to be stored.
+    if (given.Contains ("zoom") && written.saveZoom && kept.saveZoom &&
+        (fabs (written.zoom.xMin - kept.zoom.xMin) > tolerance || fabs (written.zoom.yMin - kept.zoom.yMin) > tolerance ||
+         fabs (written.zoom.xMax - kept.zoom.xMax) > tolerance || fabs (written.zoom.yMax - kept.zoom.yMax) > tolerance)) {
+        notKept += GS::UniString::Printf (" zoom xMin %f, yMin %f, xMax %f, yMax %f.", kept.zoom.xMin, kept.zoom.yMin, kept.zoom.xMax, kept.zoom.yMax);
+    }
+    if (transformationGiven) {
+        for (const UInt32 i : { 0, 1, 3, 4, 5, 7 }) {
+            if (fabs (written.tr.tmx[i] - kept.tr.tmx[i]) > tolerance) {
+                notKept += GS::UniString::Printf (" rotation %f, translation x %f, y %f.", GetRotationOfTranmat (kept.tr), kept.tr.tmx[3], kept.tr.tmx[7]);
+                break;
+            }
+        }
+    }
+
+#ifdef ServerMainVers_2700
+    if (given.Contains ("customLayers") && !HasCustomLayers (kept)) {
+        notKept += GS::UniString (" layerCombination '") + GS::UniString (kept.layerCombination) + "' instead of customLayers.";
+    }
+#endif
+
+    // The flags given, and the ones another setting given turns on.
+    const GS::ObjectState* saveFlags = given.Get ("saveFlags");
+    const auto isFlagGiven = [&] (const char* flag) { return saveFlags != nullptr && saveFlags->Contains (flag); };
+    // A flag Archicad's API does not change. A name given for a setting the view does not store has no
+    // effect, so it needs the flag on, unless the flag is given too (as in GetViewSettings' answer).
+    const auto checkFixedFlag = [&] (const char* flag, const char* nameField, bool writtenValue, bool keptValue) {
+        GS::UniString name;
+        const bool isNameGiven = nameField != nullptr && given.Get (nameField, name) && !name.IsEmpty ();
+        const bool wantedValue = isFlagGiven (flag) ? writtenValue : true;
+        if ((isFlagGiven (flag) || isNameGiven) && wantedValue != keptValue) {
+            notKept += GS::UniString (" saveFlags.") + flag + (keptValue ? " true." : " false.");
+            saveFlagIgnored = true;
+        }
+    };
+    checkBool ("saveFlags.zoom", isFlagGiven ("zoom") || given.Contains ("saveZoom") || given.Contains ("zoom") || transformationGiven, written.saveZoom, kept.saveZoom);
+    checkFixedFlag ("displayOptions", "modelViewOptions", written.saveDispOpt, kept.saveDispOpt);
+    checkFixedFlag ("layers", "layerCombination", written.saveLaySet, kept.saveLaySet);
+    checkFixedFlag ("drawingScale", nullptr, written.saveDScale, kept.saveDScale);
+    checkFixedFlag ("dimensions", "dimensionStyle", written.saveDim, kept.saveDim);
+    checkFixedFlag ("penSet", "penSetName", written.savePenSet, kept.savePenSet);
+    checkFixedFlag ("structureDisplay", nullptr, written.saveStructureDisplay, kept.saveStructureDisplay);
+    checkBool ("saveFlags.drawingScale", !isFlagGiven ("drawingScale") && given.Contains ("drawingScale"), written.saveDScale, kept.saveDScale);
+    checkBool ("saveFlags.structureDisplay", !isFlagGiven ("structureDisplay") && given.Contains ("structureDisplay"), written.saveStructureDisplay, kept.saveStructureDisplay);
+
+    if (emptyNameIgnored) {
+        notKept += " Archicad's API ignores an empty name: it can't give a view a custom setting.";
+    }
+    if (saveFlagIgnored) {
+        notKept += " Of the saveFlags, Archicad's API changes only zoom.";
+    }
+    return notKept;
 }
 
 GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -2375,46 +2476,21 @@ GS::ObjectState SetViewSettingsCommand::Execute (const GS::ObjectState& paramete
             continue;
         }
 
-        // Archicad keeps the old dimension standard without an error when the name given is
-        // not one of the project, so the view is read back to report whether it was applied.
-        GS::UniString requestedDimensionStyle;
-        if (viewSettingsOS->Get ("dimensionStyle", requestedDimensionStyle) && !requestedDimensionStyle.IsEmpty ()) {
-            API_NavigatorView changedNavigatorView = {};
-            err = ACAPI_Navigator_GetNavigatorView (&navigatorItem, &changedNavigatorView);
-            if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "The view settings were written, but the view could not be read back to check the dimensionStyle."));
-                continue;
-            }
-            const GS::OnExit freeChangedView ([&changedNavigatorView] () { FreeNavigatorView (changedNavigatorView); });
-
-            const GS::UniString appliedDimensionStyle (changedNavigatorView.dimName);
-            if (appliedDimensionStyle.Compare (GS::UniString (navigatorView.dimName), CaseInsensitive) != GS::UniString::Equal) {
-                executionResults (CreateFailedExecutionResult (APIERR_BADNAME,
-                    "The dimensionStyle '" + requestedDimensionStyle + "' was not applied, the view still uses '" + appliedDimensionStyle +
-                    "'. Probably the project has no dimension standard with this name. The other view settings given were written."));
-                continue;
-            }
+        // ACAPI_Navigator_ChangeNavigatorView answers NoError for settings it ignores, so the view is
+        // read back and each setting given is compared with what the view has now.
+        API_NavigatorView keptView = {};
+        err = ACAPI_Navigator_GetNavigatorView (&navigatorItem, &keptView);
+        if (err != NoError) {
+            executionResults (CreateFailedExecutionResult (err, "The view settings were written, but the view could not be read back to check them."));
+            continue;
         }
+        const GS::OnExit freeKeptView ([&keptView] () { FreeNavigatorView (keptView); });
 
-        // Archicad keeps the view's layer combination without an error when it is given an empty
-        // name (custom layers), so the view is read back to report whether the name was applied.
-        GS::UniString requestedLayerCombination;
-        if (viewSettingsOS->Get ("layerCombination", requestedLayerCombination)) {
-            API_NavigatorView changedNavigatorView = {};
-            err = ACAPI_Navigator_GetNavigatorView (&navigatorItem, &changedNavigatorView);
-            if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "The view settings were written, but the view could not be read back to check the layerCombination."));
-                continue;
-            }
-            const GS::OnExit freeChangedView ([&changedNavigatorView] () { FreeNavigatorView (changedNavigatorView); });
-
-            const GS::UniString appliedLayerCombination (changedNavigatorView.layerCombination);
-            if (changedNavigatorView.saveLaySet && appliedLayerCombination.Compare (requestedLayerCombination, CaseInsensitive) != GS::UniString::Equal) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
-                    "The layerCombination '" + requestedLayerCombination + "' was not applied, the view still uses '" + appliedLayerCombination +
-                    "'. Archicad's API can't switch a view to custom layers (an empty name), and keeps the old one when no layer combination has the name given. The other view settings given were written."));
-                continue;
-            }
+        const GS::UniString notKept = GetViewSettingsNotKept (*viewSettingsOS, navigatorView, keptView, transformationGiven);
+        if (!notKept.IsEmpty ()) {
+            executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                "Archicad did not keep every given view setting. The view still has:" + notKept + " The other view settings given were written."));
+            continue;
         }
 
         executionResults (CreateSuccessfulExecutionResult ());
@@ -3141,16 +3217,6 @@ GS::ObjectState SetGhostStorySettingsCommand::Execute (const GS::ObjectState& pa
 // the one stored in a saved view (Get/SetViewSettings "structureDisplay").
 
 #ifdef ServerMainVers_2700
-static GS::UniString StructureDisplayToString (API_StructureDisplay structureDisplay)
-{
-    switch (structureDisplay) {
-        case API_CoreOnly:        return "CoreOnly";
-        case API_WithoutFinishes: return "WithoutFinishes";
-        case API_StructureOnly:   return "StructureOnly";
-        default:                  return "EntireStructure";
-    }
-}
-
 static bool StringToStructureDisplay (const GS::UniString& str, API_StructureDisplay& structureDisplay)
 {
     if      (str == "EntireStructure")  structureDisplay = API_EntireStructure;
@@ -3885,7 +3951,7 @@ GS::ObjectState ResetZoomCommand::Execute (const GS::ObjectState& parameters, GS
 }
 
 CloneProjectMapItemToViewMapCommand::CloneProjectMapItemToViewMapCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {}
 
 GS::String CloneProjectMapItemToViewMapCommand::GetName () const
@@ -3901,21 +3967,7 @@ GS::Optional<GS::UniString> CloneProjectMapItemToViewMapCommand::GetInputParamet
             "viewsData": {
                 "type": "array",
                 "description": "Array of Project Map items to clone to the View Map: viewpoints, which give views, or folders, which give clone folders.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "Navigator item ID of the Project Map item to clone. A viewpoint (a story, section, 3D view, ...) gives a view. A folder (the stories group, the sections group, ...) gives a clone folder, whose views Archicad keeps in step with the Project Map folder (a new story gets its view)."
-                        },
-                        "parentNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target. MoveNavigatorItem refuses to move a clone to the root later for the same reason."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["navigatorItemId", "parentNavigatorItemId"]
-                }
+                "items": { "$ref": "#/ViewCloneData" }
             }
         },
         "additionalProperties": false,
@@ -4022,7 +4074,7 @@ GS::ObjectState CloneProjectMapItemToViewMapCommand::Execute (const GS::ObjectSt
 }
 
 CreateViewsInViewMapCommand::CreateViewsInViewMapCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {}
 
 GS::String CreateViewsInViewMapCommand::GetName () const
@@ -4038,25 +4090,7 @@ GS::Optional<GS::UniString> CreateViewsInViewMapCommand::GetInputParametersSchem
             "viewsData": {
                 "type": "array",
                 "description": "Array of views to create as independent (non-clone) items in the View Map.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "Source navigator item whose database and settings are copied: a Project Map item, or a View Map view (e.g. a story view). A View Map view is created from its Project Map source (sourceNavigatorItemId in GetNavigatorItemTree), then gets the view's own view settings, name and ID."
-                        },
-                        "parentNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "View Map folder to place the new view in. Required - the underlying Archicad API used to create the item leaves it undeletable and unmovable afterwards when it is attached directly to the View Map root, so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name for the new view. Optional; defaults to the source item name."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["navigatorItemId", "parentNavigatorItemId"]
-                }
+                "items": { "$ref": "#/ViewCreationData" }
             }
         },
         "additionalProperties": false,
@@ -5215,8 +5249,8 @@ GS::Optional<GS::UniString> DeleteNavigatorItemsCommand::GetInputParametersSchem
         "properties": {
             "navigatorItemIds": { "$ref": "#/NavigatorItemIds" },
             "dryRun": {
-                "type": "boolean",
-                "description": "If true, nothing is deleted: each execution result says what the deletion would do for that item, from the checks made before deleting (corrupt id, item not found, layout subset, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved. Default is false."
+                "$ref": "#/DryRun",
+                "description": "The checks are the ones made before deleting (corrupt id, item not found, layout subset, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved."
             }
         },
         "additionalProperties": false,
@@ -5226,7 +5260,22 @@ GS::Optional<GS::UniString> DeleteNavigatorItemsCommand::GetInputParametersSchem
 
 GS::Optional<GS::UniString> DeleteNavigatorItemsCommand::GetRawResponseSchema () const
 {
-    return R"({"type":"object","properties":{"executionResults":{"$ref":"#/ExecutionResults"}},"additionalProperties":false,"required":["executionResults"]})";
+    return R"({
+        "type": "object",
+        "properties": {
+            "dryRun": {
+                "$ref": "#/DryRunFlag"
+            },
+            "executionResults": {
+                "$ref": "#/DeletionExecutionResults",
+                "description": "One result for each input navigator item, in the order of the input. On a dry run an item that passes the checks made before deleting gets wouldDelete."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "executionResults"
+        ]
+    })";
 }
 
 // A worksheet or detail of the Project Map is a database, like a layout, and
@@ -5271,6 +5320,43 @@ static bool IsAddOnViewpoint (const API_Guid& guid)
 }
 #endif
 
+// Whether the database is the one of the front window or the current database.
+static bool IsDatabaseInUse (const API_DatabaseUnId& databaseUnId)
+{
+    API_WindowInfo window = {};
+    if (ACAPI_Window_GetCurrentWindow (&window) == NoError && window.databaseUnId.elemSetId == databaseUnId.elemSetId) {
+        return true;
+    }
+    API_DatabaseInfo database = {};
+    return ACAPI_Database_GetCurrentDatabase (&database) == NoError && database.databaseUnId.elemSetId == databaseUnId.elemSetId;
+}
+
+// Makes sure that a layout about to be deleted is neither in the front window nor the current
+// database: Archicad 30 crashed once in the redraw right after such a layout was deleted. The
+// floor plan is opened instead, as it always exists. Any other window stays as it is.
+static GSErrCode LeaveDatabaseBeforeDelete (const API_DatabaseUnId& databaseUnId)
+{
+    if (!IsDatabaseInUse (databaseUnId)) {
+        return NoError;
+    }
+    API_WindowInfo floorPlan = {};
+    floorPlan.typeID = APIWind_FloorPlanID;
+    GSErrCode err = ACAPI_Window_GetDatabaseInfo (&floorPlan);
+    if (err != NoError) {
+        return err;
+    }
+    err = ACAPI_Window_ChangeWindow (&floorPlan);
+    if (err != NoError) {
+        return err;
+    }
+    // The window can already be the floor plan with the layout as the current database only.
+    err = ACAPI_Database_ChangeCurrentDatabase (&floorPlan);
+    if (err != NoError) {
+        return err;
+    }
+    return IsDatabaseInUse (databaseUnId) ? APIERR_BADWINDOW : NoError;
+}
+
 GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // Flush any pending navigator state from a preceding Create/Rename before walking the
@@ -5284,13 +5370,13 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
 
     GS::Array<GS::ObjectState> navigatorItemIds;
     parameters.Get ("navigatorItemIds", navigatorItemIds);
-    bool dryRun = false;
-    parameters.Get ("dryRun", dryRun);
+    const bool dryRun = IsDryRun (parameters);
 
     API_ProjectInfo projectInfo = {};
     const bool isTeamwork = ACAPI_ProjectOperation_Project (&projectInfo) == NoError && projectInfo.teamwork;
 
     GS::ObjectState response;
+    AddDryRunField (response, dryRun);
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
     for (const GS::ObjectState& navItemIdOS : navigatorItemIds) {
@@ -5305,7 +5391,7 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
         // GetNavigatorItemOfGuid searches, so they are recognised and deleted here (#3926).
         if (IsAddOnViewpoint (guid)) {
             if (dryRun) {
-                executionResults (CreateSuccessfulExecutionResult ());
+                executionResults (CreateDryRunExecutionResult ("wouldDelete"));
                 continue;
             }
             const GSErrCode vpErr = ACAPI_Navigator_DeleteNavigatorVPItem (&guid);
@@ -5335,6 +5421,11 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
         // calls themselves are skipped.
         if (navItem.itemType == API_LayoutNavItem || navItem.itemType == API_MasterLayoutNavItem) {
             if (!dryRun) {
+                err = LeaveDatabaseBeforeDelete (navItem.db.databaseUnId);
+                if (err != NoError) {
+                    executionResults (CreateFailedExecutionResult (err, "The layout was not deleted: it is open, and Archicad did not switch to the floor plan first."));
+                    continue;
+                }
                 API_DatabaseInfo dbInfo = navItem.db;
                 err = ACAPI_Database_DeleteDatabase (&dbInfo);
             }
@@ -5394,7 +5485,7 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
             continue;
         }
         if (dryRun) {
-            executionResults (CreateSuccessfulExecutionResult ());
+            executionResults (CreateDryRunExecutionResult ("wouldDelete"));
             continue;
         }
 
@@ -6517,38 +6608,7 @@ GS::Optional<GS::UniString> CreateAddOnViewpointsCommand::GetInputParametersSche
             "viewpoints": {
                 "type": "array",
                 "description": "The add-on viewpoint items to create. The identifier of a new root or group is only known from the response, so create the parents in an earlier call.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "itemType": {
-                            "$ref": "#/AddOnViewpointType"
-                        },
-                        "parentViewpointId": {
-                            "$ref": "#/AddOnViewpointId",
-                            "description": "The root or group to create the item in. Required for a group or a leaf node, ignored for a root."
-                        },
-                        "displayId": {
-                            "type": "string",
-                            "description": "The ID shown for the item in the Project Map."
-                        },
-                        "displayName": {
-                            "type": "string",
-                            "description": "The name shown for the item in the Project Map."
-                        },
-                        "viewSettingsFlags": {
-                            "type": "integer",
-                            "description": "The view settings flags of a leaf node, as Archicad stores them (a bit field). Ignored for a root or a group.",
-                            "minimum": 0,
-                            "maximum": 4294967295
-                        },
-                        "data": {
-                            "type": "string",
-                            "description": "Data to attach to the item, base64 encoded."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["itemType"]
-                }
+                "items": { "$ref": "#/AddOnViewpointCreationData" }
             }
         },
         "additionalProperties": false,

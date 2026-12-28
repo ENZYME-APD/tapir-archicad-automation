@@ -164,6 +164,10 @@
         'Static dimension के लिए <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> में witness points के रूप में coordinates दें; associative dimension के लिए elements दें। Layered element options को Archicad में, चुने गए dimensions की Dimension Settings में बदलें।',
     'Give the texts of a level or radial dimension a leader line':
         'किसी level या radial dimension के texts को leader line देना',
+    'Read the text height, text pen and font of a Dimension favorite':
+        'किसी Dimension favorite की text height, text pen और font पढ़ना',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Archicad में favorite से एक dimension रखें और उसकी text settings <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> से पढ़ें। <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> favorite का line pen, marker और text placement देता है।',
     'Set the position or the offset of a stair\'s walking line':
         'किसी stair की walking line की position या offset सेट करना',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
@@ -278,6 +282,10 @@
 
     // Navigator and views
     'Navigator and views': 'Navigator और views',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane':
+        'पता करना कि कोई एलिमेंट 3D विंडो के कटअवे या किसी सेक्शन प्लेन से कटा है या नहीं',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> बताता है कि किसी एलिमेंट की 3D मॉडल में बॉडी है या नहीं; कटा हुआ एलिमेंट जिसकी बॉडी बची है, मौजूद दिखाया जाता है।',
     'Add an item to a publisher set': 'किसी publisher set में item जोड़ना',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Archicad के Organizer में items जोड़ें, फिर <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से set को publish करें।',
@@ -380,6 +388,10 @@
         'Project Notes पैलेट का टेक्स्ट पढ़ना या लिखना (File &gt; Info &gt; Project Notes)',
     'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
         'टेक्स्ट को File &gt; Info &gt; Project Info में रखें, जहाँ लोग भी उसे पढ़ और edit कर सकते हैं: <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> और <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> से उसके Notes field में (अधिकतम 1023 bytes), या <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a> से बनाए गए अपने अलग custom field में, जिसे <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> से लिखें और <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a> से पढ़ें।',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        'Save 3D dialog के बिना 3D view को FBX file में export करना (हर element का एक mesh, embedded textures)',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '3D window में File &gt; Save As और उसके FBX options से FBX को हाथ से save करें। कोई script हर element का mesh <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> से पढ़कर खुद file लिख सकती है, हर face की surface के साथ, पर textures के बिना।',
 
     // Documents and publishing
     'Documents and publishing': 'Documents और publishing',
@@ -404,6 +416,10 @@
         'Revision Change में elements जोड़ना, या उसमें से हटाना',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'इन्हें Archicad के Change Manager में जोड़ें; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> पढ़ता है कि कोई element किन Changes से जुड़ा है।',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        'Revision Issue (transmittal set) बनाना, उसे issue करना या फिर से खोलना, या उसमें layouts जोड़ना',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        'Issues को Archicad के Issue Manager में बनाएँ, issue करें और फिर से खोलें। <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> किसी खुले Issue का ID, description और custom fields बदलता है, और “Add to Current Transmittal Set” के साथ <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> मौजूदा window का layout खुले Issue में जोड़ता है।',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
         'किसी Detail या Worksheet मार्कर का सीमा पेन सेट करना, या उसे Element ID देना',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
