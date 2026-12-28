@@ -24106,12 +24106,13 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, offset);
         changed = true;
     }
+    // A curtain wall made with the tool defaults reads a nominalWidth of 0 (#4129), so the value it
+    // already has is accepted and not written at all: writing back what GetDetailsOfElements
+    // returned changes nothing. Any other value is written and read back below.
     double nominalWidth = 0.0;
-    const bool hasNominalWidth = item.Get ("nominalWidth", nominalWidth);
+    const bool nominalWidthGiven = item.Get ("nominalWidth", nominalWidth);
+    const bool hasNominalWidth = nominalWidthGiven && std::fabs (nominalWidth - element.curtainWall.nominalWidth) > 1e-6;
     if (hasNominalWidth) {
-        if (nominalWidth <= 0.0) {
-            return CreateFailedExecutionResult (APIERR_BADPARS, "nominalWidth must be positive.");
-        }
         element.curtainWall.nominalWidth = nominalWidth;
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, nominalWidth);
         changed = true;
@@ -24205,7 +24206,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     const bool hasCells = item.Get ("cells", cells) && !cells.IsEmpty ();
     const bool patternFieldsGiven = primaryPattern != nullptr || secondaryPattern != nullptr || hasCells;
 
-    if (!hasHeight && !changed && !hasCoordinates && !patternFieldsGiven) {
+    if (!hasHeight && !changed && !hasCoordinates && !patternFieldsGiven && !nominalWidthGiven) {
         return CreateFailedExecutionResult (APIERR_BADPARS, "No curtain wall fields to modify.");
     }
 
