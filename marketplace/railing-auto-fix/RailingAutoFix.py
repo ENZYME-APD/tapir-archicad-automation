@@ -89,8 +89,8 @@ DISCLAIMER = ("A design aid, not a compliance certificate: check the limits and 
 EPSILON = 1e-9
 TOLERANCE = 0.0005  # m: a measured value this close to a limit passes
 HEIGHT_STEP = 0.001  # m: heights are rounded to whole millimetres, away from the limit
-LENGTH_STEP = 1e-4  # m: Archicad keeps a distribution length to 0.1 mm (seen in 30); written lengths are rounded up to
-                    # it, so its ceil(L / length) gives the count and ModifyRailings reads back what was written
+LENGTH_STEP = 1e-4  # m: written distribution lengths are whole tenths of a millimetre. Archicad 30 ignores a change of a
+                    # length by less than about 0.01 mm, and ModifyRailings then refuses the railing
 EXTRA_COUNTS = 6  # how many more patterns and baluster divisions than the least the solver may choose
 
 FAIL_COLOR = [200, 40, 40, 255]
@@ -191,6 +191,18 @@ def distribution_for(count: int, length: float, distribution: dict) -> dict:
     if distribution.get("type") == "Divisions":
         return {"patternAmount": int(count)}
     return {"length": round(math.ceil(round(length / count / LENGTH_STEP, 4)) * LENGTH_STEP, 4)}
+
+
+def kept_length(length: float) -> float:
+    """ The length rounded down to LENGTH_STEP, so that a gap never gets wider than its limit. """
+    return round(math.floor(round(length / LENGTH_STEP, 4)) * LENGTH_STEP, 4)
+
+
+def changed_limits(shown: dict, preset: dict, unit: str) -> bool:
+    """ Whether the limits shown (texts, in the window's unit) are no longer the ones of the preset (in metres). """
+    _name, factor, decimals = UNITS[unit]
+    return any(value is None or abs(value - round(preset[key] / factor, decimals)) > EPSILON
+               for key, value in ((key, parse_number(shown.get(key))) for key in preset))
 
 
 def plan_length(points: list[dict], arcs: list[dict], index: int) -> float:
@@ -729,13 +741,13 @@ def uniform_pattern(segments: list[dict], limits: dict) -> tuple[dict, list[str]
     first = segments[0]["entry"]
     change, rows = {}, []
     if any(measure(s)["hasPosts"] and measure(s)["span"] > limits["postSpacing"] + TOLERANCE for s in segments):
-        change["distribution"] = {"type": "BestDivisionByLength", "length": round(limits["postSpacing"], 7)}
-        rows.append(f"pattern: best division by {limits['postSpacing']:.3f} m")
+        change["distribution"] = {"type": "BestDivisionByLength", "length": kept_length(limits["postSpacing"])}
+        rows.append(f"pattern: best division by {change['distribution']['length']:.4f} m")
     if any(measure(s)["gap"] is not None and measure(s)["gap"] > limits["gap"] + TOLERANCE for s in segments):
         width = min(s["width"] for s in segments if measure(s)["hasBalusters"])
-        change["balusterSet"] = {"distribution": {"type": "BestDivisionByLength",
-                                                  "length": round(limits["gap"] + width, 7)}}
-        rows.append(f"balusters: best division by {limits['gap'] + width:.3f} m")
+        length = kept_length(limits["gap"] + width)
+        change["balusterSet"] = {"distribution": {"type": "BestDivisionByLength", "length": length}}
+        rows.append(f"balusters: best division by {length:.4f} m")
     if not change:
         return {}, []
     predicted = {}
@@ -1085,6 +1097,7 @@ class RailingAutoFix:
         unit.grid(row=row, column=2, sticky="w")
         if kind == "L":
             self.unit_labels.append(unit)
+        var.trace_add("write", lambda *_args: self._show_source())
         self.vars[key] = var
 
     # ---- units, presets and settings ----
@@ -1128,9 +1141,16 @@ class RailingAutoFix:
 
     def _apply_preset(self) -> None:
         code = next(code for code, preset in PRESETS.items() if preset[0] == self.preset.get())
-        self.source.configure(text=PRESETS[code][2])
         if PRESETS[code][1]:
             self._show_values(PRESETS[code][1])
+        self._show_source()
+
+    def _show_source(self) -> None:
+        """ Where the limits come from, as long as they are the preset's. """
+        _name, preset, source = next(p for p in PRESETS.values() if p[0] == self.preset.get())
+        if preset and changed_limits({key: var.get() for key, var in self.vars.items()}, preset, self.unit):
+            source = "Your own limits: they are no longer the ones of this preset. Choose it again to get them back."
+        self.source.configure(text=source)
 
     def _settings_data(self) -> dict:
         return {"scope": self.scope.get(), "unit": self.unit, "preset": self.preset.get(),
@@ -1158,7 +1178,7 @@ class RailingAutoFix:
         self.check_handrail.set(bool(data.get("handrail", True)))
         self.check_bottom_rail.set(bool(data.get("bottomRail", True)))
         self._show_values(values)
-        self.source.configure(text=next(p[2] for p in PRESETS.values() if p[0] == self.preset.get()))
+        self._show_source()
 
     def save_settings(self) -> None:
         data = self._settings_data()
@@ -1472,9 +1492,13 @@ class RailingAutoFix:
                     error = (result.get("error") or {}) if isinstance(result, dict) else {}
                     outcomes[plan["railing"]["guid"]] = error.get("message", "unknown error")
             self.window.set_status("Reading the railings back...")
-            self._read_back(settings, plans, outcomes)
-        self.applied = True
+            self.applied = True  # also when the read-back fails: the model may be changed
+            read_error = self._read_back(settings, plans, outcomes)
         self._show_rows()
+        if read_error:
+            self.window.set_status(f"The change was sent, but the railings could not be read back: {read_error} They may be "
+                                   "changed. Look at them in Archicad and press Check to check again.", "error")
+            return
         self._highlight()
         states = [p["state"] for p in plans]
         text = f"Fixed {states.count('fixed')} of {len(plans)} railing(s) (blue)."
@@ -1484,11 +1508,16 @@ class RailingAutoFix:
                 text += f" {states.count(state)} {words}."
         self.window.set_status(text, "ok" if states.count("fixed") == len(plans) else "warning")
 
-    def _read_back(self, settings: dict, plans: list[dict], outcomes: dict) -> None:
-        """ Reads the changed railings again and lists, per railing, what Archicad kept and what still fails. """
+    def _read_back(self, settings: dict, plans: list[dict], outcomes: dict) -> str | None:
+        """ Reads the changed railings again and lists, per railing, what Archicad kept and what still fails. Returns why
+        they could not be read; they are listed as not checked then. """
         limits, options = settings["limits"], settings["options"]
         elements = [{"elementId": p["railing"]["elementId"]} for p in plans]
-        fresh = {r["guid"]: r for r in read_railings(elements, settings["widthNames"], limits["balusterWidth"])[0]}
+        fresh, read_error = {}, None
+        try:
+            fresh = {r["guid"]: r for r in read_railings(elements, settings["widthNames"], limits["balusterWidth"])[0]}
+        except ArchicadError as e:
+            read_error = str(e)
         changed = {p["railing"]["guid"] for p in plans}
         self.rows = [r for r in self.rows if r["railing"]["guid"] not in changed]
         for plan in plans:
@@ -1510,6 +1539,7 @@ class RailingAutoFix:
                   + (f". {results[0]['note']}" if plan["state"] == "refused" else ""))
 
     # ---- the rest ----
+        return read_error
 
     def clear_highlight(self) -> None:
         run_tapir("HighlightElements", {"elements": [], "highlightedColors": []})
@@ -1675,6 +1705,25 @@ def _judgement_tests() -> list[tuple[str, bool]]:
     tests.append(("changed, one baluster too few: not fixed", read_back_result(
         was, _test_railing({**fixed, "balusterCounts": [10]}), None, limits, options)[0] == "unchecked"))
     tests.append(("not read back: not fixed", read_back_result(was, None, None, limits, options)[0] == "unchecked"))
+
+    # shared patterns get lengths Archicad keeps, never a wider gap than the limit
+    for width, gap in ((0.01905, 0.1016), (0.02125, 0.1), (0.02, 0.1)):
+        wide = _test_railing(*[_test_segment(length, width, one, {"type": "Divisions", "patternAmount": 5})
+                               for length in (1.0, 2.37)])["segments"]
+        shared = uniform_pattern(wide, {**limits, "gap": gap, "postSpacing": 10.0})[0]
+        length = shared["pattern"]["balusterSet"]["distribution"]["length"]
+        tests.append((f"shared pattern, balusters {width * 1000:g} mm: a length of whole 0.1 mm, and the gaps are met",
+                      abs(length - round(length, 4)) < 1e-12 and gap + width - length < LENGTH_STEP
+                      and all(after["gap"] <= gap + EPSILON for after in shared["predicted"].values())))
+
+    # the source of the limits is shown only while they are the preset's
+    preset = PRESETS["uk-1100"][1]
+    for unit, (_name, factor, decimals) in UNITS.items():
+        texts = {key: f"{value / factor:.{decimals}f}" for key, value in preset.items()}
+        tests.append((f"limits of the preset in {unit}: its source is shown", not changed_limits(texts, preset, unit)))
+        for text in ("5", ""):
+            tests.append((f"a gap of '{text}' {unit} by hand: its source is not shown",
+                          changed_limits({**texts, "gap": text}, preset, unit)))
 
     # 6. several inner posts or baluster sets in a pattern
     def several(**counts):
