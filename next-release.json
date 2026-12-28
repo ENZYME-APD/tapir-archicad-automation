@@ -5,7 +5,7 @@
   "version": "3.2.0",
   "kind": "minor"
  },
- "date": "2026-12-28",
+ "date": "2027-01-04",
  "groups": [
   {
    "key": "archicad",
@@ -76,6 +76,14 @@
     },
     {
      "text": "The Tapir Palette opens by itself the first time Tapir starts on a computer, so new users find it without looking in the Tapir menu.",
+     "highlight": false
+    },
+    {
+     "text": "The Tapir palette says that Archicad is busy, and for about how long, when a slow command runs again, instead of a ring that stops turning.",
+     "highlight": false
+    },
+    {
+     "text": "The Tapir palette shows what an AI assistant or a script does: new and changed elements light up in the model, the palette counts them and sums up the work, and the Tapir logo lists what was done.",
      "highlight": false
     }
    ],
@@ -155,9 +163,45 @@
     {
      "text": "ModifyAssociativeDimensions attaches the leader line of a single dimension text to the end of the text (anchorAtTextEnd in witnessPointTexts), so a text whose leader runs to the left stays upright, and GetDimensionData and GetDetailsOfElements read it back.",
      "highlight": false
+    },
+    {
+     "text": "RecreateWindows, RecreateDoors and the other Recreate commands take dryRun, which lists the labels, dimensions and group an element would lose and what it would keep, before anything is changed.",
+     "highlight": false
+    },
+    {
+     "text": "The reference of GetOpeningTransformations now says that a skylight's zAxis is not the normal of the roof it sits on, and where to read the roof plane instead.",
+     "highlight": false
+    },
+    {
+     "text": "SetProfileValuesOfElements sets the profile modifiers and the width and height of a single wall, beam or column with a custom profile, without changing the profile itself.",
+     "highlight": false
+    },
+    {
+     "text": "CreateCurtainWalls makes a horizontal curtain wall, such as a tiled ceiling, from angle 0.",
+     "highlight": false
+    },
+    {
+     "text": "DeleteNavigatorItems also deletes Layout Book subsets (from Archicad 29 on), with deleteSubsetContents together with the layouts in them.",
+     "highlight": false
+    },
+    {
+     "text": "SaveCurrentWindowAsImage can save a drawing or the 3D window in the pixel size or resolution you give, instead of the size of the window on screen.",
+     "highlight": false
+    },
+    {
+     "text": "CreateWallEnds places wall ends at the beginning or the end of straight walls, with the library part and the GDL parameters you give.",
+     "highlight": false
+    },
+    {
+     "text": "MoveClassificationItems changes the order of classification items or moves them below another item, and the elements classified with them stay classified.",
+     "highlight": false
+    },
+    {
+     "text": "CreateSkylights takes markerLibraryPartName, the marker the new skylight gets.",
+     "highlight": false
     }
    ],
-   "count": 1
+   "count": 4
   }
  ],
  "fixes": [
@@ -197,16 +241,32 @@
   "On Archicad 25 and 26, CreateLineElements and the other 2D creation commands draw in a new worksheet or detail given by its databaseId, and ChangeWindow opens it, instead of failing to switch to it.",
   "ModifyObjects and ModifyLamps say in every Archicad version that an Object or Lamp cannot be shown on all stories below without all stories above, instead of naming a different field per version.",
   "ModifyMorphs keeps a distorted cover fill matrix in Archicad 26 instead of reporting it as not kept.",
-  "CreateLibraryParts makes railing post, rail and end parts with parentName \"Railing Post Component\", \"Railing Rail Component\" or \"Railing End Component\" also in German and other non-English Archicad."
+  "CreateLibraryParts makes railing post, rail and end parts with parentName \"Railing Post Component\", \"Railing Rail Component\" or \"Railing End Component\" also in German and other non-English Archicad.",
+  "CloseProject's description no longer says every Archicad keeps its last open project; only Archicad 26 does, and there CloseProject says the project is still open instead of reporting success.",
+  "ChangeLibraryPartOfElements changes Objects whose library part is not a Model Element, such as a revision table on a master layout, instead of answering that no placeable part of that name was found.",
+  "FindModelViewOption and GetModelViewOptionDetails say to give the name of a model view option combination when an id is given that Archicad does not know, as Archicad gives combinations no id of their own.",
+  "GetLayoutSettings gives a layout's name without the layout number in front of it in Archicad 28 and later, so the name can be passed back to SetLayoutSettings.",
+  "GetProfileValuesOfElements gives the element's own profile size and modifier values, also for beams and columns.",
+  "OpenProject opens an archive (.pla) without waiting for someone to answer Archicad's library dialog (tested in Archicad 30 on Windows).",
+  "SetSectionsAndElevationsDetails shows and hides the beginning, the middle and the end of a segmented section or elevation line.",
+  "CreateSkylights and RecreateSkylights keep the skylight's marker, and SetMarkerLibraryPartOfElements and SetMarkerParametersOfElements change it instead of failing."
  ],
  "newScripts": [
   "Pen Mapping"
  ],
  "newCommands": [
   {
+   "group": "Classification",
+   "names": [
+    "MoveClassificationItems"
+   ]
+  },
+  {
    "group": "Element",
    "names": [
-    "Get3DModelBodiesOfElements"
+    "CreateWallEnds",
+    "Get3DModelBodiesOfElements",
+    "SetProfileValuesOfElements"
    ]
   }
  ]
