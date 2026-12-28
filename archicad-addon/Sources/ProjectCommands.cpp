@@ -4,6 +4,7 @@
 #include "Location.hpp"
 #include "FileSystem.hpp"
 #include "File.hpp"
+#include "DGModule.hpp"
 #include "NativeImage.hpp"
 #include "MemoryOChannel32.hpp"
 #include "Base64Converter.hpp"
@@ -3878,7 +3879,7 @@ GS::Optional<GS::UniString> OpenProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. In Archicad 30 on Windows this showed no dialog; other versions and macOS are not tested, and Archicad may show its dialog for the archive's library parts there, which someone has to answer."
+                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. While it opens, Archicad's dialogs are closed with their default button, as with SetDialogAutoClose, so nobody has to answer them. Tested in Archicad 30 on Windows."
             }
         },
         "additionalProperties": false,
@@ -3919,16 +3920,24 @@ GS::ObjectState OpenProjectCommand::Execute (const GS::ObjectState& parameters, 
     }
 
     openPars.libGiven = false;
-    // For an archive useStoredLib true brings up the dialog that asks for the library folder
-    // (APIdefs_Automate.h). With false Archicad 30 on Windows opened archives without any dialog
-    // and used the library parts inside the archive.
-    openPars.useStoredLib = openPars.fileTypeID != APIFType_A_PlanFile;
+    openPars.useStoredLib = true;
 #ifndef ServerMainVers_2900
     openPars.enableSaveAlert = false;
 #endif
     openPars.file = &projectLocation;
 
+    // Archicad can ask in a dialog what to do with the library parts of an archive, which nobody answers
+    // when a script runs. In Archicad 30 on Windows it does so with useStoredLib false, or with libGiven
+    // and an archiveLib, but not with useStoredLib true. Should it ask all the same, the auto close answers
+    // with the default: read the library parts from the archive.
+    const bool turnAutoCloseOn = openPars.fileTypeID == APIFType_A_PlanFile && !DGIsAutoCloseEnabled ();
+    if (turnAutoCloseOn) {
+        DGEnableAutoClose ();
+    }
     const GSErrCode err = ACAPI_ProjectOperation_Open (&openPars);
+    if (turnAutoCloseOn) {
+        DGDisableAutoClose ();
+    }
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to open the given project");
     }
