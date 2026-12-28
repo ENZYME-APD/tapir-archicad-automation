@@ -23384,6 +23384,10 @@
             "ownerElementType": {
                 "$ref": "#/ElementType"
             },
+            "variation": {
+                "type": "string",
+                "description": "The variation of the element (API_Elem_Head::type.variationID): Generic for a plain window or door, else its four-character code, e.g. CRWD for a Corner Window or WAEN for a Wall End. Read-only."
+            },
             "width": {
                 "type": "number",
                 "description": "Opening width."
@@ -29293,6 +29297,20 @@
                 "type": "string",
                 "description": "Path of the drawing's external source file (the Drawing Manager's Path column). Present only when the source is a file (external view, DWG/DXF, PDF, image, ...). Read-only."
             },
+            "linkContentType": {
+                "type": "string",
+                "enum": [
+                    "Drawing",
+                    "Image",
+                    "PDF",
+                    "Undefined"
+                ],
+                "description": "What the drawing's content is (API_DrawingLinkInfo::idfTypeID): a drawing (of a view, a viewpoint or a DWG/DXF file), an image or a PDF. Read-only; absent when the link could not be read."
+            },
+            "linkViewPath": {
+                "type": "string",
+                "description": "The path of the drawing's source view in the Project Navigator (API_DrawingLinkInfo::viewPath), e.g. \"\\Untitled\\0. Ground Floor\". Present only when the source is a view or viewpoint (linkType InternalView or ExternalView). Read-only."
+            },
             "sourceNavigatorItemId": {
                 "$ref": "#/NavigatorItemId",
                 "description": "The navigator item (view or viewpoint) the drawing shows, as the sourceNavigatorItemId of its Layout Book item; GetViewSettings accepts it. Absent when the source is not a navigator item (external file). Read-only."
@@ -33394,6 +33412,13 @@
                     "$ref": "#/Coordinate2D"
                 }
             },
+            "distantAreaCoordinates": {
+                "type": "array",
+                "description": "The points of the marked distant area line, which separates the near area from the distant area of the section or elevation (API_ElementMemo::sectionSegmentDistCoords). Whether the distant area is marked is the markedDistantArea of GetSectionsAndElevationsDetails. Empty when Archicad keeps no such line or it cannot be read.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            },
             "depthCoordinates": {
                 "type": "array",
                 "description": "The points of the depth line, the far boundary of the section or elevation. Empty when it cannot be read.",
@@ -33500,6 +33525,32 @@
                 "items": {
                     "$ref": "#/Coordinate2D"
                 }
+            },
+            "distantAreaCoordinates": {
+                "type": "array",
+                "description": "The points of the segment's marked distant area line (API_SectionSegment::nDistCoord points of API_ElementMemo::sectionSegmentDistCoords). Whether the distant area is marked is settings.markedDistantArea. Empty when Archicad keeps no such line or it cannot be read.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            },
+            "polygonEdge": {
+                "type": "object",
+                "description": "The edge of the interior elevation that the segment is linked to (API_SectionSegment::iePolygonEdge).",
+                "properties": {
+                    "startCoordinate": {
+                        "$ref": "#/Coordinate2D",
+                        "description": "The first point of the edge."
+                    },
+                    "endCoordinate": {
+                        "$ref": "#/Coordinate2D",
+                        "description": "The last point of the edge."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "startCoordinate",
+                    "endCoordinate"
+                ]
             },
             "startCoordinate": {
                 "$ref": "#/Coordinate2D",

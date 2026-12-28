@@ -30170,9 +30170,13 @@ void AddInteriorElevationDetails (const API_Element& elem, GS::ObjectState& os)
     const GSSize nAllDepth = memo.sectionSegmentDepthCoords != nullptr
         ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.sectionSegmentDepthCoords)) / sizeof (API_Coord)
         : 0;
+    const GSSize nAllDist = memo.sectionSegmentDistCoords != nullptr
+        ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.sectionSegmentDistCoords)) / sizeof (API_Coord)
+        : 0;
 
     GSSize mainOffset = 0;
     GSSize depthOffset = 0;
+    GSSize distOffset = 0;
     for (GSIndex i = 0; i < nSegments; ++i) {
         const API_SectionSegment& seg = memo.intElevSegments[i];
         GS::ObjectState segmentOs;
@@ -30192,6 +30196,18 @@ void AddInteriorElevationDetails (const API_Element& elem, GS::ObjectState& os)
         for (GSIndex j = 0; j < nDepth; ++j) {
             depthList (Create2DCoordinateObjectState (depthCoords[j]));
         }
+        // The marked distant area line, seg.nDistCoord points of sectionSegmentDistCoords (so the list
+        // has nDistCoord points), and the edge of the interior elevation the segment is linked to
+        // (iePolygonEdge) (#4613).
+        const GSSize nDist = std::max<GSSize> (0, std::min<GSSize> (static_cast<GSSize> (seg.nDistCoord), nAllDist - distOffset));
+        const auto& distList = segmentOs.AddList<GS::ObjectState> ("distantAreaCoordinates");
+        for (GSIndex j = 0; j < nDist; ++j) {
+            distList (Create2DCoordinateObjectState (memo.sectionSegmentDistCoords[distOffset + j]));
+        }
+        GS::ObjectState polygonEdge;
+        polygonEdge.Add ("startCoordinate", Create2DCoordinateObjectState (seg.iePolygonEdge.c1));
+        polygonEdge.Add ("endCoordinate", Create2DCoordinateObjectState (seg.iePolygonEdge.c2));
+        segmentOs.Add ("polygonEdge", polygonEdge);
 
         if (nMain >= 2) {
             const API_Coord& begC = mainCoords[0];
@@ -30218,6 +30234,7 @@ void AddInteriorElevationDetails (const API_Element& elem, GS::ObjectState& os)
 
         mainOffset += static_cast<GSSize> (seg.nMainCoord);
         depthOffset += static_cast<GSSize> (seg.nDepthCoord);
+        distOffset += static_cast<GSSize> (seg.nDistCoord);
     }
 }
 

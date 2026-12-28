@@ -2227,6 +2227,19 @@ GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& af
         ? GS::UniString () : GS::UniString ("its settings");
 }
 
+GS::UniString ToolVariationToString (API_ElemVariationID variationID)
+{
+    const UInt32 v = static_cast<UInt32> (variationID);
+    char s[5] = {
+        (char) ((v >> 24) & 0xFF),
+        (char) ((v >> 16) & 0xFF),
+        (char) ((v >> 8) & 0xFF),
+        (char) (v & 0xFF),
+        0
+    };
+    return GS::UniString (s);
+}
+
 
 
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)

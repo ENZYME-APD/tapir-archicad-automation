@@ -4109,19 +4109,6 @@ static const char* ToolDescriptionPropertiesSchema = R"(
                 "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
             })";
 
-static GS::UniString ToolVariationToString (API_ElemVariationID variationID)
-{
-    const UInt32 v = static_cast<UInt32> (variationID);
-    char s[5] = {
-        (char) ((v >> 24) & 0xFF),
-        (char) ((v >> 16) & 0xFF),
-        (char) ((v >> 8) & 0xFF),
-        (char) (v & 0xFF),
-        0
-    };
-    return GS::UniString (s);
-}
-
 // The reverse of ToolVariationToString: 'DOOR' is "DOOR"; a shorter string fills the high bytes.
 static bool ToolVariationFromString (const GS::UniString& str, API_ElemVariationID& variationID)
 {
