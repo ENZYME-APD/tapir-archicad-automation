@@ -662,9 +662,9 @@ GS::Optional<GS::UniString> GetGDLParametersOfElementsCommand::GetRawResponseSch
     "properties": {
         "gdlParametersOfElements": {
             "type": "array",
-            "description": "The GDL parameters of elements.",
+            "description": "The GDL parameters of elements, one item for each element of the input, in the same order; an error for an element whose parameters cannot be read.",
             "items": {
-                "$ref": "#/GDLParameterList"
+                "$ref": "#/GDLParameterListOrError"
             }
         },
         "cancelled": {
