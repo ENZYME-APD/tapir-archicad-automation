@@ -308,6 +308,9 @@
         '更改 Layout Book 中现有子集的设置（前缀、编号样式、起始值、...）',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         '用 <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> 读取子集，用 <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> 按新设置创建子集，再用 <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> 把布图移入其中。旧的空子集需在 Archicad 中删除。',
+    'Rename a master layout': '重命名主布图',
+    'Rename it by hand in the Navigator’s Layout Book. <a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> fails and names the name it kept; it does change the master’s size and margins, and the names of layouts. <a href="../archicad-addon/#CreateLayout">CreateLayout</a> gives a new master layout its name (<code>masterLayoutName</code>).':
+        '请在导航器的 Layout Book 中手动重命名。<a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> 会失败，并说明保留的名称；它可以更改主布图的尺寸和页边距以及布图的名称。<a href="../archicad-addon/#CreateLayout">CreateLayout</a> 可为新的主布图命名（<code>masterLayoutName</code>）。',
     'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
         '在 Project Map 中新建文件夹，或将剖面、立面、工作表或详图移入其中（Archicad 30）',
     'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
