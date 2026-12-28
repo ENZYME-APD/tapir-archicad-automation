@@ -140,6 +140,10 @@
     'Turn an automatic zone into a manual one': 'किसी automatic zone को manual zone में बदलना',
     'Delete the zone and create it again as a manual zone, from its polygon, with <a href="../archicad-addon/#CreateZones">CreateZones</a>.':
         'Zone को हटाएँ और <a href="../archicad-addon/#CreateZones">CreateZones</a> से उसके polygon से manual zone के रूप में फिर से बनाएँ।',
+    'Test whether an automatic zone would find a closed boundary at a point, without placing one':
+        'बिना ज़ोन रखे जाँचना कि किसी बिंदु पर स्वचालित ज़ोन को बंद सीमा मिलेगी या नहीं',
+    'Place the zone with <a href="../archicad-addon/#CreateZones">CreateZones</a> (<code>geometry.referencePosition</code>), see whether Archicad accepts it, and delete it again. A script can estimate gaps beforehand from the walls and columns of <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and their <code>zoneRel</code>, but that is its own guess, not Archicad\'s answer.':
+        '<a href="../archicad-addon/#CreateZones">CreateZones</a> (<code>geometry.referencePosition</code>) से ज़ोन रखें, देखें कि Archicad उसे स्वीकार करता है या नहीं, और उसे फिर हटा दें। स्क्रिप्ट <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> की दीवारों और कॉलमों तथा उनके <code>zoneRel</code> से पहले ही अंतराल का अनुमान लगा सकती है, पर वह उसका अपना अनुमान है, Archicad का उत्तर नहीं।',
     'Change the height of a slanted curtain wall': 'किसी slanted curtain wall की height बदलना',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         '<a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> से उसे उसके <code>angle</code> और नई <code>height</code> के साथ फिर से बनाएँ।',
@@ -208,6 +212,10 @@
         'किसी आयाम की टेक्स्ट लेयर, डिफ़ॉल्ट टेक्स्ट, लीडर लाइन के बिंदु या 3D स्थिति, या उसका मापा गया मान सेट करना',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         'आयाम का टेक्स्ट आयाम की लेयर पर होता है: आयाम को दूसरी लेयर पर ले जाएँ (SetDetailsOfElements का layerIndex)। किसी विटनेस पॉइंट का अपना टेक्स्ट आयाम कमांड से लिखें, और लीडर लाइन वहाँ जहाँ Archicad में होती है (रेखीय और कोण आयाम)। <a href="../archicad-addon/#SetElementFields">SetElementFields</a> इन सभी फ़ील्ड का नाम लेकर त्रुटि देता है, और आयाम पहले जैसा रहता है।',
+    'Set the GDL parameters of a railing\'s posts, for example after changing their library part':
+        'रेलिंग के पोस्ट के GDL पैरामीटर सेट करना, जैसे उनका लाइब्रेरी पार्ट बदलने के बाद',
+    'Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.':
+        'Archicad में एक रेलिंग या रेलिंग फ़ेवरेट में पोस्ट सेट करें और उससे <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> या <code>templateElementId</code>) से रेलिंग बनाएँ। <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> रखे गए पोस्ट के पैरामीटर पढ़ता है।',
     'Give one edge of a shell its own surface': 'शेल के किसी एक किनारे को अपनी अलग सतह देना',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep, with the rest of the item written.':
         'पूरे शेल की किनारे वाली सतह <a href="../archicad-addon/#ModifyShells">ModifyShells</a> में sideMaterial से तय करें। Archicad जो edgeMaterials नहीं रखता, उनके लिए <a href="../archicad-addon/#ModifyShells">ModifyShells</a> त्रुटि देता है और दी गई बाकी सेटिंग लिख देता है।',
@@ -282,6 +290,10 @@
 
     // Navigator and views
     'Navigator and views': 'Navigator और views',
+    'Rely on the 3D window keeping exactly the size that was set':
+        'यह मानकर चलना कि 3D विंडो ठीक वही आकार रखेगी जो सेट किया गया',
+    'Read the size again with <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> in a call of its own after <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a>, and use the size you read. It can be one pixel off, most often after the first resize.':
+        '<a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a> के बाद एक अलग कॉल में <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> से आकार फिर पढ़ें और पढ़े गए आकार का उपयोग करें। इसमें एक पिक्सेल का अंतर हो सकता है, अधिकतर पहली बार आकार बदलने के बाद।',
     'Tell whether an element is cut by the 3D window\'s cutaway or a section plane':
         'पता करना कि कोई एलिमेंट 3D विंडो के कटअवे या किसी सेक्शन प्लेन से कटा है या नहीं',
     '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
@@ -416,6 +428,10 @@
         'हर call पर publisher set का output format (PDF, DWG, DXF …) चुनना',
     'Make one publisher set per format in Archicad’s Organizer once, then publish the one you need with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>; its answer lists the files written (<code>writtenFiles</code>).':
         'Archicad के Organizer में एक बार हर format के लिए एक publisher set बनाएँ, फिर जिसकी ज़रूरत हो उसे <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से publish करें; उसका जवाब लिखी गई files की सूची देता है (<code>writtenFiles</code>)।',
+    'Know which files a Publisher Set will write, or overwrite, before publishing it':
+        'प्रकाशित करने से पहले जानना कि पब्लिशर सेट कौन-सी फ़ाइलें लिखेगा या बदलेगा',
+    '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> gives the set\'s folder and <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> its items in their order, so a script can find missing and duplicate items and look for files whose name contains an item\'s name or ID. To be sure nothing is overwritten, publish into an empty folder. <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> lists the files it wrote.':
+        '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> सेट का फ़ोल्डर और <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> उसके आइटम क्रम में देता है, इसलिए स्क्रिप्ट छूटे और दोहरे आइटम ढूँढ सकती है और ऐसी फ़ाइलें खोज सकती है जिनके नाम में किसी आइटम का नाम या ID हो। कुछ भी न बदले, यह पक्का करने के लिए खाली फ़ोल्डर में प्रकाशित करें। <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> लिखी गई फ़ाइलों की सूची देता है।',
     'Create a revision Change without placing a Change Marker, or change the ID or description of an existing Change':
         'Change Marker रखे बिना revision Change बनाना, या किसी मौजूदा Change का ID या description बदलना',
     'Create the Change together with its first marker with <a href="../archicad-addon/#CreateChangeMarkers">CreateChangeMarkers</a> (createChange). To change an existing Change, use Archicad’s Change Manager.':
@@ -479,4 +495,8 @@
         'Archicad चलते समय, किसी add-on या script से नया add-on (.apx या .bundle) load करना',
     'Add it in Archicad\'s Add-On Manager (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). An add-on that is already loaded is replaced only after Archicad quits, as the Tapir Installer does when it updates Tapir.':
         'इसे Archicad के Add-On Manager में जोड़ें (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add)। पहले से load हुआ add-on, Archicad बंद होने के बाद ही बदला जाता है, जैसा Tapir Installer Tapir को update करते समय करता है।',
+    'Let a script list the texts and buttons of the dialog Archicad is waiting in':
+        'स्क्रिप्ट से उस डायलॉग के टेक्स्ट और बटन की सूची बनवाना जिसमें Archicad प्रतीक्षा कर रहा है',
+    'While such a dialog is open, commands are refused with error 4001, whose message names the dialog (<code>there is an open modal dialog: Work Environment</code>): show that to the user. With <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> turned on beforehand, Archicad closes its dialogs with their default button instead of waiting.':
+        'ऐसा डायलॉग खुला रहने तक कमांड त्रुटि 4001 के साथ अस्वीकार होते हैं, जिसका संदेश डायलॉग का नाम बताता है (<code>there is an open modal dialog: Work Environment</code>): उसे उपयोगकर्ता को दिखाएँ। यदि <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> पहले से चालू हो, तो Archicad प्रतीक्षा करने के बजाय अपने डायलॉग डिफ़ॉल्ट बटन से बंद कर देता है।',
 });
