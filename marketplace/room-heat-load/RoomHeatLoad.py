@@ -27,8 +27,8 @@ Germany, DIN/TS 12831-1:2020-04), taken from the zones of the model:
   found from the model: the zone outlines, the walls and curtain walls along them, the windows and
   doors in those walls, the zones next to, below and above each room, and the slabs and roofs
   over and under them. U-values come from the building materials of the composites and basic
-  structures (thermal conductivity, EN ISO 6946 surface resistances), from your entries, or from
-  suggested defaults; the heat loss to the ground follows the EN ISO 13370 equations.
+  structures (thermal conductivity, EN ISO 6946 surface resistances), for windows, doors and curtain
+  walls from a property of each element, from your entries, or from suggested defaults; the heat loss to the ground follows the EN ISO 13370 equations.
 - Ventilation: 0.34 Wh/(m3 K) times the air flow (the larger of infiltration and the minimum air
   change, or both with a heat recovery ventilation) times the temperature difference to outside.
   The building's infiltration, n50 x share x its volume, is shared out to its rooms by their area to
@@ -246,6 +246,16 @@ SUGGESTED_U = {
     ("glazing", "outside"): (1.4, GEG), ("glazing", "inside"): (2.0, ROUGH),
 }
 
+# Windows, doors and curtain walls can take their U-value per element from a property you pick. Without a pick, a
+# property of these names (the IFC4 name of Pset_WindowCommon, Pset_DoorCommon and Pset_CurtainWallCommon, and the
+# German word) is looked up with ResolveNames, never guessed; the words of its group tell which part it is for.
+U_PROPERTY_PARTS = ("window", "door", "glazing")
+U_PROPERTY_NAMES = ("ThermalTransmittance", "U-Wert")
+U_PROPERTY_GROUPS = {"window": re.compile(r"window|fenster", re.IGNORECASE),
+                     "door": re.compile(r"door|tür|tuer", re.IGNORECASE),
+                     "glazing": re.compile(r"curtain|vorhang|fassade", re.IGNORECASE)}
+MAX_U = 10.0  # W/(m²K): a value read from a property must be above 0 and below this to be a U-value
+
 # Suggested room temperatures by words in the zone name; every other heated room gets 20 °C.
 ROOM_TEMPERATURE_REF = "commonly published design temperature (24 °C bathrooms, 20 °C other rooms); check it against your national annex"
 WARM_ROOMS = re.compile(r"bath|bad\b|bäder|bade|shower|dusch", re.IGNORECASE)
@@ -322,6 +332,24 @@ def parse_number(text) -> float | None:
     except ValueError:
         return None
     return value if math.isfinite(value) else None
+
+
+def property_u(entry) -> float | None:
+    """ The U-value in one element's answer of GetPropertyValuesOfElements: a number above 0 and below MAX_U, also
+    the first number of a text such as "1,1 W/m²K". None when the element has no such value. """
+    if not isinstance(entry, dict) or "error" in entry:
+        return None
+    found = (entry.get("propertyValues") or [{}])[0]
+    value = found.get("propertyValue") if isinstance(found, dict) else None
+    raw = value.get("value") if isinstance(value, dict) else None
+    if isinstance(raw, bool) or raw is None:
+        return None
+    if isinstance(raw, (int, float)):
+        number = float(raw) if math.isfinite(raw) else None
+    else:
+        match = re.search(r"\d+(?:[.,]\d+)?", str(raw))
+        number = parse_number(match.group()) if match else None
+    return number if number is not None and 0.0 < number < MAX_U else None
 
 
 def fmt(value: float | None, digits: int = 0) -> str:
@@ -1658,7 +1686,7 @@ class RoomHeatLoad:
         self.project_name = "Untitled"
         self.project_location = ""
         self.data: dict = {"parameters": {}, "parameterSources": {}, "stories": {}, "rooms": {},
-                           "constructions": {}, "scope": {}, "categories": {}, "materials": {}}
+                           "constructions": {}, "scope": {}, "categories": {}, "materials": {}, "uRead": {}}
         self.setting_parameters = False
         self.type_cache: dict[str, tuple[str, str]] = {}
         self.layer_rows: dict[str, str | None] = {}
@@ -1678,6 +1706,10 @@ class RoomHeatLoad:
         self.lines: list[dict] = []
         self.unheated_temperatures: dict[str, float] = {}
         self.properties: dict[str, dict] = {}
+        self.readable_properties: dict[str, dict] = {}
+        self.property_labels: dict[str, str] = {}
+        self.u_lookup: dict[str, dict] = {}
+        self.u_values: dict[str, dict[str, float | None]] = {}
         self.archicad_version = ""
         self.conformity: tuple[list[str], list[str]] = ([], [])
         self.parameters_used: dict = {}
@@ -1909,7 +1941,7 @@ class RoomHeatLoad:
         tab = ttk.Frame(self.notebook, padding=10)
         self.notebook.add(tab, text=_("Constructions"))
         tab.columnconfigure(0, weight=1)
-        tab.rowconfigure(1, weight=1)
+        tab.rowconfigure(2, weight=1)
         top = ttk.Frame(tab)
         top.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         top.columnconfigure(0, weight=1)
@@ -1922,15 +1954,33 @@ class RoomHeatLoad:
                                      "Archicad."), style="Muted.TLabel", justify="left")
         note.grid(row=1, column=0, sticky="w", pady=(4, 0))
         follow_width(note)
+        source = ttk.LabelFrame(tab, text=_("U-values of windows, doors and curtain walls read per element from a "
+                                            "property"), padding=(10, 6))
+        source.grid(row=1, column=0, sticky="ew", pady=(0, 6))
+        self.u_read_vars: dict[str, tk.StringVar] = {}
+        self.u_read_boxes: list[ttk.Combobox] = []
+        for column, part in enumerate(U_PROPERTY_PARTS):
+            ttk.Label(source, text=_(PARTS[part])).grid(row=0, column=column * 2, sticky="w",
+                                                        padx=(0 if column == 0 else 16, 0))
+            var = tk.StringVar(value="")
+            box = ttk.Combobox(source, textvariable=var, state="readonly", width=36)
+            box.grid(row=0, column=column * 2 + 1, sticky="w", padx=(6, 0))
+            box.bind("<<ComboboxSelected>>",
+                     lambda _e, part=part: self.window.guarded(lambda: self._u_property_picked(part))())
+            self.u_read_vars[part] = var
+            self.u_read_boxes.append(box)
+        self.u_read_note = ttk.Label(source, text="", style="Muted.TLabel", justify="left")
+        self.u_read_note.grid(row=1, column=0, columnspan=6, sticky="w", pady=(4, 0))
+        follow_width(self.u_read_note, 40)
         self.construction_tree = make_tree(tab, [("check", _("Check"), 60, "w"), ("part", _("Part"), 100, "w"),
                                                  ("use", _("Behind it"), 110, "w"), ("name", _("Construction"), 260, "w"),
                                                  ("d", "d mm", 60, "e"), ("lambda", "λ W/(mK)", 80, "e"),
                                                  ("r", "R m²K/W", 70, "e"), ("derived", _("Derived U"), 90, "e"),
                                                  ("entry", _("Your U"), 70, "e"), ("used", _("Used U"), 70, "e"),
                                                  ("source", _("Source"), 160, "w"), ("area", "A m²", 70, "e"),
-                                                 ("note", _("Notes"), 300, "w")], height=16, show_tree=True)
+                                                 ("note", _("Notes"), 300, "w")], height=14, show_tree=True)
         self.construction_tree.column("#0", width=28, minwidth=28)
-        self.construction_tree.container.grid(row=1, column=0, sticky="nsew")
+        self.construction_tree.container.grid(row=2, column=0, sticky="nsew")
         self.construction_tree.tag_configure("check", foreground="#a15c00")
         self.construction_tree.tag_configure("layer", foreground="#555555")
         self.construction_tree.bind("<Double-1>", self._edit_construction)
@@ -2141,7 +2191,9 @@ class RoomHeatLoad:
             self._load_type_names()
             self._load_location()
             self._load_properties()
+            self._lookup_u_properties()
         self._load_data()
+        self._apply_u_properties()
         self._inputs_changed()
         # nothing of the model is read before the user asks for it: reading takes minutes on a large project
         self.window.set_status(_("Check the inputs and the view, then press Read model. Reading takes a while on a "
@@ -2209,11 +2261,20 @@ class RoomHeatLoad:
         except ArchicadError as e:
             print(f"No properties: {e}")
             properties = []
-        self.properties = {}
+        self.properties, self.readable_properties, self.property_labels = {}, {}, {}
         self.custom_properties = {}
         self.availability = None
         for p in properties:
-            if "propertyId" not in p or p.get("propertyType") != "Custom":
+            if "propertyId" not in p:
+                continue
+            if p.get("propertyValueType") in ("Real", "Integer", "String") and \
+                    p.get("propertyCollectionType", "Single") == "Single":
+                # every number or text property can hold a U-value to read, also one that cannot be written to
+                label = f"{p.get('propertyGroupName', '')} / {p.get('propertyName', '')}"
+                self.readable_properties[label] = {"id": p["propertyId"], "type": p.get("propertyValueType"),
+                                                   "group": str(p.get("propertyGroupName") or "")}
+                self.property_labels[str((p["propertyId"] or {}).get("guid") or "").lower()] = label
+            if p.get("propertyType") != "Custom":
                 continue
             group, name = str(p.get("propertyGroupName", "")), str(p.get("propertyName", ""))
             info = {"id": p["propertyId"], "type": p.get("propertyValueType"), "group": group, "name": name,
@@ -2228,6 +2289,9 @@ class RoomHeatLoad:
                     (info["type"] == "Real" and info["measure"] not in (None, "Default", "Undefined")):
                 continue
             self.properties[f"{group} / {name}"] = info
+        readable = [""] + sorted(self.readable_properties, key=str.lower)
+        for box in self.u_read_boxes:
+            box.configure(values=readable)
 
     def _target_zones(self) -> list[str]:
         """ The zones Write to model writes to: the calculated rooms, else the heated rooms that would be. """
@@ -2458,6 +2522,129 @@ class RoomHeatLoad:
             side="left", padx=(6, 0))
         dialog.bind("<Escape>", lambda _e: dialog.destroy())
 
+    # -- U-values read per element --
+
+    def _lookup_u_properties(self) -> None:
+        """ The property each part's U-value is read from when you have not picked one, looked up by its name with
+        ResolveNames, never guessed: exactly one property of that name (of the part's group, such as
+        Pset_WindowCommon, when there are several) is preselected; several of them, or only close matches, are offered
+        for you to pick; with none, nothing is read. """
+        self.u_lookup = {}
+        try:
+            results = run_tapir("ResolveNames", {"names": [{"name": name, "kind": "Property"}
+                                                           for name in U_PROPERTY_NAMES]}).get("results", [])
+        except ArchicadError as e:
+            print(f"Cannot look up the U-value properties: {e}")
+            return
+        found, close = [], []
+        for result in results:
+            if not isinstance(result, dict):
+                continue
+            for key, labels in (("found", found), ("closeMatches", close)):
+                for match in result.get(key) or []:
+                    guid = str(((match or {}).get("propertyId") or {}).get("guid") or "").lower()
+                    label = self.property_labels.get(guid)
+                    if label and label not in found and label not in labels:
+                        labels.append(label)
+        close = [label for label in close if label not in found]
+        for part in U_PROPERTY_PARTS:
+            group_of = {label: self.readable_properties[label]["group"] for label in found}
+            own = [label for label in found if U_PROPERTY_GROUPS[part].search(group_of[label])]
+            # a property whose group names another part (Pset_DoorCommon) is not this part's
+            neutral = [label for label in found if not any(U_PROPERTY_GROUPS[other].search(group_of[label])
+                                                           for other in U_PROPERTY_PARTS)]
+            candidates = own or neutral
+            pick = candidates[0] if len(candidates) == 1 else ""
+            self.u_lookup[part] = {"pick": pick, "offer": [] if pick else (candidates or found or close),
+                                   "close": not found}
+
+    def _apply_u_properties(self) -> None:
+        """ Your pick for each part, else the property the lookup found. """
+        for part, var in self.u_read_vars.items():
+            saved = self.data["uRead"].get(part)
+            if isinstance(saved, str):
+                var.set(saved if saved in self.readable_properties else "")
+            else:
+                var.set((self.u_lookup.get(part) or {}).get("pick", ""))
+        self._show_u_note()
+
+    def _u_property_picked(self, part: str) -> None:
+        self.data["uRead"][part] = self.u_read_vars[part].get()
+        self.save_data()
+        if self.model is not None:
+            with self.window.busy(_("Reading the U-values of the windows, doors and curtain walls...")):
+                self._read_u_values()
+            self._collect_constructions()
+        self._show_u_note()
+
+    def _u_elements(self, part: str) -> list[str]:
+        if self.model is None:
+            return []
+        if part == "glazing":
+            guids = [w["guid"] for w in self.model.walls if w["kind"] == "cw"]
+        else:
+            guids = [o["guid"] for o in self.model.openings if o["kind"] == part]
+        return list(dict.fromkeys(guids))
+
+    def _read_u_values(self) -> None:
+        """ The U-value of every window, door and curtain wall from the property picked for its part. """
+        self.u_values = {}
+        for part, var in self.u_read_vars.items():
+            target = self.readable_properties.get(var.get())
+            if target is None:
+                continue
+            values: dict[str, float | None] = {}
+            guids = self._u_elements(part)
+            for chunk in batched(guids, 200):
+                try:
+                    answer = run_tapir("GetPropertyValuesOfElements", {
+                        "elements": [{"elementId": {"guid": g}} for g in chunk],
+                        "properties": [{"propertyId": target["id"]}], "useSIUnits": True}).get(
+                        "propertyValuesForElements", [])
+                except ArchicadError as e:
+                    print(f"Cannot read {var.get()}: {e}")
+                    answer = []
+                answer = answer + [{}] * (len(chunk) - len(answer))
+                for guid, entry in zip(chunk, answer):
+                    values[guid] = property_u(entry)
+            self.u_values[part] = values
+
+    def _model_u(self, part: str, guid: str | None) -> float | None:
+        return (self.u_values.get(part) or {}).get(guid) if guid else None
+
+    def _show_u_note(self) -> None:
+        names = " / ".join(U_PROPERTY_NAMES)
+        lines = []
+        for part in U_PROPERTY_PARTS:
+            label = self.u_read_vars[part].get()
+            name = _(PARTS[part])
+            if label:
+                values = self.u_values.get(part)
+                if values is not None and values:
+                    lines.append(_("{part}: {count} of {total} have a U-value in {property}; the others fall back to "
+                                   "your entry for their library part (or for all curtain walls), else the suggestion "
+                                   "(U?).", part=name, count=sum(1 for v in values.values() if v is not None),
+                                   total=len(values), property=label))
+                elif not isinstance(self.data["uRead"].get(part), str):
+                    lines.append(_("{part}: {property} found by its name.", part=name, property=label))
+                continue
+            lookup = self.u_lookup.get(part)
+            saved = self.data["uRead"].get(part)
+            if isinstance(saved, str) or lookup is None:
+                continue
+            if lookup["offer"] and lookup["close"]:
+                lines.append(_("{part}: no property is named {names}; close: {labels}. Pick one if it holds the "
+                               "U-value.", part=name, names=names, labels=", ".join(lookup["offer"][:5])))
+            elif lookup["offer"]:
+                lines.append(_("{part}: no single property named {names} is clearly for it ({labels}); pick the one "
+                               "to read.", part=name, names=names, labels=", ".join(lookup["offer"][:5])))
+            else:
+                lines.append(_("{part}: this project has no property named {names}; no U-values are read. Pick a "
+                               "property if one holds them.", part=name, names=names))
+        self.u_read_note.configure(text=" ".join(lines) or _(
+            "Pick a number or text property to read each element's U-value from; leave it empty to use one value per "
+            "library part (curtain walls: one value)."))
+
     # -- saved entries --
 
     def _data_file(self) -> Path | None:
@@ -2667,6 +2854,11 @@ class RoomHeatLoad:
             except ArchicadError as e:
                 print(f"The room types and temperatures stored in the zones were not read: {e}")
                 self.model_inputs, replaced = {}, 0
+            self._lookup_u_properties()
+        self._apply_u_properties()
+        with self.window.busy(_("Reading the U-values of the windows, doors and curtain walls...")):
+            self._read_u_values()
+        self._show_u_note()
         self._types_changed(collect=False)
         self._prepare_rooms()
         self._show_stories()
@@ -3117,6 +3309,8 @@ class RoomHeatLoad:
             length = piece["lengthExt"] if external else piece["length"]
             common = {"part": part, "base": piece["base"], "element": piece["element"],
                       "elements": piece["elements"], "depth": wall_depth}
+            if part == "glazing":
+                common["uModel"] = self._model_u(part, piece["element"])
             if self._is_room(piece["neighbour"]):
                 result.append({**common, "use": "inside", "neighbour": piece["neighbour"], "area": length * height})
                 continue
@@ -3133,7 +3327,7 @@ class RoomHeatLoad:
                 match["area"] = max(0.0, match["area"] - opening["area"])
             result.append({"part": opening["kind"], "use": use, "neighbour": neighbour, "area": opening["area"],
                            "base": "lib:" + opening["libPart"], "element": opening["guid"], "elements": (),
-                           "depth": 0.0})
+                           "depth": 0.0, "uModel": self._model_u(opening["kind"], opening["guid"])})
         scale = zone["areaExt"] / zone["area"] if external and zone["area"] > EPSILON else 1.0
         floor_stack = zone["floorStack"]
         floor_base = model.stack_base([s["guid"] for s in floor_stack]) if floor_stack else "unknown"
@@ -3169,6 +3363,9 @@ class RoomHeatLoad:
             result.append({**ceiling, "use": "outside", "neighbour": None, "area": exposed_above * scale * slope})
         for b in result:
             b["key"] = f"{b['part']}|{b['use']}|{b['base']}"
+            # an element with its own U-value from a property is a construction of its own: (library part, U)
+            if b.get("uModel") is not None:
+                b["key"] += f"|U={b['uModel']:g}"
         return [b for b in result if b["area"] > EPSILON]
 
     def _needed_zones(self) -> list[str]:
@@ -3235,17 +3432,24 @@ class RoomHeatLoad:
                 last = time.monotonic()
             for b in self._boundaries(guid):
                 row = rows.setdefault(b["key"], {"key": b["key"], "part": b["part"], "use": b["use"],
-                                                 "base": b["base"], "area": 0.0, "elements": set(), "zones": set()})
+                                                 "base": b["base"], "uModel": b.get("uModel"),
+                                                 "area": 0.0, "elements": set(), "zones": set()})
                 row["area"] += b["area"]
                 row["elements"].update(g for g in (b.get("element"), *b.get("elements", ())) if g)
                 row["zones"].add(guid)
         return rows
 
-    def _construction_u(self, key: str, part: str, use: str, base: str) -> tuple[float | None, str, str]:
-        """ The U-value of a construction (not of the ground, which is worked out per room). """
-        entry = parse_number((self.data["constructions"].get(key) or {}).get("u"))
+    def _construction_u(self, b: dict) -> tuple[float | None, str, str]:
+        """ The U-value of a construction (not of the ground, which is worked out per room): your entry, else the
+        element's property, else the one derived from its building materials, else the suggestion. A window, door or
+        curtain wall without a value in its property has the key of its library part (or of every curtain wall), so it
+        falls back to your entry for that. """
+        part, use, base = b["part"], b["use"], b["base"]
+        entry = parse_number((self.data["constructions"].get(b["key"]) or {}).get("u"))
         if entry is not None:
             return entry, "entry", ""
+        if b.get("uModel") is not None:
+            return b["uModel"], "model", _("property {name}", name=self.u_read_vars[part].get())
         info = self.model.bases.get(base) if self.model else None
         if info and info["r"] is not None and part in ("wall", "floor", "ceiling") and use != "ground":
             u = u_value(info["r"], part, use)
@@ -3265,23 +3469,30 @@ class RoomHeatLoad:
         saved = self.data["constructions"]
         order = sorted(self.shown_construction_rows.values(), key=lambda r: (list(PARTS).index(r["part"]),
                                                                        list(USES).index(r["use"]),
-                                                                       self._base_name(r["base"])))
+                                                                       self._base_name(r["base"]),
+                                                                       r.get("uModel") or 0.0))
         for row in order:
             info = self.model.bases.get(row["base"]) or {}
             r = info.get("r")
             entry = (saved.get(row["key"]) or {}).get("u") or ""
             if row["use"] == "ground" and not entry:
                 derived = _("per room (EN ISO 13370)") if r is not None else ""
-                used, source, ref = (None, "derived", "") if r is not None else \
-                    self._construction_u(row["key"], row["part"], row["use"], row["base"])
+                used, source, ref = (None, "derived", "") if r is not None else self._construction_u(row)
             else:
                 derived = fmt(u_value(r, row["part"], row["use"]), 3) if r is not None and \
                     row["part"] in ("wall", "floor", "ceiling") and row["use"] != "ground" else ""
-                used, source, ref = self._construction_u(row["key"], row["part"], row["use"], row["base"])
+                used, source, ref = self._construction_u(row)
+            notes = [info.get("note", "")]
+            if row.get("uModel") is not None:
+                derived = fmt(row["uModel"], 3)
+                notes.append(_("property {name}", name=self.u_read_vars[row["part"]].get()))
+            elif row["part"] in self.u_values:
+                notes.append(_("no value in {name}", name=self.u_read_vars[row["part"]].get()))
             check = _("new") if row["key"] not in saved else ""
             if source in ("suggested", "missing"):
                 check = check or _("U?")
-            note = "; ".join(n for n in (info.get("note", ""), ref if source == "suggested" else "") if n)
+            notes.append(ref if source == "suggested" else "")
+            note = "; ".join(n for n in notes if n)
             thickness = info.get("thickness")
             tree.insert("", "end", iid=row["key"], tags=("check",) if check else (),
                         open=row["key"] in opened, values=(
@@ -3420,7 +3631,7 @@ class RoomHeatLoad:
                                                          height=fmt(zone["height"], 2))))
         for key, row in sorted(self.shown_construction_rows.items(), key=lambda item: self._base_name(item[1]["base"])):
             info = self.model.bases.get(row["base"]) or {}
-            used, source, _ref = self._construction_u(key, row["part"], row["use"], row["base"])
+            used, source, _ref = self._construction_u(row)
             reasons = []
             if info.get("note"):
                 reasons.append(info["note"])
@@ -3513,7 +3724,7 @@ class RoomHeatLoad:
             info = self.model.bases.get(b["base"]) or {}
             r = info.get("r")
             if r is None:
-                return self._construction_u(b["key"], b["part"], b["use"], b["base"])
+                return self._construction_u(b)
             lam = p["lambdaGround"]
             zone = self.model.zones[guid]
             building = b_dash.get(guid) or {}
@@ -3535,7 +3746,7 @@ class RoomHeatLoad:
             d_w = lam * (RSI["wall"] + r + RSE)
             return ground_wall_u(b["depth"], d_w, d_t, lam), "derived", \
                 _("EN ISO 13370 basement wall, z = {z} m", z=fmt(b["depth"], 2))
-        return self._construction_u(b["key"], b["part"], b["use"], b["base"])
+        return self._construction_u(b)
 
     def _external_wall_thickness(self, lines: list[dict]) -> float | None:
         """ The mean thickness of the walls of a room that face outside air or the ground (w of EN ISO 13370),
@@ -3973,6 +4184,12 @@ class RoomHeatLoad:
         for guid, value in sorted(self.model.lambda_entries.items()):
             inputs.append([_("λ of the building material {name}", name=(self.model.materials.get(guid) or {}).get(
                 "name", guid)), value, "W/(mK)", _(SOURCES["entry"]), ""])
+        for part in U_PROPERTY_PARTS:
+            label = self.u_read_vars[part].get()
+            picked = isinstance(self.data["uRead"].get(part), str)
+            inputs.append([_("U-value of each {part} from the property", part=_(PARTS[part])), label or "–", "",
+                           _(SOURCES["entry"]) if picked else _(SOURCES["model"]),
+                           "" if picked or not label else _("found by its name with ResolveNames")])
         for g, value in sorted(self.unheated_temperatures.items(), key=lambda item: zones[item[0]]["number"]):
             inputs.append([_("Temperature of the unheated room {room}",
                              room=f"{zones[g]['number']} {zones[g]['name']}".strip()), round(value, 1), "°C",
@@ -3981,7 +4198,7 @@ class RoomHeatLoad:
         construction_rows = []
         for key, row in self.construction_rows.items():
             info = self.model.bases.get(row["base"]) or {}
-            used, source, ref = self._construction_u(key, row["part"], row["use"], row["base"])
+            used, source, ref = self._construction_u(row)
             if row["use"] == "ground" and source != "entry" and info.get("r") is not None:
                 used, source, ref = None, "derived", _("per room (EN ISO 13370), see Boundaries")
             construction_rows.append([_(PARTS[row["part"]]), _(USES[row["use"]]), self._base_name(row["base"]),
@@ -4560,7 +4777,7 @@ GERMAN = {
     "the external outline could not be built; internal lengths are used":
         "der Außenumriss ließ sich nicht bilden; es werden Innenmaße verwendet",
     "Curtain walls bound {walls} of them, a shell is the roof of {shells}.":
-        "Vorhangfassaden begrenzen {walls} davon, eine Schale ist das Dach von {shells}.",
+        "Fassaden begrenzen {walls} davon, eine Schale ist das Dach von {shells}.",
     "parts of the outline have no wall or zone behind them; counted as outside":
         "Teile des Raumpolygons haben keine Wand und keinen Raum dahinter; als außen gerechnet",
     "curved zone edges are taken as straight": "gekrümmte Raumkanten werden gerade gerechnet",
@@ -4993,6 +5210,31 @@ GERMAN = {
     "θint of the zone category {name}": "θint der Raumkategorie {name}",
     "Zone category of the room {room}": "Raumkategorie des Raums {room}",
     "λ of the building material {name}": "λ des Baustoffs {name}",
+    # U-values read per element
+    "U-values of windows, doors and curtain walls read per element from a property":
+        "U-Werte von Fenstern, Türen und Fassaden je Bauteil aus einer Eigenschaft",
+    "Reading the U-values of the windows, doors and curtain walls...":
+        "U-Werte der Fenster, Türen und Fassaden werden gelesen...",
+    "{part}: {count} of {total} have a U-value in {property}; the others fall back to your entry for their library "
+    "part (or for all curtain walls), else the suggestion (U?).":
+        "{part}: {count} von {total} haben einen U-Wert in {property}; die übrigen nehmen Ihre Eingabe für ihr "
+        "Bibliothekselement (oder für alle Fassaden), sonst den Vorschlag (U?).",
+    "{part}: {property} found by its name.": "{part}: {property} über den Namen gefunden.",
+    "{part}: no property is named {names}; close: {labels}. Pick one if it holds the U-value.":
+        "{part}: keine Eigenschaft heißt {names}; ähnlich: {labels}. Eine wählen, wenn sie den U-Wert enthält.",
+    "{part}: no single property named {names} is clearly for it ({labels}); pick the one to read.":
+        "{part}: keine einzelne Eigenschaft namens {names} gehört eindeutig dazu ({labels}); die zu lesende wählen.",
+    "{part}: this project has no property named {names}; no U-values are read. Pick a property if one holds them.":
+        "{part}: dieses Projekt hat keine Eigenschaft namens {names}; es werden keine U-Werte gelesen. Eine "
+        "Eigenschaft wählen, wenn eine sie enthält.",
+    "Pick a number or text property to read each element's U-value from; leave it empty to use one value per library "
+    "part (curtain walls: one value).":
+        "Eine Zahl- oder Texteigenschaft wählen, aus der der U-Wert jedes Bauteils gelesen wird; leer lassen für einen "
+        "Wert je Bibliothekselement (Fassaden: ein Wert).",
+    "property {name}": "Eigenschaft {name}",
+    "no value in {name}": "kein Wert in {name}",
+    "U-value of each {part} from the property": "U-Wert je {part} aus der Eigenschaft",
+    "found by its name with ResolveNames": "über den Namen mit ResolveNames gefunden",
 }
 
 
