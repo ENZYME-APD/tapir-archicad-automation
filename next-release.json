@@ -89,6 +89,10 @@
     {
      "text": "Archicad's toolbars fill the rows again when its window changes width, instead of piling up at the left (Archicad 30 on Windows); the palette's three-dot menu turns it off.",
      "highlight": false
+    },
+    {
+     "text": "The Script Manager links to the GitHub Sponsors page of a script's author, when they have one, so you can support the people whose scripts you use.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -269,7 +273,7 @@
      "highlight": false
     },
     {
-     "text": "Tapir Share a Script...",
+     "text": "The Share a Script dialog asks only for an optional name to credit, and has you confirm that the file holds nothing confidential, as it becomes public; until the share service is switched on, Share still opens the website.",
      "highlight": false
     }
    ],
