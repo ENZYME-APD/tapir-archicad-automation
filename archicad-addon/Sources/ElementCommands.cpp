@@ -1530,15 +1530,17 @@ static void AddStairOutlineFromMemo (const API_ElementMemo& memo, const API_Plan
     AddStairWalkingLineFromMemo (memo.stairCenterWalkLine, plane, "centerWalkingLine", os);
 }
 
-// The section line and the depth line of a Section (CutPlane), or of an Elevation, live in the memo's
-// sectionSegmentMainCoords and sectionSegmentDepthCoords, 0-based pointers with
-// cutPlane.segment.nMainCoord and nDepthCoord points: the very ones CreateSectionsCommand
-// fills in to place one (#1607). The counts are checked against the pointer sizes. depth and
+// The section line, the marked distant area line and the depth line of a Section (CutPlane), or of an
+// Elevation, live in the memo's sectionSegmentMainCoords, sectionSegmentDistCoords and
+// sectionSegmentDepthCoords, 0-based pointers with cutPlane.segment.nMainCoord, nDistCoord and
+// nDepthCoord points (the main and depth lines are the very ones CreateSectionsCommand
+// fills in to place one, #1607; the distant area line #4613). The counts are checked against the pointer sizes. depth and
 // viewDirection are derived from the first segment of the section line and the first depth
 // point, the way CreateSections puts the depth line to the left of start -> end.
-static void AddSectionLinesFromMemo (const API_Guid& guid, GSSize nMainCoord, GSSize nDepthCoord, GS::ObjectState& os)
+static void AddSectionLinesFromMemo (const API_Guid& guid, GSSize nMainCoord, GSSize nDistCoord, GSSize nDepthCoord, GS::ObjectState& os)
 {
     const auto& mainCoords = os.AddList<GS::ObjectState> ("mainCoordinates");
+    const auto& distantAreaCoords = os.AddList<GS::ObjectState> ("distantAreaCoordinates");
     const auto& depthCoords = os.AddList<GS::ObjectState> ("depthCoordinates");
 
     API_ElementMemo memo = {};
@@ -1551,6 +1553,14 @@ static void AddSectionLinesFromMemo (const API_Guid& guid, GSSize nMainCoord, GS
         BMGetPtrSize (reinterpret_cast<GSPtr> (memo.sectionSegmentMainCoords)) / sizeof (API_Coord));
     for (GSIndex i = 0; i < nMain; ++i) {
         mainCoords (Create2DCoordinateObjectState (memo.sectionSegmentMainCoords[i]));
+    }
+    // The marked distant area line: memo sectionSegmentDistCoords, segment.nDistCoord points.
+    if (memo.sectionSegmentDistCoords != nullptr) {
+        const GSSize nDist = std::min<GSSize> (nDistCoord,
+            BMGetPtrSize (reinterpret_cast<GSPtr> (memo.sectionSegmentDistCoords)) / sizeof (API_Coord));
+        for (GSIndex i = 0; i < nDist; ++i) {
+            distantAreaCoords (Create2DCoordinateObjectState (memo.sectionSegmentDistCoords[i]));
+        }
     }
     if (nMain < 2) {
         return;
@@ -1827,9 +1837,20 @@ static GS::UniString DrawingLinkTypeToString (API_DrawingLinkTypeID linkType)
     }
 }
 
+static GS::UniString DrawingContentTypeToString (API_IDFTypeID idfTypeID)
+{
+    switch (idfTypeID) {
+        case API_IDFTypeDrawing:   return "Drawing";
+        case API_IDFTypeImage:     return "Image";
+        case API_IDFTypePdf:       return "PDF";
+        case API_IDFTypeUndefined:
+        default:                   return "Undefined";
+    }
+}
+
 // Adds the Drawing Manager columns that are not stored in API_DrawingType itself:
-// status (ACAPI_Drawing_CheckDrawingStatus), and the source link type and path
-// (ACAPI_Drawing_GetDrawingLink). Each is left out when its API call fails.
+// status (ACAPI_Drawing_CheckDrawingStatus), and the source link type, content type, path and
+// view path (ACAPI_Drawing_GetDrawingLink). Each is left out when its API call fails.
 static void AddDrawingManagerDetails (const API_Guid& drawingGuid, GS::ObjectState& os)
 {
     API_Guid guid = drawingGuid;
@@ -1856,6 +1877,11 @@ static void AddDrawingManagerDetails (const API_Guid& drawingGuid, GS::ObjectSta
     os.Add ("linkType", DrawingLinkTypeToString (linkInfo.linkTypeID));
     if (linkInfo.linkPath != nullptr) {
         os.Add ("linkPath", linkInfo.linkPath->ToDisplayText ());
+    }
+    os.Add ("linkContentType", DrawingContentTypeToString (linkInfo.idfTypeID));
+    // The path of the source view in the Project Navigator, which Archicad gives for view type links only.
+    if (linkInfo.viewPath != nullptr) {
+        os.Add ("linkViewPath", GS::UniString (linkInfo.viewPath, CC_UTF8));
     }
     // The navigator item the drawing shows: the same guid as the sourceNavigatorItemId of the
     // drawing's Layout Book item (see FindDrawingOfNavigatorItemInCurrentDatabase), so it can be
@@ -5654,6 +5680,16 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             case API_DoorID:
             case API_WindowID:
                 AddLibPartBasedElementDetails (typeSpecificDetails, elem.window.openingBase.libInd, elem.window.owner);
+                // The element's variation (API_Elem_Head::type.variationID): "Generic", or the
+                // four-character code of a corner window ("CRWD"), a wall end ("WAEN") and so on (#4613).
+                {
+#ifdef ServerMainVers_2600
+                    const API_ElemVariationID variationID = elem.header.type.variationID;
+#else
+                    const API_ElemVariationID variationID = elem.header.variationID;
+#endif
+                    typeSpecificDetails.Add ("variation", variationID == APIVarId_Generic ? GS::UniString ("Generic") : ToolVariationToString (variationID));
+                }
                 typeSpecificDetails.Add ("width", elem.window.openingBase.width);
                 typeSpecificDetails.Add ("height", elem.window.openingBase.height);
                 typeSpecificDetails.Add ("sillHeight", elem.window.lower);
@@ -6717,7 +6753,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // The fields CreateSections writes, read back (#1607).
                 typeSpecificDetails.Add ("name", GS::UniString (elem.cutPlane.segment.cutPlName));
                 typeSpecificDetails.Add ("idStr", GS::UniString (elem.cutPlane.segment.cutPlIdStr));
-                AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.cutPlane.segment.nMainCoord), static_cast<GSSize> (elem.cutPlane.segment.nDepthCoord), typeSpecificDetails);
+                AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.cutPlane.segment.nMainCoord), static_cast<GSSize> (elem.cutPlane.segment.nDistCoord), static_cast<GSSize> (elem.cutPlane.segment.nDepthCoord), typeSpecificDetails);
             } break;
 
             case API_ElevationID: {
@@ -6725,7 +6761,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // same memo fields as a section, so the section reader applies as it is.
                 typeSpecificDetails.Add ("name", GS::UniString (elem.elevation.segment.cutPlName));
                 typeSpecificDetails.Add ("idStr", GS::UniString (elem.elevation.segment.cutPlIdStr));
-                AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.elevation.segment.nMainCoord), static_cast<GSSize> (elem.elevation.segment.nDepthCoord), typeSpecificDetails);
+                AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.elevation.segment.nMainCoord), static_cast<GSSize> (elem.elevation.segment.nDistCoord), static_cast<GSSize> (elem.elevation.segment.nDepthCoord), typeSpecificDetails);
             } break;
 
             case API_InteriorElevationID:
