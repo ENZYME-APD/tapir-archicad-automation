@@ -4877,7 +4877,12 @@ static GS::Optional<GS::ObjectState> ApplyObjectLampDetails (
     const GS::ObjectState* offsetOS = parameters.Get ("offset");
     if (offsetOS != nullptr) {
         element.object.offset = Get2DCoordinateFromObjectState (*offsetOS);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_ObjectType, offset);
+        if (mask != nullptr) {
+            // Each coordinate, as ACAPI_ELEMENT_MASK_SET marks only the first byte of the member it names
+            // (see visibility below).
+            ACAPI_ELEMENT_MASK_SET (*mask, API_ObjectType, offset.x);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_ObjectType, offset.y);
+        }
     }
 
     if (parameters.Get ("useFixedAngle", boolValue)) {
@@ -5249,6 +5254,83 @@ static GSErrCode WriteObjectLampVisibilityWithoutMemo (const API_Guid& guid, con
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
+// Writes offset and fixedAngle of an Object or Lamp in a change of its own, without the parameter memo.
+static GSErrCode WriteObjectLampPlacementWithoutMemo (const API_Guid& guid, const API_Coord& offset, Int32 fixedAngle)
+{
+    API_Element element = {};
+    element.header.guid = guid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.object.offset = offset;
+    element.object.fixedAngle = fixedAngle;
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, offset.x);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, offset.y);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, fixedAngle);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// Reads an Object or Lamp back after ModifyObjects or ModifyLamps changed it and checks 'offset' and
+// 'useFixedAngle' given in item: Archicad answered NoError and kept the old values (#4619, Archicad 29
+// and 30 INT). A value not kept is written once more without the parameter memo, as the story
+// visibility is; one Archicad still does not keep fails the item, naming the field with the value read
+// back, and the element gets back the offset and fixedAngle it had (before), read back again.
+static GS::Optional<GS::UniString> KeepObjectLampPlacement (const API_Guid& guid, const GS::ObjectState& item, const API_ObjectType& before)
+{
+    const GS::ObjectState* offsetOS = item.Get ("offset");
+    bool requestedFixedAngle = false;
+    const bool hasFixedAngle = item.Get ("useFixedAngle", requestedFixedAngle);
+    if (offsetOS == nullptr && !hasFixedAngle) {
+        return {};
+    }
+    const API_Coord requestedOffset = offsetOS != nullptr ? Get2DCoordinateFromObjectState (*offsetOS) : before.offset;
+    const double tolerance = 0.0001;
+
+    API_Element readBack = {};
+    const auto unapplied = [&] () -> GS::Optional<GS::UniString> {
+        readBack = {};
+        readBack.header.guid = guid;
+        if (ACAPI_Element_Get (&readBack) != NoError) {
+            return GS::UniString ("offset and useFixedAngle (the element could not be read back to check them)");
+        }
+        GS::UniString list;
+        if (offsetOS != nullptr && (std::abs (readBack.object.offset.x - requestedOffset.x) >= tolerance || std::abs (readBack.object.offset.y - requestedOffset.y) >= tolerance)) {
+            list += GS::UniString::Printf ("offset (read back x %.4f, y %.4f)", readBack.object.offset.x, readBack.object.offset.y);
+        }
+        if (hasFixedAngle && (readBack.object.fixedAngle != 0) != requestedFixedAngle) {
+            list += (list.IsEmpty () ? "" : ", ") + GS::UniString ("useFixedAngle (read back ") + (readBack.object.fixedAngle != 0 ? "true" : "false") + ")";
+        }
+        if (list.IsEmpty ()) {
+            return {};
+        }
+        return list;
+    };
+
+    GS::Optional<GS::UniString> list = unapplied ();
+    if (!list.HasValue ()) {
+        return {};
+    }
+    const Int32 requestedFixedAngleValue = hasFixedAngle ? (requestedFixedAngle ? 1 : 0) : before.fixedAngle;
+    if (WriteObjectLampPlacementWithoutMemo (guid, requestedOffset, requestedFixedAngleValue) == NoError) {
+        list = unapplied ();
+        if (!list.HasValue ()) {
+            return {};
+        }
+    }
+
+    const bool putBack = WriteObjectLampPlacementWithoutMemo (guid, before.offset, before.fixedAngle) == NoError &&
+        ACAPI_Element_Get (&readBack) == NoError &&
+        std::abs (readBack.object.offset.x - before.offset.x) < tolerance &&
+        std::abs (readBack.object.offset.y - before.offset.y) < tolerance &&
+        (readBack.object.fixedAngle != 0) == (before.fixedAngle != 0);
+    return GS::UniString ("Archicad did not keep ") + *list + "." +
+        (putBack ? " The offset and fixed angle were put back as they were." : " The offset and fixed angle could not be put back as they were.") +
+        " The other details given were applied.";
+}
+
 static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& parameters, const char* arrayFieldName, API_ElemTypeID elemTypeID, const char* undoableCommandName)
 {
     GS::Array<GS::ObjectState> itemsWithDetails;
@@ -5282,6 +5364,7 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                 continue;
             }
             const API_StoryVisibility oldVisibility = element.object.visibility;
+            const API_ObjectType oldObject = element.object;
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -5337,6 +5420,10 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                     after.object.visibility.showRelBelow == oldVisibility.showRelBelow;
                 *unappliedVisibility += putBack ? " The story visibility was put back as it was." : " The story visibility could not be put back as it was.";
             }
+            const GS::Optional<GS::UniString> unappliedPlacement = KeepObjectLampPlacement (element.header.guid, item, oldObject);
+            if (unappliedPlacement.HasValue ()) {
+                unappliedVisibility = unappliedVisibility.HasValue () ? *unappliedVisibility + " " + *unappliedPlacement : *unappliedPlacement;
+            }
             executionResults (unappliedVisibility.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, *unappliedVisibility) : CreateSuccessfulExecutionResult ());
         }
 
@@ -5365,7 +5452,7 @@ GS::Optional<GS::UniString> ModifyObjectsCommand::GetInputParametersSchema () co
         "properties": {
             "objectsWithDetails": {
                 "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.",
                 "items": { "$ref": "#/ObjectModificationData" }
             }
         },
@@ -5414,7 +5501,7 @@ GS::Optional<GS::UniString> ModifyLampsCommand::GetInputParametersSchema () cons
         "properties": {
             "lampsWithDetails": {
                 "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.",
                 "items": { "$ref": "#/LampModificationData" }
             }
         },
