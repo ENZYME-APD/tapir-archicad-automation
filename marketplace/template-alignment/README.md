@@ -55,11 +55,21 @@ Save the project first, or work on a copy.
    (the replacement, or for *Rename (prefix)* the new name; empty takes the prefix), save, and
    *Read from Excel...*. Rows are found by their *GUID*, else by *Type* and name; rows that do not fit
    are listed in the *Report* tab.
-7. *Apply...* lists every change it will make and asks first. Then it imports, replaces, deletes and
-   renames, and the *Report* tab lists each change with what was done and what failed. After each step
-   it reads the project again: an attribute that Archicad did not delete, or kept a copy of, is reported
-   as such, never as done.
-8. *Export...* writes the list and the report into an Excel workbook.
+7. *Preview* lists every change *Apply...* would make in the *Report* tab, and changes nothing: it asks
+   Archicad with the dry runs of the commands (`dryRun`), so each row says *would be done*, *would fail*
+   (with the reason: a name not found in the template file, a Composite or Profile reference the
+   project has no attribute for, a replacement that would not be imported, a new name already taken)
+   or *check*: done, but worth a look first, for an import whose Building Material, Surface or Layer
+   taken by index (*Keep references by index*) has another name in the project than in the template,
+   for elements of hotlinked modules that keep the old attribute, and for Archicad's warnings. The
+   names by index are compared only when the template is open in a second Archicad, as only then are
+   its names of these types known. Decisions that cannot be carried out are listed as *skipped*.
+8. *Apply...* runs the same preview first, so the *Report* tab shows the whole list, and asks. Then it
+   imports, replaces, deletes and renames, and the *Report* tab lists each change with what was done
+   and what failed. After each step it reads the project again: an attribute that Archicad did not
+   delete, or kept a copy of, is reported as such, never as done.
+9. *Export...* writes the list and the report (the preview, or the result of *Apply*) into an Excel
+   workbook.
 
 ### Keeping the template's indexes
 
@@ -131,8 +141,8 @@ indexes, after you confirm. *Move values...* writes property values and may dele
 
 Each command is one Undo step in Archicad: an *Apply* makes one per attribute type imported, one per
 type replaced, one for the deletions and one for the renames, and with the template's indexes kept up
-to four per type moved, so Undo several times to take it all back. Comparing, saving, exporting and
-reading from Excel change nothing in the project.
+to four per type moved, so Undo several times to take it all back. Comparing, the preview, saving,
+exporting and reading from Excel change nothing in the project.
 
 Files it writes:
 - `Documents/Tapir/template-alignment/<project name>.json`: the saved decisions and options.
@@ -166,6 +176,10 @@ attributes of the one you pick. It contacts nothing else.
   has no attribute for one of its references; the report names those references, by the template's
   index and, when the template is open in a second Archicad, by name, so you can import or map them
   first.
+- The preview asks Archicad about the project as it is. A replacement that is imported first is only
+  checked for its import, the moves to the template's indexes are counted, not tried, and a reference
+  the dry run cannot map but the moves would put in place is listed as *check*. Renames are checked
+  by name, as Archicad has no dry run for them.
 - The *Template file* must be the template, not the open project itself; *Compare* and *Apply...* say
   so when it is.
 - Replacing or moving an attribute that windows and doors use (a line type or surface of their

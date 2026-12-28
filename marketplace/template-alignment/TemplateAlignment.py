@@ -20,8 +20,9 @@ decide per row, or for many rows at once, what happens: keep it, take the templa
 it with another attribute, delete it, rename it so it does not clash with the template, or import an
 attribute only the template has. The decisions are saved so you can go on later, can be exported to
 Excel and read back from it. Optionally the template's attributes get the template's indexes, and the
-project's attributes in their way move to free indexes. Nothing changes until you press Apply and
-confirm the list of changes; then a report says what was changed and what could not be.
+project's attributes in their way move to free indexes. Preview lists every change Apply would make, and
+what would fail, from Archicad's dry runs. Nothing changes until you press Apply and confirm that list;
+then a report says what was changed and what could not be.
 
 Two more tabs move the values of an old property to another property before the old one is deleted,
 and move the elements of an old classification system (for example Archicad Classification 26) to the
@@ -107,8 +108,10 @@ PROJECT_ACTIONS = [KEEP, TAKE, REPLACE, DELETE, RENAME]
 TEMPLATE_ACTIONS = [SKIP, IMPORT]
 FROM_TEMPLATE = " (from the template)"
 
-# The results of the report.
+# The results of the report. The preview's rows say what Apply would do (WOULD), what would fail (WOULD_FAIL) and
+# what would be done but needs a look first (CHECK, also after Apply).
 DONE, PARTLY, FAILED, SKIPPED = "done", "partly", "failed", "skipped"
+WOULD, WOULD_FAIL, CHECK = "would be done", "would fail", "check"
 
 # The columns of the export, which Read from Excel finds again by their heading (in either language).
 EXPORT_COLUMNS = [
@@ -120,7 +123,6 @@ EXPORT_COLUMNS = [
 ARCHICAD_PORTS = range(19723, 19744)
 DECISIONS_FOLDER = Path.home() / "Documents" / "Tapir" / "template-alignment"
 SETTINGS_FILE = Path.home() / "Documents" / "Tapir" / "template-alignment-settings.json"
-PREVIEW_LINES = 40
 
 # The language of the window: "en" or "de". English for every Archicad language but the German ones.
 LANGUAGE = "en"
@@ -344,6 +346,7 @@ class TemplateAlignment:
         self.window.add_button(tr("Export..."), self.export)
         self.window.add_button(tr("Read from Excel..."), self.import_decisions)
         self.window.add_button(tr("Save decisions"), self.save_decisions)
+        self.window.add_button(tr("Preview"), self.preview)
         self.window.add_button(tr("Apply..."), self.apply)
         self.window.add_button(tr("Compare"), self.compare, primary=True)
 
@@ -551,6 +554,9 @@ class TemplateAlignment:
         self.report_tree.tag_configure(FAILED, foreground="#c62828")
         self.report_tree.tag_configure(PARTLY, foreground="#ef6c00")
         self.report_tree.tag_configure(DONE, foreground="#2e7d32")
+        self.report_tree.tag_configure(WOULD_FAIL, foreground="#c62828")
+        self.report_tree.tag_configure(CHECK, foreground="#ef6c00")
+        self.report_tree.tag_configure(WOULD, foreground="#1565c0")
 
     # ---- the language ----
 
@@ -1297,12 +1303,15 @@ class TemplateAlignment:
                                 imported=imported, away=away, start=start))
         return lines, total
 
-    def apply(self) -> None:
+    def _prepare(self) -> tuple[dict, int | None, list[str]] | None:
+        """ The plan of the decisions, the index from which attributes in the way go (None: the indexes are not
+        kept) and the types given the template's indexes; None, with the reason in the status line, when there
+        is nothing to do. """
         if not self.rows:
             self.window.set_status(tr("Compare first."), "warning")
-            return
+            return None
         if self._template_is_project(self.template_path.get().strip()):
-            return
+            return None
         plan = self._plan()
         lines = self._plan_lines(plan)
         reindexed = self._types_to_reindex(plan)
@@ -1311,7 +1320,7 @@ class TemplateAlignment:
             start = self._index_start()
             if start is None:
                 self.window.set_status(tr("Type the index from which the attributes in the way go, 2 or more."), "warning")
-                return
+                return None
             index_lines, moving = self._index_lines(plan, start)
             if moving or lines:
                 lines += index_lines
@@ -1322,13 +1331,45 @@ class TemplateAlignment:
                 message += " " + tr("{count} decision(s) cannot be carried out and are left out, e.g. {name}: {problem}",
                                     count=len(plan["problems"]), name=row["name"] or row["template"], problem=problem)
             self.window.set_status(message, "warning")
+            return None
+        return plan, start, reindexed
+
+    def _clear_report(self) -> None:
+        self.tabs.select(3)
+        self.report_tree.delete(*self.report_tree.get_children())
+        self.report = []
+
+    def _preview_counts(self) -> dict[str, int]:
+        counts = {WOULD: 0, WOULD_FAIL: 0, CHECK: 0, SKIPPED: 0}
+        for line in self.report:
+            if line[2] in counts:
+                counts[line[2]] += 1
+        return counts
+
+    def preview(self) -> None:
+        """ Lists in the Report tab what Apply would do, with the commands' dry runs, and changes nothing. """
+        prepared = self._prepare()
+        if prepared is None:
             return
-        shown = "\n".join(lines[:PREVIEW_LINES])
-        if len(lines) > PREVIEW_LINES:
-            shown += "\n" + tr("... and {count} more (the palette's output lists all).", count=len(lines) - PREVIEW_LINES)
-        for line in lines:
-            print(tr("Planned: {line}", line=line))
-        message = tr("{count} change(s) to the project:", count=len(lines)) + f"\n\n{shown}\n\n"
+        self._run_preview(*prepared)
+        counts = self._preview_counts()
+        self.window.set_status(tr("Preview: {would} change(s) would be done, {failed} would fail, {check} to check, "
+                                  "{skipped} decision(s) left out. Nothing was changed; Export... writes the list.",
+                                  would=counts[WOULD], failed=counts[WOULD_FAIL], check=counts[CHECK],
+                                  skipped=counts[SKIPPED]),
+                               "warning" if counts[WOULD_FAIL] or counts[CHECK] else "ok")
+
+    def apply(self) -> None:
+        prepared = self._prepare()
+        if prepared is None:
+            return
+        plan, start, reindexed = prepared
+        self._run_preview(plan, start, reindexed)
+        counts = self._preview_counts()
+        message = tr("The Report tab lists every change Apply would make: {would} would be done, {failed} would fail "
+                     "and {check} need a look (an attribute of another name taken by index, hotlinked elements, "
+                     "Archicad's warnings).", would=counts[WOULD], failed=counts[WOULD_FAIL], check=counts[CHECK])
+        message += "\n\n"
         if plan["problems"]:
             row, problem = plan["problems"][0]
             message += tr("{count} decision(s) cannot be carried out and are left out, e.g. {name}: {problem}",
@@ -1340,11 +1381,10 @@ class TemplateAlignment:
                       "deletions, one for the renames and, when the template's indexes are kept, two or three per type "
                       "moved to other indexes. Save the project first. Apply?")
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message):
+            self.window.set_status(tr("Nothing was changed. The Report tab keeps the preview; Export... writes it."), "ok")
             return
         self.save_decisions()
-        self.tabs.select(3)
-        self.report_tree.delete(*self.report_tree.get_children())
-        self.report = []
+        self._clear_report()
         for row, problem in plan["problems"]:
             self._report(f"{tr(TYPE_LABELS[row['type']])} '{row['name'] or row['template']}'", tr(row["decision"]),
                          SKIPPED, problem)
@@ -1367,9 +1407,12 @@ class TemplateAlignment:
             self._read_project_attributes()
         failed = sum(1 for r in self.report if r[2] in (FAILED, PARTLY))
         done = sum(1 for r in self.report if r[2] == DONE)
-        self.window.set_status(tr("Done: {done} change(s) made, {failed} failed or only partly done. Press Compare to "
-                                  "see the project as it is now.", done=done, failed=failed),
-                               "warning" if failed else "ok")
+        check = sum(1 for r in self.report if r[2] == CHECK)
+        message = tr("Done: {done} change(s) made, {failed} failed or only partly done. Press Compare to see the "
+                     "project as it is now.", done=done, failed=failed)
+        if check:
+            message += " " + tr("{count} made but to check, see the Report tab.", count=check)
+        self.window.set_status(message, "warning" if failed or check else "ok")
 
     def _leaving_guids(self) -> set[str]:
         """ The attributes that are replaced, deleted or renamed later: before the import they are not moved to the
@@ -1431,7 +1474,13 @@ class TemplateAlignment:
                             self._report(f"{label} '{imported['name']}'", action, DONE,
                                          tr("already in the project, kept as it is"))
                         else:
-                            self._report(f"{label} '{imported['name']}'", action, DONE, str(outcome or ""))
+                            other = self._index_mismatches(imported, {})
+                            if other:
+                                self._report(f"{label} '{imported['name']}'", action, CHECK, str(outcome or "") + "; " +
+                                             tr("refers by index to attributes of another name: {references}",
+                                                references=other))
+                            else:
+                                self._report(f"{label} '{imported['name']}'", action, DONE, str(outcome or ""))
                     for name in sorted(wanted - found):
                         self._report(f"{label} '{name}'", action, FAILED, tr("not found in the template file"))
 
@@ -1453,6 +1502,227 @@ class TemplateAlignment:
             if text not in texts:
                 texts.append(text)
         return ", ".join(texts)
+
+    def _template_name_at(self, attribute_type: str, index) -> str:
+        """ The name of the template's attribute at the index, when the template's indexes of the type were read. """
+        return next((n for n, i in self.template_indexes.get(attribute_type, {}).items() if i == index), "")
+
+    def _moving_names(self, types: list[str]) -> dict[str, set[str]]:
+        """ Per type given the template's indexes, the names of the project's attributes that the first pass, before
+        the import, gives the template's index: all but those replaced, deleted or renamed later. """
+        leaving = self._leaving_guids()
+        return {t: {a.get("name", "") for a in self.project_attributes.get(t, [])
+                    if a["attributeId"]["guid"] not in leaving} for t in types}
+
+    @staticmethod
+    def _moves_to_template_index(attribute_type: str, name: str, moved: dict[str, set[str]]) -> bool:
+        """ Whether the project's attribute of this name will be at the template's index when the import runs. """
+        return bool(name) and name in moved.get(attribute_type, set())
+
+    def _index_mismatches(self, imported: dict, moved: dict[str, set[str]]) -> str:
+        """ The references of an imported attribute that were mapped by index (Keep references by index) to a project
+        attribute whose name is not the template's one at that index: the import puts the wrong Building Material,
+        Surface or Layer in. Only where the template's name is known (the template open in a second Archicad).
+        moved: the names the preview expects at the template's index once the template's indexes are given ({} for
+        the attributes as they are). """
+        texts = []
+        for reference in imported.get("references", []):
+            if reference.get("mappedBy") != "index":
+                continue
+            attribute_type, index = reference.get("attributeType", ""), reference.get("sourceIndex")
+            template_name = self._template_name_at(attribute_type, index)
+            if not template_name:
+                continue
+            if self._moves_to_template_index(attribute_type, template_name, moved):
+                continue
+            project = self.project_attributes.get(attribute_type, [])
+            guid = (reference.get("attributeId") or {}).get("guid")
+            holder = (next((a for a in project if a["attributeId"]["guid"] == guid), None) if guid else None) or next(
+                (a for a in project if a.get("index") == index), None)
+            if holder is None or holder.get("name", "") == template_name:
+                continue
+            text = tr("{type} {index}: '{template}' in the template, '{project}' in the project",
+                      type=tr(TYPE_LABELS.get(attribute_type, attribute_type)), index=index, template=template_name,
+                      project=holder.get("name", ""))
+            if text not in texts:
+                texts.append(text)
+        return ", ".join(texts)
+
+    def _unmapped_after_move(self, imported: dict, moved: dict[str, set[str]]) -> bool:
+        """ Whether every reference the dry run could not map is a Building Material, Surface or Layer reference that
+        the template's indexes, given before the import, put in place: the dry run checks the indexes as they are. """
+        unmapped = [r for r in imported.get("references", []) if r.get("mappedBy") == "none"]
+        if not unmapped or not self.by_index.get():
+            return False
+        return all(r.get("attributeType") not in ("Line", "Fill") and self._moves_to_template_index(
+            r.get("attributeType", ""), self._template_name_at(r.get("attributeType", ""), r.get("sourceIndex")), moved)
+            for r in unmapped)
+
+    # ---- the preview: the commands' dry runs ----
+
+    def _run_preview(self, plan: dict, start: int | None, reindexed: list[str]) -> None:
+        """ Fills the Report tab with what Apply would do, from the commands' dry runs, without changing anything. """
+        self._clear_report()
+        moved = self._moving_names(reindexed) if start is not None else {}
+        for row, problem in plan["problems"]:
+            self._report(f"{tr(TYPE_LABELS[row['type']])} '{row['name'] or row['template']}'", tr(row["decision"]),
+                         SKIPPED, problem)
+        with self.window.busy(tr("Asking Archicad what Apply would do...")):
+            importable = self._preview_imports(plan, moved)
+            self._preview_replacements(plan, importable)
+            self._preview_deletions(plan)
+            self._preview_renames(plan, importable)
+            if start is not None:
+                for line in self._index_lines(plan, start)[0]:
+                    self._report(tr("Indexes"), tr("Move to the template's index"), WOULD, line)
+
+    def _preview_imports(self, plan: dict, moved: dict[str, set[str]]) -> dict[str, set[str]]:
+        """ The import and overwrite rows of the preview, from one dry run of ImportAttributesFromProject for every
+        type, in the import order, so a Composite finds the lines and fills the same Apply would import first (a dry
+        run creates nothing, so only the same call knows them). The names are not per type in one call, so a line or
+        fill that only shares its name with an attribute to import counts as imported too; Apply imports it only when
+        it was decided on. Returns per type the names that would be in the project after the import. """
+        importable: dict[str, set[str]] = {}
+        path = self.template_path.get().strip()
+        types = [t for t in IMPORT_ORDER if plan["import"].get(t) or plan["overwrite"].get(t)]
+        if not types:
+            return importable
+        answers: dict[str, dict] = {}
+        error = "" if path else tr("pick the template file to import from")
+        if path:
+            names = sorted({n for t in types for n in plan["import"].get(t, set()) | plan["overwrite"].get(t, set())})
+            try:
+                result = run_tapir("ImportAttributesFromProject", {
+                    "projectFilePath": path, "attributeTypes": types, "attributeNames": names,
+                    "overwriteExisting": bool(plan["overwrite"]), "referencesByIndex": self.by_index.get(),
+                    "dryRun": True})
+                answers = dict(zip(types, result.get("attributesByType", [])))
+            except ArchicadError as e:
+                error = str(e)
+        for attribute_type in types:
+            label = tr(TYPE_LABELS[attribute_type])
+            existing = {a.get("name", "") for a in self.project_attributes.get(attribute_type, [])}
+            importable[attribute_type] = set()
+            item = answers.get(attribute_type) or {"error": {"message": error or tr("Archicad gave no answer for it")}}
+            by_name = {a.get("name"): a for a in item.get("attributes", [])}
+            for overwrite, wanted in ((False, plan["import"].get(attribute_type, set())),
+                                      (True, plan["overwrite"].get(attribute_type, set()))):
+                action = tr("Overwrite from the template") if overwrite else tr("Import from the template")
+                for name in sorted(wanted):
+                    what = f"{label} '{name}'"
+                    if not overwrite and name in existing:
+                        # Apply imports without overwriting: an attribute of this name stays as it is.
+                        importable[attribute_type].add(name)
+                        self._report(what, action, WOULD, tr("already in the project, kept as it is"))
+                        continue
+                    if "error" in item:
+                        self._report(what, action, WOULD_FAIL, _error_message(item))
+                        continue
+                    imported = by_name.get(name)
+                    if imported is None:
+                        self._report(what, action, WOULD_FAIL, tr("not found in the template file"))
+                        continue
+                    if imported.get("result") == "failed":
+                        details = _error_message(imported)
+                        missing = self._unmapped_references(imported)
+                        if missing:
+                            details += " " + tr("Missing in the project: {references}", references=missing)
+                        if self._unmapped_after_move(imported, moved):
+                            importable[attribute_type].add(name)
+                            self._report(what, action, CHECK, tr(
+                                "would be imported once the template's indexes are given; the dry run checks the "
+                                "indexes as they are now") + "; " + details)
+                        else:
+                            self._report(what, action, WOULD_FAIL, details)
+                        continue
+                    importable[attribute_type].add(name)
+                    other = self._index_mismatches(imported, moved)
+                    if other:
+                        self._report(what, action, CHECK, tr("refers by index to attributes of another name: "
+                                                             "{references}", references=other))
+                    else:
+                        self._report(what, action, WOULD, tr(str(imported.get("result") or "")))
+        return importable
+
+    def _preview_replacements(self, plan: dict, importable: dict[str, set[str]]) -> None:
+        """ The Delete and Replace rows: a dry run of DeleteAndReplaceAttributes for the replacements already in the
+        project; one to be imported first only says whether its import would work. """
+        for attribute_type, pairs in plan["replace"].items():
+            label = tr(TYPE_LABELS[attribute_type])
+            by_name = {a.get("name"): a["attributeId"] for a in self.project_attributes.get(attribute_type, [])}
+            items, rows = [], []
+            for row, target in pairs:
+                what, action = f"{label} '{row['name']}'", tr("Replace with '{target}'", target=target)
+                if target in by_name:
+                    items.append({"attributeId": row["attributeId"], "replacementAttributeId": by_name[target]})
+                    rows.append((row, target))
+                elif target in importable.get(attribute_type, set()):
+                    self._report(what, action, WOULD, tr("once '{target}' is imported from the template", target=target))
+                else:
+                    self._report(what, action, WOULD_FAIL, tr("'{target}' would not be imported, see above",
+                                                              target=target))
+            if not items:
+                continue
+            try:
+                answers = run_tapir("DeleteAndReplaceAttributes", {"attributeType": attribute_type, "attributes": items,
+                                                                   "dryRun": True}).get("attributes", [])
+            except ArchicadError as e:
+                answers = [{"error": {"message": str(e)}}] * len(rows)
+            for number, (row, target) in enumerate(rows):
+                item = answers[number] if number < len(answers) else {"error": {"message": tr("Archicad gave no answer for it")}}
+                what, action = f"{label} '{row['name']}'", tr("Replace with '{target}'", target=target)
+                if "error" in item:
+                    self._report(what, action, WOULD_FAIL, _error_message(item))
+                    continue
+                details = tr("{count} element(s) would change", count=len(item.get("elements", [])))
+                hotlinked = [e.get("elementId", {}).get("guid", "") for e in item.get("hotlinkElements", [])]
+                if hotlinked:
+                    details += "; " + tr("{count} element(s) of hotlinked modules keep the old one, replace it in their "
+                                         "module files: {guids}", count=len(hotlinked), guids=", ".join(hotlinked))
+                warnings = " ".join(item.get("warnings", []))
+                if warnings:
+                    details += "; " + warnings
+                self._report(what, action, CHECK if hotlinked or warnings else WOULD, details)
+
+    def _preview_deletions(self, plan: dict) -> None:
+        rows = plan["delete"]
+        if not rows:
+            return
+        try:
+            answers = run_tapir("DeleteAttributes", {"attributesToDelete": [
+                {"attributeType": r["type"], "attributeId": {"attributeId": r["attributeId"]}} for r in rows],
+                "dryRun": True}).get("executionResults", [])
+        except ArchicadError as e:
+            answers = [{"success": False, "error": {"message": str(e)}}] * len(rows)
+        for number, row in enumerate(rows):
+            item = answers[number] if number < len(answers) else {"success": False, "error": {"message": tr(
+                "Archicad gave no answer for it")}}
+            what = f"{tr(TYPE_LABELS[row['type']])} '{row['name']}'"
+            if item.get("success") is False or "error" in item:
+                self._report(what, tr("Delete"), WOULD_FAIL, _error_message(item))
+            else:
+                self._report(what, tr("Delete"), WOULD, tr("unused") if row["used"] is False else "")
+
+    def _preview_renames(self, plan: dict, importable: dict[str, set[str]]) -> None:
+        """ RenameAttributes has no dry run: a new name another attribute of the type keeps, or one the import brings,
+        would be refused. """
+        leaving = {r["attributeId"]["guid"] for r in plan["delete"]} | {
+            row["attributeId"]["guid"] for pairs in plan["replace"].values() for row, _target in pairs}
+        renamed = {r["attributeId"]["guid"] for r in plan["rename"]}
+        new_names: dict[tuple[str, str], int] = {}
+        for row in plan["rename"]:
+            key = (row["type"], row["target"])
+            new_names[key] = new_names.get(key, 0) + 1
+        for row in plan["rename"]:
+            what = f"{tr(TYPE_LABELS[row['type']])} '{row['name']}'"
+            action = tr("Rename to '{target}'", target=row["target"])
+            kept = [a for a in self.project_attributes.get(row["type"], []) if a.get("name") == row["target"]
+                    and a["attributeId"]["guid"] not in leaving | renamed]
+            if kept or row["target"] in importable.get(row["type"], set()) or new_names[(row["type"], row["target"])] > 1:
+                self._report(what, action, WOULD_FAIL, tr("another {type} would already be called '{target}'",
+                                                          type=tr(TYPE_LABELS[row["type"]]), target=row["target"]))
+            else:
+                self._report(what, action, WOULD)
 
     def _apply_replacements(self, plan: dict) -> None:
         for attribute_type, pairs in plan["replace"].items():
@@ -1938,6 +2208,9 @@ GERMAN = {
     "partly": "teilweise",
     "failed": "fehlgeschlagen",
     "skipped": "übersprungen",
+    "would be done": "würde ausgeführt",
+    "would fail": "würde fehlschlagen",
+    "check": "prüfen",
     "yes": "ja",
     "no": "nein",
     # the window
@@ -1953,6 +2226,7 @@ GERMAN = {
     "Read from Excel...": "Aus Excel lesen...",
     "Save decisions": "Entscheidungen speichern",
     "Apply...": "Anwenden...",
+    "Preview": "Vorschau",
     "Compare": "Vergleichen",
     "Template": "Vorlage",
     "Template file:": "Vorlagendatei:",
@@ -2149,10 +2423,34 @@ GERMAN = {
     "Type the index from which the attributes in the way go, 2 or more.":
         "Startindex für verdrängte Attribute eingeben (2 oder höher).",
     "No row has a decision that changes something.": "Keine Zeile hat eine Entscheidung, die etwas ändert.",
-    "... and {count} more (the palette's output lists all).":
-        "... und {count} weitere (vollständige Liste in der Ausgabe der Tapir-Palette).",
-    "Planned: {line}": "Geplant: {line}",
-    "{count} change(s) to the project:": "{count} Änderung(en) am Projekt:",
+    "Preview: {would} change(s) would be done, {failed} would fail, {check} to check, {skipped} decision(s) left out. "
+    "Nothing was changed; Export... writes the list.":
+        "Vorschau: {would} Änderung(en) würden ausgeführt, {failed} würden fehlschlagen, {check} zu prüfen, "
+        "{skipped} Entscheidung(en) ausgelassen. Nichts wurde geändert; Exportieren... schreibt die Liste.",
+    "The Report tab lists every change Apply would make: {would} would be done, {failed} would fail and {check} need "
+    "a look (an attribute of another name taken by index, hotlinked elements, Archicad's warnings).":
+        "Die Registerkarte Bericht listet jede Änderung, die Anwenden vornehmen würde: {would} würden ausgeführt, "
+        "{failed} würden fehlschlagen und {check} sind zu prüfen (über den Index ein Attribut anderen Namens, "
+        "Elemente aus Hotlink-Modulen, Warnungen von Archicad).",
+    "Nothing was changed. The Report tab keeps the preview; Export... writes it.":
+        "Nichts wurde geändert. Die Registerkarte Bericht behält die Vorschau; Exportieren... schreibt sie.",
+    "{count} made but to check, see the Report tab.":
+        "{count} ausgeführt, aber zu prüfen, siehe Registerkarte Bericht.",
+    "Asking Archicad what Apply would do...": "Archicad wird gefragt, was Anwenden tun würde ...",
+    "Indexes": "Indizes",
+    "created": "neu angelegt",
+    "overwritten": "überschrieben",
+    "unused": "nicht verwendet",
+    "refers by index to attributes of another name: {references}":
+        "verweist über den Index auf Attribute anderen Namens: {references}",
+    "{type} {index}: '{template}' in the template, '{project}' in the project":
+        "{type} {index}: „{template}“ in der Vorlage, „{project}“ im Projekt",
+    "would be imported once the template's indexes are given; the dry run checks the indexes as they are now":
+        "würde importiert, sobald die Indizes der Vorlage gesetzt sind; die Vorschau prüft die heutigen Indizes",
+    "once '{target}' is imported from the template": "sobald „{target}“ aus der Vorlage importiert ist",
+    "'{target}' would not be imported, see above": "„{target}“ würde nicht importiert, siehe oben",
+    "{count} element(s) would change": "{count} Element(e) würden geändert",
+    "another {type} would already be called '{target}'": "„{target}“ wäre schon der Name eines anderen Attributs ({type})",
     "{count} decision(s) cannot be carried out and are left out, e.g. {name}: {problem}":
         "{count} Entscheidung(en) können nicht ausgeführt werden und werden ausgelassen, z. B. {name}: {problem}",
     "Moving attributes to other indexes rewrites every element, view and Favorite that uses them, and can take long "
