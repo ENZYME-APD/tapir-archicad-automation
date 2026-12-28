@@ -2,6 +2,18 @@
 
 #include "CommandBase.hpp"
 
+// Sets the anchor of a placed Drawing. ACAPI_Element_Change resets anchorPoint to BottomLeft when it
+// is changed with useOwnOrigoAsAnchor false (confirmed by Graphisoft support), so anchorPoint is
+// written with useOwnOrigoAsAnchor true, and that is set back to false, when asked, by a change of
+// its own. Call it inside an undo step, and KeepDrawingAnchor after that step.
+GSErrCode SetDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor);
+// Reads the anchor back after the undo step of SetDrawingAnchor. On a clipped Drawing Archicad 29
+// reset it to BottomLeft when both changes were in one undo step, and kept it when each had its own
+// (#2970), so an anchor that was dropped is set again that way, with pos as it was. Returns
+// APIERR_REFUSEDPAR when the Drawing still does not have it, and inside a batch, whose one undo
+// step leaves no room for others. Call it outside an undo step.
+GSErrCode KeepDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor);
+
 class CreateDetailsCommand : public CommandBase
 {
 public:

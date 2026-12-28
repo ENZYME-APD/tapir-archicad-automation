@@ -2,6 +2,8 @@
 
 #include "MigrationHelper.hpp"
 
+#include <cmath>
+
 namespace {
 
 GS::ObjectState CreateDatabasesResponse (const GS::Array<GS::ObjectState>& databases)
@@ -1505,7 +1507,8 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
     // forced true to keep it made Archicad store pos as -(position * drawingScale * ratio)
     // (seen live on AC27). So a requested anchorPoint is not set here: CreateDrawingsCommand::Execute
     // applies it after the creation with ApplyDrawingAnchor, the same calls SetDetailsOfElements
-    // makes. useOwnOriginAsAnchor alone is set here. ChangeDrawingLink never passes an anchor.
+    // makes, and ChangeDrawingLinkCommand::Execute the old Drawing's with ApplyDrawingPlacement.
+    // useOwnOriginAsAnchor alone is set here.
     element.drawing.anchorPoint = APIAnc_MM;
     GS::UniString anchorPointStr;
     if (!item.Get ("anchorPoint", anchorPointStr)) {
@@ -1607,46 +1610,115 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
     return CreateElementIdObjectState (element.header.guid);
 }
 
-// Places a freshly created Drawing by anchorPoint, with the calls SetDetailsOfElements makes
-// (checked live on AC27: pos and offset come out right every time): first anchorPoint together
-// with useOwnOrigoAsAnchor true, then, unless the Drawing is to be placed by its own origin,
-// useOwnOrigoAsAnchor false alone, then pos written back to the position the Drawing was created
-// at. Called in a SEPARATE undo step from the creation, never right after it in the same one
-// (see ChangeDrawingLink's comment on that crash), with the Drawing's layout database current.
-static GSErrCode ApplyDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor, const API_Coord& pos)
+static GSErrCode GetDrawingElement (const API_Guid& guid, API_Element& element)
+{
+    element = {};
+    element.header.guid = guid;
+    return ACAPI_Element_Get (&element);
+}
+
+// To a hundredth of a millimeter on the layout.
+static bool IsSameLayoutPoint (const API_Coord& c1, const API_Coord& c2)
+{
+    return std::abs (c1.x - c2.x) < 1e-5 && std::abs (c1.y - c2.y) < 1e-5;
+}
+
+static bool HasDrawingAnchor (const API_DrawingType& drawing, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor)
+{
+    return drawing.anchorPoint == anchorPoint && drawing.useOwnOrigoAsAnchor == useOwnOrigoAsAnchor;
+}
+
+static GSErrCode WriteDrawingPos (const API_Guid& guid, const API_Coord& pos)
 {
     API_Element element = {};
-    element.header.guid = guid;
-    GSErrCode err = ACAPI_Element_Get (&element);
+    const GSErrCode err = GetDrawingElement (guid, element);
+    if (err != NoError || IsSameLayoutPoint (element.drawing.pos, pos)) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.drawing.pos = pos;
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, pos);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// The two halves of SetDrawingAnchor, each on the Drawing as it is now.
+static GSErrCode WriteDrawingAnchorPoint (const API_Guid& guid, API_AnchorID anchorPoint)
+{
+    API_Element element = {};
+    const GSErrCode err = GetDrawingElement (guid, element);
     if (err != NoError) {
         return err;
     }
-
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     element.drawing.anchorPoint = anchorPoint;
     element.drawing.useOwnOrigoAsAnchor = true;
     ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, anchorPoint);
     ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, useOwnOrigoAsAnchor);
-    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+static GSErrCode ClearDrawingOwnOriginAsAnchor (const API_Guid& guid)
+{
+    API_Element element = {};
+    const GSErrCode err = GetDrawingElement (guid, element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.drawing.useOwnOrigoAsAnchor = false;
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, useOwnOrigoAsAnchor);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+GSErrCode SetDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor)
+{
+    const GSErrCode err = WriteDrawingAnchorPoint (guid, anchorPoint);
+    return err != NoError || useOwnOrigoAsAnchor ? err : ClearDrawingOwnOriginAsAnchor (guid);
+}
+
+GSErrCode KeepDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor)
+{
+    API_Element before = {};
+    GSErrCode err = GetDrawingElement (guid, before);
+    if (err != NoError || HasDrawingAnchor (before.drawing, anchorPoint, useOwnOrigoAsAnchor)) {
+        return err;
+    }
+    if (UndoableBatchScope::IsOpen ()) {
+        return APIERR_REFUSEDPAR;
+    }
+
+    err = CallUndoableCommand ("Set Drawing Anchor", [&]() -> GSErrCode {
+        return WriteDrawingAnchorPoint (guid, anchorPoint);
+    });
+    if (err == NoError) {
+        err = CallUndoableCommand ("Set Drawing Anchor", [&]() -> GSErrCode {
+            const GSErrCode clearErr = useOwnOrigoAsAnchor ? NoError : ClearDrawingOwnOriginAsAnchor (guid);
+            return clearErr != NoError ? clearErr : WriteDrawingPos (guid, before.drawing.pos);
+        });
+    }
     if (err != NoError) {
         return err;
     }
 
-    if (!useOwnOrigoAsAnchor) {
-        ACAPI_ELEMENT_MASK_CLEAR (mask);
-        element.drawing.useOwnOrigoAsAnchor = false;
-        ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, useOwnOrigoAsAnchor);
-        err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
-        if (err != NoError) {
-            return err;
-        }
+    API_Element after = {};
+    err = GetDrawingElement (guid, after);
+    if (err != NoError) {
+        return err;
     }
+    return HasDrawingAnchor (after.drawing, anchorPoint, useOwnOrigoAsAnchor) ? NoError : APIERR_REFUSEDPAR;
+}
 
-    ACAPI_ELEMENT_MASK_CLEAR (mask);
-    element.drawing.pos = pos;
-    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, pos);
-    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+// Places a freshly created Drawing by anchorPoint (SetDrawingAnchor), then writes pos back to the
+// position the Drawing was created at (checked live on AC27: pos and offset come out right every
+// time). Called in a SEPARATE undo step from the creation, never right after it in the same one
+// (see ChangeDrawingLink's comment on that crash), with the Drawing's layout database current.
+static GSErrCode ApplyDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor, const API_Coord& pos)
+{
+    const GSErrCode err = SetDrawingAnchor (guid, anchorPoint, useOwnOrigoAsAnchor);
+    return err != NoError ? err : WriteDrawingPos (guid, pos);
 }
 
 // Moves a freshly created clipped Drawing of a view that stores its zoom to the pos it must have
@@ -1904,6 +1976,18 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
             }
             return NoError;
         });
+        // An anchor Archicad dropped in the undo step above is set again in steps of its own.
+        for (const AnchorFixup& fixup : anchorFixups) {
+            const GS::ObjectState& fixedResult = elementResults[fixup.resultIndex];
+            if (fixupErr != NoError || fixedResult.Get ("elementId") == nullptr) {
+                continue;
+            }
+            const GSErrCode err = KeepDrawingAnchor (fixup.drawingGuid, fixup.anchorPoint, fixup.useOwnOrigoAsAnchor);
+            if (err != NoError) {
+                elementResults[fixup.resultIndex] = CreateErrorResponse (err,
+                    "The Drawing was created, but its anchorPoint could not be applied.");
+            }
+        }
         if (fixupErr != NoError) {
             for (const PlacementFixup& fixup : placementFixups) {
                 elementResults[fixup.resultIndex] = CreateErrorResponse (fixupErr,
@@ -1951,11 +2035,149 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
 // a follow-up ACAPI_Element_Change - calling Change on an element immediately after creating
 // it, within the same undoable command, crashed Archicad's command layer in testing.
 //
+// The new Drawing is then compared with the old one. Where Archicad placed it differently (a
+// clipped Drawing's pos moved by about half the new view, and the anchor always came back
+// BottomLeft, #2970), pos, clip polygon and anchor are written in a second undo step, as a relink
+// in Archicad leaves all three alone. Only what differs is written, so a Drawing whose anchor was
+// never set, which reads BottomLeft like every new one, gets no anchor written. The old Drawing is
+// deleted once the new one is placed like it; when Archicad does not keep the placement, the new
+// one is deleted instead.
+//
 // Known gap: the Drawing Title marker's own position (a "Neig" sub-element,
 // APINeig_DrawingTitle) is not carried over. Neither the ACAPI documentation nor
 // Graphisoft's own support responses address this - it appears to be an unresolved,
 // undocumented corner of the API rather than something this command works around.
 // ============================================================================
+
+// The bounding box of a clip polygon as AddPolygonFromMemoCoords returns it.
+static API_Box GetClipPolygonBox (const GS::Array<GS::ObjectState>& clipCoords)
+{
+    API_Box box = {};
+    bool first = true;
+    for (const GS::ObjectState& coordState : clipCoords) {
+        const API_Coord c = Get2DCoordinateFromObjectState (coordState);
+        box.xMin = first ? c.x : std::min (box.xMin, c.x);
+        box.yMin = first ? c.y : std::min (box.yMin, c.y);
+        box.xMax = first ? c.x : std::max (box.xMax, c.x);
+        box.yMax = first ? c.y : std::max (box.yMax, c.y);
+        first = false;
+    }
+    return box;
+}
+
+// How the old Drawing of ChangeDrawingLink was placed: what a relink in Archicad leaves alone.
+struct DrawingPlacement {
+    API_Coord                  pos;
+    API_AnchorID               anchorPoint;
+    bool                       useOwnOrigoAsAnchor;
+    GS::Array<GS::ObjectState> clipCoords;      // empty when it is not clipped
+};
+
+static bool HasClipPolygon (const API_Guid& guid, const API_DrawingType& drawing, const GS::Array<GS::ObjectState>& clipCoords)
+{
+    if (clipCoords.IsEmpty ()) {
+        return true;
+    }
+    if (!drawing.isCutWithFrame) {
+        return false;
+    }
+    GS::ObjectState clipState;
+    AddPolygonFromMemoCoords (guid, clipState, "clipPolygon");
+    GS::Array<GS::ObjectState> coords;
+    clipState.Get ("clipPolygon", coords);
+    const API_Box wanted = GetClipPolygonBox (clipCoords);
+    const API_Box got = GetClipPolygonBox (coords);
+    return !coords.IsEmpty () &&
+        IsSameLayoutPoint (API_Coord { wanted.xMin, wanted.yMin }, API_Coord { got.xMin, got.yMin }) &&
+        IsSameLayoutPoint (API_Coord { wanted.xMax, wanted.yMax }, API_Coord { got.xMax, got.yMax });
+}
+
+// What of placement the Drawing does not have, comma separated; empty when it has all of it.
+static GS::UniString DescribeDrawingPlacementNotKept (const API_Guid& guid, const DrawingPlacement& placement)
+{
+    API_Element element = {};
+    if (GetDrawingElement (guid, element) != NoError) {
+        return "placement (the new Drawing could not be read back)";
+    }
+    GS::UniString notKept;
+    const auto add = [&notKept] (const char* name) {
+        notKept += notKept.IsEmpty () ? GS::UniString (name) : ", " + GS::UniString (name);
+    };
+    if (!IsSameLayoutPoint (element.drawing.pos, placement.pos)) {
+        add ("pos");
+    }
+    if (!HasClipPolygon (guid, element.drawing, placement.clipCoords)) {
+        add ("clipPolygon");
+    }
+    if (!HasDrawingAnchor (element.drawing, placement.anchorPoint, placement.useOwnOrigoAsAnchor)) {
+        add ("anchorPoint");
+    }
+    return notKept;
+}
+
+static GSErrCode WriteDrawingClipPolygon (const API_Guid& guid, const GS::Array<GS::ObjectState>& clipCoords)
+{
+    API_Element element = {};
+    GSErrCode err = GetDrawingElement (guid, element);
+    if (err != NoError || HasClipPolygon (guid, element.drawing, clipCoords)) {
+        return err;
+    }
+
+    GS::Array<API_Coord> coords;
+    for (const GS::ObjectState& coordState : clipCoords) {
+        coords.Push (Get2DCoordinateFromObjectState (coordState));
+    }
+    if (coords.GetSize () > 1 && IsSameLayoutPoint (coords.GetFirst (), coords.GetLast ())) {
+        coords.Pop ();
+    }
+    const Int32 nCoords = static_cast<Int32> (coords.GetSize ());
+
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    memo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr || memo.pends == nullptr) {
+        return APIERR_MEMFULL;
+    }
+    for (Int32 i = 0; i < nCoords; ++i) {
+        (*memo.coords)[i + 1] = coords[i];
+    }
+    (*memo.coords)[nCoords + 1] = (*memo.coords)[1];
+    (*memo.pends)[1] = nCoords + 1;
+
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.drawing.isCutWithFrame = true;
+    element.drawing.poly.nSubPolys = 1;
+    element.drawing.poly.nCoords   = nCoords + 1;
+    element.drawing.poly.nArcs     = 0;
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, isCutWithFrame);
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, poly);
+    return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);
+}
+
+// Gives the new Drawing of ChangeDrawingLink the placement of the old one, writing only what
+// differs. The order is the one that worked on AC29 (#2970): pos, which moves the clip polygon
+// with it, then the clip polygon, then the anchor; pos again in case the anchor moved it. Called
+// in a SEPARATE undo step from the creation, with the Drawing's layout database current.
+static GSErrCode ApplyDrawingPlacement (const API_Guid& guid, const DrawingPlacement& placement)
+{
+    GSErrCode err = WriteDrawingPos (guid, placement.pos);
+    if (err == NoError) {
+        err = WriteDrawingClipPolygon (guid, placement.clipCoords);
+    }
+    API_Element element = {};
+    if (err == NoError) {
+        err = GetDrawingElement (guid, element);
+    }
+    if (err == NoError && !HasDrawingAnchor (element.drawing, placement.anchorPoint, placement.useOwnOrigoAsAnchor)) {
+        err = SetDrawingAnchor (guid, placement.anchorPoint, placement.useOwnOrigoAsAnchor);
+        if (err == NoError) {
+            err = WriteDrawingPos (guid, placement.pos);
+        }
+    }
+    return err;
+}
 
 ChangeDrawingLinkCommand::ChangeDrawingLinkCommand () :
     CommandBase (CommonSchema::Used)
@@ -2022,6 +2244,23 @@ GS::ObjectState ChangeDrawingLinkCommand::Execute (const GS::ObjectState& parame
     const GSErrCode startingDatabaseErr = ACAPI_Database_GetCurrentDatabase (&startingDatabase);
     const ActiveWindowState startingWindow = GetActiveWindowState ();
     bool windowSwitched = false;
+
+    const auto deleteDrawing = [] (const API_Guid& guid) -> GSErrCode {
+        GS::Array<API_Guid> toDelete;
+        toDelete.Push (guid);
+        return ACAPI_Element_Delete (toDelete);
+    };
+    const char* const oldNotDeletedMessage = "The relinked Drawing was created, but the old one could not be deleted.";
+
+    // The new Drawings Archicad did not place like the old ones, which are still there.
+    struct PlacementFixup {
+        UIndex           resultIndex;
+        API_Guid         oldGuid;
+        API_Guid         newGuid;
+        API_Guid         layoutDatabaseGuid;
+        DrawingPlacement placement;
+    };
+    GS::Array<PlacementFixup> fixups;
 
     GS::Array<GS::ObjectState> results;
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("ChangeDrawingLinkCommand", [&]() -> GSErrCode {
@@ -2114,14 +2353,9 @@ GS::ObjectState ChangeDrawingLinkCommand::Execute (const GS::ObjectState& parame
             newDrawingItem.Add ("drawingScale", oldElement.drawing.drawingScale);
             newDrawingItem.Add ("modelOffset", Create2DCoordinateObjectState (oldElement.drawing.modelOffset));
             newDrawingItem.Add ("manualUpdate", oldElement.drawing.manualUpdate);
-            // anchorPoint/useOwnOriginAsAnchor are deliberately NOT carried over here.
-            // oldElement.drawing.anchorPoint cannot tell a deliberately set anchor from Archicad's
-            // own default: a Drawing whose anchor was never touched already reads back BottomLeft
-            // (ACAPI_Element_Create does not keep the anchor), so carrying it over would apply an
-            // anchor on every relink - confirmed live to move a relinked Drawing's content
-            // (right scale and rotation, wrong X/Y), which broke a real sales plan generator run.
-            // A caller that set an anchor on the old Drawing reapplies it afterward with
-            // SetDetailsOfElements.
+            // anchorPoint/useOwnOriginAsAnchor are NOT passed to the creation, which does not keep
+            // them: setting an anchor there on every relink moved the content (right scale and
+            // rotation, wrong X/Y). They are written below, only when the new Drawing differs.
             if (!oldClipCoords.IsEmpty ()) {
                 const auto& clipList = newDrawingItem.AddList<GS::ObjectState> ("clipPolygon");
                 for (const auto& coord : oldClipCoords) {
@@ -2137,11 +2371,18 @@ GS::ObjectState ChangeDrawingLinkCommand::Execute (const GS::ObjectState& parame
             }
             const API_Guid newGuid = GetGuidFromObjectState (*newElementIdState);
 
-            GS::Array<API_Guid> toDelete;
-            toDelete.Push (oldGuid);
-            err = ACAPI_Element_Delete (toDelete);
+            const DrawingPlacement placement = { oldElement.drawing.pos, oldElement.drawing.anchorPoint,
+                                                 oldElement.drawing.useOwnOrigoAsAnchor, oldClipCoords };
+            // A new Drawing's anchor is BottomLeft, so any other one has to be written.
+            if (placement.anchorPoint != APIAnc_LB || !DescribeDrawingPlacementNotKept (newGuid, placement).IsEmpty ()) {
+                fixups.Push ({ results.GetSize (), oldGuid, newGuid, GetGuidFromObjectState (*layoutDatabaseIdState), placement });
+                results.Push (CreateElementIdObjectState (newGuid));
+                continue;
+            }
+
+            err = deleteDrawing (oldGuid);
             if (err != NoError) {
-                results.Push (CreateErrorResponse (err, "The relinked Drawing was created, but the old one could not be deleted."));
+                results.Push (CreateErrorResponse (err, oldNotDeletedMessage));
                 continue;
             }
 
@@ -2150,6 +2391,62 @@ GS::ObjectState ChangeDrawingLinkCommand::Execute (const GS::ObjectState& parame
 
         return NoError;
     });
+
+    for (UIndex first = 0; undoErr == NoError && first < fixups.GetSize (); ) {
+        // The Drawings of one layout share the undo steps.
+        UIndex end = first + 1;
+        while (end < fixups.GetSize () && fixups[end].layoutDatabaseGuid == fixups[first].layoutDatabaseGuid) {
+            ++end;
+        }
+        GSErrCode groupErr = NoError;
+        if (startingDatabaseErr == NoError) {
+            windowSwitched = true;
+            groupErr = ActivateLayoutDatabase (fixups[first].layoutDatabaseGuid);
+        }
+
+        if (groupErr == NoError) {
+            groupErr = ACAPI_CallUndoableCommand ("ChangeDrawingLinkCommand - placement", [&]() -> GSErrCode {
+                for (UIndex i = first; i < end; ++i) {
+                    ApplyDrawingPlacement (fixups[i].newGuid, fixups[i].placement);     // read back below
+                }
+                return NoError;
+            });
+        }
+        GS::Array<GS::UniString> notKept;
+        for (UIndex i = first; i < end; ++i) {
+            const PlacementFixup& fixup = fixups[i];
+            GS::UniString missing = DescribeDrawingPlacementNotKept (fixup.newGuid, fixup.placement);
+            // An anchor Archicad dropped in the undo step above is set again in steps of its own.
+            if (missing == "anchorPoint" && groupErr == NoError &&
+                KeepDrawingAnchor (fixup.newGuid, fixup.placement.anchorPoint, fixup.placement.useOwnOrigoAsAnchor) == NoError) {
+                missing = DescribeDrawingPlacementNotKept (fixup.newGuid, fixup.placement);
+            }
+            notKept.Push (missing);
+        }
+
+        const GSErrCode deleteStepErr = ACAPI_CallUndoableCommand ("ChangeDrawingLinkCommand - delete", [&]() -> GSErrCode {
+            for (UIndex i = first; i < end; ++i) {
+                const PlacementFixup& fixup = fixups[i];
+                const GS::UniString& missing = notKept[i - first];
+                const GSErrCode deleteErr = deleteDrawing (missing.IsEmpty () ? fixup.oldGuid : fixup.newGuid);
+                if (!missing.IsEmpty ()) {
+                    results[fixup.resultIndex] = CreateErrorResponse (groupErr != NoError ? groupErr : APIERR_REFUSEDPAR,
+                        "Archicad did not keep the " + missing + " of the old Drawing on the relinked one. " +
+                        (deleteErr == NoError ? GS::UniString ("The relinked one was deleted again, and the old Drawing is as it was.")
+                                              : "The old Drawing is as it was, but the relinked one (" + APIGuidToString (fixup.newGuid) + ") could not be deleted."));
+                } else if (deleteErr != NoError) {
+                    results[fixup.resultIndex] = CreateErrorResponse (deleteErr, oldNotDeletedMessage);
+                }
+            }
+            return NoError;
+        });
+        if (deleteStepErr != NoError) {
+            for (UIndex i = first; i < end; ++i) {
+                results[fixups[i].resultIndex] = CreateErrorResponse (deleteStepErr, oldNotDeletedMessage);
+            }
+        }
+        first = end;
+    }
 
     if (windowSwitched) {
         RestoreActiveWindow (startingWindow);
