@@ -1478,6 +1478,47 @@
       "downloads": 136
     },
     {
+      "slug": "railing-auto-fix",
+      "name": "Railing Auto-Fix",
+      "summary": "Checks railings against code limits (rail heights, baluster gaps, post spacing) and solves the failing settings with the least change and material.",
+      "category": "quality-assurance",
+      "tags": [
+        "railings",
+        "balusters",
+        "handrails",
+        "guarding",
+        "code-check",
+        "optimisation"
+      ],
+      "author": {
+        "name": "Parikshit Wadhwa",
+        "github": "parikshit99"
+      },
+      "license": "MIT",
+      "entry": "RailingAutoFix.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.1",
+          "changelog": "First version. Names every railing, segment and check it could not check instead of counting it as meeting the limits, compares the balusters Archicad placed with the settings, and says what a refused railing really is after Apply. Not for Archicad 26, where Archicad refuses the changes.",
+          "commit": "a23ac516a78675d27321841469b125a92e19c005",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@a23ac516a78675d27321841469b125a92e19c005/marketplace/railing-auto-fix/RailingAutoFix.py",
+          "sha256": "0414a70ca32e83461699815dbda6df851186fb05305275db6fa2c4348b2ed606",
+          "date": "2026-12-16",
+          "time": "2026-12-16T03:22:57Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "reduce-polyline-points",
       "name": "Reduce Polyline Points",
       "summary": "Reduces the number of points of the selected polylines, e.g. contour lines, with a live preview; can smooth them and turn them into splines.",

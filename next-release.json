@@ -99,9 +99,13 @@
     {
      "text": "The marketplace script Stories to STL for 3D printing is now offered for Archicad 25 to 30, not only Archicad 28.",
      "highlight": false
+    },
+    {
+     "text": "The Railing Auto-Fix marketplace script checks railings against code limits (rail heights, baluster gaps, post spacing) and changes the failing segments' heights and baluster and pattern distributions with the least change and material, in one Undo step.",
+     "highlight": false
     }
    ],
-   "count": 2
+   "count": 3
   },
   {
    "key": "grasshopper",
@@ -336,7 +340,8 @@
  ],
  "newScripts": [
   "Hydraulic Balancing",
-  "Pen Mapping"
+  "Pen Mapping",
+  "Railing Auto-Fix"
  ],
  "newCommands": [
   {
