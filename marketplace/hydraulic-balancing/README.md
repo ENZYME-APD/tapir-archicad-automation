@@ -268,8 +268,8 @@ the engineer's drops are smaller. No radiator was undersized there. In his earli
 script gave 74.8 °C (heat generator up to 75 °C) and 89.5 °C (up to 90 °C); it now runs such a system at
 the 75 or 90 °C.
 
-**Not compared yet:** the pressure losses, valve presettings and pump head with an engineer's, and this
-version in Archicad.
+**Not compared yet:** the pressure losses, valve presettings and pump head with an engineer's. In Archicad 30
+this version gives the values of the example above.
 
 **Open:** the pump head was 25.6 kPa in the Archicad 26 model and 30.6 kPa in the Archicad 30 model of the
 same building, and 88 instead of 2 valves were above 20 kPa. The pipes drawn in the Archicad 30 model are
