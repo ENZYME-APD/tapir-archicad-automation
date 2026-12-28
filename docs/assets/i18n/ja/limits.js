@@ -121,6 +121,10 @@
         'パネルがライブラリ部品オブジェクトであるカーテンウォールのパネルクラスに、外側・内側・エッジの表面を設定する',
     'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
         'Archicad のカーテンウォールのパネル設定で表面を設定してください。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> は Archicad が保持しなかった表面を示すエラーを返し、カーテンウォールを元の状態に戻します。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> はそのようなクラスを <code>hasLibraryPart</code> で示します。',
+    'Make a curtain wall panel class whose panels are generic panels, without a library part':
+        'ライブラリ部品を使わない汎用パネルのカーテンウォールパネルクラスを作る',
+    'Keep the library part the panel classes of a new curtain wall have: it is Archicad\'s plain panel. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> sets its thickness, or gives the class another library part; for a Generic class it answers an error and puts the curtain wall back as it was.':
+        '新しいカーテンウォールのパネルクラスが持つライブラリ部品をそのまま使います。これが Archicad の単純なパネルです。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> で厚さを設定したり、クラスに別のライブラリ部品を割り当てたりできます。Generic のクラスにはエラーを返し、カーテンウォールを元に戻します。',
     'Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge':
         '円弧、円、曲面壁、またはスラブの曲線エッジに半径寸法を作成する',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
