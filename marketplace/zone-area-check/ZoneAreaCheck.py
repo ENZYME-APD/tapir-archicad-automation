@@ -72,8 +72,9 @@ PARALLEL = 1e-4  # the cross product of two unit directions below which they are
 _NUMBER = re.compile(r"[-+−]?\d[\d.,'\s  ]*")
 
 
-def parse_number(text: str) -> float | None:
-    """ The first number in a displayed value such as "1 234,5 m²" or "1,234.5". """
+def parse_number(text: str, comma_thousands: bool = False) -> float | None:
+    """ The first number in a displayed value such as "1 234,5 m²" or "1,234.5". A single comma is the decimal
+    separator; with comma_thousands one before exactly three digits groups the thousands ("1,500"). """
     match = _NUMBER.search(text)
     if not match:
         return None
@@ -82,7 +83,7 @@ def parse_number(text: str) -> float | None:
         # the separator that comes last is the decimal one
         thousands = "," if number.rfind(".") > number.rfind(",") else "."
         number = number.replace(thousands, "")
-    elif number.count(",") > 1:
+    elif number.count(",") > 1 or (comma_thousands and re.fullmatch(r"[-+]?[1-9]\d{0,2},\d{3}", number)):
         number = number.replace(",", "")
     elif number.count(".") > 1:
         number = number.replace(".", "")
@@ -94,7 +95,7 @@ def parse_number(text: str) -> float | None:
 
 def natural_key(text: str):
     """ Sorts "2" before "10". """
-    return [(0, float(part), "") if part.isdigit() else (1, 0.0, part.lower()) for part in re.split(r"(\d+)", text)]
+    return [(0, float(part), "") if part.isdecimal() else (1, 0.0, part.lower()) for part in re.split(r"(\d+)", text)]
 
 
 def to_hex(rgb) -> str:
@@ -163,6 +164,7 @@ class ZoneAreaCheck:
         self.zones: list[dict] = []  # {"elementId", "number", "name", "story", "measured", "target", "difference", "status"}
         self.shown: list[dict] = []
         self.property_name = ""
+        self.is_area_property = False  # its values are read in m², whatever the project's units
         self.dimension_notes: dict[str, str] = {}  # zone guid -> what Dimension perimeters did with it
         self.favorites: list[str] = []
         self.layers: dict[str, int] = {}
@@ -339,7 +341,7 @@ class ZoneAreaCheck:
             stories = get_story_names()
             details = get_details_of_elements(zones, ["floorIndex", "details"])
             measured: list[float | None] = []
-            targets: list[float | None] = []
+            targets: list[str] = []
             for chunk in batched(zones):
                 self.window.set_status(f"Reading the areas... {len(measured)} / {len(zones)}")
                 quantities = run_tapir("GetQuantitiesOfElements", {"elements": chunk}).get("quantitiesOfElements", [])
@@ -347,11 +349,10 @@ class ZoneAreaCheck:
                     value = (item.get("quantities") or {}).get(area_key) if "error" not in item else None
                     measured.append(value if isinstance(value, (int, float)) else None)
                 values = run_tapir("GetPropertyValuesOfElements", {
-                    "elements": chunk, "properties": [{"propertyId": prop["propertyId"]}]})
+                    "elements": chunk, "properties": [{"propertyId": prop["propertyId"]}], "useSIUnits": True})
                 for entry in values.get("propertyValuesForElements", []):
                     item = (entry.get("propertyValues") or [{}])[0]
-                    text = (item.get("propertyValue") or {}).get("value", "")
-                    targets.append(parse_number(str(text)) if text not in (None, "") else None)
+                    targets.append(str((item.get("propertyValue") or {}).get("value") or ""))
             if len(measured) != len(zones) or len(targets) != len(zones):
                 raise ArchicadError("Archicad returned a different number of results than zones asked for.")
 
@@ -365,11 +366,12 @@ class ZoneAreaCheck:
                 "floorIndex": detail.get("floorIndex", 0),
                 "story": stories.get(detail.get("floorIndex"), str(detail.get("floorIndex", ""))),
                 "measured": area,
-                "targetValue": target,
+                "targetText": target,
                 "target": None,
             })
         self.zones.sort(key=lambda z: (z["floorIndex"], natural_key(z["number"]), natural_key(z["name"])))
         self.property_name = prop.get("propertyName", "")
+        self.is_area_property = prop.get("propertyMeasureType") == "Area"
         self.tree.selection_set(())
         self._reclassify()
 
@@ -381,10 +383,11 @@ class ZoneAreaCheck:
 
     def _reclassify(self) -> None:
         tolerance = self._tolerance()
-        unit_factor = dict(UNITS)[self.unit.get()]
+        unit_factor = 1.0 if self.is_area_property else dict(UNITS)[self.unit.get()]
         for zone in self.zones:
-            # the property's number is in the chosen unit; the list shows square meters
-            zone["target"] = zone["targetValue"] * unit_factor if zone["targetValue"] is not None else None
+            # the number of a number or text property is in the chosen unit; the list shows square meters
+            target = parse_number(zone["targetText"], comma_thousands=unit_factor != 1.0)
+            zone["target"] = target * unit_factor if target is not None else None
             measured, target = zone["measured"], zone["target"]
             zone["difference"] = None
             if measured is None:

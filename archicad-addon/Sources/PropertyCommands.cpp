@@ -1619,6 +1619,32 @@ GS::Optional<GS::UniString> SetPropertyValuesOfElementsCommand::GetRawResponseSc
     })";
 }
 
+// Archicad answers NoError for some built-in properties and keeps the old value, e.g. for the Element ID of an
+// Electrical Device in Archicad 30. So a built-in single text (the only values that read back exactly as they were
+// written) is read back after the write; false when Archicad shows another text than the one written.
+static bool IsBuiltInTextKept (const API_Guid& elemGuid, const API_Property& written)
+{
+    const API_PropertyDefinition& definition = written.definition;
+    if (definition.definitionType == API_PropertyCustomDefinitionType || definition.valueType != API_PropertyStringValueType ||
+        definition.collectionType != API_PropertySingleCollectionType || written.isDefault ||
+        written.value.variantStatus != API_VariantStatusNormal) {
+        return true;
+    }
+    GS::Array<API_Property> stored;
+    if (ACAPI_Element_GetPropertyValuesByGuid (elemGuid, { definition.guid }, stored) != NoError || stored.GetSize () != 1 ||
+        stored[0].status != API_Property_HasValue) {
+        return true;    // not readable: no proof that it was not kept
+    }
+    return stored[0].value.singleVariant.variant.uniStringValue == written.value.singleVariant.variant.uniStringValue;
+}
+
+static GS::ObjectState CreateSetPropertyResult (const API_Guid& elemGuid, const API_Property& written)
+{
+    return IsBuiltInTextKept (elemGuid, written)
+        ? CreateSuccessfulExecutionResult ()
+        : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep the new value of the property for this element");
+}
+
 GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementPropertyValues;
@@ -1787,8 +1813,15 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
             // One call writes all values of the element; if it fails, the values are written
             // one by one, so each value gets its own error.
             if (propertiesToSet.GetSize () > 1 && ACAPI_Element_SetProperties (elemGuid, propertiesToSet) == NoError) {
-                for (const UIndex resultIndex : propertiesToSetResultIndices) {
-                    results[resultIndex] = CreateSuccessfulExecutionResult ();
+                for (UIndex i = 0; i < propertiesToSet.GetSize (); ++i) {
+                    // A value that a later one of the same property replaces is not looked for in the element.
+                    bool replaced = false;
+                    for (UIndex j = i + 1; j < propertiesToSet.GetSize () && !replaced; ++j) {
+                        replaced = propertiesToSet[j].definition.guid == propertiesToSet[i].definition.guid;
+                    }
+                    results[propertiesToSetResultIndices[i]] = replaced
+                        ? CreateSuccessfulExecutionResult ()
+                        : CreateSetPropertyResult (elemGuid, propertiesToSet[i]);
                 }
                 changeReporter.MarkChanged (elemGuid);
                 continue;
@@ -1800,7 +1833,7 @@ GS::ObjectState SetPropertyValuesOfElementsCommand::Execute (const GS::ObjectSta
                     changeReporter.MarkChanged (elemGuid);
                 }
                 results[propertiesToSetResultIndices[i]] = err == NoError
-                    ? CreateSuccessfulExecutionResult ()
+                    ? CreateSetPropertyResult (elemGuid, propertiesToSet[i])
                     : CreateFailedExecutionResult (err, "Failed to set property value for element");
             }
         }

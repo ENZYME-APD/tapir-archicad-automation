@@ -117,6 +117,10 @@
         '为面板是库部件对象的幕墙面板类设置外侧、内侧或边缘表面',
     'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
         '请在 Archicad 的幕墙面板设置中设置表面。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> 会返回一个错误，指出 Archicad 未保留的表面，并将幕墙恢复原样；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 通过 <code>hasLibraryPart</code> 标明这样的类。',
+    'Make a curtain wall panel class whose panels are generic panels, without a library part':
+        '创建一个幕墙面板类，其面板是不带库部件的通用面板',
+    'Keep the library part the panel classes of a new curtain wall have: it is Archicad\'s plain panel. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> sets its thickness, or gives the class another library part; for a Generic class it answers an error and puts the curtain wall back as it was.':
+        '保留新幕墙的面板类所带的库部件：它就是 Archicad 的普通面板。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> 可设置其厚度，或为该类指定其他库部件；对于 Generic 类，该命令返回错误并将幕墙恢复原状。',
     'Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge': '为圆弧、圆、弧形墙或弧形楼板边缘创建半径标注',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         '在 Archicad 中放置半径标注，再用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取它，它会返回 Archicad 存储该标注的方式。创建命令需要的正是这些读数。',
@@ -132,6 +136,10 @@
     'Turn an automatic zone into a manual one': '把自动区域改为手动区域',
     'Delete the zone and create it again as a manual zone, from its polygon, with <a href="../archicad-addon/#CreateZones">CreateZones</a>.':
         '删除该区域，然后用 <a href="../archicad-addon/#CreateZones">CreateZones</a> 按其多边形重新创建为手动区域。',
+    'Test whether an automatic zone would find a closed boundary at a point, without placing one':
+        '在不放置区域的情况下，检查自动区域在某一点能否找到闭合边界',
+    'Place the zone with <a href="../archicad-addon/#CreateZones">CreateZones</a> (<code>geometry.referencePosition</code>), see whether Archicad accepts it, and delete it again. A script can estimate gaps beforehand from the walls and columns of <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and their <code>zoneRel</code>, but that is its own guess, not Archicad\'s answer.':
+        '用 <a href="../archicad-addon/#CreateZones">CreateZones</a>（<code>geometry.referencePosition</code>）放置区域，看 Archicad 是否接受，然后再将其删除。脚本可以事先根据 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 中的墙和柱及其 <code>zoneRel</code> 估计缺口，但那只是它自己的猜测，不是 Archicad 的答案。',
     'Change the height of a slanted curtain wall': '修改倾斜幕墙的高度',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         '用 <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> 重新创建，给出其 <code>angle</code> 和新的 <code>height</code>。',
@@ -193,6 +201,10 @@
         '设置尺寸标注文字的图层、默认文字、引线点或三维位置，或其测量值',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         '尺寸标注的文字位于尺寸标注的图层上：将尺寸标注移到另一个图层（SetDetailsOfElements 的 layerIndex）。用尺寸标注命令写入测量点自己的文字，在 Archicad 有引线的地方（线性和角度标注）写入引线。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名这些字段的错误，尺寸标注保持原样。',
+    'Set the GDL parameters of a railing\'s posts, for example after changing their library part':
+        '设置栏杆立柱的 GDL 参数，例如在更换其库部件之后',
+    'Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.':
+        '在 Archicad 中用一个栏杆或栏杆收藏夹设置好立柱，再用 <a href="../archicad-addon/#CreateRailings">CreateRailings</a>（<code>favoriteName</code> 或 <code>templateElementId</code>）由它创建栏杆。<a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> 可读取已放置立柱的参数。',
     'Give one edge of a shell its own surface': '为壳体的一条边指定单独的表面',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep, with the rest of the item written.':
         '用 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 的 sideMaterial 设置整个壳体的侧面表面。对于 Archicad 未保留的 edgeMaterials，<a href="../archicad-addon/#ModifyShells">ModifyShells</a> 会返回错误，并写入给出的其余设置。',
@@ -260,6 +272,9 @@
 
     // Navigator and views
     'Navigator and views': '导航器与视图',
+    'Rely on the 3D window keeping exactly the size that was set': '依赖三维窗口准确保持所设置的大小',
+    'Read the size again with <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> in a call of its own after <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a>, and use the size you read. It can be one pixel off, most often after the first resize.':
+        '在 <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a> 之后，用单独的一次调用通过 <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> 重新读取大小，并使用读到的大小。它可能相差一个像素，多发生在第一次调整大小之后。',
     'Tell whether an element is cut by the 3D window\'s cutaway or a section plane': '判断一个构件是否被 3D 窗口的剖切或剖面平面切割',
     '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
         '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> 可判断构件在 3D 模型中是否有实体；被切割但仍保留实体的构件显示为存在。',
@@ -389,6 +404,9 @@
     'Choose the output format (PDF, DWG, DXF …) of a publisher set per call': '每次调用时选择发布集的输出格式（PDF、DWG、DXF …）',
     'Make one publisher set per format in Archicad’s Organizer once, then publish the one you need with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>; its answer lists the files written (<code>writtenFiles</code>).':
         '在 Archicad 的 Organizer 中为每种格式各建一个发布集（只需一次），然后用 <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 发布需要的那个；它的返回结果会列出写出的文件（<code>writtenFiles</code>）。',
+    'Know which files a Publisher Set will write, or overwrite, before publishing it': '在发布之前了解发布器集将写入或覆盖哪些文件',
+    '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> gives the set\'s folder and <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> its items in their order, so a script can find missing and duplicate items and look for files whose name contains an item\'s name or ID. To be sure nothing is overwritten, publish into an empty folder. <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> lists the files it wrote.':
+        '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> 给出发布器集的文件夹，<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> 按顺序给出其中的项目，因此脚本可以找出缺失和重复的项目，并查找名称中包含项目名称或 ID 的文件。要确保不覆盖任何内容，请发布到空文件夹。<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 会列出已写入的文件。',
     'Create a revision Change without placing a Change Marker, or change the ID or description of an existing Change':
         '在不放置 Change Marker 的情况下创建修订 Change，或更改现有 Change 的 ID 或说明',
     'Create the Change together with its first marker with <a href="../archicad-addon/#CreateChangeMarkers">CreateChangeMarkers</a> (createChange). To change an existing Change, use Archicad’s Change Manager.':
@@ -446,4 +464,7 @@
         '在 Archicad 运行时，从插件或脚本中加载新的插件（.apx 或 .bundle）',
     'Add it in Archicad\'s Add-On Manager (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). An add-on that is already loaded is replaced only after Archicad quits, as the Tapir Installer does when it updates Tapir.':
         '请在 Archicad 的 Add-On Manager 中添加（Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add）。已加载的插件只有在 Archicad 退出后才能被替换，Tapir Installer 更新 Tapir 时就是这样做的。',
+    'Let a script list the texts and buttons of the dialog Archicad is waiting in': '让脚本列出 Archicad 正在等待的对话框中的文字和按钮',
+    'While such a dialog is open, commands are refused with error 4001, whose message names the dialog (<code>there is an open modal dialog: Work Environment</code>): show that to the user. With <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> turned on beforehand, Archicad closes its dialogs with their default button instead of waiting.':
+        '此类对话框打开时，命令会被拒绝并返回错误 4001，其消息会指出对话框名称（<code>there is an open modal dialog: Work Environment</code>）：请将其显示给用户。如果事先打开 <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a>，Archicad 会用默认按钮关闭其对话框，而不是等待。',
 });

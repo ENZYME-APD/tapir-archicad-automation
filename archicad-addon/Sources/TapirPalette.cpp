@@ -1,4 +1,5 @@
 #include "TapirPalette.hpp"
+#include "ToolbarReflow.hpp"
 #include <set>
 #include "UvManager.hpp" 
 #include "ResourceIds.hpp"
@@ -1002,7 +1003,7 @@ void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
 // What Tapir did in this project, the newest first; a line with elements shows them in the model.
 void TapirPalette::ShowMoreMenu ()
 {
-    enum : ULong { NothingYet = 1, LightUp = 2, FirstLine = 100 };
+    enum : ULong { NothingYet = 1, LightUp = 2, FitToolbars = 3, FirstLine = 100 };
     const auto text = [] (Int32 index) { return RSGetIndString (ID_ACTIVITY_STRINGS, index, ACAPI_GetOwnResModule ()); };
 
     std::vector<std::pair<ULong, GS::UniString>> items;
@@ -1023,9 +1024,15 @@ void TapirPalette::ShowMoreMenu ()
     }
     items.emplace_back (0, GS::EmptyUniString);
     items.emplace_back (LightUp, text (ID_ACTIVITY_STRINGS_LIGHT_UP));
+    if (ToolbarReflow::IsAvailable ()) {
+        items.emplace_back (FitToolbars, text (ID_ACTIVITY_STRINGS_FIT_TOOLBARS));
+    }
     std::vector<ULong> checked;
     if (paletteState.ShowsChanges ()) {
         checked.push_back (LightUp);
+    }
+    if (Config::Instance ().ToolbarsFitWindow ()) {
+        checked.push_back (FitToolbars);
     }
 
     const ULong chosen = ShowMenuAtMouse (items, checked);
@@ -1034,6 +1041,24 @@ void TapirPalette::ShowMoreMenu ()
         paletteState.Save ();
         if (!paletteState.ShowsChanges ()) {
             ModelActivity::PutOut ();
+        }
+    } else if (chosen == FitToolbars) {
+        const bool turnOn = !Config::Instance ().ToolbarsFitWindow ();
+        const bool saved = Config::Instance ().EditFile ([&] (std::string& configText) {
+            std::string result;
+            if (!SetTopLevelJsonBool (configText, "toolbarsFitWindow", turnOn, result)) {
+                return false;
+            }
+            configText = result;
+            return true;
+        });
+        if (!saved) {
+            DGAlert (DG_ERROR, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE, ACAPI_GetOwnResModule ()),
+                GS::UniString::Printf (RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT, ACAPI_GetOwnResModule ()),
+                    Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
+                GS::EmptyUniString, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_OK, ACAPI_GetOwnResModule ()));
+        } else if (turnOn) {
+            ToolbarReflow::ArrangeNow ();
         }
     } else if (chosen >= FirstLine && chosen < FirstLine + list.size ()) {
         ModelActivity::ShowLine (chosen - FirstLine);

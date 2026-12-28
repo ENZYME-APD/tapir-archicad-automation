@@ -22,6 +22,50 @@
  },
  "commands": [
   {
+   "name": "GetAddOnViewpointChildren",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Returns the direct children of an add-on viewpoint root or group. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "viewpointId": {
+      "$ref": "#/AddOnViewpointId",
+      "description": "The add-on viewpoint root or group to list the children of."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewpointId"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "viewpointIds": {
+      "type": "array",
+      "items": {
+       "$ref": "#/AddOnViewpointIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewpointIds"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAddOnViewpointChildrenComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetAddOnViewpointChildren.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpointChildren.py",
+    "description": "Lists the direct children of every add-on viewpoint root with GetAddOnViewpointChildren. Requires Archicad 27 or later.",
+    "code": "\"\"\"Lists the direct children of every add-on viewpoint root with GetAddOnViewpointChildren.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nroots = aclib.RunTapirCommand ('GetAddOnViewpointRoots')['viewpointIds']\nif not roots:\n    raise SystemExit ('No add-on viewpoint in the project.')\n\nfor root in roots:\n    aclib.PrintJson (aclib.RunTapirCommand ('GetAddOnViewpointChildren', {'viewpointId': root['viewpointId']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpointChildren"
+  },
+  {
    "name": "GetAddOnViewpoints",
    "group": "Navigator Commands",
    "version": "1.8.0",
@@ -88,38 +132,7 @@
       "type": "array",
       "description": "The add-on viewpoint items to create. The identifier of a new root or group is only known from the response, so create the parents in an earlier call.",
       "items": {
-       "type": "object",
-       "properties": {
-        "itemType": {
-         "$ref": "#/AddOnViewpointType"
-        },
-        "parentViewpointId": {
-         "$ref": "#/AddOnViewpointId",
-         "description": "The root or group to create the item in. Required for a group or a leaf node, ignored for a root."
-        },
-        "displayId": {
-         "type": "string",
-         "description": "The ID shown for the item in the Project Map."
-        },
-        "displayName": {
-         "type": "string",
-         "description": "The name shown for the item in the Project Map."
-        },
-        "viewSettingsFlags": {
-         "type": "integer",
-         "description": "The view settings flags of a leaf node, as Archicad stores them (a bit field). Ignored for a root or a group.",
-         "minimum": 0,
-         "maximum": 4294967295
-        },
-        "data": {
-         "type": "string",
-         "description": "Data to attach to the item, base64 encoded."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "itemType"
-       ]
+       "$ref": "#/AddOnViewpointCreationData"
       }
      }
     },
@@ -258,6 +271,40 @@
   }
  ],
  "schemaDefinitions": {
+  "AddOnViewpointCreationData": {
+   "type": "object",
+   "properties": {
+    "itemType": {
+     "$ref": "#/AddOnViewpointType"
+    },
+    "parentViewpointId": {
+     "$ref": "#/AddOnViewpointId",
+     "description": "The root or group to create the item in. Required for a group or a leaf node, ignored for a root."
+    },
+    "displayId": {
+     "type": "string",
+     "description": "The ID shown for the item in the Project Map."
+    },
+    "displayName": {
+     "type": "string",
+     "description": "The name shown for the item in the Project Map."
+    },
+    "viewSettingsFlags": {
+     "type": "integer",
+     "description": "The view settings flags of a leaf node, as Archicad stores them (a bit field). Ignored for a root or a group.",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "data": {
+     "type": "string",
+     "description": "Data to attach to the item, base64 encoded."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "itemType"
+   ]
+  },
   "AddOnViewpointDetails": {
    "type": "object",
    "properties": {

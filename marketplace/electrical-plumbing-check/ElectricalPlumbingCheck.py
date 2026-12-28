@@ -22,6 +22,7 @@ selected in Archicad. The script only reads the model; it changes nothing but
 the highlight and the selection.
 """
 
+import math
 import re
 import tkinter as tk
 from tkinter import ttk
@@ -37,6 +38,7 @@ WARNING_COLOR = [245, 140, 0, 255]
 SYMBOL_TYPES = ["Object", "Lamp"]
 DEFAULT_SANITARY_NAMES = "WC; Toilet; Basin; Washbasin; Sink; Shower; Bath; Urinal; Bidet"
 SHOWN_PER_CHECK = 2000
+EDGE_TOLERANCE = 0.001  # an object this close to a zone's edge stands in it, as a WC against the wall does
 CHECKS = [
     # key, title, highlight color
     ("symbol_empty", "Symbols with an empty circuit, board or number", ERROR_COLOR),
@@ -72,17 +74,57 @@ def value_text(value) -> str:
     return str(value).strip()
 
 
-def point_in_ring(x: float, y: float, ring: list[dict]) -> bool:
-    """ Even-odd test; the arcs of the ring are taken as straight edges. """
+def require_floor_plan() -> None:
+    """ Archicad lists only the elements of the window in front: on a worksheet, a section or a layout
+    the project's elements would be missing from the answer without any error. """
+    window = run_tapir("GetCurrentWindowType").get("currentWindowType", "")
+    if window not in ("FloorPlan", "3DModel"):
+        raise ArchicadError(f"Bring the floor plan to the front and try again: with another window in front ({window}) "
+                            "Archicad does not list the elements of the project.")
+
+
+def curve_points(a: tuple, b: tuple, angle: float) -> list[tuple]:
+    """ The points between a and b on the arc from a to b that turns by angle (counterclockwise when positive). """
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    if math.hypot(dx, dy) < 1e-9 or abs(angle) < 1e-9:
+        return []
+    h = 0.5 / math.tan(angle / 2.0)
+    cx, cy = (a[0] + b[0]) / 2.0 - dy * h, (a[1] + b[1]) / 2.0 + dx * h
+    radius, start = math.hypot(a[0] - cx, a[1] - cy), math.atan2(a[1] - cy, a[0] - cx)
+    steps = max(2, math.ceil(abs(angle) / 0.05))
+    return [(cx + radius * math.cos(start + angle * i / steps), cy + radius * math.sin(start + angle * i / steps))
+            for i in range(1, steps)]
+
+
+def read_ring(points: list[dict], arcs: list[dict] | None) -> list[tuple]:
+    """ The contour as points, its curved edges as short straight ones. """
+    raw = [(p["x"], p["y"]) for p in points or []]
+    angles = {a["begIndex"]: a["arcAngle"] for a in arcs or []}
+    ring = []
+    for i, point in enumerate(raw):
+        ring.append(point)
+        if i in angles and i + 1 < len(raw):
+            ring += curve_points(point, raw[i + 1], angles[i])
+    return ring
+
+
+def point_in_ring(x: float, y: float, ring: list[tuple]) -> bool:
+    """ Even-odd test. """
     inside = False
-    count = len(ring)
-    for i in range(count):
-        a, b = ring[i], ring[(i + 1) % count]
-        if (a["y"] > y) != (b["y"] > y):
-            crossing = a["x"] + (y - a["y"]) * (b["x"] - a["x"]) / (b["y"] - a["y"])
-            if x < crossing:
-                inside = not inside
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            inside = not inside
     return inside
+
+
+def on_ring(x: float, y: float, ring: list[tuple]) -> bool:
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        dx, dy = bx - ax, by - ay
+        length2 = dx * dx + dy * dy
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / length2)) if length2 else 0.0
+        if math.hypot(x - ax - t * dx, y - ay - t * dy) <= EDGE_TOLERANCE:
+            return True
+    return False
 
 
 class ElectricalPlumbingCheck:
@@ -223,13 +265,16 @@ class ElectricalPlumbingCheck:
             self.window.set_status("Name at least one GDL parameter for the symbol checks, or turn them off.", "warning")
             return
 
+        require_floor_plan()
         self.results, self.notes = {}, {}
+        self.unread = 0  # the objects whose parameters Archicad does not give, as their library part is missing
         counts = {"symbols": "–", "devices": "–", "sanitary": "–"}
         with self.window.busy("Reading the stories and layers..."):
             self.stories = {s["index"]: s.get("name") or f"Story {s['index']}"
                             for s in run_tapir("GetStories").get("stories", [])}
             layers = run_tapir("GetAttributesByType", {"attributeType": "Layer"}).get("attributes", [])
-            self.layer_names = {int(a["index"]): a["name"] for a in layers}
+            # the name of the Archicad Layer, where electrical elements are placed by default, is one unprintable character
+            self.layer_names = {int(a["index"]): "Archicad Layer" if a["name"] == "\x14" else a["name"] for a in layers}
 
             panels, circuits, devices, electrical_error = [], [], [], None
             if on & ELECTRICAL_CHECKS or "symbol_board" in on:
@@ -270,7 +315,10 @@ class ElectricalPlumbingCheck:
 
         self._show(counts)
         found = sum(len(f) for f in self.results.values())
-        if found:
+        if self.unread:
+            self.window.set_status(f"Done: {found} finding(s). {self.unread} object(s) could not be checked: their parameters "
+                                   "cannot be read, most likely because their library part is missing.", "warning")
+        elif found:
             self.window.set_status(f"Done: {found} finding(s).", "warning")
         else:
             self.window.set_status("Done: nothing is missing.", "ok")
@@ -317,6 +365,7 @@ class ElectricalPlumbingCheck:
                 "elements": [{"elementId": o["elementId"]} for o in chunk]}).get("gdlParametersOfElements", [])
             for item, entry in zip(chunk, result):
                 if not isinstance(entry, dict) or "error" in entry:
+                    self.unread += 1
                     continue
                 values: dict[str, object] = {}
                 for parameter in entry.get("parameters", []):
@@ -381,19 +430,21 @@ class ElectricalPlumbingCheck:
         sanitary = [o for o in objects if any(p in o["libPart"].lower() for p in name_parts)]
         zones = get_elements("project", ["Zone"])
         zone_details = get_details_of_elements(zones, ["floorIndex", "details"])
-        outlines: dict[int, list[tuple[list[dict], list[list[dict]]]]] = {}
+        outlines: dict[int, list[tuple[list[tuple], list[list[tuple]]]]] = {}
         for detail in zone_details:
             specific = detail.get("details") or {}
-            outline = specific.get("polygonOutline") or []
+            outline = read_ring(specific.get("polygonOutline"), specific.get("polygonArcs"))
             if "error" in detail or len(outline) < 3:
                 continue
-            holes = [h.get("polygonOutline") or [] for h in specific.get("holes") or []]
+            holes = [read_ring(h.get("polygonOutline"), h.get("polygonArcs")) for h in specific.get("holes") or []]
             outlines.setdefault(detail.get("floorIndex"), []).append((outline, [h for h in holes if len(h) >= 3]))
 
         def in_a_zone(item: dict) -> bool:
+            x, y = item["x"], item["y"]
             for outline, holes in outlines.get(item["floorIndex"], []):
-                if point_in_ring(item["x"], item["y"], outline) and not any(
-                        point_in_ring(item["x"], item["y"], hole) for hole in holes):
+                if any(on_ring(x, y, ring) for ring in [outline] + holes):
+                    return True
+                if point_in_ring(x, y, outline) and not any(point_in_ring(x, y, hole) for hole in holes):
                     return True
             return False
 

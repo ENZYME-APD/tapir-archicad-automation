@@ -249,7 +249,18 @@ Parameters:
 }
 Response:
 {
-    "success": true
+    "success": true,
+    "executionResults": [
+        {
+            "success": true
+        },
+        {
+            "success": true
+        },
+        {
+            "success": true
+        }
+    ]
 }
 Command: GetElementsByType
 Parameters:

@@ -142,7 +142,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
                          Scripts page catalogue (generate_catalogue.py), its download counts from
-                         jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
+                         jsDelivr's public statistics (generate_script_downloads.py), who can be supported on GitHub
+                         Sponsors (generate_sponsors.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
                          the API limits page's rows and their translations from docs/limits/rows/
                          (generate_limits_page.py; its --check runs in the tools tests),
@@ -160,6 +161,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
     triage-command/      The Discord /triage slash command and the "File as issue" message command
                          (Cloudflare Worker that starts that workflow;
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
+  share-service/         The server behind Tapir > Share a Script... (Cloudflare Worker): turns a script into a
+                         script-share issue and answers My Shared Scripts; stores nothing (README.md)
 sandbox/                 Experiments / scratch
 .github/workflows/       CI: build checks + release pipelines for both components
 ```
@@ -639,12 +642,20 @@ Scripts shared by users live in [marketplace/](marketplace/), one `<slug>/` fold
 [listing.schema.json](marketplace/listing.schema.json)), the `# /// tapir` header and its
 `changes` key, and the rules for adapting a shared script for public use. An issue labelled
 `script-share` becomes one pull request adding its folder, adapted by those rules, keeping what
-the script does, listing every change in plain words and asking the author to confirm it.
+the script does, listing every change in plain words and asking the author to confirm it. The issue
+is public and holds the file as it was sent, so the adapted folder, the commits, the pull request and
+the comments leave out anything confidential (client, project, office and company names, trademarks,
+internal paths and codes) and say only what kind of thing was removed, never the removed text.
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
 login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue the Discord
 issue bot opened credits the Discord user it names: `author` `name` their display name and `discord`
-their user name, README "Requested by <name> on Discord in #<n>, ..."), in one pull request with
+their user name, README "Requested by <name> on Discord in #<n>, ..."; an issue the share service
+opened, marked `<!-- tapir-share-service: v1 -->`, is credited as its **Credit:** line says: a GitHub
+user as `author.github` and a `Co-authored-by` trailer with their no-reply address, a name as
+`author.name` only, nobody as `author` `Tapir` with "Shared anonymously from Archicad" in the README;
+the service's own account is never credited or tagged, and the person reads the bot's comments in
+Archicad, *Tapir > My Shared Scripts...*), in one pull request with
 the whole script, as every issue is, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.
@@ -1375,7 +1386,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   manual runs then read jsDelivr's daily hits of each version's entry file
   (`tools/generate_script_downloads.py`) into `script-downloads.json` on the same branch, kept day by day
   as jsDelivr keeps only a rolling window, and every run adds the totals to `catalogue.json` as each
-  script's `downloads`; an answer it does not expect keeps the counts read before. Every run also
+  script's `downloads`; an answer it does not expect keeps the counts read before. Every run then asks
+  GitHub which of the people Tapir credits (the top contributors, the marketplace authors and the About
+  page's list) have a public GitHub Sponsors page (`tools/generate_sponsors.py`): `sponsors.json`, read by
+  the Community page ("Support the people behind Tapir" and the profiles), and `"sponsors": true` on the
+  author in `catalogue.json`, which the script's page and the Script Manager turn into a link. Nobody keeps a
+  list by hand, it reads no amount or sponsor, and a failed call keeps the people read before. Every run also
   writes `next-release.json` with `tools/release_notes.py --json` (after regenerating the command reference
   in a throwaway worktree, so new commands count), for the Roadmap page's "Coming on Monday". Every run also
   writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of

@@ -87,7 +87,7 @@
     "properties": {
      "supports": {
       "type": "array",
-      "description": "The supports to create, as GetAnalyticalSupports returns them. Each is created from the defaults of the Analytical Support tool.",
+      "description": "The supports to create, as GetAnalyticalSupports returns them. Each is created on the layer of its supported member with the Existing renovation status, not from the defaults of the Analytical Support tool (#3842).",
       "items": {
        "$ref": "#/AnalyticalSupport"
       }
@@ -191,7 +191,7 @@
     "properties": {
      "links": {
       "type": "array",
-      "description": "The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.",
+      "description": "The link each element holds after the conversion, read back from it, in the order of the input: an end that followed an edge is a CustomVertex at a fixed coordinate, an end at a vertex is unchanged. Archicad changes no link, so it is replaced by the converted one, which keeps its elementId, Element ID, classifications and property values. An element that cannot be converted, or a link with both ends at a vertex already, is represented by an error object.",
       "items": {
        "type": "object",
        "oneOf": [
@@ -298,61 +298,13 @@
        "type": "object",
        "oneOf": [
         {
-         "type": "object",
-         "properties": {
-          "layerIndex": {
-           "type": "integer",
-           "minimum": 1,
-           "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
-          },
-          "pointLoad": {
-           "$ref": "#/AnalyticalPointLoad"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "pointLoad"
-         ]
+         "$ref": "#/AnalyticalPointLoadData"
         },
         {
-         "type": "object",
-         "properties": {
-          "layerIndex": {
-           "type": "integer",
-           "minimum": 1,
-           "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
-          },
-          "edgeLoad": {
-           "$ref": "#/AnalyticalEdgeLoad"
-          },
-          "customData": {
-           "$ref": "#/AnalyticalEdgeLoadCustomData"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "edgeLoad"
-         ]
+         "$ref": "#/AnalyticalEdgeLoadData"
         },
         {
-         "type": "object",
-         "properties": {
-          "layerIndex": {
-           "type": "integer",
-           "minimum": 1,
-           "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
-          },
-          "surfaceLoad": {
-           "$ref": "#/AnalyticalSurfaceLoad"
-          },
-          "customData": {
-           "$ref": "#/AnalyticalSurfaceLoadCustomData"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "surfaceLoad"
-         ]
+         "$ref": "#/AnalyticalSurfaceLoadData"
         }
        ]
       }
@@ -578,6 +530,63 @@
    "additionalProperties": false,
    "required": [
     "link"
+   ]
+  },
+  "AnalyticalPointLoadData": {
+   "type": "object",
+   "properties": {
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+    },
+    "pointLoad": {
+     "$ref": "#/AnalyticalPointLoad"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "pointLoad"
+   ]
+  },
+  "AnalyticalEdgeLoadData": {
+   "type": "object",
+   "properties": {
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+    },
+    "edgeLoad": {
+     "$ref": "#/AnalyticalEdgeLoad"
+    },
+    "customData": {
+     "$ref": "#/AnalyticalEdgeLoadCustomData"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "edgeLoad"
+   ]
+  },
+  "AnalyticalSurfaceLoadData": {
+   "type": "object",
+   "properties": {
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+    },
+    "surfaceLoad": {
+     "$ref": "#/AnalyticalSurfaceLoad"
+    },
+    "customData": {
+     "$ref": "#/AnalyticalSurfaceLoadCustomData"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "surfaceLoad"
    ]
   },
   "AnalyticalLinkDetails": {

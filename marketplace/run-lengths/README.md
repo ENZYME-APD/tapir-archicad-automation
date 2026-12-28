@@ -36,7 +36,11 @@ default name is `RunLengths.csv`.
 ## Limits
 
 - Lengths are in m and MEP sizes in mm, whatever the project's units.
-- Flexible segments have no story, so they are only counted with *All stories*.
+- Flexible segments and electrical circuits have no story, so they are only counted with *All
+  stories*.
+- Run it with the floor plan or the 3D window in front, unless you measure a selection. With a
+  worksheet, a section or a layout in front Archicad does not list the project's elements, and the
+  script says so. Lines in worksheets, details and layouts are not counted.
 - Works in Archicad 25 to 30 with Tapir 1.8.0 or later. The MEP routes need Archicad 28 or
   later and the electrical circuits Archicad 30. In older versions only the 2D lines are
   measured.

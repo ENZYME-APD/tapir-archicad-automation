@@ -66,6 +66,9 @@
    merge; contributor: work of theirs is merged; member: they reported or tested) gives a small symbol after
    the name, explained by a key under the list (#contributor-roles), and "maintainerSince" (the month of the
    first pull request they merged) a line "Maintainer since ..." in the profile.
+   Who can be supported on GitHub Sponsors comes from sponsors.json next to community.json
+   (tools/generate_sponsors.py: {"version": 1, "people": [{"login", "name"}, ...]}): #support-people lists
+   them, and their profile links to the same page. Without the file, or anyone in it, neither shows.
    When the file cannot be read, or a part of it does not look right, that part stays hidden: a
    number that can't be read is left out, not shown wrong. Every text shown is in the page's HTML
    (data-change, data-commit(s), data-report(s), data-test(s), data-chart-label, data-months and
@@ -76,6 +79,8 @@
     'use strict';
 
     var COMMUNITY_URL = 'https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/community.json';
+    var SPONSORS_URL = 'https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/site-data/sponsors.json';
+    var SPONSORS_PAGE = 'https://github.com/sponsors/';
     var MONTH_PATTERN = /^([0-9]{4})-(0[1-9]|1[0-2])$/;
     var SVG_NS = 'http://www.w3.org/2000/svg';
     // Numbers are written the way the page's language writes them (1,234 in English, 1 234 in French);
@@ -860,7 +865,7 @@
     }
 
     // What a person's work brought, as lines a CV could carry; null when there is nothing to show.
-    function profile (list, person, own) {
+    function profile (list, person, own, sponsored) {
         var panel = element ('div', 'profile');
         var meta = [];
         if (person.since) {
@@ -965,12 +970,35 @@
             links.appendChild (link (list.getAttribute ('data-github'), 'https://github.com/' + person.login));
             links.appendChild (link (list.getAttribute ('data-pulls'),
                 'https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+author%3A' + person.login));
+            if (sponsored) {
+                links.appendChild (link (list.getAttribute ('data-sponsor'), SPONSORS_PAGE + person.login));
+            }
             panel.appendChild (links);
         }
         return panel.childNodes.length > 0 ? panel : null;
     }
 
-    function renderMomentum (data, ownLines) {
+    // The people of sponsors.json that look right: [{login, name}].
+    function cleanSponsors (file) {
+        return (file && file.version === 1 && Array.isArray (file.people) ? file.people : []).filter (function (person) {
+            return person && typeof person.login === 'string' && LOGIN_PATTERN.test (person.login) &&
+                typeof person.name === 'string' && person.name.trim ();
+        });
+    }
+
+    function renderSponsors (people) {
+        var box = document.getElementById ('support-people');
+        var list = box.querySelector ('ul');
+        list.textContent = '';
+        people.forEach (function (person) {
+            var item = element ('li');
+            item.appendChild (link (person.name.trim (), SPONSORS_PAGE + person.login));
+            list.appendChild (item);
+        });
+        box.hidden = people.length === 0;
+    }
+
+    function renderMomentum (data, ownLines, sponsors) {
         var totals = data && data.version === 1 && data.totals && typeof data.totals === 'object' ? data.totals : {};
         var shown = 0;
         var figures = momentum.querySelectorAll ('[data-total]');
@@ -1022,7 +1050,8 @@
                 count.textContent = countText (list, kind, person[kind]);
                 counts.appendChild (count);
             });
-            var panel = profile (list, person, person.login ? strings (ownLines[person.login.toLowerCase ()]) : []);
+            var panel = profile (list, person, person.login ? strings (ownLines[person.login.toLowerCase ()]) : [],
+                sponsors.some (function (sponsor) { return person.login && sponsor.login.toLowerCase () === person.login.toLowerCase (); }));
             if (panel) {
                 // The name and counts open the profile: a details element, so it works by keyboard
                 // and screen reader as it is.
@@ -1051,6 +1080,7 @@
         key.hidden = !key.childNodes.length;
         box.hidden = people.length === 0;
         document.getElementById ('momentum-figures').hidden = shown === 0;
+        renderSponsors (sponsors);
         momentum.hidden = shown === 0 && people.length === 0;
     }
 
@@ -1074,15 +1104,21 @@
             return {};
         });
         // Through site.js's reader (TapirData), which turns to jsDelivr's copy when GitHub is slow.
-        Promise.all ([window.TapirData ? window.TapirData.read (COMMUNITY_URL, 'json') : fetch (COMMUNITY_URL, { cache: 'no-cache' }).then (function (response) {
-            if (!response.ok) {
-                throw new Error (String (response.status));
-            }
-            return response.json ();
-        }), own]).then (function (read) {
+        function read (url) {
+            return window.TapirData ? window.TapirData.read (url, 'json') : fetch (url, { cache: 'no-cache' }).then (function (response) {
+                if (!response.ok) {
+                    throw new Error (String (response.status));
+                }
+                return response.json ();
+            });
+        }
+        var sponsors = read (SPONSORS_URL).then (cleanSponsors).catch (function () {
+            return [];
+        });
+        Promise.all ([read (COMMUNITY_URL), own, sponsors]).then (function (read) {
             var data = read[0];
             try {
-                renderMomentum (data, read[1]);
+                renderMomentum (data, read[1], read[2]);
             } catch (e) {
                 momentum.hidden = true;
             }
@@ -1092,6 +1128,11 @@
                 selected = allMonths.length - 1;
             }
             render ();
+            // The box was hidden until now, so a link to it (from the About page) could not go there by itself.
+            var support = document.getElementById ('support-people');
+            if (window.location.hash === '#support-people' && !support.hidden) {
+                support.scrollIntoView ();
+            }
             listenToChart (document.getElementById ('growth-chart'));
             listenToLegend ();
             if (phone.addEventListener) {

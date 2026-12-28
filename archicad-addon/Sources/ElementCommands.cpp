@@ -4051,6 +4051,13 @@ static const API_CWFrameType* FindNextFrameOfPanel (std::vector<const API_CWFram
 // segment's grid mesh or the panel's grid cells cannot be read.
 static void GetCurtainWallPanelPolygonAndFrames (const API_Element& elem, std::vector<API_Coord3D>& polygonCoords, std::vector<API_Guid>& frameGuids)
 {
+    // The default panel of a curtain wall, which holds the settings of its panels and which
+    // GetElementsByClassification lists as well, has no edges and is in no cell of the grid.
+    // Reading its polygon from the memo crashes Archicad (30, VBElem::CWPanel::GetOwnerCWSegmentID).
+    if (elem.cwPanel.defaultSubElem || elem.cwPanel.edgesNum == 0) {
+        return;
+    }
+
     API_Element ownerCW = {};
     ownerCW.header.guid = elem.cwPanel.owner;
     if (ACAPI_Element_Get (&ownerCW) != NoError) {
@@ -4147,6 +4154,7 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
     const auto& referenceLine = typeSpecificDetails.AddList<GS::ObjectState> ("referenceLine");
+    const auto& referenceLineArcs = typeSpecificDetails.AddList<GS::ObjectState> ("referenceLineArcs");
     if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_Polygon) != NoError || memo.coords == nullptr) {
         return;
     }
@@ -4154,6 +4162,10 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     const Int32 nVertices = std::min<Int32> (nCoords, static_cast<Int32> (elem.curtainWall.nSegments) + 1);
     for (Int32 i = 1; i <= nVertices; ++i) {
         referenceLine (Create2DCoordinateObjectState (CurtainWallMemoToFloorPlan (elem.curtainWall, (*memo.coords)[i])));
+    }
+    // The curved segments, in the form CreateCurtainWalls and RecreateCurtainWalls take them as arcs.
+    for (const API_PolyArc& arc : GetCurtainWallReferenceLineArcs (elem.curtainWall, memo, nVertices)) {
+        referenceLineArcs (GS::ObjectState ("begIndex", arc.begIndex, "endIndex", arc.endIndex, "arcAngle", arc.arcAngle));
     }
 }
 
@@ -4811,7 +4823,10 @@ static GS::Array<RailingPatternOfSegment> GetRailingPatternsOfMemo (const API_El
     GS::Array<RailingPatternOfSegment> patterns;
     const GSSize nPatterns = memo.railingPatterns == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPatterns)) / sizeof (API_RailingPatternType);
     for (GSSize i = 0; i < nPatterns; ++i) {
-        patterns.Push ({ memo.railingPatterns[i].head.guid, memo.railingPatterns[i].owner });
+        // The owner field may hold the railing (or nothing) instead of the segment, as it does for the
+        // components in Archicad 29; then no segment would list the pattern and its inner posts and
+        // baluster sets (#4451), so the pattern's parent in the hierarchy is taken as its segment.
+        patterns.Push ({ memo.railingPatterns[i].head.guid, GetRailingComponentOwner (memo.railingPatterns[i].head, memo.railingPatterns[i].owner) });
     }
     if (!patterns.IsEmpty ()) {
         return patterns;
@@ -8723,10 +8738,13 @@ GS::ObjectState SetElementInfoStringsCommand::Execute (const GS::ObjectState& pa
             }
 
             const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
-            // Before Archicad 27 MigrationHelper.hpp calls APIDb_ChangeElementInfoStringID.
-            const GSErrCode err = ACAPI_Element_ChangeElementInfoString (&elemGuid, &infoString);
+            // ChangeElementId reads the ID back: Archicad answers NoError for some elements and
+            // keeps the old ID, e.g. for an Electrical Device in Archicad 30.
+            const GSErrCode err = ChangeElementId (elemGuid, infoString);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to change the info string of the element"));
+                executionResults (CreateFailedExecutionResult (err, err == APIERR_REFUSEDPAR
+                    ? "Archicad did not keep the new info string (Element ID) of the element"
+                    : "Failed to change the info string of the element"));
                 continue;
             }
 

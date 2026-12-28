@@ -450,6 +450,11 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// Maps an arc given by begIndex/endIndex, 0-based into a closed contour of nVertices points, onto the
+// edge it lies on, returned forward (i -> i+1, the closing edge ending at index nVertices); outReversed
+// is true when it was given backwards, and its arcAngle must then be negated. False when the arc is not
+// on an edge of the contour. Used by CreateProfiles, the fill commands and SetOpeningDetails.
+bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed);
 // The main GUID of the built-in railing component subtype with the international name subtypeName
 // ("Railing Rail Component", "Railing Post Component", "Railing End Component"), the same in every
 // language's library while its name is not. Null when subtypeName is none of these or Archicad gives none.
@@ -671,8 +676,8 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
 
 // The kind of the current window ("section", "3D document", ...) when it is a viewpoint that is not
-// set to Auto-rebuild Model: changing its renovation filter makes Archicad open a modal warning that a
-// JSON command cannot answer (#3107). Nothing otherwise. Defined in NavigatorCommands.cpp.
+// set to Auto-rebuild Model: changing its renovation filter (#3107) or its graphic override combination
+// (#4038) makes Archicad open a modal warning that a JSON command cannot answer. Nothing otherwise. Defined in NavigatorCommands.cpp.
 GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ();
 
 // The names of every Favorite of the project. From Archicad 29 the Favorite manager lists them all, also

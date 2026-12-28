@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 6,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,
@@ -21,6 +21,116 @@
   "commandNamespace": "TapirCommand"
  },
  "commands": [
+  {
+   "name": "GetElementFields",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     },
+     "fields": {
+      "type": "array",
+      "description": "The paths of the fields to read (see GetElementFieldDefinitions), e.g. [\"note.noteFont\", \"note.frame\"]. Every field of the element is read when it is left out. A path the element type does not have is listed in the element's missingFields.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elementFields": {
+      "type": "array",
+      "description": "The fields of each element, aligned with the input.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ElementFieldValues"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementFields"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFields.py",
+    "description": "Reads the text settings of the first angle dimension with GetElementFields. Needs at least one Angle Dimension.",
+    "code": "\"\"\"Reads the text settings of the first angle dimension with GetElementFields.\n\nNeeds at least one Angle Dimension.\n\"\"\"\nimport aclib\n\ndimensions = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'AngleDimension'})['elements'][:1]\nif not dimensions:\n    raise SystemExit ('No angle dimension in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementFields', {\n    'elements': dimensions,\n    'fields': ['note.noteFont', 'note.noteSize', 'note.frame', 'note.opaque', 'textPos']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementFields"
+  },
+  {
+   "name": "SetElementFields",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithFields": {
+      "type": "array",
+      "description": "The elements to change and the fields to write to each.",
+      "items": {
+       "$ref": "#/ElementFieldsUpdate"
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithFields"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults",
+      "description": "One result per element, aligned with the input. An element whose fields Archicad did not all keep fails with the fields and the values Archicad kept; the other fields of that element are changed. On a dry run, a successful result has wouldChange with the oldValue and newValue of the given fields."
+     },
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetElementFieldsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetElementFields.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetElementFields.py",
+    "description": "Frames the text of the first angle dimension and gives it an opaque background with SetElementFields. Needs at least one Angle Dimension.",
+    "code": "\"\"\"Frames the text of the first angle dimension and gives it an opaque background with SetElementFields.\n\nNeeds at least one Angle Dimension.\n\"\"\"\nimport aclib\n\ndimensions = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'AngleDimension'})['elements'][:1]\nif not dimensions:\n    raise SystemExit ('No angle dimension in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetElementFields', {\n    'elementsWithFields': [{\n        'elementId': dimensions[0]['elementId'],\n        'fields': {'note.frame': True, 'note.opaque': True}\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetElementFields"
+  },
   {
    "name": "GetFieldsOfElementDefaults",
    "group": "Element Commands",
@@ -887,29 +997,10 @@
       "items": {
        "oneOf": [
         {
-         "type": "object",
-         "properties": {
-          "elementId": {
-           "$ref": "#/ElementId"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elementId"
-         ]
+         "$ref": "#/ElementIdArrayItem"
         },
         {
-         "type": "object",
-         "properties": {
-          "elementType": {
-           "$ref": "#/ElementType",
-           "description": "Read the links of the element defaults of this type instead of an element."
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elementType"
-         ]
+         "$ref": "#/PropertyObjectToolDefault"
         }
        ]
       }
@@ -953,170 +1044,6 @@
     "code": "\"\"\"Reads how property objects are linked to the first walls and to the wall tool defaults with GetLinkedPropertyObjectsOfElements.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\n# The last item reads the links of the wall tool defaults instead of an element.\naclib.PrintJson (aclib.RunTapirCommand ('GetLinkedPropertyObjectsOfElements', {\n    'elements': walls + [{'elementType': 'Wall'}]\n}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetLinkedPropertyObjectsOfElements"
-  },
-  {
-   "name": "SetLinkedPropertyObjectsOfElements",
-   "group": "Element Commands",
-   "version": "1.8.0",
-   "description": "Sets how property objects (the library parts of the old listing system) are linked to the given elements, or to the element defaults of the given element types: whether the property objects matching their criteria are linked, and which one is assigned individually (0 removes the individual assignment). A link that is not given stays unchanged. All changes are made in one undoable step.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elementsWithLinkedPropertyObjects": {
-      "type": "array",
-      "description": "The property object links to set, each for an element or for the element defaults of an element type. A link that is not given stays unchanged.",
-      "items": {
-       "oneOf": [
-        {
-         "type": "object",
-         "properties": {
-          "elementId": {
-           "$ref": "#/ElementId"
-          },
-          "linkByCriteria": {
-           "type": "boolean",
-           "description": "Link the property objects matching their criteria to the element."
-          },
-          "individualLibraryPartIndex": {
-           "type": "integer",
-           "minimum": 0,
-           "description": "The index of the library part of the property object to assign to the element individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elementId"
-         ]
-        },
-        {
-         "type": "object",
-         "properties": {
-          "elementType": {
-           "$ref": "#/ElementType",
-           "description": "Set the links of the element defaults of this type instead of an element."
-          },
-          "linkByCriteria": {
-           "type": "boolean",
-           "description": "Link the property objects matching their criteria to the element defaults."
-          },
-          "individualLibraryPartIndex": {
-           "type": "integer",
-           "minimum": 0,
-           "description": "The index of the library part of the property object to assign to the element defaults individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elementType"
-         ]
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elementsWithLinkedPropertyObjects"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "SetLinkedPropertyObjectsOfElementsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetLinkedPropertyObjectsOfElements.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetLinkedPropertyObjectsOfElements.py",
-    "description": "Switches the link by criteria of property objects on or off for a wall with SetLinkedPropertyObjectsOfElements, reads it back, then restores it. Needs at least one editable Wall.",
-    "code": "\"\"\"Switches the link by criteria of property objects on or off for a wall with SetLinkedPropertyObjectsOfElements, reads it back, then restores it.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\ndef GetLinkByCriteria ():\n    linked = aclib.RunTapirCommand ('GetLinkedPropertyObjectsOfElements', {'elements': walls})\n    return linked['linkedPropertyObjectsOfElements'][0]['linkByCriteria']\n\noriginal = GetLinkByCriteria ()\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLinkedPropertyObjectsOfElements', {\n    'elementsWithLinkedPropertyObjects': [{'elementId': wallId, 'linkByCriteria': not original}]\n}))\nprint ('Link by criteria: {} -> {}'.format (original, GetLinkByCriteria ()))\n\naclib.RunTapirCommand ('SetLinkedPropertyObjectsOfElements', {\n    'elementsWithLinkedPropertyObjects': [{'elementId': wallId, 'linkByCriteria': original}]\n})\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLinkedPropertyObjectsOfElements"
-  },
-  {
-   "name": "UpdateZones",
-   "group": "Element Commands",
-   "version": "1.5.4",
-   "description": "Updates Zones (recalculates their geometry, updates their Zone Stamps and the connected elements): the selected Zones, every Zone when nothing is selected, or the Zones given in zones. Archicad runs the update right after the command has returned, on the Zones selected at that moment, so the new geometry can only be read with a later command.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "keepStampPosition": {
-      "type": "boolean",
-      "description": "Keep the position of the Zone Stamps. The default is true."
-     },
-     "undoTopTrim": {
-      "type": "boolean",
-      "description": "Undo the trimming of the top of the Zones. The default is false."
-     },
-     "undoBottomTrim": {
-      "type": "boolean",
-      "description": "Undo the trimming of the bottom of the Zones. The default is false."
-     },
-     "zones": {
-      "$ref": "#/Elements",
-      "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and may leave them selected when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected; as a call with the list may leave its Zones selected, give the Zones to update in zones (all of them from GetElementsByType) rather than rely on the selection being empty."
-     }
-    },
-    "additionalProperties": false,
-    "required": []
-   },
-   "outputSchema": {
-    "$ref": "#/ExecutionResult"
-   },
-   "grasshopperComponents": [
-    "UpdateZonesComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/UpdateZones.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/UpdateZones.py",
-    "description": "Updates the first zone of the project (geometry, Zone Stamp and connected elements) with UpdateZones. Changes the zone, as Design > Update Zones does. Archicad updates it right after the command has returned; it may leave the zone selected.",
-    "code": "\"\"\"Updates the first zone of the project (geometry, Zone Stamp and connected elements) with UpdateZones.\n\nChanges the zone, as Design > Update Zones does. Archicad updates it right after the command has returned; it may leave the zone selected.\n\"\"\"\nimport aclib\n\nzones = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Zone'})['elements'][:1]\nif not zones:\n    raise SystemExit ('No zone in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdateZones', {\n    'zones': zones,\n    'keepStampPosition': True\n}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#UpdateZones"
-  },
-  {
-   "name": "SetZoneLabelingSettings",
-   "group": "Element Commands",
-   "version": "1.7.3",
-   "description": "Turns the automatic labeling of Zones on or off and selects the Label Favorite it places. Only the given settings are changed. Available from Archicad 28.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "automaticLabeling": {
-      "type": "boolean",
-      "description": "Turns the automatic labeling of Zones (placing a Label on each new Zone) on or off."
-     },
-     "favoriteName": {
-      "type": "string",
-      "description": "The name of the Label Favorite that is placed on each new Zone by the automatic labeling."
-     }
-    },
-    "additionalProperties": false,
-    "minProperties": 1
-   },
-   "outputSchema": {
-    "$ref": "#/ExecutionResult"
-   },
-   "grasshopperComponents": [
-    "SetZoneLabelingSettingsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetZoneLabelingSettings.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetZoneLabelingSettings.py",
-    "description": "Switches the automatic labeling of zones on or off with SetZoneLabelingSettings, reads it back, then restores it. Requires Archicad 28 or later.",
-    "code": "\"\"\"Switches the automatic labeling of zones on or off with SetZoneLabelingSettings, reads it back, then restores it.\n\nRequires Archicad 28 or later.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetZoneLabelingSettings', {})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetZoneLabelingSettings', {'automaticLabeling': not original['isAutomaticLabelingOn']}))\naclib.RunTapirCommand ('GetZoneLabelingSettings', {})\n\naclib.RunTapirCommand ('SetZoneLabelingSettings', {'automaticLabeling': original['isAutomaticLabelingOn']})\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetZoneLabelingSettings"
   }
  ],
  "schemaDefinitions": {
@@ -1137,6 +1064,31 @@
    "additionalProperties": false,
    "required": [
     "elementId"
+   ]
+  },
+  "ConnectedElements": {
+   "type": "object",
+   "description": "The elements connected to an element.",
+   "properties": {
+    "elements": {
+     "$ref": "#/Elements"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elements"
+   ]
+  },
+  "ConnectedElementsItemOrError": {
+   "type": "object",
+   "description": "The elements connected to an element, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ConnectedElements"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
    ]
   },
   "ElementId": {
@@ -1567,6 +1519,19 @@
     }
    ]
   },
+  "PropertyObjectToolDefault": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType",
+     "description": "Read the links of the element defaults of this type instead of an element."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType"
+   ]
+  },
   "ToolDefaultFieldValues": {
    "type": "object",
    "properties": {
@@ -1607,6 +1572,46 @@
    ],
    "description": "The field values returned for one element tool default."
   },
+  "ElementFieldValues": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "structName": {
+     "type": "string",
+     "description": "The C++ struct of the element in the Archicad API."
+    },
+    "fields": {
+     "type": "object",
+     "description": "The value of each field, by its path.",
+     "additionalProperties": {
+      "$ref": "#/ElementFieldValue"
+     }
+    },
+    "missingFields": {
+     "type": "array",
+     "description": "The asked paths this element type does not have.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "inactiveFields": {
+     "type": "array",
+     "description": "The asked paths in a member of a union this element does not use (see variant in GetElementFieldDefinitions), e.g. u.revolvedShell fields of an extruded shell: their bytes hold another member's values, so they are not read. Without the fields input, these are simply left out.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "structName",
+    "fields"
+   ],
+   "description": "The field values returned for one element."
+  },
   "ToolDefaultFieldsUpdate": {
    "type": "object",
    "properties": {
@@ -1628,6 +1633,28 @@
     "fields"
    ],
    "description": "Field changes for one element tool default."
+  },
+  "ElementFieldsUpdate": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "fields": {
+     "type": "object",
+     "description": "The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {\"note.noteFont\": 3, \"note.frame\": true, \"note.contentUStr\": \"A\"}, or {\"refMat\": {\"hasValue\": true, \"value\": 12}} for a wall. Only these fields change: they are written with ACAPI_Element_Change and a mask of exactly their bytes, then read back.",
+     "additionalProperties": {
+      "$ref": "#/ElementFieldValue"
+     },
+     "minProperties": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "fields"
+   ],
+   "description": "Field changes for one element."
   },
   "ElementPropertyObjects": {
    "type": "object",
@@ -2190,17 +2217,9 @@
    "properties": {
     "connectedElements": {
      "type": "array",
+     "description": "One item for each element of the input, in the same order; an error for an element that is not found.",
      "items": {
-      "type": "object",
-      "properties": {
-       "elements": {
-        "$ref": "#/Elements"
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "elements"
-      ]
+      "$ref": "#/ConnectedElementsItemOrError"
      }
     }
    },

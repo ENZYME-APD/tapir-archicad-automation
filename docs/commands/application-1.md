@@ -479,13 +479,13 @@ Returns:
   - `category` (string, required): The command's category in the Work Environment's shortcut and menu lists, e.g. 'Edit'.
   - `isEnabled` (boolean, required): Whether the menu item can be chosen now. ExecuteAppCommand refuses a command that is not enabled.
   - `isChecked` (boolean, required): Whether the menu item shows a tick, for the commands that switch something on and off.
-  - `opensDialog` (boolean, required): The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window.
+  - `opensDialog` (boolean, required): The command opens a dialog: its menu text ends with an ellipsis, or it is one of Archicad's own commands that open one without, Edit > Element Settings > Tool Settings ('Wall Selection Settings' while a wall is selected), Edit > Check for inverted elements (an alert with its result), Document > Layout Book > New Master Layout and File > Info > Project Preview & Architect Credits in BIMx. An add-on's command without an ellipsis may open one too. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window.
 
 Example: [archicad-addon/Examples/Application/GetAppCommands.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Application/GetAppCommands.py): Lists Archicad's menu commands whose text contains 'Undo' with GetAppCommands. Each has the appCommandId ExecuteAppCommand takes, its menu text in the language of Archicad, its category, whether it is enabled or ticked now and whether it opens a dialog. Leave out 'text' to list every command.
 
 ### ExecuteAppCommand
 
-Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.
+Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or that opens a dialog (its menu text ends with an ellipsis, or it is Tool Settings, e.g. 'Wall Selection Settings', Check for inverted elements, New Master Layout or Project Preview & Architect Credits in BIMx), is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.
 
 Group: Application Commands. Added in Tapir 3.0.0. Docs: https://archicad-api.com/archicad-addon/#ExecuteAppCommand
 
@@ -768,9 +768,17 @@ object: The identifier of a command of Archicad's command table (a menu item), a
 
 string ("FloorPlan", "Section", "Details", "3DModel", "Layout", "Drawing", "CustomText", "CustomDraw", "MasterLayout", "Elevation", "InteriorElevation", "Worksheet", ...): The type of a window.
 
+### WindowByNavigatorItem
+
+object
+- `navigatorItemId` (NavigatorItemId, required)
+- `windowType` (WindowType): Ignored when navigatorItemId is given.
+- `databaseId` (DatabaseId): Ignored when navigatorItemId is given.
+- `storyIndex` (integer): Ignored when navigatorItemId is given.
+
 ### NavigatorItemIdOrDatabaseIdAndWindowType
 
-object or DatabaseIdAndWindowType: Identifies the window to change to. Either a navigatorItemId (the navigator item's saved view settings are applied; a windowType, databaseId or storyIndex given with it is ignored), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).
+WindowByNavigatorItem or DatabaseIdAndWindowType: Identifies the window to change to. Either a navigatorItemId (the navigator item's saved view settings are applied; a windowType, databaseId or storyIndex given with it is ignored), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).
 
 ### DatabaseIdAndWindowType
 

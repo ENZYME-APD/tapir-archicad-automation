@@ -45,7 +45,8 @@ Nothing in the project. Archicad publishes the set into the folder you picked (t
 in the Publisher Set is not used), and the script writes its files only there: for each PDF
 Archicad wrote, `name (flattened).pdf` next to it, or the flattened PDF in place of it. While it
 writes one it uses a temporary `name.flattening.tmp` in the same folder, which it deletes when it
-stops or fails. *Export...* writes the table where you choose in the save dialog.
+stops or fails. A flattened file of the same name from an earlier run is replaced; while it is open
+in a PDF viewer that is not possible, and the file is listed as *Failed*. *Export...* writes the table where you choose in the save dialog.
 
 ## Limits
 
@@ -56,8 +57,9 @@ stops or fails. *Export...* writes the table where you choose in the save dialog
   pick a folder that does not hold more than 20000 files and folders (an empty folder is best).
 - The output folder must be a local or network folder. The Publisher Set's own destination (the
   Internet, a BIMcloud or Teamwork file server) is not used.
-- Pages are rendered one at a time, so memory use stays at about one page: an A1 page at 300 DPI
-  in colour takes about 200 MB while it is rendered.
+- Pages are rendered one at a time, so memory use stays at about one page. In colour an A1 page
+  takes about 750 to 900 MB while it is rendered at 300 DPI and 350 to 400 MB at 200 DPI, an A0
+  page twice that; greyscale and black and white take less than a quarter of it.
 - A page keeps its size and orientation exactly. Links, bookmarks, layers and text of the
   original PDF are not carried over.
 - Works in Archicad 25 to 30 with Tapir 2.0.1 or later. The progress ring in the palette needs

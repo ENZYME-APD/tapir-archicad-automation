@@ -453,10 +453,14 @@ object
 - `extraAccuracy` (string, required): The extra accuracy decimals, if any (at most two). Empty when there are none.
 - `unit` (string, required): The unit of the preference. It may be empty.
 
+### RenovationStatusWrite
+
+string ("Existing", "New", "Demolished"): A renovation status that can be assigned to an element.
+
 ### RenovationStatusName
 
 object
-- `status` (string ("Existing", "New", "Demolished"), required): The renovation status.
+- `status` (RenovationStatusWrite, required)
 - `name` (string, required): The name of the status as the running Archicad shows it (localized).
 
 ### Guid

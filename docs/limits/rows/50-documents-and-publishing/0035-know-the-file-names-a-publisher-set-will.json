@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Know which files a Publisher Set will write, or overwrite, before publishing it",
+    "de": "Vor dem Publizieren wissen, welche Dateien ein Publisher-Set schreibt oder überschreibt",
+    "es": "Saber qué archivos escribirá o sobrescribirá un conjunto de publicación antes de publicarlo",
+    "fr": "Savoir quels fichiers un jeu de publication écrira ou remplacera avant de le publier",
+    "hi": "प्रकाशित करने से पहले जानना कि पब्लिशर सेट कौन-सी फ़ाइलें लिखेगा या बदलेगा",
+    "it": "Sapere quali file un set di pubblicazione scriverà o sovrascriverà prima di pubblicarlo",
+    "ja": "発行する前に、発行セットが書き出す（または上書きする）ファイルを知る",
+    "zh": "在发布之前了解发布器集将写入或覆盖哪些文件"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> gives the set's folder and <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> its items in their order, so a script can find missing and duplicate items and look for files whose name contains an item's name or ID. To be sure nothing is overwritten, publish into an empty folder. <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> lists the files it wrote.",
+    "de": "<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> gibt den Ordner des Sets und <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> seine Einträge in ihrer Reihenfolge. Ein Skript kann damit fehlende und doppelte Einträge finden und nach Dateien suchen, deren Name den Namen oder die ID eines Eintrags enthält. Damit sicher nichts überschrieben wird, in einen leeren Ordner publizieren. <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> listet die geschriebenen Dateien auf.",
+    "es": "<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> da la carpeta del conjunto y <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> sus elementos en orden, así que un script puede encontrar elementos que faltan o están duplicados y buscar archivos cuyo nombre contenga el nombre o el ID de un elemento. Para asegurarse de no sobrescribir nada, publique en una carpeta vacía. <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> enumera los archivos escritos.",
+    "fr": "<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> donne le dossier du jeu et <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> ses éléments dans l’ordre ; un script peut donc trouver les éléments manquants ou en double et chercher les fichiers dont le nom contient le nom ou l’ID d’un élément. Pour être sûr de ne rien remplacer, publiez dans un dossier vide. <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> liste les fichiers écrits.",
+    "hi": "<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> सेट का फ़ोल्डर और <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> उसके आइटम क्रम में देता है, इसलिए स्क्रिप्ट छूटे और दोहरे आइटम ढूँढ सकती है और ऐसी फ़ाइलें खोज सकती है जिनके नाम में किसी आइटम का नाम या ID हो। कुछ भी न बदले, यह पक्का करने के लिए खाली फ़ोल्डर में प्रकाशित करें। <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> लिखी गई फ़ाइलों की सूची देता है।",
+    "it": "<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> fornisce la cartella del set e <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> i suoi elementi in ordine: uno script può quindi trovare elementi mancanti o doppi e cercare i file il cui nome contiene il nome o l’ID di un elemento. Per essere certi di non sovrascrivere nulla, pubblicare in una cartella vuota. <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> elenca i file scritti.",
+    "ja": "<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> はセットのフォルダを、<a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> はその項目を順番に返します。スクリプトは、欠けている項目や重複した項目を見つけ、項目の名前または ID を含む名前のファイルを探せます。確実に上書きを避けるには、空のフォルダに発行してください。<a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> は書き出したファイルの一覧を返します。",
+    "zh": "<a href=\"../archicad-addon/#GetPublisherSets\">GetPublisherSets</a> 给出发布器集的文件夹，<a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> 按顺序给出其中的项目，因此脚本可以找出缺失和重复的项目，并查找名称中包含项目名称或 ID 的文件。要确保不覆盖任何内容，请发布到空文件夹。<a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> 会列出已写入的文件。"
+  },
+  "evidence": "<code>API_PublishPars</code> holds only the set's guid and a path (<code>APIdefs_Automate.h</code>, AC30). Nothing in the headers gives the file name of an item, the set's naming rule or whether its items are merged into one file.",
+  "issues": [
+    4390
+  ]
+}

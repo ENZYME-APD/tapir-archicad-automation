@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the GDL parameters of a railing's posts, for example after changing their library part",
+    "de": "Die GDL-Parameter der Pfosten eines Geländers setzen, zum Beispiel nach dem Wechsel ihres Bibliothekselements",
+    "es": "Definir los parámetros GDL de los postes de una barandilla, por ejemplo tras cambiar su elemento de biblioteca",
+    "fr": "Définir les paramètres GDL des poteaux d’un garde-corps, par exemple après avoir changé leur élément de bibliothèque",
+    "hi": "रेलिंग के पोस्ट के GDL पैरामीटर सेट करना, जैसे उनका लाइब्रेरी पार्ट बदलने के बाद",
+    "it": "Impostare i parametri GDL dei montanti di un parapetto, per esempio dopo averne cambiato l’oggetto di libreria",
+    "ja": "手すりの支柱の GDL パラメータを設定する（ライブラリパーツを変更した後など）",
+    "zh": "设置栏杆立柱的 GDL 参数，例如在更换其库部件之后"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href=\"../archicad-addon/#GetGDLParametersOfElements\">GetGDLParametersOfElements</a> reads the parameters of the placed posts.",
+    "de": "Die Pfosten in Archicad an einem Geländer oder in einem Geländer-Favoriten einstellen und die Geländer daraus mit <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> erstellen (<code>favoriteName</code> oder <code>templateElementId</code>). <a href=\"../archicad-addon/#GetGDLParametersOfElements\">GetGDLParametersOfElements</a> liest die Parameter der platzierten Pfosten.",
+    "es": "Configure los postes en Archicad en una barandilla o en un favorito de barandilla y cree las barandillas a partir de él con <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> (<code>favoriteName</code> o <code>templateElementId</code>). <a href=\"../archicad-addon/#GetGDLParametersOfElements\">GetGDLParametersOfElements</a> lee los parámetros de los postes colocados.",
+    "fr": "Réglez les poteaux dans Archicad sur un garde-corps ou dans un favori de garde-corps, puis créez les garde-corps à partir de lui avec <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> (<code>favoriteName</code> ou <code>templateElementId</code>). <a href=\"../archicad-addon/#GetGDLParametersOfElements\">GetGDLParametersOfElements</a> lit les paramètres des poteaux placés.",
+    "hi": "Archicad में एक रेलिंग या रेलिंग फ़ेवरेट में पोस्ट सेट करें और उससे <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> (<code>favoriteName</code> या <code>templateElementId</code>) से रेलिंग बनाएँ। <a href=\"../archicad-addon/#GetGDLParametersOfElements\">GetGDLParametersOfElements</a> रखे गए पोस्ट के पैरामीटर पढ़ता है।",
+    "it": "Impostare i montanti in Archicad in un parapetto o in un preferito di parapetto e creare i parapetti da esso con <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> (<code>favoriteName</code> o <code>templateElementId</code>). <a href=\"../archicad-addon/#GetGDLParametersOfElements\">GetGDLParametersOfElements</a> legge i parametri dei montanti posizionati.",
+    "ja": "Archicad で 1 つの手すり、または手すりのお気に入りに支柱を設定し、そこから <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>（<code>favoriteName</code> または <code>templateElementId</code>）で手すりを作成します。<a href=\"../archicad-addon/#GetGDLParametersOfElements\">GetGDLParametersOfElements</a> は配置済みの支柱のパラメータを読み取ります。",
+    "zh": "在 Archicad 中用一个栏杆或栏杆收藏夹设置好立柱，再用 <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>（<code>favoriteName</code> 或 <code>templateElementId</code>）由它创建栏杆。<a href=\"../archicad-addon/#GetGDLParametersOfElements\">GetGDLParametersOfElements</a> 可读取已放置立柱的参数。"
+  },
+  "evidence": "<code>API_RailingPostType</code> and <code>API_RailingInnerPostType</code>, which a railing's posts are made from, hold a <code>symbID</code> and a position but no parameters (<code>APIdefs_Elements.h</code>, AC30). A placed post refuses its parameters: <code>ACAPI_Element_Change</code> fails on a <code>RailingInnerPost</code> (reported from Archicad 30). Creating the railing from a favorite or a template railing was not tried for this.",
+  "issues": [
+    4527
+  ]
+}

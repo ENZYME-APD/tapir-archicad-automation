@@ -2,7 +2,7 @@
 
 # Tapir commands: Favorites Commands, part 1 of 2
 
-26 commands of this group (GetFavoritesByType to GetFavoriteDefaults), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/favorites.md](https://archicad-api.com/commands/favorites.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+19 commands of this group (GetFavoritesByType to CreateFavorite), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/favorites.md](https://archicad-api.com/commands/favorites.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Favorites Commands
 
@@ -17,7 +17,7 @@ Parameters:
 - `elementType` (ElementType, required)
 
 
-Grasshopper: `GetFavoritesByTypeComponent`
+Grasshopper: `ArchicadOptionsValueList`, `GetFavoritesByTypeComponent`
 
 Example: [archicad-addon/Examples/Favorites/GetFavoritesByType.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoritesByType.py): Lists the names of the Wall Favorites of the project with GetFavoritesByType.
 
@@ -332,7 +332,7 @@ Example: [archicad-addon/Examples/Favorites/DeleteFavoriteFolder.py](https://git
 
 ### GetFavoriteSettings
 
-Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, and the sub-elements. A favorite without a marker has no marker field, which is not an error. The other settings of the element (pens, layer, structure, etc.) are not returned.
+Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, the sub-elements, the text settings of Label and Text favorites, and the line pen, marker and text placement of Dimension favorites (labelSettings, textSettings, dimensionSettings, with the keys GetDetailsOfElements uses; the text height, pen and font of a Dimension favorite cannot be read through the Archicad API). A favorite without a marker has no marker field, which is not an error. The other settings of the element (pens, layer, structure, etc.) are not returned.
 
 Group: Favorites Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#GetFavoriteSettings
 
@@ -370,132 +370,6 @@ Returns:
 Grasshopper: `CreateFavoriteComponent`
 
 Example: [archicad-addon/Examples/Favorites/CreateFavorite.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/CreateFavorite.py): Creates a copy of the first Favorite of the project with CreateFavorite, then deletes it. Needs a Favorite. RenameNew picks a free name when the name is taken. Requires Archicad 29 or later.
-
-### ChangeFavorite
-
-Gives an existing Favorite the settings of another Favorite or of the current Opening tool default. Available from Archicad 29.
-
-Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#ChangeFavorite
-
-Parameters:
-
-- `favoriteName` (string, required): The name of the Favorite to change.
-- `source` (FavoriteSettingsSource, required): Where the new settings of the Favorite come from: exactly one of favoriteName and toolDefault.
-
-
-Grasshopper: `ChangeFavoriteComponent`
-
-Example: [archicad-addon/Examples/Favorites/ChangeFavorite.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/ChangeFavorite.py): Gives a Favorite the settings of another Favorite with ChangeFavorite. Needs a Wall Favorite. The changed Favorite is a copy of the first Wall Favorite, created by the script and deleted at the end; it gets the settings of the last Wall Favorite. Requires Archicad 29 or later.
-
-### ApplyFavoriteToToolDefault
-
-Makes the settings of the given Favorite the settings of its tool, and returns the element type of that tool. Available from Archicad 29.
-
-Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#ApplyFavoriteToToolDefault
-
-Parameters:
-
-- `favoriteName` (string, required): The name of the Favorite whose settings become the settings of its tool.
-
-Returns:
-
-- `elementType` (ElementType, required): The element type of the tool whose settings changed.
-
-Grasshopper: `ApplyFavoriteToToolDefaultComponent`
-
-Example: [archicad-addon/Examples/Favorites/ApplyFavoriteToToolDefault.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/ApplyFavoriteToToolDefault.py): Makes the settings of the first Favorite of the project the settings of its tool with ApplyFavoriteToToolDefault. Needs a Favorite. Changes the default settings of that tool. Requires Archicad 29 or later.
-
-### MoveFavoriteFolder
-
-Moves a folder of the Favorites palette, with its Favorites and subfolders, into another folder. Folders are given as their path of folder names from the root. Returns the new path of the folder. Available from Archicad 29.
-
-Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#MoveFavoriteFolder
-
-Parameters:
-
-- `folder` (array of string, required): The folder of the Favorites palette to move, as the folder names from the root down. The root folder cannot be moved.
-- `targetFolder` (array of string, required): The folder to move it into, as the folder names from the root down. Empty = root. It cannot be the moved folder or one of its subfolders.
-
-Returns:
-
-- `folder` (array of string, required): The new path of the moved folder, as the folder names from the root down.
-
-Grasshopper: `MoveFavoriteFolderComponent`
-
-Example: [archicad-addon/Examples/Favorites/MoveFavoriteFolder.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/MoveFavoriteFolder.py): Moves a folder of the Favorites palette into another folder with MoveFavoriteFolder. Both folders are created by the script and deleted at the end. Requires Archicad 29 or later.
-
-### GetFavoriteContents
-
-Returns the Favorites of a folder of the Favorites palette and of its subfolders (every Favorite when no folder is given), each with its folder path, classifications, element category values and property values, read through the Favorite manager. Available from Archicad 29.
-
-Group: Favorites Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetFavoriteContents
-
-Parameters:
-
-- `folderPath` (array of string): The folder to read, the folder names from the root of the Favorites palette down. The Favorites of its subfolders are returned too. Omit it or leave it empty for every Favorite.
-
-Returns:
-
-- `favorites` (array of FavoriteContents or ErrorItem, required): The Favorites of the folder and of its subfolders, or an error for a Favorite that could not be read.
-
-Grasshopper: `GetFavoriteContentsComponent`
-
-Example: [archicad-addon/Examples/Favorites/GetFavoriteContents.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoriteContents.py): Lists every Favorite with its folder path, classifications, element category and property values with GetFavoriteContents. Give 'folderPath', the folder names from the root down, to read only one folder and its subfolders. Requires Archicad 29 or later.
-
-### DeleteFavoritesWithManager
-
-Deletes the given Favorites through the Favorite manager, each found by name, optionally only in the given folder. One execution result for each. Available from Archicad 29.
-
-Group: Favorites Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#DeleteFavoritesWithManager
-
-Parameters:
-
-- `favorites` (array of FavoriteNameAndFolder, required): The Favorites to delete.
-
-Returns:
-
-- `executionResults` (ExecutionResults, required)
-
-Grasshopper: `DeleteFavoritesWithManagerComponent`
-
-Example: [archicad-addon/Examples/Favorites/DeleteFavoritesWithManager.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/DeleteFavoritesWithManager.py): Deletes a Favorite through the Favorite manager with DeleteFavoritesWithManager. Needs at least one Wall. The deleted Favorite is created from the first wall by the script first; the second, missing Favorite shows the error item. Requires Archicad 29 or later.
-
-### MoveFavorites
-
-Moves Favorites given by their names into a folder of the Favorites palette given by its path. Returns an execution result for each Favorite. Available from Archicad 29.
-
-Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#MoveFavorites
-
-Parameters:
-
-- `favorites` (Favorites, required)
-- `targetPath` (array of string, required): The path of the folder to move the Favorites into, in the format GetFavoriteFolders returns: the folder names from the root down. Empty for the root folder.
-
-Returns:
-
-- `executionResults` (ExecutionResults, required)
-
-Grasshopper: `MoveFavoritesComponent`
-
-Example: [archicad-addon/Examples/Favorites/MoveFavorites.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/MoveFavorites.py): Moves a Favorite into a folder of the Favorites palette with MoveFavorites. Needs a Favorite. The moved Favorite is a copy of the first Favorite and the folder is new; both are created by the script and deleted at the end. Requires Archicad 29 or later.
-
-### GetFavoriteDefaults
-
-Reads the element default stored in each given Favorite through the Favorite manager, without applying it or placing an element: the element type, the layer, the element ID, the folder, the library part and GDL parameters, the marker of every element type that has one, and the sub-elements with each of their kinds (Curtain Wall frames and panels, Stair treads and risers, Railing posts and rails, markers ...). Available from Archicad 29.
-
-Group: Favorites Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetFavoriteDefaults
-
-Parameters:
-
-- `favorites` (Favorites, required)
-
-Returns:
-
-- `favoriteDefaults` (array of FavoriteDefaults or ErrorItem, required): The element default of each given Favorite, in the order of the input, or an error for a Favorite that could not be read.
-
-Grasshopper: `GetFavoriteDefaultsComponent`
-
-Example: [archicad-addon/Examples/Favorites/GetFavoriteDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoriteDefaults.py): Reads the element default stored in Favorites through the Favorite manager (Archicad 29 or newer), without applying it or placing an element: element type, layer, element ID, folder, library part and GDL parameters, the marker of every element type that has one and the sub-elements with their kinds (subTypes). A Favorite without a marker has no 'marker' field, and a Favorite that cannot be read gets an error item.
 
 ## Shared schema definitions
 
@@ -537,16 +411,14 @@ object
 - `categoryValueId` (GuidId, required)
 - `categoryValueName` (string, required)
 
-### FavoritePropertyValue
-
-object
-- `propertyId` (PropertyId, required)
-- `propertyValue` (PropertyValue)
-- `error` (Error)
-
 ### FavoriteSettingGroup
 
 string ("FloorPlanAndSection", "ClassificationAndProperties")
+
+### AttributeId
+
+object: The identifier of an attribute.
+- `guid` (Guid, required)
 
 ### GuidId
 
@@ -561,9 +433,25 @@ object: A folder of the Favorites palette with its Favorites and subfolders recu
 - `favorites` (array of string, required): The names of the Favorites directly in this folder.
 - `subFolders` (array of FavoriteFolderDetails, required)
 
+### TextFrameShape
+
+string ("Rectangle", "Circle", "RoundedRectangle", "Pill"): Text frame shape. Standalone Text elements only support Rectangle. Available from Archicad 28; earlier versions ignore it and read it back as Rectangle.
+
 ### Guid
 
 string: A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.
+
+### LinkToSettings
+
+object: Mode of linking an element to its home story.
+- `homeStoryDifference` (integer): Difference of the home story from the current story.
+- `newCreationMode` (boolean): Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode.
+
+### Coordinate2D
+
+object: 2D coordinate.
+- `x` (number, required): X value of the coordinate.
+- `y` (number, required): Y value of the coordinate.
 
 ### Error
 
@@ -595,20 +483,6 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 
 array of ExecutionResult: A list of execution results.
 
-### ElementCategoryType
-
-string ("StructuralFunction", "Position", "RenovationStatus", "RenovationFilter", "BRI"): The type of an element category. The names of the categories and of their values are localized, so scripts should select a category by this type and a value by its categoryValueId, never by name. BRI is available only in the German localized version of Archicad.
-
-### ElementCategoryValueId
-
-object: The identifier of a value of an element category.
-- `guid` (Guid, required)
-
-### ElementCategoryId
-
-object: The identifier of an element category.
-- `guid` (Guid, required)
-
 ### ElementType
 
 string ("Wall", "Column", "Beam", "Window", "Door", "Object", "Lamp", "Slab", "Roof", "Mesh", "Dimension", "RadialDimension", ...): The type of an element.
@@ -619,6 +493,26 @@ object: A server-side element filter. An element matches when its type, its home
 - `types` (array of ElementType): Element types to keep (e.g. ['Wall', 'Column']).
 - `floorIndices` (array of integer): Home story indices to keep (e.g. [0, 1]).
 - `layerIndices` (array of integer): Layer attribute indices to keep.
+
+### Justification
+
+string ("Left", "Center", "Right", "Full"): Text justification.
+
+### LabelClass
+
+string ("Text", "Symbol"): Whether this is a textual or a symbol label.
+
+### TextBoxAnchor
+
+string ("LeftTop", "MiddleTop", "RightTop", "LeftMiddle", "MiddleMiddle", "RightMiddle", "LeftBottom", "MiddleBottom", "RightBottom"): Anchor point of the text box.
+
+### LabelLeaderLineAnchorPoint
+
+string ("Middle", "Top", "Bottom", "Underlined"): How the leader line connects to the label text.
+
+### LabelTextDirection
+
+string ("Parallel", "Horizontal", "Vertical", "General"): Direction of a label's text (API_LabelType textWay), the same for Text and Symbol labels: 'Parallel' follows the labelled element, 'Horizontal' and 'Vertical' are fixed, 'General' is a custom angle (for a Text label style.angle, with style.fixedAngle keeping it when the element is rotated). The Archicad API offers no other direction for labels (it documents only these four), so there is no 'Perpendicular'.
 
 ### FavoriteRename
 
@@ -663,14 +557,6 @@ object: The element classification identifier.
 object: A wrapper containing the classification identifier.
 - `classificationId` (ClassificationId, required)
 
-### ClassificationIdOrError
-
-ClassificationIdArrayItem or ErrorItem: A classification identifier or an error.
-
-### ClassificationIdsOrErrors
-
-array of ClassificationIdOrError: A list of element classification identifiers or errors.
-
 ### LibPartUnId
 
 object
@@ -703,12 +589,37 @@ object: The marker parameters returned for one element.
 - `libPart` (LibPartDetails): The library part of the marker. Absent when it could not be read.
 - `parameters` (array of StoredGDLParameter, required): The GDL parameters of the marker.
 
-### FavoriteDefaultMarker
+### StoryVisibility
 
-object: The marker stored with a Favorite for element types that have one.
-- `elementType` (ElementType, required)
-- `libPart` (LibPartDetails): The library part of the marker. Absent when it could not be read.
-- `parameters` (array of StoredGDLParameter, required): The GDL parameters of the marker.
+object: Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.
+- `showOnHome` (boolean): Show on the home story.
+- `showAllAbove` (boolean): Show on all stories above the home story.
+- `showAllBelow` (boolean): Show on all stories below the home story.
+- `showRelAbove` (integer): Show this many stories above the home story (ignored when showAllAbove is true).
+- `showRelBelow` (integer): Show this many stories below the home story (ignored when showAllBelow is true).
+
+### DimensionMarkerType
+
+string ("CrossLine", "EmptyCircle", "SlashLine60", "OpenArrow30", "ClosedArrow30", "FullArrow30", "SlashLine45", "CrossCircle", "OpenArrow90", "ClosedArrow90", "FullArrow90", "FullCircle", ...): The marker type, named after API_MarkerID.
+
+### DimensionTextPlacementMethod
+
+string ("Classic", "Flexible", "Centered", "Off", "Unknown"): Classic (the API's API_Legacy, the placement of Archicad 18 and before), Flexible, Centered, or Off (every text in the middle of its segment, without collision detection). Unknown is only returned, for a value this version of Tapir does not know.
+
+### DimensionMarker
+
+object: The marker at the witness points of a linear dimension, or at the ends of the arc of an angle dimension, or at the end of the line of a radial dimension (API_MarkerData). CreateAssociativeDimensions, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.
+- `type` (DimensionMarkerType)
+- `pen` (integer): The pen of the marker.
+- `size` (number): The marker size, the API's markerData.markerSize, which the DevKit calls the size in millimeters at the drawing scale. Compare it with the marker size of the Dimension Settings before relying on it: on Archicad 29 a linear dimension whose dialog showed 1.0 read 2.5 here.
+
+### DimensionTextPlacement
+
+object: The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled, advanced). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all four.
+- `method` (DimensionTextPlacementMethod)
+- `placeBelowLine` (boolean): Flexible method: a text that does not fit may be placed below the dimension line (API placeUnderEnabled).
+- `pushNeighbors` (boolean): Flexible method: a text may push its neighbouring texts aside (API pushNeighborEnabled).
+- `advanced` (boolean): Centered method: use the advanced logic (API advanced). Give it with method Centered: Archicad 29 did not keep it on a linear dimension with the Flexible method (#3422).
 
 ### Favorites
 
@@ -722,6 +633,110 @@ object: The response of the GetFavoritesByType command.
 ### FavoritesOrError
 
 FavoritesWrapper or ErrorItem: The response of the GetFavoritesByType command or an error.
+
+### TextStyleDetails
+
+object: Full readable style state of a Text or text-class Label: every field of TextStyleSettableDetails plus the read-only ones (lineCount, boxWidth, boxHeight, and nonBreaking for a standalone Text).
+- `penIndex` (integer): Pen attribute index.
+- `fontIndex` (integer): Font attribute index.
+- `fontName` (string): The name of the font fontIndex refers to, as the Font attributes carry it. Absent when no loaded font has that index.
+- `bold` (boolean)
+- `italic` (boolean)
+- `underline` (boolean)
+- `justification` (Justification)
+- `height` (number): Character height in mm.
+- `spacing` (number): Line spacing factor, between -10.0 and -1.0.
+- `angle` (number): Rotation angle in radians.
+- `effectStrikeout` (boolean)
+- `effectSuperscript` (boolean)
+- `effectSubscript` (boolean)
+- `effectProtected` (boolean): Protected text (autotext reference).
+- `widthFactor` (number): Width scale of the text, between 0.75 and 10.0.
+- `charSpaceFactor` (number): Character spacing scale, between 0.75 and 10.0.
+- `fixedSize` (boolean): Size does not depend on output scale.
+- `usedContour` (boolean): Draw the frame of the text block.
+- `usedFill` (boolean): Draw a solid fill behind the text block.
+- `contourPenIndex` (integer): Pen index of the text block's frame.
+- `fillPenIndex` (integer): Pen index of the text block's background fill.
+- `anchor` (TextBoxAnchor)
+- `fixedAngle` (boolean): The rotation angle does not change when the element is rotated.
+- `contourOffset` (number): Offset of the frame/background fill from the text bounding box, in mm.
+- `flipEnabled` (boolean): The text should always be readable (flips when viewed upside down).
+- `textFrameShape` (TextFrameShape)
+- `textFrameSizeFixed` (boolean): Use fixedWidth/fixedHeight instead of fitting the frame to the text box. Available from Archicad 28; earlier versions ignore it and read it back as false.
+- `textFrameFixedWidth` (number): Frame width in mm, when textFrameSizeFixed is true. Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0.
+- `textFrameFixedHeight` (number): Frame height in mm, when textFrameSizeFixed is true (ignored for Circle, which uses fixedWidth as diameter). Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0.
+- `lineCount` (integer): Read-only: number of text lines (API_TextType::nLine).
+- `boxWidth` (number): Read-only here: horizontal size of the text box in mm. For a Text with word wrap on (nonBreaking false) the wrap width, as CreateTexts and ModifyTexts set it with width; otherwise auto-computed by Archicad from the content.
+- `boxHeight` (number): Read-only: vertical size of the text box in mm, auto-computed by Archicad.
+- `nonBreaking` (boolean): Read-only here, standalone Texts only: true when word wrap is off ('Wrap Text' turned off), so the text box grows with the content; false when the text wraps within boxWidth. CreateTexts and ModifyTexts set it to false with their width.
+
+### LabelLeaderLineDetails
+
+object: Full readable leader-line/frame state of a Label: every field of LabelLeaderLineSettableDetails plus the leader line's coordinates.
+- `penIndex` (integer): Pen attribute index of the leader line.
+- `lineTypeId` (AttributeId): Line type attribute of the leader line.
+- `contourOffset` (number): Padding between the Label's frame and its content, in mm.
+- `framed` (boolean): Put a frame around the content.
+- `hasLeaderLine` (boolean): Whether the Label has a leader line (pointer line).
+- `anchorPoint` (LabelLeaderLineAnchorPoint): Only applies to text-class labels.
+- `leaderShape` (string ("Segmented", "Splinear", "SquareRoot")): Shape of the leader line.
+- `squareRootAngle` (number): Angle in radians, used only when leaderShape is 'SquareRoot'. Valid range 1-179 degrees.
+- `arrowType` (LabelArrowType)
+- `arrowVisible` (boolean)
+- `arrowPenIndex` (integer)
+- `arrowSize` (number): Arrow size in mm.
+- `hideWithBaseElem` (boolean): Hide the label together with its parent element.
+- `begCoordinate` (Coordinate2D)
+- `midCoordinate` (Coordinate2D)
+- `endCoordinate` (Coordinate2D)
+
+### LabelArrowType
+
+string ("EmptyCircle", "CrossCircle", "FullCircle", "SlashLine15", "OpenArrow15", "ClosedArrow15", "FullArrow15", "SlashLine30", "OpenArrow30", "ClosedArrow30", "FullArrow30", "SlashLine45", ...): Arrow head shape for a Label's leader line.
+
+### LabelSymbolStyleSettableDetails
+
+object: Every user-configurable style setting specific to a Symbol-class Label: the top-level API_LabelType fields documented as 'for symbol labels only', and the pens, attributes, placement and size of the symbol itself (API_LabelType::u.symbol, with the keys an Object has for them; CreateLabels and ModifyLabels read the label back and fail the item, naming the keys, when one of these reads back other than written, and ModifyLabels then puts the label back as it was). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.
+- `textWay` (LabelTextDirection): The same setting as the label's own textWay, kept here for a Symbol label. Give it in one of the two places only.
+- `fontIndex` (integer): Font attribute index.
+- `fontName` (string): Name of the font, as the Font attributes carry it. On input resolved to the font's index like a Text style's fontName, taking precedence over fontIndex, and failing when no loaded font has the name; on read-back the name of the font fontIndex refers to, absent when no loaded font has that index.
+- `bold` (boolean)
+- `italic` (boolean)
+- `underline` (boolean)
+- `flipEnabled` (boolean): 'Always Readable' toggle.
+- `nonBreaking` (boolean): 'Wrap Text' turned off when true.
+- `textSize` (number): Character height in mm.
+- `useBackgroundFill` (boolean)
+- `backgroundFillPenIndex` (integer): Effective only if useBackgroundFill is true.
+- `effectStrikeout` (boolean)
+- `effectSuperscript` (boolean)
+- `effectSubscript` (boolean)
+- `effectProtected` (boolean)
+- `pen` (integer): Pen of the label symbol's drawing (API_LabelType::u.symbol.pen); used unless useObjectPens is true.
+- `lineTypeId` (AttributeId): Line type of the label symbol's lines (API_LabelType::u.symbol.ltypeInd); used unless useObjectLineTypes is true. Absent when the label has none.
+- `surfaceId` (AttributeId): Surface of the label symbol (API_LabelType::u.symbol.mat); used unless useObjectMaterials is true. Absent when the label has none.
+- `sectionFillId` (AttributeId): Fill of the label symbol's cut parts (API_LabelType::u.symbol.sectFill); used unless useObjectSectionAttributes is true. Absent when the label has none.
+- `sectionFillPen` (integer): Pen of that fill (API_LabelType::u.symbol.sectFillPen).
+- `sectionFillBackgroundPen` (integer): Background pen of that fill (API_LabelType::u.symbol.sectBGPen).
+- `sectionContourPen` (integer): Contour pen of that fill (API_LabelType::u.symbol.sectContPen).
+- `useObjectPens` (boolean): Use the pens defined in the label's library part instead of 'pen'.
+- `useObjectLineTypes` (boolean): Use the line types defined in the label's library part instead of 'lineTypeId'.
+- `useObjectMaterials` (boolean): Use the surfaces defined in the label's library part instead of 'surfaceId'.
+- `useObjectSectionAttributes` (boolean): Use the section attributes defined in the label's library part instead of 'sectionFillId'/'sectionFillPen'/'sectionFillBackgroundPen'/'sectionContourPen'.
+- `reflected` (boolean): The label symbol is mirrored (API_LabelType::u.symbol.reflected).
+- `useFixSize` (boolean): xRatio and yRatio hold the symbol's size itself, in metres, instead of factors of the library part's own A and B (API_LabelType::u.symbol.useXYFixSize).
+- `fixPoint` (integer): 0-based index of the symbol's hotspot kept fixed when it is resized (raw API_LabelType::u.symbol.fixPoint value, not 1-based). Archicad keeps it as given, and a later change of the label's symbol (its level, for one) may set it back to 0.
+- `angle` (number): Rotation of the label symbol, in radians (API_LabelType::u.symbol.angle).
+- `level` (number): Base height of the label symbol from its story's level, in metres (API_LabelType::u.symbol.level).
+- `xRatio` (number): Size of the label symbol in its X direction (API_LabelType::u.symbol.xRatio): a factor of the library part's own A, or with useFixSize true the width itself, in metres.
+- `yRatio` (number): Size of the label symbol in its Y direction (API_LabelType::u.symbol.yRatio): a factor of the library part's own B, or with useFixSize true the height itself, in metres.
+- `offset` (Coordinate2D): Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has.
+- `useFixedAngle` (boolean): The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle).
+- `visibility` (StoryVisibility): The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values.
+- `isAutoOnStoryVisibility` (boolean): The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was.
+- `linkToSettings` (LinkToSettings): The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was.
+- `lightIsOn` (boolean): The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was.
 
 ### FavoriteDetails
 
@@ -753,25 +768,6 @@ object: The identifier of the element and the name of the Favorite to apply to i
 - `elementId` (ElementId, required)
 - `favorite` (string, required)
 
-### FavoriteContents
-
-object
-- `name` (string, required): The name of the Favorite.
-- `folderPath` (array of string, required): The folder the Favorite is in, the folder names from the root of the Favorites palette down, without the root itself, in the form the folder commands take (e.g. the folderPath of GetFavoriteContents). Empty for the root folder.
-- `classifications` (ClassificationIdsOrErrors, required): The classifications stored with the Favorite, in the format of GetClassificationsOfElements.
-- `categoryValues` (array of object, required): The element category values stored with the Favorite, in the format of GetCategoryValuesOfElements.
-  - `type` (ElementCategoryType, required)
-  - `categoryId` (ElementCategoryId, required)
-  - `categoryValueId` (ElementCategoryValueId, required)
-  - `name` (string, required): The localized name of the value, for display only.
-- `properties` (array of FavoritePropertyValue, required): The property values stored with the Favorite. Each has propertyValue, in the format of GetPropertyValuesOfElements, or an error when its value cannot be read.
-
-### FavoriteNameAndFolder
-
-object
-- `name` (string, required): The name of the Favorite.
-- `folderPath` (array of string): The folder the Favorite is in, the folder names from the root of the Favorites palette down, in the format GetFavoriteContents returns. When given, the Favorite is only looked for directly in that folder. Omit it to find the Favorite by name anywhere.
-
 ### FavoriteFileEntry
 
 object
@@ -792,23 +788,6 @@ string ("Error", "Skip", "OverwriteExisting", "RenameNew"): What to do when a Fa
 ### FavoriteCreationOutcome
 
 string ("Created", "Skipped", "Overwritten"): Created for a new Favorite (also with RenameNew), Skipped or Overwritten when a Favorite with the name already existed.
-
-### FavoriteDefaults
-
-object
-- `favorite` (string, required): The name of the Favorite.
-- `elementType` (ElementType, required)
-- `layerIndex` (integer, required): The index of the layer the Favorite places its elements on.
-- `elementId` (string): The element ID stored with the Favorite. Absent when it is empty.
-- `folder` (array of string): The folder hierarchy of the Favorite in the Favorites palette, outermost folder first. Empty for the root.
-- `libPart` (LibPartDetails): The library part of the Favorite, for the library part based types (Object, Lamp, Window, Door, Skylight, Zone). Absent otherwise or when it could not be read.
-- `parameters` (array of StoredGDLParameter, required): The GDL parameters stored with the Favorite. Empty for the types without GDL parameters.
-- `marker` (FavoriteDefaultMarker): Absent when the Favorite has no marker; that is not an error.
-- `subElements` (array of object, required): The sub-elements stored with the Favorite, for example the frames and panels of a Curtain Wall.
-  - `elementType` (ElementType, required)
-  - `libPart` (LibPartDetails): The library part of the sub-element. Absent when it has none or it could not be read.
-  - `parameters` (array of StoredGDLParameter, required): The GDL parameters of the sub-element.
-  - `subTypes` (array of string ("MainMarker", "SHMarker", "CommonMarker", "CWFrameClass", "CWPanelClass", "CWJunction", "CWAccessory", "StairRiser", "StairTread", "StairStructure", "StairFPDMarker", "StairRCPDMarker", ...), required): The kinds of the sub-element: the API_SubElementType flags set on it, without their APISubElement_ prefix.
 
 ### FavoriteKeepField
 
@@ -835,6 +814,31 @@ object
 - `parameters` (array of StoredGDLParameter, required): The GDL parameters stored with the Favorite. Empty for the types without GDL parameters.
 - `marker` (MarkerParametersOfElement): The marker stored with a Window or Door Favorite. Absent when the Favorite has no marker - that is not an error.
 - `subElements` (array of FavoriteSubelement, required): The sub-elements stored with the Favorite.
+- `dimensionSettings` (DimensionFavoriteSettings): The line pen, marker and text placement of a Dimension Favorite (the linear Dimension tool); its text height, pen and font cannot be read. Absent for the other types.
+- `labelSettings` (LabelFavoriteSettings): The text, symbol and leader line settings of a Label Favorite. Absent for the other types.
+- `textSettings` (TextFavoriteSettings): The text style of a Text Favorite. Absent for the other types.
+
+### DimensionFavoriteSettings
+
+object: The line pen, marker and text placement stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on. The text height, pen, frame and font are not returned: the Archicad API gives a Dimension Favorite's text settings with default values, not the Favorite's (tested in Archicad 28).
+- `linePen` (integer, required): The pen of the dimension and witness lines.
+- `marker` (DimensionMarker, required): The marker at the witness points, always with its type, pen and size.
+- `textPlacement` (DimensionTextPlacement, required): The text placement method of the dimension texts, always with all of its fields.
+
+### LabelFavoriteSettings
+
+object: The settings stored with a Label Favorite, with the keys GetDetailsOfElements returns for a placed label and CreateLabels and ModifyLabels take.
+- `labelClass` (LabelClass, required)
+- `hasLeaderLine` (boolean, required)
+- `leaderLine` (LabelLeaderLineDetails, required): The leader line, frame and arrow settings. Its coordinates are the ones stored with the Favorite, not of a placed label.
+- `textWay` (LabelTextDirection, required): The label's text direction, for a Text or a Symbol label (a Symbol label also reports it in symbolStyle.textWay).
+- `style` (TextStyleDetails): The text style: font, size, pen, justification, frame and effects. Present only when labelClass is 'Text'.
+- `symbolStyle` (LabelSymbolStyleSettableDetails): The settings of a Symbol label. Present only when labelClass is 'Symbol'.
+
+### TextFavoriteSettings
+
+object: The settings stored with a Text Favorite, with the keys GetDetailsOfElements returns for a placed text and CreateTexts and ModifyTexts take.
+- `style` (TextStyleDetails, required): The text style: font, size, pen, justification, frame and effects, and nonBreaking. The read-only sizes of a placed text's box (lineCount, boxWidth, boxHeight) are left out.
 
 ### FavoriteSubelement
 

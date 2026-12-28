@@ -23,8 +23,11 @@ The 27 commands of this group, one line each. Their parameters, results and exam
 - **CreateFavoriteFolder** (since 1.8.0): Creates a folder in the Favorites palette, in the parent folder given by its path.
 - **RenameFavoriteFolder** (since 1.8.0): Renames a folder of the Favorites palette given by its path.
 - **DeleteFavoriteFolder** (since 1.8.0): Deletes a folder of the Favorites palette given by its path.
-- **GetFavoriteSettings** (since 1.7.3): Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, and the sub-elements.
+- **GetFavoriteSettings** (since 1.7.3): Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, the sub-elements, the text settings of Label and Text favorites, and the line pen, marker and text placement of Dimension favorites (labelSettings, textSettings, dimensionSettings, with the keys GetDetailsOfElements uses; the text height, pen and font of a Dimension favorite cannot be read through the Archicad API).
 - **CreateFavorite** (since 1.8.0): Creates a Favorite in the given folder from the settings of another Favorite or of the current Opening tool default. conflictPolicy says what happens when the name is taken: fail, skip, overwrite the existing Favorite's settings or create the new one under a free name.
+
+## Part 2: [commands/favorites-2.md](https://archicad-api.com/commands/favorites-2.md) ([JSON](https://archicad-api.com/commands/favorites-2.json))
+
 - **ChangeFavorite** (since 1.8.0): Gives an existing Favorite the settings of another Favorite or of the current Opening tool default.
 - **ApplyFavoriteToToolDefault** (since 1.8.0): Makes the settings of the given Favorite the settings of its tool, and returns the element type of that tool.
 - **MoveFavoriteFolder** (since 1.8.0): Moves a folder of the Favorites palette, with its Favorites and subfolders, into another folder.
@@ -32,7 +35,4 @@ The 27 commands of this group, one line each. Their parameters, results and exam
 - **DeleteFavoritesWithManager** (since 2.0.0): Deletes the given Favorites through the Favorite manager, each found by name, optionally only in the given folder.
 - **MoveFavorites** (since 1.8.0): Moves Favorites given by their names into a folder of the Favorites palette given by its path.
 - **GetFavoriteDefaults** (since 2.0.0): Reads the element default stored in each given Favorite through the Favorite manager, without applying it or placing an element: the element type, the layer, the element ID, the folder, the library part and GDL parameters, the marker of every element type that has one, and the sub-elements with each of their kinds (Curtain Wall frames and panels, Stair treads and risers, Railing posts and rails, markers ...).
-
-## Part 2: [commands/favorites-2.md](https://archicad-api.com/commands/favorites-2.md) ([JSON](https://archicad-api.com/commands/favorites-2.json))
-
 - **SearchFavorites** (since 2.0.0): Searches project favorites by keyword (matching favorite name or folder) and/or element type.

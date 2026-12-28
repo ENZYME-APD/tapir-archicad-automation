@@ -26,6 +26,17 @@
 #define ID_ATTRIBUTE_PICKER_DIALOG_LABEL          3
 #define ID_ATTRIBUTE_PICKER_DIALOG_PICKER         4
 
+// The dialog of ShowQuickPick: a search field over the list of a script's items (#4240).
+// One of the two lists is shown: the single selection one, or the multiple selection one for multiSelect.
+#define ID_QUICK_PICK_DIALOG            32043
+#define ID_QUICK_PICK_DIALOG_OK_BUTTON            1
+#define ID_QUICK_PICK_DIALOG_CANCEL_BUTTON        2
+#define ID_QUICK_PICK_DIALOG_PROMPT               3
+#define ID_QUICK_PICK_DIALOG_SEARCH               4
+#define ID_QUICK_PICK_DIALOG_SINGLE_LIST          5
+#define ID_QUICK_PICK_DIALOG_MULTI_LIST           6
+#define ID_QUICK_PICK_DIALOG_COUNT                7
+
 #define ID_ADDON_MENU_FOR_SHORTCUTS     32026
 #define ID_ADDON_MENU_MANAGE_SHORTCUTS      1
 
@@ -44,13 +55,11 @@
 #define ID_SHARE_DIALOG                      32130
 #define ID_SHARE_DIALOG_SHARE_BUTTON              1
 #define ID_SHARE_DIALOG_CANCEL_BUTTON             2
-#define ID_SHARE_DIALOG_SUMMARY_EDIT              5
-#define ID_SHARE_DIALOG_CREDIT_NAME_EDIT          7
-#define ID_SHARE_DIALOG_EMAIL_EDIT                9
-#define ID_SHARE_DIALOG_LICENCE_CHECK            10
-#define ID_SHARE_DIALOG_STATUS_TEXT              11
-#define ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON        12
-#define ID_SHARE_DIALOG_YOUR_SHARES_BUTTON       13
+#define ID_SHARE_DIALOG_CREDIT_NAME_EDIT          5
+#define ID_SHARE_DIALOG_STATUS_TEXT               8
+#define ID_SHARE_DIALOG_OPEN_ISSUE_BUTTON         9
+#define ID_SHARE_DIALOG_YOUR_SHARES_BUTTON       10
+#define ID_SHARE_DIALOG_CONFIDENTIAL_CHECK       11
 
 #define ID_SHARE_STRINGS                     32131
 #define ID_SHARE_STRINGS_TITLE                    1
@@ -188,6 +197,7 @@
 #define ID_ACTIVITY_STRINGS_CLICK_TO_SHOW         6
 #define ID_ACTIVITY_STRINGS_NOTHING_YET           7
 #define ID_ACTIVITY_STRINGS_LIGHT_UP              8
+#define ID_ACTIVITY_STRINGS_FIT_TOOLBARS          9
 
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
@@ -270,6 +280,9 @@
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_OPEN_ON_GITHUB       26
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_REMOVE               27
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY  28
+// The link to the author's GitHub Sponsors page in the details, on Marketplace too, and its tooltip
+#define ID_LOCAL_SCRIPT_STRINGS_SPONSOR_LINK              29
+#define ID_LOCAL_SCRIPT_STRINGS_TIP_SPONSOR               30
 
 #define ID_AUTOUPDATE_STRINGS           32011
 #define ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE 1

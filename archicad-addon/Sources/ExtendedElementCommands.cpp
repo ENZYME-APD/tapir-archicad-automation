@@ -17194,7 +17194,8 @@ GS::Optional<GS::UniString> RecreateCurtainWallsCommand::GetRawResponseSchema ()
 // (the check create_curtain_walls_angle reads the given points back on Archicad 29), so they are taken
 // as they are, for vertical and slanted curtain walls alike, except a vertical one flipped on Archicad
 // 25 or 26 (CurtainWallMemoToFloorPlan, #3791).
-static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Element& curtainWall, GS::Array<GS::ObjectState>& coordinates)
+// Its curved segments go to arcs, as GetDetailsOfElements reads referenceLineArcs.
+static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Element& curtainWall, GS::Array<GS::ObjectState>& coordinates, GS::Array<GS::ObjectState>& arcs)
 {
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -17208,6 +17209,9 @@ static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Elemen
     }
     for (Int32 i = 1; i <= nVertices; ++i) {
         coordinates.Push (Create2DCoordinateObjectState (CurtainWallMemoToFloorPlan (curtainWall.curtainWall, (*memo.coords)[i])));
+    }
+    for (const API_PolyArc& arc : GetCurtainWallReferenceLineArcs (curtainWall.curtainWall, memo, nVertices)) {
+        arcs.Push (GS::ObjectState ("begIndex", arc.begIndex, "endIndex", arc.endIndex, "arcAngle", arc.arcAngle));
     }
     return {};
 }
@@ -17238,8 +17242,10 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
         const bool hasHeight = item.Get ("height", height);
         double angle = 0.0;
         const bool hasAngle = item.Get ("angle", angle);
-        if (!hasCoordinates && !hasHeight && !hasAngle) {
-            results (CreateErrorResponse (APIERR_BADPARS, "Give coordinates, height or angle: with none of them the curtain wall would be created again as it is. Nothing was changed."));
+        GS::Array<GS::ObjectState> arcs;
+        const bool hasArcs = item.Get ("arcs", arcs);
+        if (!hasCoordinates && !hasHeight && !hasAngle && !hasArcs) {
+            results (CreateErrorResponse (APIERR_BADPARS, "Give coordinates, arcs, height or angle: with none of them the curtain wall would be created again as it is. Nothing was changed."));
             continue;
         }
         if (hasHeight && height <= 0.0) {
@@ -17260,10 +17266,15 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
             continue;
         }
         if (!hasCoordinates) {
-            const GS::Optional<GS::UniString> lineError = GetCurtainWallReferenceLine (data.element, coordinates);
+            // The old reference line, with its arcs unless arcs are given.
+            GS::Array<GS::ObjectState> oldArcs;
+            const GS::Optional<GS::UniString> lineError = GetCurtainWallReferenceLine (data.element, coordinates, oldArcs);
             if (lineError.HasValue ()) {
                 results (CreateErrorResponse (APIERR_GENERAL, *lineError + " Nothing was changed."));
                 continue;
+            }
+            if (!hasArcs) {
+                arcs = oldArcs;
             }
         }
         if (dryRun) {
@@ -17280,6 +17291,12 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
             const auto& list = createItem.AddList<GS::ObjectState> ("coordinates");
             for (const GS::ObjectState& coordinate : coordinates) {
                 list (coordinate);
+            }
+        }
+        if (!arcs.IsEmpty ()) {
+            const auto& list = createItem.AddList<GS::ObjectState> ("arcs");
+            for (const GS::ObjectState& arc : arcs) {
+                list (arc);
             }
         }
         if (hasHeight) {
@@ -17321,6 +17338,14 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
                 return stepErr;
             }
             newGuid = element.header.guid;
+
+            // The arcs are read back before the old curtain wall is deleted, as CreateCurtainWalls does.
+            const GS::UniString arcsNotKept = GetCurtainWallArcsNotKept (newGuid, GetPolyArcs (arcs, 0));
+            if (!arcsNotKept.IsEmpty ()) {
+                stepErr = APIERR_GENERAL;
+                stepError = CreateErrorResponse (stepErr, "Archicad did not keep the curved segments of the new reference line:" + arcsNotKept + ". The new curtain wall was not finished, " + DeleteUnfinishedElement (newGuid) + "; the old one was not changed.");
+                return stepErr;
+            }
 
             stepError = CarryOverAndDeleteOld (data, newGuid, "curtain wall", stepErr);
             return stepError.HasValue () ? (stepErr != NoError ? stepErr : APIERR_GENERAL) : NoError;
@@ -19381,6 +19406,22 @@ GSErrCode GetOpeningExtrusionBody (const API_Guid& openingGuid, OpeningExtrusion
     return NoError;
 }
 
+// The curved edges of an opening's polygon, as GetOpeningDetails reports them in polygonArcs: begIndex
+// and endIndex 0-based in the order of the polygon's vertices, the closing edge from the last one to 0.
+static GS::Array<GS::ObjectState> GetOpeningPolygonArcs (const Geometry::Polygon2D& polygon)
+{
+    GS::Array<GS::ObjectState> arcs;
+    const Int32 nVertices = (Int32) polygon.GetVertexNum ();
+    Int32 index = 0;
+    for (auto it = polygon.BeginVertex (); it != polygon.EndVertex (); ++it, ++index) {
+        const auto edgeIt = polygon.GetNextEdge (it);
+        if (!edgeIt->IsStraight ()) {
+            arcs.Push (GS::ObjectState ("begIndex", index, "endIndex", nVertices > 0 ? (index + 1) % nVertices : 0, "arcAngle", edgeIt->GetArcAngle ()));
+        }
+    }
+    return arcs;
+}
+
 static GS::ObjectState GetOpeningDetails (const API_Guid& openingGuid)
 {
     using ACAPI::Element::Opening;
@@ -19435,6 +19476,7 @@ static GS::ObjectState GetOpeningDetails (const API_Guid& openingGuid)
             const Point2D& coord = it->GetCoord ();
             vertices (Create2DCoordinateObjectState (API_Coord { coord.x + dx, coord.y + dy }));
         }
+        geometryOs.Add ("polygonArcs", GetOpeningPolygonArcs (*polygon));
     }
     details.Add ("geometry", geometryOs);
 
@@ -19761,7 +19803,11 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     const std::vector<ACAPI::UniqueID> removeCutElements = GetUniqueIDsFromElementsArray (data, "removeCutElements");
 
     std::optional<Geometry::Polygon2D> polygon;
+    USize expectedArcCount = 0;
     GS::Array<GS::ObjectState> polygonCoordinates;
+    if (data.Contains ("polygonArcs") && !data.Contains ("polygon")) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygonArcs' are only taken with the 'polygon' they belong to.");
+    }
     if (data.Get ("polygon", polygonCoordinates)) {
         if (polygonCoordinates.GetSize () < 3) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygon' must have at least 3 vertices.");
@@ -19771,7 +19817,41 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
             const API_Coord coord = Get2DCoordinateFromObjectState (coordinate);
             polygonCorners.Push (Point2D (coord.x, coord.y));
         }
-        auto polygons = Geometry::Polygon2D::Create (polygonCorners, 0 /*Geometry::PolyCreateFlags*/);
+        // Each arc goes on the edge it names, forward (i -> i+1, 0-based), at most one per edge.
+        // Polygon2D::Create takes the edge from begIndex alone and closes the contour itself, so the closing edge
+        // (n-1 -> n here) needs no repeated first vertex in polygonCorners.
+        GS::Array<PolyArcRec> polygonArcs;
+        GS::Array<GS::ObjectState> polygonArcItems;
+        data.Get ("polygonArcs", polygonArcItems);
+        const Int32 nVertices = (Int32) polygonCorners.GetSize ();
+        for (UIndex i = 0; i < polygonArcItems.GetSize (); ++i) {
+            Int32 begIndex = -1;
+            Int32 endIndex = -1;
+            double arcAngle = 0.0;
+            polygonArcItems[i].Get ("begIndex", begIndex);
+            polygonArcItems[i].Get ("endIndex", endIndex);
+            polygonArcItems[i].Get ("arcAngle", arcAngle);
+            Int32 edgeBeg = 0;
+            Int32 edgeEnd = 0;
+            bool reversed = false;
+            if (!GetProfileContourArcEdge (begIndex, endIndex, nVertices, edgeBeg, edgeEnd, reversed)) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: begIndex %d and endIndex %d are not the two ends of one edge of the polygon; they must be consecutive vertices (0 to %d), and the closing edge is %d -> 0.",
+                    (unsigned) i, (int) begIndex, (int) endIndex, (int) nVertices - 1, (int) nVertices - 1));
+            }
+            if (std::abs (arcAngle) < EPS) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: arcAngle must not be 0; leave a straight edge out of polygonArcs.", (unsigned) i));
+            }
+            for (const PolyArcRec& arc : polygonArcs) {
+                if ((Int32) arc.begIndex == edgeBeg) {
+                    return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: the edge from vertex %d has more than one arc.", (unsigned) i, (int) edgeBeg));
+                }
+            }
+            polygonArcs.Push (PolyArcRec ((UIndex) edgeBeg, (UIndex) edgeEnd, reversed ? -arcAngle : arcAngle));
+        }
+        expectedArcCount = polygonArcs.GetSize ();
+        auto polygons = polygonArcs.IsEmpty ()
+            ? Geometry::Polygon2D::Create (polygonCorners, 0 /*Geometry::PolyCreateFlags*/)
+            : Geometry::Polygon2D::Create (polygonCorners, polygonArcs, Geometry::PolyCreateFlags_IdxRefInArcFromZero);
         if (polygons.IsEmpty ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygon' is not a valid polygon.");
         }
@@ -19859,6 +19939,15 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     }
     if (modifyResult.IsErr ()) {
         return CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, "Failed to modify the opening: " + GS::UniString (modifyResult.UnwrapErr ().text.c_str ()));
+    }
+    if (expectedArcCount > 0) {
+        // The arcs only count when Archicad kept them: read the polygon back.
+        ACAPI::Result<Opening> changed = Opening::Get (CreateUniqueIDFromGuid (GetGuidFromObjectState (*elementId)));
+        const std::optional<Geometry::Polygon2D> changedPolygon = changed.IsOk () ? changed->GetOpeningGeometry ().GetPolygon () : std::nullopt;
+        const USize keptArcCount = changedPolygon.has_value () ? GetOpeningPolygonArcs (*changedPolygon).GetSize () : 0;
+        if (keptArcCount != expectedArcCount) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad kept %u of the %u arcs of the polygon; the opening was changed, but its outline is not the one given.", (unsigned) keptArcCount, (unsigned) expectedArcCount));
+        }
     }
     return CreateSuccessfulExecutionResult ();
 }
@@ -24626,8 +24715,8 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
     const GS::ObjectState* geometry = item.Get ("geometry");
     const GS::ObjectState* classFields = item.Get ("classFields");
     if (geometry != nullptr || classFields != nullptr) {
-        if (item.Contains ("frameContour") || item.Contains ("classIndex") || item.Contains ("type") || item.Contains ("settings")) {
-            return CreateFailedExecutionResult (APIERR_BADPARS, "geometry and classFields are written in a change of their own: give frameContour, classIndex, type and settings in another item. Nothing was changed.");
+        if (item.Contains ("frameContour") || item.Contains ("classIndex") || item.Contains ("type") || item.Contains ("objectType") || item.Contains ("settings")) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "geometry and classFields are written in a change of their own: give frameContour, classIndex, objectType (or type) and settings in another item. Nothing was changed.");
         }
         API_Element wanted = frameElement;
         API_Element fieldMask = {};
@@ -24717,9 +24806,19 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
         ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
     }
 
+    // objectType is the name GetDetailsOfElements reads the object type under; type is its older name here.
     GS::UniString typeName;
-    if (item.Get ("type", typeName)) {
-        if (typeName == "Invisible")                      changed.cwFrame.objectType = APICWFrObjectType_Invisible;
+    GS::UniString objectTypeName;
+    const bool hasTypeKey = item.Get ("type", typeName);
+    const bool hasObjectTypeKey = item.Get ("objectType", objectTypeName);
+    if (hasTypeKey && hasObjectTypeKey && typeName != objectTypeName) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "objectType and type are the same field, the object type of the frame, and were given different values. Nothing was changed.");
+    }
+    if (hasObjectTypeKey) {
+        typeName = objectTypeName;
+    }
+    if (hasTypeKey || hasObjectTypeKey) {
+        if (typeName == "Invisible")                     changed.cwFrame.objectType = APICWFrObjectType_Invisible;
         else if (typeName == "GDL")                       changed.cwFrame.objectType = APICWFrObjectType_GDL;
         else if (typeName == "InvisibleConnectedTurning") changed.cwFrame.objectType = APICWFrObjectType_InvisibleConnectedTurning;
         else if (typeName == "InvisibleConnectedStill")   changed.cwFrame.objectType = APICWFrObjectType_InvisibleConnectedStill;
@@ -24985,38 +25084,15 @@ GS::ObjectState ModifyCurtainWallPanel (const GS::ObjectState& item)
         return CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give 'classIndex'.");
     }
 
-    API_Element curtainWall = {};
-    curtainWall.header.guid = panelElement.cwPanel.owner;
-    err = ACAPI_Element_Get (&curtainWall);
-    if (err != NoError) {
-        return CreateFailedExecutionResult (err, "Failed to load the owner curtain wall of the panel.");
+    if (panelElement.cwPanel.hidden) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "The panel is a deleted (hidden) panel; give the cell a panel class with ModifyCurtainWalls instead.");
     }
 
-    constexpr UInt64 memoMask = APIMemoMask_CWallPanels | APIMemoMask_CWallPanelClasses;
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    err = ACAPI_Element_GetMemo (curtainWall.header.guid, &memo, memoMask);
-    if (err != NoError || memo.cWallPanels == nullptr) {
-        return CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "Failed to read the panels of the owner curtain wall.");
-    }
-    if (memo.cWallPanelDefaults == nullptr) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the panel classes of the owner curtain wall.");
-    }
-
-    const UInt32 nMemoPanels = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallPanels)) / sizeof (API_CWPanelType));
-    const UInt32 nPanels = curtainWall.curtainWall.nPanels < nMemoPanels ? curtainWall.curtainWall.nPanels : nMemoPanels;
-    API_CWPanelType* panel = nullptr;
-    for (UInt32 i = 0; i < nPanels; ++i) {
-        if (memo.cWallPanels[i].head.guid == panelGuid) {
-            panel = &memo.cWallPanels[i];
-            break;
-        }
-    }
-    if (panel == nullptr) {
-        return CreateFailedExecutionResult (APIERR_BADID, "The panel was not found in the owner curtain wall.");
-    }
-    if (panel->hidden) {
-        return CreateFailedExecutionResult (APIERR_BADPARS, "The panel is a deleted (hidden) panel; give the cell a panel class with ModifyCurtainWalls instead.");
+    err = ACAPI_Element_GetMemo (panelElement.cwPanel.owner, &memo, APIMemoMask_CWallPanelClasses);
+    if (err != NoError || memo.cWallPanelDefaults == nullptr) {
+        return CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "Failed to read the panel classes of the owner curtain wall.");
     }
 
     // Everything is validated before anything is written.
@@ -25025,54 +25101,27 @@ GS::ObjectState ModifyCurtainWallPanel (const GS::ObjectState& item)
         return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("classIndex %d is not a panel class of the curtain wall (1 to %u).", classIndex, nPanelClasses));
     }
 
-    // The panel takes the settings of its class, as when a class is assigned in Archicad; what
-    // makes it this panel (its header, owner, place in the grid and polygon) is kept.
+    // The panel itself is changed: Archicad ignores another classID in the cWallPanels memo of the
+    // curtain wall, whatever the memo mask, and answers NoError (#4546). The panel takes the settings
+    // of its class, its library part among them, as when a class is assigned in Archicad.
     const API_CWPanelType& panelClass = memo.cWallPanelDefaults[classIndex - APICWPanelClass_FirstCustomClass];
-    API_CWPanelType changedPanel = *panel;
-    changedPanel.classID = static_cast<UInt32> (classIndex);
-    GS::ucscpy (changedPanel.className, panelClass.className);
-    changedPanel.pen = panelClass.pen;
-    changedPanel.outerSurfaceMaterial = panelClass.outerSurfaceMaterial;
-    changedPanel.innerSurfaceMaterial = panelClass.innerSurfaceMaterial;
-    changedPanel.cutSurfaceMaterial = panelClass.cutSurfaceMaterial;
-    changedPanel.buildingMaterial = panelClass.buildingMaterial;
-    changedPanel.cutLineType = panelClass.cutLineType;
-    changedPanel.cutLinePen = panelClass.cutLinePen;
-    changedPanel.objectType = panelClass.objectType;
-    changedPanel.thickness = panelClass.thickness;
-    changedPanel.symbolID = panelClass.symbolID;
-    changedPanel.hasSymbol = panelClass.hasSymbol;
-    changedPanel.libInd = panelClass.libInd;
-
-    *panel = changedPanel;
+    API_Element wanted = panelElement;
+    wanted.cwPanel.classID = static_cast<UInt32> (classIndex);
+    wanted.cwPanel.libInd = panelClass.libInd;
+    wanted.cwPanel.thickness = panelClass.thickness;
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    err = ACAPI_Element_Change (&curtainWall, &mask, &memo, APIMemoMask_CWallPanels, true);
-    if (err != NoError) {
-        return CreateFailedExecutionResult (err, "Failed to change the panel through the memo of the owner curtain wall.");
-    }
-
-    // Read it back: a change Archicad accepted but did not apply is a failure, not a success.
-    API_ElementMemo checkMemo = {};
-    const GS::OnExit checkGuard ([&checkMemo] () { ACAPI_DisposeElemMemoHdls (&checkMemo); });
-    API_Element checkWall = {};
-    checkWall.header.guid = curtainWall.header.guid;
-    if (ACAPI_Element_Get (&checkWall) != NoError || ACAPI_Element_GetMemo (checkWall.header.guid, &checkMemo, APIMemoMask_CWallPanels) != NoError || checkMemo.cWallPanels == nullptr) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The change was written, but the panel could not be read back.");
-    }
-    const UInt32 nCheckMemoPanels = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallPanels)) / sizeof (API_CWPanelType));
-    const UInt32 nCheckPanels = checkWall.curtainWall.nPanels < nCheckMemoPanels ? checkWall.curtainWall.nPanels : nCheckMemoPanels;
-    for (UInt32 i = 0; i < nCheckPanels; ++i) {
-        const API_CWPanelType& actual = checkMemo.cWallPanels[i];
-        if (actual.head.guid != panelGuid) {
-            continue;
-        }
-        if (actual.classID != changedPanel.classID) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad accepted the change but did not apply the panel class.");
-        }
-        return CreateSuccessfulExecutionResult ();
-    }
-    return CreateFailedExecutionResult (APIERR_GENERAL, "The panel is no longer in the curtain wall after the change (its GUID may have changed).");
+    ACAPI_ELEMENT_MASK_SET (mask, API_CWPanelType, classID);
+    const auto notKept = [] (const API_Element& w, const API_Element& g) {
+        GS::UniString differs;
+        if (w.cwPanel.classID != g.cwPanel.classID)                           differs += " classIndex";
+        if (w.cwPanel.libInd != g.cwPanel.libInd)                             differs += " libraryPartIndex";
+        if (std::fabs (w.cwPanel.thickness - g.cwPanel.thickness) > 1e-6)     differs += " thickness";
+        differs.Trim ();
+        return differs;
+    };
+    const GS::UniString text = ChangeFieldsAndReadBack (panelElement, wanted, mask, notKept, err);
+    return CurtainWallFieldsResult (text, err);
 }
 
 }
@@ -35841,6 +35890,9 @@ GS::Optional<GS::UniString> ReadRailingSymbolOfSubtype (const GS::ObjectState& o
 struct RailingWrite {
     API_Element original = {};
     API_Element mask = {};
+    // Archicad answered the write with an error (Archicad 26 does for a value it does not keep, #4314): the
+    // put-back reads the element and writes it back only when it differs from the original.
+    bool        refused = false;
 };
 
 // A change to a handrail model (API_RailingHandrailType) or a rail model (API_RailingRailType) of a railing
@@ -36463,7 +36515,10 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
     }
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    if (change.height.HasValue ()) {
+    const API_Element emptyMask = mask;
+    // A height the segment already has (most often given to it by the railing's defSegment.height just before)
+    // is not written again: Archicad 26 answers that write with an error (#4314), and the read-back checks it.
+    if (change.height.HasValue () && std::abs (segment.railingSegment.height - change.height.Get ()) > 1e-9) {
         segment.railingSegment.height = change.height.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, height);
     }
@@ -36496,13 +36551,14 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, relativeSkewingAngle);
     }
     ApplyRailingSegmentModelsChange (segment.railingSegment, mask.railingSegment, change.models);
+    if (std::memcmp (&mask, &emptyMask, sizeof (API_Element)) == 0) {
+        return NoError;
+    }
     API_Element original = {};
     original.header = segment.header;
     ACAPI_Element_Get (&original);
     err = ChangeRailingSubelement (railingGuid, segment, mask);
-    if (err == NoError) {
-        writes.Push ({ original, mask });
-    }
+    writes.Push ({ original, mask, err != NoError });
     return err;
 }
 
@@ -36570,9 +36626,7 @@ GSErrCode ChangeRailingNode (const API_Guid& railingGuid, const RailingNodeChang
     original.header = node.header;
     ACAPI_Element_Get (&original);
     err = ChangeRailingSubelement (railingGuid, node, mask);
-    if (err == NoError) {
-        writes.Push ({ original, mask });
-    }
+    writes.Push ({ original, mask, err != NoError });
     return err;
 }
 
@@ -36658,7 +36712,12 @@ bool IsOwnedByRailingSegment (const API_Elem_Head& head, const API_Guid& owner, 
         const GSSize count = BMGetPtrSize (reinterpret_cast<GSPtr> (const_cast<API_RailingPatternType*> (patterns))) / sizeof (API_RailingPatternType);
         for (GSSize i = 0; i < count; ++i) {
             if (patterns[i].head.guid == owner) {
-                return patterns[i].owner == segmentGuid;
+                if (patterns[i].owner == segmentGuid) {
+                    return true;
+                }
+                // The pattern's owner field may name the railing or nothing instead of its segment
+                // (#4451): its parent in the hierarchy is asked below.
+                break;
             }
         }
     }
@@ -38703,6 +38762,9 @@ struct RailingCheck {
     GS::Array<RailingSegmentChange> segmentChanges;
     GS::Array<RailingNodeChange>    nodeChanges;
     GS::Array<RailingWrite>         writes;
+    // The write of a segment, node or one of their parts that Archicad answered with an error, if any: the
+    // changes after it were not made, and the read-back names what was not kept.
+    GS::UniString                   refusal;
 };
 
 }
@@ -39282,12 +39344,18 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     }
                 }
             }
-            if (!subelementError.IsEmpty ()) {
+            // A refused write still goes to the read-back below: it names the values Archicad did not keep and puts
+            // back what this item wrote before it. Archicad 26 answers a node or segment model value it does not keep
+            // with an error where later versions ignore it (#4314).
+            if (!subelementError.IsEmpty () && writes.IsEmpty ()) {
                 results.Push (CreateFailedExecutionResult (err, subelementError));
                 continue;
             }
 
             RailingCheck check;
+            if (!subelementError.IsEmpty ()) {
+                check.refusal = subelementError + GS::UniString::Printf (" Archicad refused it (error %d).", static_cast<int> (err));
+            }
             check.resultIndex = results.GetSize ();
             check.wanted = element;
             check.hasFloorIndex = hasFloorIndex;
@@ -39669,6 +39737,9 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     AppendRailingNodeModelsNotApplied (notApplied, GS::UniString::Printf ("node %u", static_cast<unsigned> (change.index)), change.models, node.railingNode, tolerance);
                 }
             }
+            if (!check.refusal.IsEmpty ()) {
+                notApplied = " " + check.refusal + notApplied;
+            }
             if (!notApplied.IsEmpty ()) {
                 // A railing placed on the edge of a slab, roof, wall or stair follows that edge: its
                 // nodes are associated with it (isStatic false), and Archicad puts the railing back on
@@ -39705,7 +39776,12 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         API_Element mask = write.mask;
                         API_Element current = {};
                         current.header.guid = write.original.header.guid;
-                        if (ACAPI_Element_Get (&current) == NoError) {
+                        const bool hasCurrent = ACAPI_Element_Get (&current) == NoError;
+                        if (write.refused && hasCurrent && CompareRailingSettings (write.original, current).IsEmpty ()) {
+                            // Archicad refused this write, and the element read back now is as it was: nothing to put back.
+                            continue;
+                        }
+                        if (hasCurrent) {
                             AddChangedRailingSettingsToMask (write.original, current, mask);
                         }
                         // The lateral offset of a Right default segment is written with its sign turned, so it reads
@@ -39716,10 +39792,26 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                             toWrite.railing.defSegment.yOffset = ToWrittenRailingDefaultSegmentOffset (toWrite.railing.defSegment, write.original.railing.defSegment.yOffset);
                         }
                         GS::UniString fieldsDiffer;
-                        const GS::UniString why = PutElementBack (toWrite, mask, nullptr, 0, [&] (const API_Element&, const API_Element& readBack) {
+                        API_Element lastReadBack = {};
+                        const auto compareWithOriginal = [&] (const API_Element&, const API_Element& readBack) {
+                            lastReadBack = readBack;
                             fieldsDiffer = CompareRailingSettings (write.original, readBack);
                             return fieldsDiffer;
-                        });
+                        };
+                        GS::UniString why = PutElementBack (toWrite, mask, nullptr, 0, compareWithOriginal);
+                        // A segment put back with its whole mask (before Archicad 29, AddChangedRailingSettingsToMask) can
+                        // read back with its yOffset's sign turned, as a Right default segment does: in Archicad 28 GER a
+                        // segment read back different only in byte 167 of the segment, the sign byte of yOffset (#4314).
+                        // It is then written once more with the sign turned, and read back again.
+                        if (!why.IsEmpty () && typeId == API_RailingSegmentID && lastReadBack.header.guid == write.original.header.guid) {
+                            const double was = write.original.railingSegment.yOffset;
+                            const double got = lastReadBack.railingSegment.yOffset;
+                            if (std::memcmp (&was, &got, sizeof (double)) != 0 && std::abs (got + was) <= tolerance) {
+                                toWrite.railingSegment.yOffset = -was;
+                                ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, yOffset);
+                                why = PutElementBack (toWrite, mask, nullptr, 0, compareWithOriginal);
+                            }
+                        }
                         if (!why.IsEmpty ()) {
                             const GS::UniString what = typeId == API_RailingSegmentID ? GS::UniString ("segment") : (typeId == API_RailingNodeID ? GS::UniString ("node") : (typeId == API_RailingID ? GS::UniString ("railing") : GS::UniString ("component ") + APIGuidToString (write.original.header.guid)));
                             notPutBack += " The " + what + " was not put back: " + why + ".";

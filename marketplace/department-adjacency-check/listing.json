@@ -9,6 +9,12 @@
     "entry": "DepartmentAdjacencyCheck.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Some results were wrong, so check your plans again. Two departments with only a window in the wall between them counted as touching. Without a door to a corridor, a department was measured from its door to the outside instead of from its centre. A stair that skips a story counted as one story. Departments joined by a door in a curved wall now touch. A CSV brief with semicolons could be read as one column, without its adjacencies and trips. The hours and kilometres of a suggestion now leave out trips that have no route, which made them many times too high. Curved walls, curved zone edges and round columns are measured as drawn, and a pair that is neutral in one half of the matrix and not in the other is reported."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

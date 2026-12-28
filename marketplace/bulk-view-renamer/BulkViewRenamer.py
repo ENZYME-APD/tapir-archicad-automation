@@ -21,9 +21,9 @@ views are shown in the map's folders, which open and close, with each view's
 type (floor plan, section, elevation, schedule, ...), and can be limited to one
 type. A table shows the old and the new name of every view with name clashes
 marked, and nothing is renamed until you confirm.
-In the Project Map only sections, elevations, interior elevations, details and
-worksheets can be renamed (Archicad renames the element behind them); the other
-viewpoints are listed as "cannot rename".
+In the Project Map only sections, elevations, details, worksheets and (up to
+Archicad 29) interior elevations can be renamed (Archicad renames the element
+behind them); the other viewpoints are listed as "cannot rename".
 The views are renamed one by one with RenameNavigatorItem, and every view that
 could not be renamed is reported.
 """
@@ -64,6 +64,8 @@ VIEW_TYPE_NAMES = {
     "TextListItem": "Text list",
     "GraphicListItem": "Graphic list",
 }
+# Archicad 30 keeps the name of an interior elevation, and gives its other views wrong IDs when one ID is changed
+NO_INTERIOR_ELEVATIONS_FROM = 30
 FOLDER_TAG = "folder"
 FOLDER_TYPES = ("FolderItem", "UndefinedItem")  # UndefinedItem: clone folders
 PATH_SEPARATOR = " / "
@@ -104,6 +106,9 @@ def read_views(map_name: str = VIEW_MAP) -> tuple[list[View], list[str]]:
     """ The views of the View Map or the Project Map in the order the map shows them, and the folder paths.
     In the Project Map every item with children that is not a view (Stories, Sections, ...) is a folder. """
     is_project_map = map_name == PROJECT_MAP
+    renamable_types = PROJECT_MAP_RENAMABLE
+    if is_project_map and run_command("API.GetProductInfo").get("version", 0) >= NO_INTERIOR_ELEVATIONS_FROM:
+        renamable_types = PROJECT_MAP_RENAMABLE - {"InteriorElevationItem"}
     tree = run_command("API.GetNavigatorItemTree", {"navigatorTreeId": {"type": MAP_TREE_TYPES[map_name]}})
     views: list[View] = []
     folders: list[str] = []
@@ -117,7 +122,7 @@ def read_views(map_name: str = VIEW_MAP) -> tuple[list[View], list[str]]:
                                   name=child.get("name", ""), folder=PATH_SEPARATOR.join(path),
                                   parent=item["navigatorItemId"]["guid"], view_type=item_type,
                                   folder_chain=chain,
-                                  renamable=not is_project_map or item_type in PROJECT_MAP_RENAMABLE))
+                                  renamable=not is_project_map or item_type in renamable_types))
             child_path, child_chain = path, chain
             if item_type in FOLDER_TYPES or (is_project_map and item_type not in VIEW_NAVITEM_TYPES
                                              and child.get("children")):
@@ -149,8 +154,8 @@ class BulkViewRenamer:
             "Choose how the names change: the table shows the new names in the map's folders and marks the clashes "
             "(two views in the same folder with the same name). Select rows to rename only those (a selected folder "
             "selects its views), otherwise every listed view is renamed. In the Project Map only sections, "
-            "elevations, interior elevations, details and worksheets can be renamed. Nothing changes until you "
-            "confirm.",
+            "elevations, details, worksheets and (up to Archicad 29) interior elevations can be renamed. Nothing "
+            "changes until you confirm.",
             min_width=760, min_height=600)
         self.views: list[View] = []
         self.listed: list[View] = []
@@ -366,7 +371,9 @@ class BulkViewRenamer:
             if selected and view.guid not in selected:
                 view.new_name, view.status = current_value(view, field), STATUS_KEPT
                 continue
-            view.new_name = renamer(view, counter).strip()
+            new_name = renamer(view, counter)
+            # stripped only when the setting changes it: a view the setting does not touch keeps its spaces
+            view.new_name = new_name if new_name == current_value(view, field) else new_name.strip()
             counter += step
             if not view.new_name:  # an empty ID is ignored by RenameNavigatorItem, an empty name is not valid
                 view.status = STATUS_EMPTY
@@ -450,7 +457,8 @@ class BulkViewRenamer:
             self.window.set_status(f"The {map_name} has no views.", "warning")
         elif not any(view.renamable for view in self.views):
             self.window.set_status(f"The {map_name} has no views that can be renamed (in the Project Map only "
-                                   "sections, elevations, interior elevations, details and worksheets can).",
+                                   "sections, elevations, details, worksheets and, up to Archicad 29, interior "
+                                   "elevations can).",
                                    "warning")
 
     def rename(self) -> None:
@@ -483,6 +491,11 @@ class BulkViewRenamer:
         finally:
             # the table shows the names Archicad has now, also after a failure part way
             self.read()
+        now = {view.guid: current_value(view, field) for view in self.views}
+        failed = {view.guid for view, _error in failures}
+        failures += [(view, f"Archicad shows {now.get(view.guid, 'nothing')} instead") for view in views
+                     if view.guid not in failed and now.get(view.guid) != view.new_name
+                     and "<" not in view.new_name]  # an autotext such as <SourceItemName> is shown as its value
         renamed = len(views) - len(failures)
         if failures:
             print(f"{len(failures)} view(s) could not be renamed ({label}):")
