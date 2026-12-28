@@ -1745,20 +1745,7 @@ GS::Optional<GS::UniString> CreateProjectInfoGroupsCommand::GetInputParametersSc
             "projectInfoGroups": {
                 "type": "array",
                 "description": "The Project Info groups to create, in order. Each is added to the end of the group list.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the new group. It must not be used by another group.",
-                            "minLength": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
-                },
+                "items": { "$ref": "#/ProjectInfoGroupCreationData" },
                 "minItems": 1
             }
         },

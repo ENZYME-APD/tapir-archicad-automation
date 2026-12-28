@@ -2,9 +2,24 @@
 
 # Tapir commands: Library Commands, part 2 of 3
 
-23 commands of this group (CheckLibraries to CreateLibraryPartFromElements), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/library.md](https://archicad-api.com/commands/library.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+23 commands of this group (SetGDLDate to OpenLibraryPartInEditor), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/library.md](https://archicad-api.com/commands/library.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Library Commands
+
+### SetGDLDate
+
+Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them. Useful to test date-dependent library parts; set the value read with GetGDLDate back to restore it.
+
+Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#SetGDLDate
+
+Parameters:
+
+- `date` (GDLDate, required): The date GDL scripts should see, in the format GetGDLDate returns.
+
+
+Grasshopper: `SetGDLDateComponent`
+
+Example: [archicad-addon/Examples/Library/SetGDLDate.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetGDLDate.py): Sets the date GDL scripts see with SetGDLDate. Sets the value read with GetGDLDate, so the date stays unchanged; give another date (year, month, day, hour, minute and second) to test date-dependent library parts, then set the original back.
 
 ### CheckLibraries
 
@@ -375,7 +390,7 @@ Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `name` (string, required): The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own.
+- `name` (string, required): The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own. An empty name gives an error.
 
 Returns:
 
@@ -420,54 +435,9 @@ Grasshopper: `OpenLibraryPartInEditorComponent`
 
 Example: [archicad-addon/Examples/Library/OpenLibraryPartInEditor.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/OpenLibraryPartInEditor.py): Opens the first loaded door library part in Archicad's library part editor with OpenLibraryPartInEditor. Opens a new window in Archicad. Requires Archicad 27 or later.
 
-### CreateLibraryPartFromElements
-
-Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords. The bottom left corner of the elements' bounding box, or a given origin, becomes the origin of the symbol. A and B are taken from the extent of the symbol. The elements themselves are not changed.
-
-Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#CreateLibraryPartFromElements
-
-Parameters:
-
-- `name` (string, required): The name of the new library part, as shown in the library and used by CreateObjects as libraryPartName.
-- `elements` (array of ElementIdArrayItem, required): The 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D symbol of the new library part. The copies are moved so that the origin (by default the bottom left corner of the elements' bounding box) becomes the origin of the symbol, as Save Selection as Object does. The elements themselves are not changed.
-- `origin` (Coordinate2D): Optional. The point of the plan, in plan coordinates, that becomes the origin of the 2D symbol: the insertion point of an object placed from it. By default the bottom left corner of the bounding box of the elements. Give {"x": 0, "y": 0} to keep the plan coordinates, as earlier versions of this command did.
-- `parentId` (string): The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required. The General GDL Object (the root subtype) cannot be the parent: use the Model Element or one of its subtypes.
-- `parentName` (string): The document name of the parent subtype, e.g. 'General Object' or 'Model Element'; used when parentId is not given.
-- `folder` (string): Optional. The folder of the new .gsm file, relative to the embedded library (or to libraryFolder), created when missing. By default the embedded library (or libraryFolder) itself.
-- `libraryFolder` (string): Optional. The absolute path of a local library folder to create the library part in instead of the embedded library. A folder that is not one of the loaded libraries yet is added to them first, and stays added.
-- `overwrite` (boolean): Optional. When true, a library part file of the same name in the folder is overwritten. By default false: the new library part then gets a unique name, which the response returns.
-- `placeable` (boolean): Optional. Whether the new library part can be placed. True by default.
-- `scripts` (object): Optional. The GDL scripts of the new library part.
-  - `master` (string): The master script.
-  - `2D` (string): The 2D script. When it is empty, the 2D symbol is drawn; a 2D script draws it with FRAGMENT2 ALL, 0.
-  - `3D` (string): The 3D script.
-  - `parameter` (string): The parameter script.
-- `comment` (string): Optional. The comment (description) of the library part.
-- `keywords` (string): Optional. The keywords of the library part.
-
-Returns:
-
-- `name` (string, required): The name of the created library part.
-- `fileName` (string): The file name of the created library part, with its extension.
-- `unId` (string, required): The unique ID of the created library part ('{main}-{revision}').
-- `guid` (string, required): The main GUID of the created library part, as GetAvailableLibraryParts reports it.
-- `index` (integer, required): The index of the created library part in the loaded libraries.
-- `a` (number): The default A (X size) of the library part, the width of its 2D symbol.
-- `b` (number): The default B (Y size) of the library part, the depth of its 2D symbol.
-- `origin` (Coordinate2D): The point of the plan, in plan coordinates, that became the origin of the 2D symbol: an object placed there covers the elements.
-
-Grasshopper: `CreateLibraryPartFromElementsComponent`
-
-Example: [archicad-addon/Examples/Library/CreateLibraryPartFromElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/CreateLibraryPartFromElements.py): CreateLibraryPartFromElements makes a new object whose 2D symbol is a copy of 2D drawing elements of the plan. This draws a square and a circle around the project origin, turns them into an object with a simple 3D script, places it with CreateObjects, then deletes the drawn elements and the placed object again.
-
 ## Shared schema definitions
 
 Types that parameters and results refer to by name.
-
-### ElementIdArrayItem
-
-object
-- `elementId` (ElementId, required)
 
 ### ElementId
 
@@ -541,6 +511,16 @@ object: The new library part, in the same form as in GetAvailableLibraryParts.
 - `index` (integer, required)
 - `documentName` (string, required)
 - `fileName` (string, required)
+
+### GDLDate
+
+object: The date GDL scripts see.
+- `year` (integer, required)
+- `month` (integer, required): 1 to 12. Archicad can also report 0, which SetGDLDate accepts back.
+- `day` (integer, required): 1 to 31, at most the days of the month: SetGDLDate refuses 30 February or 31 April. Archicad can also report 0, which SetGDLDate accepts back.
+- `hour` (integer, required)
+- `minute` (integer, required)
+- `second` (integer, required)
 
 ### LibraryPart2DPrimitive
 

@@ -154,6 +154,9 @@
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
         '要得到静态标注，请在 <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> 中以坐标作为标注点；要得到关联标注，请给出构件。多层构件选项请在 Archicad 中所选标注的标注设置里更改。',
     'Give the texts of a level or radial dimension a leader line': '为标高标注或半径标注的文字添加引线',
+    'Read the text height, text pen and font of a Dimension favorite': '读取标注收藏夹的文字高度、文字画笔和字体',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        '请在 Archicad 中用该收藏夹放置一个标注，再用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取其文字设置。<a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> 返回收藏夹的线条画笔、标记和文字位置。',
     'Set the position or the offset of a stair\'s walking line': '设置楼梯行走线的位置或偏移',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
         '读取或设置轴网元素在剖面、立面和室内立面中的显示方式：其竖向范围以及顶部和底部的标记',
@@ -258,6 +261,9 @@
 
     // Navigator and views
     'Navigator and views': '导航器与视图',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane': '判断一个构件是否被 3D 窗口的剖切或剖面平面切割',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> 可判断构件在 3D 模型中是否有实体；被切割但仍保留实体的构件显示为存在。',
     'Add an item to a publisher set': '向发布集（publisher set）添加项目',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         '在 Archicad 的 Organizer 中添加项目，然后用 <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 发布该集。',
@@ -267,6 +273,10 @@
     'Change, rename or create a stored Model View Options combination': '修改、重命名或新建已保存的 Model View Options 组合',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '用 <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 读取这些组合；用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 修改当前窗口的选项。',
+    'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
+        '更改平面图中显示的栏杆组件（Model View Options &gt; Railing Options）',
+    'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
+        '在 Archicad 中保存包含所需组件的组合，然后用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>（modelViewOptionIndex）将窗口切换到该组合。<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 可读取它们。',
     'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
         '新建、修改或导入尺寸标准 (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
@@ -283,6 +293,10 @@
         '读取或设置视图中保存的平面图剖切面或结构分析模型设置',
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         '请在 Archicad 中该视图的 View Settings 里设置。项目的平面图剖切面可以用 <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> 设置。',
+    'Change a view’s own (custom) Model View Options, or switch a view from a combination to custom ones':
+        '修改视图自有的（自定义）Model View Options，或将视图从组合切换为自定义选项',
+    'Give the view a stored combination with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>. For a new view with custom options, set them in the window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> and create the view with <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a>: it stores the options of the window.':
+        '用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> 为视图指定已保存的组合。若要新建带自定义选项的视图，先用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 在窗口中设置选项，再用 <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> 创建视图：视图会保存窗口的选项。',
     'Tell a clone folder of the View Map from a normal folder': '区分 View Map 中的克隆文件夹和普通文件夹',
     'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
         '用 <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> 读取 View Map：克隆文件夹是类型为 <code>UndefinedItem</code> 且带有 <code>sourceNavigatorItemId</code>（它所克隆的 Project Map 文件夹）的项目。普通文件夹为 <code>FolderItem</code>。Archicad 没有对应的标志，因此这条规则来自 Archicad 返回的内容，而非 API。',
@@ -349,6 +363,10 @@
         '读取或写入项目笔记面板的文本（File &gt; Info &gt; Project Notes）',
     'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
         '把文本保存在 File &gt; Info &gt; Project Info 中，人们也能在那里阅读和编辑：用 <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> 和 <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> 存入其 Notes 字段（最多 1023 字节），或存入用 <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a> 创建的专用自定义字段，用 <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> 写入，用 <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a> 读取。',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        '不经过“保存 3D”对话框，将 3D 视图导出为 FBX 文件（每个元素一个网格，嵌入纹理）',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '在 3D 窗口中用“文件 &gt; 另存为”及其 FBX 选项手动保存 FBX。脚本可以用 <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> 读取每个元素的网格并自行写出文件，带有每个面的表面，但不含纹理。',
 
     // Documents and publishing
     'Documents and publishing': '文档与发布',
@@ -371,6 +389,10 @@
     'Add elements to a revision Change, or remove them from it': '向修订 Change 添加元素，或从中移除元素',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         '请在 Archicad 的 Change Manager 中添加；<a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> 可以读取元素属于哪些 Change。',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        '创建修订 Issue（transmittal set），发布或重新打开它，或向其中添加布图',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        '请在 Archicad 的 Issue Manager 中创建、发布和重新打开 Issue。<a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> 可以更改打开的 Issue 的 ID、说明和自定义字段，<a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> 配合“Add to Current Transmittal Set”可以把当前窗口的布图添加到打开的 Issue 中。',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID': '设置详图或工作表标记的边界笔，或给它一个元素 ID',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
         '请在 Archicad 的详图或工作表设置中设置笔。<a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> 设置标记符号的笔（<code>markerPenIndex</code>）和参照 ID（<code>id</code>）。',

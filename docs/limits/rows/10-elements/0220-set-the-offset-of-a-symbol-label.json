@@ -20,8 +20,9 @@
     "ja": "シンボルの反転、角度、高さ、サイズ、固定ホットスポット、固定角度、表示するフロアは、<a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> と <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> の symbolStyle で設定し、オフセットと基準フロアは Archicad のラベル設定で設定します。2つのコマンドはそれらを指定した項目を失敗させ、ModifyLabels はラベルを元の状態に戻します。",
     "zh": "用 <a href=\"../archicad-addon/#CreateLabels\">CreateLabels</a> 和 <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> 中的 symbolStyle 设置符号的镜像、角度、标高、尺寸、固定热点、固定角度以及显示它的楼层，在 Archicad 的标签设置中设置偏移和主楼层。这两个命令会使给出它们的项失败，ModifyLabels 会把标签恢复原样。"
   },
-  "evidence": "<code>API_LabelType::u.symbol</code> is an <code>API_ObjectType</code> with <code>offset</code>, <code>linkToSettings</code>, <code>isAutoOnStoryVisibility</code> and <code>lightIsOn</code> (<code>APIdefs_Elements.h</code>, AC25 and AC30). In Archicad 30 INT a Symbol label read back <code>offset</code> 0/0, <code>linkToSettings</code> unchanged, <code>isAutoOnStoryVisibility</code> still true and <code>lightIsOn</code> still false after <code>ACAPI_Element_Change</code> and then <code>ACAPI_Element_ChangeParameters</code>, each with the field in the mask (turning <code>isAutoOnStoryVisibility</code> on was kept); <code>offset</code> read back 0/0 after <code>ACAPI_Element_Create</code> too. Older versions are untested.",
+  "evidence": "<code>API_LabelType::u.symbol</code> is an <code>API_ObjectType</code> with <code>offset</code>, <code>linkToSettings</code>, <code>isAutoOnStoryVisibility</code> and <code>lightIsOn</code> (<code>APIdefs_Elements.h</code>, AC25 and AC30). In Archicad 30 INT a Symbol label read back <code>offset</code> 0/0, <code>linkToSettings</code> unchanged, <code>isAutoOnStoryVisibility</code> still true and <code>lightIsOn</code> still false after <code>ACAPI_Element_Change</code> and then <code>ACAPI_Element_ChangeParameters</code>, each with the field in the mask (turning <code>isAutoOnStoryVisibility</code> on was kept); <code>offset</code> read back 0/0 after <code>ACAPI_Element_Create</code> too. In Archicad 26 GER and 28 GER the same <code>ModifyLabels</code> kept <code>isAutoOnStoryVisibility</code> turned off and refused only <code>linkToSettings</code> and <code>lightIsOn</code> (#4243).",
   "issues": [
-    3672
+    3672,
+    4243
   ]
 }

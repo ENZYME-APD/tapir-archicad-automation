@@ -47,8 +47,7 @@
     "GetLibraryPartMetadata",
     "GetLibraryPartOriginalLocations",
     "IsUsableGDLString",
-    "GetGDLDate",
-    "SetGDLDate"
+    "GetGDLDate"
    ]
   },
   {
@@ -56,6 +55,7 @@
    "json": "https://archicad-api.com/commands/library-2.json",
    "markdown": "https://archicad-api.com/commands/library-2.md",
    "commands": [
+    "SetGDLDate",
     "CheckLibraries",
     "ResetLibraries",
     "SetLibraryPartScripts",
@@ -77,8 +77,7 @@
     "CompareLibraryPartUnIds",
     "GetLastValidEmbeddedLibraryPartName",
     "SearchLibraryParts",
-    "OpenLibraryPartInEditor",
-    "CreateLibraryPartFromElements"
+    "OpenLibraryPartInEditor"
    ]
   },
   {
@@ -86,6 +85,7 @@
    "json": "https://archicad-api.com/commands/library-3.json",
    "markdown": "https://archicad-api.com/commands/library-3.md",
    "commands": [
+    "CreateLibraryPartFromElements",
     "InterpretGDLScript3D",
     "GetGDLUserGlobals"
    ]
@@ -272,7 +272,7 @@
    "group": "Library Commands",
    "version": "2.0.0",
    "description": "Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them.",
-   "part": 1
+   "part": 2
   },
   {
    "name": "CheckLibraries",
@@ -433,7 +433,7 @@
    "group": "Library Commands",
    "version": "2.0.0",
    "description": "Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords.",
-   "part": 2
+   "part": 3
   },
   {
    "name": "InterpretGDLScript3D",

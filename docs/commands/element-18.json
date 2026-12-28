@@ -1204,7 +1204,7 @@
    "properties": {
     "lateralOffset": {
      "type": "number",
-     "description": "The sideways offset from the reference line (API_RailingSegmentType::yOffset). Archicad keeps it only while referenceLineLocation is Left or Right, and stores it with the opposite sign when referenceLineLocation is Right, which fails the item."
+     "description": "The sideways offset from the reference line (API_RailingSegmentType::yOffset), with the sign GetDetailsOfElements returns in defaultSegment: Archicad reads the offset of a default segment whose referenceLineLocation is Right with the opposite sign of the one written, so ModifyRailings writes it with its sign turned and it reads back as given. Archicad keeps it only while referenceLineLocation is Left or Right."
     },
     "referenceLineLocation": {
      "$ref": "#/RailingReferenceLineLocation"
@@ -1218,16 +1218,13 @@
      "description": "The vertical offset (API_RailingSegmentType::zOffset)."
     },
     "slantAngle": {
-     "type": "number",
-     "description": "The slant angle, in radians (API_RailingSegmentType::slantAngle)."
+     "$ref": "#/RailingSegmentSlantAngle"
     },
     "skewAngle": {
-     "type": "number",
-     "description": "The skew angle, in radians (API_RailingSegmentType::skewAngle)."
+     "$ref": "#/RailingSegmentSkewAngle"
     },
     "relativeSkewingAngle": {
-     "type": "boolean",
-     "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+     "$ref": "#/RailingSegmentRelativeSkewingAngle"
     },
     "toprailModel": {
      "$ref": "#/RailingToprailModelChange"
@@ -1337,6 +1334,18 @@
     "Right"
    ]
   },
+  "RailingSegmentSlantAngle": {
+   "type": "number",
+   "description": "The slant angle, in radians (API_RailingSegmentType::slantAngle)."
+  },
+  "RailingSegmentSkewAngle": {
+   "type": "number",
+   "description": "The skew angle, in radians (API_RailingSegmentType::skewAngle)."
+  },
+  "RailingSegmentRelativeSkewingAngle": {
+   "type": "boolean",
+   "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+  },
   "RailingSegmentUpdate": {
    "type": "object",
    "properties": {
@@ -1370,6 +1379,15 @@
     "verticalOffset": {
      "type": "number",
      "description": "The new vertical offset of this segment (API_RailingSegmentType::zOffset), as GetDetailsOfElements reads it."
+    },
+    "slantAngle": {
+     "$ref": "#/RailingSegmentSlantAngle"
+    },
+    "skewAngle": {
+     "$ref": "#/RailingSegmentSkewAngle"
+    },
+    "relativeSkewingAngle": {
+     "$ref": "#/RailingSegmentRelativeSkewingAngle"
     },
     "toprail": {
      "$ref": "#/RailingToprailUpdate",
@@ -1442,13 +1460,15 @@
     "visible": {
      "type": "boolean",
      "description": "Whether the top rail of this segment is shown (API_RailingToprailType::visible)."
+    },
+    "symbolId": {
+     "$ref": "#/RailingRailSymbolChange",
+     "description": "The library part of the top rail of this segment (API_RailingToprailType::symbID), as GetDetailsOfElements reads it: a library part derived from the Railing Rail Component subtype; any other GUID is refused before anything changes. The top rail is read back, and a symbol Archicad did not keep fails the item."
     }
    },
    "additionalProperties": false,
-   "required": [
-    "visible"
-   ],
-   "description": "Changes to the top rail of a segment (API_RailingToprailType)."
+   "minProperties": 1,
+   "description": "Changes to the top rail of a segment (API_RailingToprailType): give visible, symbolId or both."
   },
   "RailingRailUpdate": {
    "type": "object",

@@ -136,8 +136,8 @@ def tr(text: str, **values) -> str:
 
 
 def both_languages(text: str) -> set[str]:
-    """ The text in English and in German, to read back what either wrote. """
-    return {text, GERMAN.get(text, text)}
+    """ The text in English and in German (also an earlier version's German), to read back what either wrote. """
+    return {text, GERMAN.get(text, text), GERMAN_BEFORE.get(text, text)}
 
 
 def _now() -> str:
@@ -656,6 +656,27 @@ class TemplateAlignment:
 
     # ---- comparing ----
 
+    def _template_is_project(self, path: str) -> bool:
+        """ Whether the template file is the open project itself: then every import finds nothing (#4218). Says so
+        in the status line. """
+        if not path:
+            return False
+        try:
+            info = run_tapir("GetProjectInfo")
+        except ArchicadError:
+            return False
+        project = info.get("projectLocation") or ""
+        if info.get("isUntitled") or info.get("isTeamwork") or not project:
+            return False
+        try:
+            same = os.path.samefile(path, project)
+        except OSError:
+            same = os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(project))
+        if same:
+            self.window.set_status(tr("The template file is the project that is open in this Archicad: pick the "
+                                      "template's file (.tpl or .pln) instead."), "error")
+        return same
+
     def compare(self) -> None:
         path = self.template_path.get().strip()
         if not path and self._template_port() is None:
@@ -663,6 +684,8 @@ class TemplateAlignment:
             return
         if path and not os.path.isfile(path):
             self.window.set_status(tr("The template file does not exist: {path}", path=path), "error")
+            return
+        if self._template_is_project(path):
             return
         with self.window.busy(tr("Reading the project's attributes...")):
             info = run_tapir("GetProjectInfo")
@@ -1240,11 +1263,19 @@ class TemplateAlignment:
         text = self.index_start.get().strip()
         return int(text) if text.isdigit() and int(text) >= LOWEST_INDEX_TO_MOVE else None
 
+    @staticmethod
+    def _types_to_reindex(plan: dict) -> list[str]:
+        """ The types given the template's indexes: those this apply changes something of, so a type without a
+        decision keeps its indexes. Without any decision (only the indexes are to be aligned), every type. """
+        decided = (set(plan["import"]) | set(plan["overwrite"]) | set(plan["replace"]) |
+                   {r["type"] for r in plan["delete"] + plan["rename"]})
+        return [t for t in REINDEXABLE if t in decided] if decided else list(REINDEXABLE)
+
     def _index_lines(self, plan: dict, start: int) -> tuple[list[str], int]:
         """ What giving the template's indexes will about do, per type, from the attributes as they are now, and
         about how many attributes it moves. """
         lines, total = [], 0
-        for attribute_type in REINDEXABLE:
+        for attribute_type in self._types_to_reindex(plan):
             label = tr(TYPE_LABELS[attribute_type])
             template = self.template_indexes.get(attribute_type)
             if not template:
@@ -1270,8 +1301,11 @@ class TemplateAlignment:
         if not self.rows:
             self.window.set_status(tr("Compare first."), "warning")
             return
+        if self._template_is_project(self.template_path.get().strip()):
+            return
         plan = self._plan()
         lines = self._plan_lines(plan)
+        reindexed = self._types_to_reindex(plan)
         start = None
         if self.keep_indexes.get():
             start = self._index_start()
@@ -1317,7 +1351,7 @@ class TemplateAlignment:
         with self.window.busy(tr("Importing from the template...")):
             if start is not None:
                 self.window.set_status(tr("Moving the project's attributes to the template's indexes..."))
-                self._apply_template_indexes(start, self._leaving_guids(), final=False)
+                self._apply_template_indexes(start, self._leaving_guids(), final=False, types=reindexed)
                 self._refresh_row_ids()
                 self.window.set_status(tr("Importing from the template..."))
             self._apply_imports(plan)
@@ -1329,7 +1363,7 @@ class TemplateAlignment:
             self._apply_renames(plan)
             if start is not None:
                 self.window.set_status(tr("Moving the imported attributes to the template's indexes..."))
-                self._apply_template_indexes(start, set(), final=True)
+                self._apply_template_indexes(start, set(), final=True, types=reindexed)
             self._read_project_attributes()
         failed = sum(1 for r in self.report if r[2] in (FAILED, PARTLY))
         done = sum(1 for r in self.report if r[2] == DONE)
@@ -1388,7 +1422,11 @@ class TemplateAlignment:
                         found.add(imported["name"])
                         outcome = imported.get("result")
                         if outcome == "failed":
-                            self._report(f"{label} '{imported['name']}'", action, FAILED, _error_message(imported))
+                            details = _error_message(imported)
+                            missing = self._unmapped_references(imported)
+                            if missing:
+                                details += " " + tr("Missing in the project: {references}", references=missing)
+                            self._report(f"{label} '{imported['name']}'", action, FAILED, details)
                         elif outcome == "skipped":
                             self._report(f"{label} '{imported['name']}'", action, DONE,
                                          tr("already in the project, kept as it is"))
@@ -1396,6 +1434,25 @@ class TemplateAlignment:
                             self._report(f"{label} '{imported['name']}'", action, DONE, str(outcome or ""))
                     for name in sorted(wanted - found):
                         self._report(f"{label} '{name}'", action, FAILED, tr("not found in the template file"))
+
+    def _unmapped_references(self, imported: dict) -> str:
+        """ The references of an attribute that was not imported that the open project has no attribute for, with
+        the template's index and, where known, its name: the template file names lines and fills, the template open
+        in a second Archicad the other types. """
+        texts = []
+        for reference in imported.get("references", []):
+            if reference.get("mappedBy") != "none":
+                continue
+            attribute_type, index = reference.get("attributeType", ""), reference.get("sourceIndex")
+            name = reference.get("sourceName")
+            if not name:
+                name = next((n for n, i in self.template_indexes.get(attribute_type, {}).items() if i == index), "")
+            text = f"{tr(TYPE_LABELS.get(attribute_type, attribute_type))} {index}"
+            if name:
+                text += f" '{name}'"
+            if text not in texts:
+                texts.append(text)
+        return ", ".join(texts)
 
     def _apply_replacements(self, plan: dict) -> None:
         for attribute_type, pairs in plan["replace"].items():
@@ -1512,11 +1569,12 @@ class TemplateAlignment:
         missing = {"error": {"message": tr("Archicad gave no answer for it")}}
         return list(answers[:len(moves)]) + [missing] * (len(moves) - len(answers))
 
-    def _apply_template_indexes(self, start: int, leaving: set[str], final: bool) -> None:
-        """ Gives the attributes that have a name of the template the template's index. The attributes in the way
-        first move to free indexes from start on. Before the import (final False) the attributes that leave later
-        are left alone, and an index one of them holds waits for the second pass, after the import. """
-        for attribute_type in REINDEXABLE:
+    def _apply_template_indexes(self, start: int, leaving: set[str], final: bool, types: list[str]) -> None:
+        """ Gives the attributes of the given types that have a name of the template the template's index. The
+        attributes in the way first move to free indexes from start on. Before the import (final False) the
+        attributes that leave later are left alone, and an index one of them holds waits for the second pass,
+        after the import. """
+        for attribute_type in types:
             label = tr(TYPE_LABELS[attribute_type])
             template = self.template_indexes.get(attribute_type)
             if not template:
@@ -1873,7 +1931,7 @@ GERMAN = {
     "Delete": "Löschen",
     "Rename (prefix)": "Umbenennen (Präfix)",
     "Import": "Importieren",
-    "Leave out": "Weglassen",
+    "Leave out": "Nicht übernehmen",
     " (from the template)": " (aus der Vorlage)",
     # results
     "done": "erledigt",
@@ -1886,11 +1944,11 @@ GERMAN = {
     "Compares the attributes of this project with a template and applies your decisions in one go. Pick the "
     "template, press Compare, set a decision for each row (select several rows to set them at once), then Apply. "
     "Nothing changes before you confirm the list of changes.":
-        "Vergleicht die Attribute dieses Projekts mit einer Vorlage und führt Ihre Entscheidungen in einem Durchgang "
-        "aus. Wählen Sie die Vorlage, klicken Sie auf Vergleichen, legen Sie für jede Zeile eine Entscheidung fest "
-        "(mehrere Zeilen auswählen, um sie gemeinsam festzulegen) und dann Anwenden. Nichts ändert sich, bevor Sie "
-        "die Liste der Änderungen bestätigen.",
-    "Keep on top": "Im Vordergrund",
+        "Vergleicht die Attribute dieses Projekts mit einer Vorlage und setzt Ihre Entscheidungen in einem Durchgang "
+        "um. Vorlage wählen, Vergleichen klicken, je Zeile eine Entscheidung festlegen (mehrere Zeilen lassen sich "
+        "gemeinsam markieren), dann Anwenden. Das Projekt ändert sich erst, wenn Sie die Liste der Änderungen "
+        "bestätigen.",
+    "Keep on top": "Immer im Vordergrund",
     "Export...": "Exportieren...",
     "Read from Excel...": "Aus Excel lesen...",
     "Save decisions": "Entscheidungen speichern",
@@ -1901,33 +1959,33 @@ GERMAN = {
     "Browse...": "Durchsuchen...",
     "Language:": "Sprache:",
     "Like Archicad": "Wie Archicad",
-    "Template open in:": "Vorlage geöffnet in:",
+    "Template open in:": "Vorlage geöffnet im Archicad:",
     "Find": "Suchen",
     "Match names without an office prefix (the text before \" | \" or \", \", a short first word in capitals, or "
     "these, separated by ;):":
-        "Namen ohne Büro-Präfix vergleichen (der Text vor \" | \" oder \", \", ein kurzes erstes Wort in "
-        "Großbuchstaben, oder diese, getrennt durch ;):",
+        "Büro-Präfixe beim Vergleich ignorieren (Text vor „ | “ oder „, “, ein kurzes erstes Wort in Großbuchstaben "
+        "wie „MW“, oder diese Präfixe, getrennt durch ;):",
     "Archicad reads Layers, Surfaces, Building Materials and MEP Systems only from an open project. To compare them "
     "too, and to know their indexes in the template, open the template in a second Archicad with Tapir and pick it "
     "here; the file above is still used to import the other attribute types. A match without a prefix is only ever "
     "similar.":
-        "Archicad liest Ebenen, Oberflächen, Baustoffe und MEP-Systeme nur aus einem geöffneten Projekt. Um auch sie "
-        "zu vergleichen und ihre Indizes in der Vorlage zu kennen, öffnen Sie die Vorlage in einem zweiten Archicad "
-        "mit Tapir und wählen es hier; die Datei oben wird weiterhin für den Import der anderen Attributtypen "
-        "verwendet. Ein Treffer ohne Präfix ist immer nur ähnlich.",
+        "Ebenen, Oberflächen, Baustoffe und MEP-Systeme liest Archicad nur aus einem geöffneten Projekt. Damit auch "
+        "diese Typen verglichen werden und ihr Index aus der Vorlage bekannt ist, die Vorlage in einem zweiten "
+        "Archicad mit Tapir öffnen und hier auswählen. Die anderen Attributtypen werden weiter aus der Vorlagendatei "
+        "oben importiert. Ein Treffer nach Weglassen des Präfixes gilt immer nur als ähnlich.",
     "Attributes": "Attribute",
     "Type:": "Typ:",
     "All types": "Alle Typen",
     "Template has:": "Vorlage hat:",
     "Anything": "Alles",
-    "Only rows to decide": "Nur offene Zeilen",
+    "Only rows to decide": "Nur Zeilen ohne Entscheidung",
     "Project attribute": "Projektattribut",
     "Type": "Typ",
     "Index": "Index",
     "Used": "Verwendet",
     "Template has": "Vorlage hat",
     "Template attribute": "Vorlagenattribut",
-    "Template index": "Index Vorlage",
+    "Template index": "Index in der Vorlage",
     "Decision": "Entscheidung",
     "Replacement / new name": "Ersatz / neuer Name",
     "Folder": "Ordner",
@@ -1935,46 +1993,45 @@ GERMAN = {
     "Decision for the selected rows": "Entscheidung für die ausgewählten Zeilen",
     "Replacement:": "Ersatz:",
     "Set": "Festlegen",
-    "Prefix for Rename:": "Präfix für Umbenennen:",
+    "Prefix for Rename:": "Präfix beim Umbenennen:",
     "Own - ": "Eigen - ",
     "Suggest decisions": "Entscheidungen vorschlagen",
     "Keep references by index: imported Composites, Profiles and Layer Combinations refer to the Building Material, "
     "Surface and Layer of the same index (only when project and template come from the same template, or with the "
     "next option)":
-        "Verweise nach Index beibehalten: importierte Mehrschichtige Bauteile, Profile und Ebenenkombinationen "
-        "verweisen auf den Baustoff, die Oberfläche und die Ebene mit demselben Index (nur wenn Projekt und Vorlage "
-        "aus derselben Vorlage stammen, oder mit der nächsten Option)",
+        "Verweise über den Index zuordnen: Importierte Mehrschichtige Bauteile, Profile und Ebenenkombinationen "
+        "verwenden den Baustoff, die Oberfläche und die Ebene mit demselben Index. Nur sinnvoll, wenn Projekt und "
+        "Vorlage auf derselben Vorlage beruhen oder die nächste Option aktiv ist.",
     "Give the template's attributes the template's index, and move the project's attributes in their way to free "
     "indexes from:":
-        "Den Attributen der Vorlage den Index der Vorlage geben und die Projektattribute, die im Weg sind, auf freie "
-        "Indizes verschieben ab:",
+        "Attribute der Vorlage auf ihren Original-Index setzen; Projektattribute, die diesen Index belegen, wandern "
+        "auf freie Indizes ab:",
     "Properties": "Eigenschaften",
     "Moves the values of an old custom property to another property, for every element that has a value of its own "
     "in the old one, before the old property is deleted. Archicad cannot do that when it deletes a property.":
-        "Überträgt die Werte einer alten eigenen Eigenschaft in eine andere Eigenschaft, für jedes Element mit einem "
-        "eigenen Wert in der alten, bevor die alte Eigenschaft gelöscht wird. Archicad kann das beim Löschen einer "
-        "Eigenschaft nicht.",
+        "Überträgt die Werte einer eigenen Eigenschaft in eine andere, bevor die alte gelöscht wird. Betroffen sind "
+        "alle Elemente, die in der alten Eigenschaft einen eigenen Wert haben. Der Eigenschaften-Manager kann das "
+        "beim Löschen nicht.",
     "Move the values of:": "Werte übertragen von:",
     "to:": "nach:",
     "Overwrite values the elements already have in the new property":
-        "Werte überschreiben, die die Elemente in der neuen Eigenschaft schon haben",
+        "Vorhandene Werte in der neuen Eigenschaft überschreiben",
     "Delete the old property when every value was moved":
-        "Die alte Eigenschaft löschen, wenn jeder Wert übertragen wurde",
+        "Alte Eigenschaft löschen, sobald alle Werte übertragen sind",
     "Read properties": "Eigenschaften lesen",
     "Move values...": "Werte übertragen...",
     "Classifications": "Klassifizierungen",
     "Classifies every element of an old classification system with the item of the same ID in a new system, for "
     "example from Archicad Classification 26 to 28. Import the new system first (Classification Manager > Import). "
     "Items without an item of the same ID are listed and left alone.":
-        "Klassifiziert jedes Element eines alten Klassifizierungssystems mit der Position derselben ID in einem neuen "
-        "System, zum Beispiel von Archicad Klassifizierung 26 nach 28. Importieren Sie zuerst das neue System "
-        "(Klassifizierungs-Manager > Importieren). Positionen ohne Position derselben ID werden aufgelistet und "
-        "nicht geändert.",
+        "Weist jedem Element eines alten Klassifizierungssystems die Position mit derselben ID im neuen System zu, "
+        "etwa von „ARCHICAD Klassifizierung - 26“ nach „- 28“. Das neue System vorher im Klassifizierungs-Manager "
+        "importieren. Positionen ohne passende ID werden aufgelistet und bleiben unverändert.",
     "From the system:": "Vom System:",
     "to the system:": "in das System:",
-    "Match an item without the same ID by its name": "Eine Position ohne gleiche ID über ihren Namen zuordnen",
+    "Match an item without the same ID by its name": "Positionen ohne passende ID über den Namen zuordnen",
     "Delete the old system when every element was moved":
-        "Das alte System löschen, wenn jedes Element übertragen wurde",
+        "Altes System löschen, sobald alle Elemente übertragen sind",
     "Read systems": "Systeme lesen",
     "Move elements...": "Elemente übertragen...",
     "Report": "Bericht",
@@ -1986,9 +2043,9 @@ GERMAN = {
     "Archicad template or project": "Archicad-Vorlage oder -Projekt",
     "All files": "Alle Dateien",
     # the template
-    "Looking for other running Archicads...": "Suche nach anderen laufenden Archicads...",
-    "Found {count} other Archicad(s) with Tapir.": "Andere Archicads mit Tapir gefunden: {count}.",
-    "No other Archicad with Tapir is running.": "Es läuft kein anderes Archicad mit Tapir.",
+    "Looking for other running Archicads...": "Weitere laufende Archicads werden gesucht ...",
+    "Found {count} other Archicad(s) with Tapir.": "Weitere Archicads mit Tapir gefunden: {count}.",
+    "No other Archicad with Tapir is running.": "Kein weiteres Archicad mit Tapir gefunden.",
     "The Archicad on port {port} does not answer: {error}": "Das Archicad auf Port {port} antwortet nicht: {error}",
     "{command} failed in the Archicad on port {port}: {error}":
         "{command} ist im Archicad auf Port {port} fehlgeschlagen: {error}",
@@ -1999,11 +2056,16 @@ GERMAN = {
     "Pick the template file first (or a second Archicad that has it open).":
         "Wählen Sie zuerst die Vorlagendatei (oder ein zweites Archicad, in dem sie geöffnet ist).",
     "The template file does not exist: {path}": "Die Vorlagendatei gibt es nicht: {path}",
-    "Reading the project's attributes...": "Die Attribute des Projekts werden gelesen...",
-    "Reading which attributes are used...": "Es wird gelesen, welche Attribute verwendet werden...",
-    "Reading the template's attributes...": "Die Attribute der Vorlage werden gelesen...",
+    "The template file is the project that is open in this Archicad: pick the template's file (.tpl or .pln) "
+    "instead.":
+        "Die Vorlagendatei ist das Projekt, das in diesem Archicad geöffnet ist: stattdessen die Datei der Vorlage "
+        "(.tpl oder .pln) wählen.",
+    "Reading the project's attributes...": "Attribute des Projekts werden gelesen ...",
+    "Reading which attributes are used...": "Verwendete Attribute werden ermittelt ...",
+    "Reading the template's attributes...": "Attribute der Vorlage werden gelesen ...",
     "Compared {count} rows.": "{count} Zeilen verglichen.",
-    "{count} of them are similar without an office prefix.": "{count} davon sind ohne Büro-Präfix ähnlich.",
+    "{count} of them are similar without an office prefix.":
+        "{count} davon sind nach Weglassen des Büro-Präfixes ähnlich.",
     "{count} saved decision(s) restored.": "{count} gespeicherte Entscheidung(en) wiederhergestellt.",
     "Not read from the template: {types}.": "Nicht aus der Vorlage gelesen: {types}.",
     "Skipping {type}: {error}": "{type} übersprungen: {error}",
@@ -2018,33 +2080,34 @@ GERMAN = {
         "Ebenenkombinationen nicht bekannt.",
     # the list
     "{shown} of {total} rows shown, {decided} change(s) decided":
-        "{shown} von {total} Zeilen angezeigt, {decided} Änderung(en) entschieden",
+        "{shown} von {total} Zeilen angezeigt, {decided} Änderung(en) festgelegt",
     "Select the rows first.": "Wählen Sie zuerst die Zeilen aus.",
     "Not set: {line}": "Nicht festgelegt: {line}",
     "{set} row(s) set, {not_set} not: {first}": "{set} Zeile(n) festgelegt, {not_set} nicht: {first}",
     "{count} row(s) set to {decision}.": "{count} Zeile(n) auf {decision} gesetzt.",
     "'{decision}' is no decision": "'{decision}' ist keine Entscheidung",
     "the attribute is only in the template; Import or Leave out":
-        "das Attribut ist nur in der Vorlage; Importieren oder Weglassen",
+        "Attribut gibt es nur in der Vorlage: Importieren oder Nicht übernehmen wählen",
     "Archicad cannot import {type} from a file": "Archicad kann {type} nicht aus einer Datei importieren",
     "the attribute is in the project; Import is for rows only the template has":
-        "das Attribut ist im Projekt; Importieren ist für Zeilen, die nur die Vorlage hat",
-    "the template has no attribute to take": "die Vorlage hat kein Attribut zum Übernehmen",
+        "Attribut ist schon im Projekt; Importieren gilt nur für Attribute, die es nur in der Vorlage gibt",
+    "the template has no attribute to take": "Die Vorlage hat kein passendes Attribut",
     "Archicad cannot import {type} from a file; use Replace with an attribute of the project":
-        "Archicad kann {type} nicht aus einer Datei importieren; verwenden Sie Ersetzen durch mit einem Attribut "
-        "des Projekts",
+        "Archicad kann {type} nicht aus einer Datei importieren; stattdessen „Ersetzen durch“ mit einem Attribut "
+        "des Projekts wählen",
     "Archicad cannot replace {type}; the names differ, so only Keep, Rename or Delete":
-        "Archicad kann {type} nicht ersetzen; die Namen unterscheiden sich, also nur Behalten, Umbenennen oder Löschen",
+        "Archicad kann {type} nicht per Löschen und Ersetzen tauschen; da die Namen abweichen, bleiben Behalten, "
+        "Umbenennen oder Löschen",
     "pick the template file to import from": "wählen Sie die Vorlagendatei, aus der importiert wird",
     "Archicad cannot replace {type} when it deletes them": "Archicad kann {type} beim Löschen nicht ersetzen",
     "pick another attribute as the replacement": "wählen Sie ein anderes Attribut als Ersatz",
     "'{target}' is neither in the project nor importable from the template":
         "'{target}' ist weder im Projekt noch aus der Vorlage importierbar",
     "it is used (or its use is not known) and Archicad cannot replace it: delete it by hand":
-        "es wird verwendet (oder die Verwendung ist nicht bekannt) und Archicad kann es nicht ersetzen: löschen Sie es "
-        "von Hand",
+        "Wird verwendet (oder Verwendung unbekannt) und lässt sich nicht ersetzen: im Attribut-Manager von Hand "
+        "löschen",
     "it is used (or its use is not known): pick a replacement":
-        "es wird verwendet (oder die Verwendung ist nicht bekannt): wählen Sie einen Ersatz",
+        "Wird verwendet (oder Verwendung unbekannt): Ersatz wählen",
     "type a prefix or a new name": "geben Sie ein Präfix oder einen neuen Namen ein",
     "Suggested {count} decision(s). Check them before you apply them.":
         "{count} Entscheidung(en) vorgeschlagen. Prüfen Sie sie, bevor Sie sie anwenden.",
@@ -2059,11 +2122,11 @@ GERMAN = {
     "{file} could not be read: {error}": "{file} konnte nicht gelesen werden: {error}",
     "{file} has no rows.": "{file} hat keine Zeilen.",
     "{file} has no Decision column, or no GUID or Type and name columns: is it an export of this script?":
-        "{file} hat keine Spalte Entscheidung, oder keine Spalte GUID oder Typ und Name: ist es ein Export dieses "
-        "Skripts?",
+        "{file} hat keine Spalte „Entscheidung“ oder weder „GUID“ noch „Typ“ und „Name“. Stammt die Datei aus dem "
+        "Export dieses Skripts?",
     "row {line}: '{decision}' is no decision": "Zeile {line}: '{decision}' ist keine Entscheidung",
     "row {line}: not in the comparison (compare again, or the attribute is gone)":
-        "Zeile {line}: nicht im Vergleich (erneut vergleichen, oder das Attribut gibt es nicht mehr)",
+        "Zeile {line}: nicht im Vergleich (neu vergleichen, oder das Attribut wurde inzwischen gelöscht)",
     "row {line} ({name}): {problem}": "Zeile {line} ({name}): {problem}",
     "Read from Excel": "Aus Excel lesen",
     "Read {count} decision(s) from {file}.": "{count} Entscheidung(en) aus {file} gelesen.",
@@ -2073,8 +2136,7 @@ GERMAN = {
     # applying
     "Import {type} '{name}' from the template": "{type} '{name}' aus der Vorlage importieren",
     "Overwrite {type} '{name}' with the template's version": "{type} '{name}' mit der Version der Vorlage überschreiben",
-    "Delete {type} '{name}' and use '{target}' in its place": "{type} '{name}' löschen und '{target}' an seiner Stelle "
-                                                              "verwenden",
+    "Delete {type} '{name}' and use '{target}' in its place": "{type} „{name}“ löschen und durch „{target}“ ersetzen",
     "Delete the unused {type} '{name}'": "Nicht verwendete {type} '{name}' löschen",
     "Delete {type} '{name}'": "{type} '{name}' löschen",
     "Rename {type} '{name}' to '{target}'": "{type} '{name}' in '{target}' umbenennen",
@@ -2082,76 +2144,76 @@ GERMAN = {
         "{type}: die Indizes der Vorlage wurden nicht gelesen, sie behalten ihre Indizes",
     "{type}: about {moving} attribute(s) and {imported} imported one(s) to the template's index, {away} in the way to "
     "index {start} and up":
-        "{type}: etwa {moving} Attribut(e) und {imported} importierte auf den Index der Vorlage, {away} im Weg auf Index "
-        "{start} und höher",
+        "{type}: etwa {moving} vorhandene und {imported} importierte Attribute auf den Index der Vorlage, {away} "
+        "belegende ab Index {start}",
     "Type the index from which the attributes in the way go, 2 or more.":
-        "Geben Sie den Index ein, ab dem die Attribute im Weg abgelegt werden, 2 oder höher.",
+        "Startindex für verdrängte Attribute eingeben (2 oder höher).",
     "No row has a decision that changes something.": "Keine Zeile hat eine Entscheidung, die etwas ändert.",
-    "... and {count} more (the palette's output lists all).": "... und {count} weitere (die Ausgabe der Palette listet "
-                                                              "alle auf).",
+    "... and {count} more (the palette's output lists all).":
+        "... und {count} weitere (vollständige Liste in der Ausgabe der Tapir-Palette).",
     "Planned: {line}": "Geplant: {line}",
     "{count} change(s) to the project:": "{count} Änderung(en) am Projekt:",
     "{count} decision(s) cannot be carried out and are left out, e.g. {name}: {problem}":
         "{count} Entscheidung(en) können nicht ausgeführt werden und werden ausgelassen, z. B. {name}: {problem}",
     "Moving attributes to other indexes rewrites every element, view and Favorite that uses them, and can take long "
     "in a large project.":
-        "Das Verschieben von Attributen auf andere Indizes schreibt jedes Element, jede Ansicht und jeden Favoriten "
-        "um, die sie verwenden, und kann in einem großen Projekt lange dauern.",
+        "Beim Umnummerieren passt Archicad alle Elemente, Ausschnitte und Favoriten an, die das Attribut verwenden. "
+        "In großen Projekten kann das lange dauern.",
     "Archicad gets one Undo step per attribute type imported, one per type replaced, one for the deletions, one for "
     "the renames and, when the template's indexes are kept, two or three per type moved to other indexes. Save the "
     "project first. Apply?":
-        "Archicad erhält einen Rückgängig-Schritt je importiertem Attributtyp, einen je ersetztem Typ, einen für das "
-        "Löschen, einen für das Umbenennen und, wenn die Indizes der Vorlage übernommen werden, zwei oder drei je Typ, "
-        "der auf andere Indizes verschoben wird. Sichern Sie das Projekt vorher. Anwenden?",
-    "Importing from the template...": "Import aus der Vorlage...",
+        "Archicad legt dabei mehrere Rückgängig-Schritte an: je importiertem und je ersetztem Attributtyp einen, je "
+        "einen für Löschen und Umbenennen, beim Umnummerieren zwei bis drei je Typ. Projekt vorher sichern. Jetzt "
+        "anwenden?",
+    "Importing from the template...": "Import aus der Vorlage ...",
     "Moving the project's attributes to the template's indexes...":
-        "Die Attribute des Projekts werden auf die Indizes der Vorlage verschoben...",
-    "Replacing attributes...": "Attribute werden ersetzt...",
-    "Deleting and renaming...": "Löschen und Umbenennen...",
+        "Projektattribute werden auf die Indizes der Vorlage umnummeriert ...",
+    "Replacing attributes...": "Attribute werden ersetzt ...",
+    "Deleting and renaming...": "Löschen und Umbenennen ...",
     "Moving the imported attributes to the template's indexes...":
-        "Die importierten Attribute werden auf die Indizes der Vorlage verschoben...",
+        "Importierte Attribute werden auf die Indizes der Vorlage umnummeriert ...",
     "Done: {done} change(s) made, {failed} failed or only partly done. Press Compare to see the project as it is now.":
-        "Fertig: {done} Änderung(en) ausgeführt, {failed} fehlgeschlagen oder nur teilweise. Klicken Sie auf "
-        "Vergleichen, um das Projekt im jetzigen Stand zu sehen.",
+        "Fertig: {done} Änderung(en) ausgeführt, {failed} fehlgeschlagen oder nur teilweise. Vergleichen zeigt den "
+        "neuen Stand.",
     "Overwrite from the template": "Aus der Vorlage überschreiben",
     "Import from the template": "Aus der Vorlage importieren",
-    "already in the project, kept as it is": "schon im Projekt, bleibt wie es ist",
+    "already in the project, kept as it is": "schon im Projekt, bleibt unverändert",
     "not found in the template file": "nicht in der Vorlagendatei gefunden",
-    "Replace with '{target}'": "Ersetzen durch '{target}'",
+    "Missing in the project: {references}": "Fehlt im Projekt: {references}",
+    "Replace with '{target}'": "Ersetzen durch „{target}“",
     "'{target}' is not in the project: its import failed, see above":
-        "'{target}' ist nicht im Projekt: sein Import ist fehlgeschlagen, siehe oben",
-    "Archicad gave no answer for it": "Archicad gab dafür keine Antwort",
+        "„{target}“ fehlt im Projekt, weil der Import fehlgeschlagen ist (siehe oben)",
+    "Archicad gave no answer for it": "Keine Antwort von Archicad",
     "{count} element(s) changed": "{count} Element(e) geändert",
     "{count} element(s) of hotlinked modules keep the old one, replace it in their module files: {guids}":
-        "{count} Element(e) aus Hotlink-Modulen behalten das alte, ersetzen Sie es in deren Moduldateien: {guids}",
-    "Archicad did not delete it, it is still in the project": "Archicad hat es nicht gelöscht, es ist noch im Projekt",
+        "{count} Element(e) aus Hotlink-Modulen behalten das alte Attribut; dort in der Moduldatei ersetzen: {guids}",
+    "Archicad did not delete it, it is still in the project": "Nicht gelöscht, Attribut ist noch im Projekt",
     "Archicad kept a copy of '{name}' at index {index}, as it could not put '{target}' in every place it was used (see "
     "the warnings); delete the copy by hand once those places use another one":
-        "Archicad hat eine Kopie von '{name}' auf Index {index} behalten, da es '{target}' nicht überall einsetzen "
-        "konnte, wo es verwendet wurde (siehe Warnungen); löschen Sie die Kopie von Hand, sobald diese Stellen ein "
-        "anderes verwenden",
-    "Rename to '{target}'": "Umbenennen in '{target}'",
-    "Archicad did not keep the new name": "Archicad hat den neuen Namen nicht übernommen",
-    "Move to the template's index": "Auf den Index der Vorlage verschieben",
-    "Move to the template's index {index}": "Auf den Index {index} der Vorlage verschieben",
+        "Archicad hat eine Kopie von „{name}“ auf Index {index} behalten, weil „{target}“ nicht überall eingesetzt "
+        "werden konnte (siehe Warnungen). Die Kopie von Hand löschen, sobald dort ein anderes Attribut verwendet wird",
+    "Rename to '{target}'": "Umbenennen in „{target}“",
+    "Archicad did not keep the new name": "Neuer Name wurde nicht übernommen",
+    "Move to the template's index": "Auf Index der Vorlage umnummerieren",
+    "Move to the template's index {index}": "Auf Index {index} der Vorlage umnummerieren",
     "the template's indexes of this type were not read (open the template in a second Archicad for Layers, Surfaces "
     "and Building Materials)":
-        "die Indizes der Vorlage für diesen Typ wurden nicht gelesen (öffnen Sie die Vorlage für Ebenen, Oberflächen "
-        "und Baustoffe in einem zweiten Archicad)",
+        "Indizes der Vorlage für diesen Typ nicht gelesen (für Ebenen, Oberflächen und Baustoffe die Vorlage in einem "
+        "zweiten Archicad öffnen)",
     "the attributes could not be read": "die Attribute konnten nicht gelesen werden",
-    "index 1 is left alone": "Index 1 wird nicht verändert",
-    "Move out of the way to index {index}": "Aus dem Weg auf Index {index} verschieben",
+    "index 1 is left alone": "Index 1 bleibt unverändert",
+    "Move out of the way to index {index}": "Platz machen: auf Index {index} umnummerieren",
     "from index {old}": "von Index {old}",
-    "'{other}' holds that index and could not be moved": "'{other}' belegt diesen Index und konnte nicht verschoben "
-                                                         "werden",
-    "Archicad has it at index {now}": "Archicad hat es auf Index {now}",
+    "'{other}' holds that index and could not be moved": "„{other}“ belegt diesen Index und ließ sich nicht "
+                                                         "umnummerieren",
+    "Archicad has it at index {now}": "liegt jetzt auf Index {now}",
     # properties
     "Reading the custom properties...": "Die eigenen Eigenschaften werden gelesen...",
     "{count} custom properties.": "{count} eigene Eigenschaften.",
     "Read the properties and pick both of them first.": "Lesen Sie die Eigenschaften und wählen Sie zuerst beide aus.",
     "Pick two different properties.": "Wählen Sie zwei verschiedene Eigenschaften.",
     "The new property cannot be written: it is not editable or has an expression.":
-        "Die neue Eigenschaft kann nicht geschrieben werden: sie ist nicht bearbeitbar oder hat einen Ausdruck.",
+        "In die neue Eigenschaft lässt sich nicht schreiben: Sie ist schreibgeschützt oder hat einen Ausdruck.",
     "Reading the values of every element...": "Die Werte aller Elemente werden gelesen...",
     "No element has a value of its own in the old property to move.":
         "Kein Element hat einen eigenen Wert in der alten Eigenschaft, der zu übertragen wäre.",
@@ -2163,23 +2225,23 @@ GERMAN = {
         "{count} Element(e) haben schon einen Wert in der neuen Eigenschaft und behalten ihn.",
     "{count} element(s) have a value in the old property that cannot be moved, as the new property is not available "
     "for them or could not be read; they keep it, e.g. {guids}":
-        "{count} Element(e) haben einen Wert in der alten Eigenschaft, der nicht übertragen werden kann, da die neue "
-        "Eigenschaft für sie nicht verfügbar ist oder nicht gelesen werden konnte; sie behalten ihn, z. B. {guids}",
+        "{count} Element(e) behalten ihren Wert in der alten Eigenschaft, weil die neue für sie nicht verfügbar oder "
+        "nicht lesbar ist, z. B. {guids}",
     "Then '{name}' is deleted, if every value was moved.":
-        "Dann wird '{name}' gelöscht, wenn jeder Wert übertragen wurde.",
-    "'{name}' is kept, as not every value is moved.": "'{name}' bleibt, da nicht jeder Wert übertragen wird.",
+        "Danach wird „{name}“ gelöscht, sofern alle Werte übertragen sind.",
+    "'{name}' is kept, as not every value is moved.": "„{name}“ bleibt erhalten, weil nicht alle Werte übertragen werden.",
     "Apply?": "Anwenden?",
     "Property {what}": "Eigenschaft {what}",
     "Move values": "Werte übertragen",
     "{count} element(s) keep their value in the old property, as the new property is not available for them or could "
     "not be read: {guids}":
-        "{count} Element(e) behalten ihren Wert in der alten Eigenschaft, da die neue Eigenschaft für sie nicht "
-        "verfügbar ist oder nicht gelesen werden konnte: {guids}",
+        "{count} Element(e) behalten ihren Wert in der alten Eigenschaft, weil die neue für sie nicht verfügbar oder "
+        "nicht lesbar ist: {guids}",
     "Writing the values...": "Die Werte werden geschrieben...",
     "{moved} of {total} value(s) moved": "{moved} von {total} Wert(en) übertragen",
     "first error: {error}": "erster Fehler: {error}",
     "Not every value was moved, so the property is kept.":
-        "Nicht jeder Wert wurde übertragen, daher bleibt die Eigenschaft.",
+        "Nicht alle Werte wurden übertragen, die Eigenschaft bleibt erhalten.",
     "Done. See the Report tab.": "Fertig. Siehe Registerkarte Bericht.",
     # classifications
     "Reading the classification systems...": "Die Klassifizierungssysteme werden gelesen...",
@@ -2189,28 +2251,33 @@ GERMAN = {
     "Reading the classification items...": "Die Klassifizierungspositionen werden gelesen...",
     "No element is classified in {system}.": "Kein Element ist in {system} klassifiziert.",
     "{count} element(s) of {items} item(s) of {source} get the item of the same ID in {target}.":
-        "{count} Element(e) von {items} Position(en) aus {source} erhalten die Position derselben ID in {target}.",
+        "{count} Element(e) aus {items} Position(en) in {source} erhalten die Position mit derselben ID in {target}.",
     "{count} item(s) have no match and are left alone, e.g. {items}":
-        "{count} Position(en) haben keine Entsprechung und bleiben unverändert, z. B. {items}",
+        "{count} Position(en) ohne Entsprechung bleiben unverändert, z. B. {items}",
     "The elements of {count} item(s) could not be read and are left alone, e.g. {items}":
         "Die Elemente von {count} Position(en) konnten nicht gelesen werden und bleiben unverändert, z. B. {items}",
     "Then {system} is deleted, if every element was moved.":
-        "Dann wird {system} gelöscht, wenn jedes Element übertragen wurde.",
+        "Danach wird {system} gelöscht, sofern alle Elemente übertragen sind.",
     "{system} is kept, as not every element can be moved.":
-        "{system} bleibt, da nicht jedes Element übertragen werden kann.",
+        "{system} bleibt erhalten, weil nicht alle Elemente übertragen werden können.",
     "Classification {item}": "Klassifizierung {item}",
     "Move elements": "Elemente übertragen",
-    "{count} element(s); no item of the same ID in {system}": "{count} Element(e); keine Position derselben ID in "
+    "{count} element(s); no item of the same ID in {system}": "{count} Element(e); keine Position mit derselben ID in "
                                                                "{system}",
-    "its elements could not be read, so they keep it": "seine Elemente konnten nicht gelesen werden, sie behalten es",
+    "its elements could not be read, so they keep it": "Elemente nicht lesbar, Klassifizierung bleibt",
     "Classifying the elements...": "Die Elemente werden klassifiziert...",
     "{moved} of {total} element(s) moved": "{moved} von {total} Element(en) übertragen",
     "Classification system {system}": "Klassifizierungssystem {system}",
     # start and close
-    "Save the decisions before closing?": "Die Entscheidungen vor dem Schließen speichern?",
+    "Save the decisions before closing?": "Entscheidungen vor dem Schließen speichern?",
     "Decisions saved for this project were found; press Compare to go on with them.":
-        "Für dieses Projekt wurden gespeicherte Entscheidungen gefunden; klicken Sie auf Vergleichen, um mit ihnen "
-        "weiterzumachen.",
+        "Für dieses Projekt gibt es gespeicherte Entscheidungen. Mit Vergleichen geht es dort weiter.",
+}
+
+# German texts of earlier versions that Read from Excel still knows in a workbook exported with them.
+GERMAN_BEFORE = {
+    "Leave out": "Weglassen",
+    "Template index": "Index Vorlage",
 }
 
 

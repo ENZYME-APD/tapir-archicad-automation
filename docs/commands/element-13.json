@@ -586,7 +586,7 @@
         },
         "endAngle": {
          "type": "number",
-         "description": "End angle of the arc in radians."
+         "description": "End angle of the arc in radians. An end angle equal to begAngle, or a whole turn (2*pi, or a multiple of it) away from it, would make an arc of zero length and is refused; use CreateCircles for a whole circle."
         },
         "angle": {
          "type": "number",
@@ -1074,7 +1074,7 @@
         },
         "buildingMaterialId": {
          "$ref": "#/AttributeId",
-         "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch."
+         "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch."
         },
         "roomSpecial": {
          "type": "integer",
@@ -1186,6 +1186,30 @@
          "$ref": "#/Holes2D",
          "description": "The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes."
         },
+        "areaTextLeaderPoints": {
+         "type": "object",
+         "description": "The points of the leader line of the area text (note.begC, midC and endC of the Archicad API), as GetElementFields reads them. Written on their own, first, with every write path of the API, and read back: Archicad keeps none of them, so the item fails, naming them, and the hatch is put back as it was (see the limits page).",
+         "properties": {
+          "begin": {
+           "$ref": "#/Coordinate2D"
+          },
+          "middle": {
+           "$ref": "#/Coordinate2D"
+          },
+          "end": {
+           "$ref": "#/Coordinate2D"
+          }
+         },
+         "additionalProperties": false
+        },
+        "areaTextContent": {
+         "type": "string",
+         "description": "The text of the area text (note.content), at most 63 bytes. Written and read back as areaTextLeaderPoints: Archicad keeps none (it writes the area itself)."
+        },
+        "areaTextLayerId": {
+         "$ref": "#/AttributeId",
+         "description": "The layer of the area text (note.noteLayer). Written and read back as areaTextLeaderPoints: Archicad keeps none."
+        },
         "contourPenIndex": {
          "type": "integer",
          "minimum": 0,
@@ -1226,7 +1250,7 @@
         },
         "buildingMaterialId": {
          "$ref": "#/AttributeId",
-         "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch."
+         "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch."
         },
         "roomSpecial": {
          "type": "integer",
@@ -1763,13 +1787,13 @@
        0
       ]
      },
-     "description": "The arrowhead size in mm."
+     "description": "The arrowhead size in mm. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
     },
     "pen": {
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen index of the arrowhead."
+     "description": "The pen index of the arrowhead. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
     }
    },
    "additionalProperties": false,
