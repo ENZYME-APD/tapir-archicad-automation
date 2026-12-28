@@ -36385,6 +36385,64 @@ GS::Optional<GS::UniString> ReadRailingNodeChanges (const GS::ObjectState& item,
     return GS::NoValue;
 }
 
+// Writes a node or a segment of a railing, changed as ACAPI_Element_Get read it, into the railing's memo
+// (API_ElementMemo::railingNodes or railingSegments) and changes the railing with that memo, the way
+// ChangeRailingSegmentPartsThroughMemo writes the inner posts, panels and baluster sets.
+static GSErrCode ChangeRailingSubelementThroughMemo (const API_Guid& railingGuid, const API_Element& changed)
+{
+    const bool isNode = GetElemTypeId (changed.header) == API_RailingNodeID;
+    API_Element railing = {};
+    railing.header.guid = railingGuid;
+    GSErrCode err = ACAPI_Element_Get (&railing);
+    if (err != NoError) {
+        return err;
+    }
+    const UInt64 memoMask = isNode ? APIMemoMask_RailingNode : APIMemoMask_RailingSegment;
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    err = ACAPI_Element_GetMemo (railingGuid, &memo, memoMask);
+    if (err != NoError) {
+        return err;
+    }
+    bool found = false;
+    if (isNode && memo.railingNodes != nullptr) {
+        const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingNodes)) / sizeof (API_RailingNodeType);
+        for (GSSize i = 0; i < n && !found; ++i) {
+            if (memo.railingNodes[i].head.guid == changed.header.guid) {
+                memo.railingNodes[i] = changed.railingNode;
+                found = true;
+            }
+        }
+    } else if (!isNode && memo.railingSegments != nullptr) {
+        const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingSegments)) / sizeof (API_RailingSegmentType);
+        for (GSSize i = 0; i < n && !found; ++i) {
+            if (memo.railingSegments[i].head.guid == changed.header.guid) {
+                memo.railingSegments[i] = changed.railingSegment;
+                found = true;
+            }
+        }
+    }
+    if (!found) {
+        return APIERR_GENERAL;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    return ACAPI_Element_Change (&railing, &mask, &memo, memoMask, true);
+}
+
+// Changes a node or a segment of a railing as a subelement (ACAPI_Element_Change on the node or segment
+// with the mask of the change). Archicad 26 refuses every such change with APIERR_BADPARS, whatever field
+// is given (#4565; Archicad 28 and 30 take them), so then the node or segment is written through the
+// railing's memo instead. The result is read back by ModifyRailings either way.
+static GSErrCode ChangeRailingSubelement (const API_Guid& railingGuid, API_Element& subelement, const API_Element& mask)
+{
+    const GSErrCode err = ACAPI_Element_Change (&subelement, &mask, nullptr, 0, true);
+    if (err != APIERR_BADPARS) {
+        return err;
+    }
+    return ChangeRailingSubelementThroughMemo (railingGuid, subelement) == NoError ? NoError : err;
+}
+
 // Changes one segment of a railing as a subelement, the way the DevKit's Element_Test
 // (Do_Railing_Elevate_Node) changes a node: its head is taken from the railing's memo, read with
 // ACAPI_Element_Get and changed with a mask of only the given fields. The memo is read again for
@@ -36450,7 +36508,7 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
     API_Element original = {};
     original.header = segment.header;
     ACAPI_Element_Get (&original);
-    err = ACAPI_Element_Change (&segment, &mask, nullptr, 0, true);
+    err = ChangeRailingSubelement (railingGuid, segment, mask);
     writes.Push ({ original, mask, err != NoError });
     return err;
 }
@@ -36518,7 +36576,7 @@ GSErrCode ChangeRailingNode (const API_Guid& railingGuid, const RailingNodeChang
     API_Element original = {};
     original.header = node.header;
     ACAPI_Element_Get (&original);
-    err = ACAPI_Element_Change (&node, &mask, nullptr, 0, true);
+    err = ChangeRailingSubelement (railingGuid, node, mask);
     writes.Push ({ original, mask, err != NoError });
     return err;
 }
@@ -37160,7 +37218,7 @@ GSErrCode ChangeRailingSegmentModel (const API_Guid& railingGuid, const RailingS
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     const API_Element original = segment;
     ApplyRailingPatternChange (segment.railingSegment, mask.railingSegment, change.patternParts, change.patternDistribution);
-    err = ACAPI_Element_Change (&segment, &mask, nullptr, 0, true);
+    err = ChangeRailingSubelement (railingGuid, segment, mask);
     if (err == NoError) {
         writes.Push ({ original, mask });
     }
@@ -37363,7 +37421,7 @@ GSErrCode ChangeRailingNodePost (const API_Guid& railingGuid, UInt32 nodeIndex, 
     ACAPI_ELEMENT_MASK_SET (mask, API_RailingNodeType, defPost);
     const size_t postInNode = static_cast<size_t> (reinterpret_cast<const char*> (&node.railingNode.defPost) - reinterpret_cast<const char*> (&node));
     CopyRailingModelMask (mask, postInNode, modelMask, 0, sizeof (API_RailingPostType));
-    err = ACAPI_Element_Change (&node, &mask, nullptr, 0, true);
+    err = ChangeRailingSubelement (railingGuid, node, mask);
     if (err == NoError) {
         writes.Push ({ original, mask });
     }
