@@ -1,5 +1,5 @@
 {
-  "title": "SetLayoutSettings renames a master layout by its database id and by its navigator item (#2524)",
+  "title": "SetLayoutSettings renames a layout; a new name for a master layout, which Archicad refuses, fails naming the name it kept and changes nothing, and GetLayoutSettings gives names without the layout number (#2524, #4206)",
   "minTapir": "2.0.1",
   "minArchicad": "27",
   "steps": [
@@ -49,7 +49,7 @@
       ]
     },
     {
-      "id": "[rename the master by its database id]",
+      "id": "[a new name for the master, by its database id, is refused]",
       "command": "SetLayoutSettings",
       "creates": false,
       "params": {
@@ -59,22 +59,23 @@
       },
       "expect": [
         { "path": "executionResults", "len": 1 },
-        { "path": "executionResults[0].success", "eq": true, "name": "master renamed" },
-        { "path": "executionResults[0].error", "exists": false, "name": "no error renaming the master by its database id" }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused by its database id: Archicad does not rename a master layout" },
+        { "path": "executionResults[0].error.message", "contains": "kept the name \"Tapir check rename master\"", "name": "the error names the name it kept" },
+        { "path": "executionResults[0].error.message", "contains": "rename it in the Layout Book", "name": "and says where to rename it" }
       ]
     },
     {
-      "id": "the layout shows the new master name",
+      "id": "the master kept its name",
       "command": "GetLayoutSettings",
       "creates": false,
       "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${layoutDb}" } } ] },
       "expect": [
-        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check master renamed", "name": "new name read back" },
-        { "path": "layoutSettings[0].layoutName", "eq": "Tapir check rename layout", "name": "layout name kept" }
+        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check rename master", "name": "the layout still shows the old master name" },
+        { "path": "layoutSettings[0].layoutName", "eq": "Tapir check rename layout", "name": "layout name kept, without the layout number in front of it" }
       ]
     },
     {
-      "id": "[rename the master by its navigator item]",
+      "id": "[a new name for the master, by its navigator item, is refused]",
       "command": "SetLayoutSettings",
       "creates": false,
       "params": {
@@ -83,12 +84,13 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "master renamed" },
-        { "path": "executionResults[0].error", "exists": false, "name": "no error renaming the master by its navigator item" }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused by its navigator item: Archicad does not rename a master layout" },
+        { "path": "executionResults[0].error.message", "contains": "kept the name \"Tapir check rename master\"", "name": "the error names the name it kept" },
+        { "path": "executionResults[0].error.message", "contains": "rename it in the Layout Book", "name": "and says where to rename it" }
       ]
     },
     {
-      "id": "the layout shows the second master name, the master keeps its size",
+      "id": "the master kept its name and its size",
       "command": "GetLayoutSettings",
       "creates": false,
       "params": {
@@ -98,10 +100,10 @@
         ]
       },
       "expect": [
-        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check master renamed twice", "name": "second name read back" },
+        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check rename master", "name": "the layout still shows the old master name" },
         { "path": "layoutSettings[1].horizontalSize", "approx": 420, "tol": 0.01, "name": "master width kept" },
         { "path": "layoutSettings[1].verticalSize", "approx": 297, "tol": 0.01, "name": "master height kept" },
-        { "path": "layoutSettings[1].layoutName", "eq": "Tapir check master renamed twice", "name": "the master's own name read back" }
+        { "path": "layoutSettings[1].layoutName", "eq": "Tapir check rename master", "name": "the master's own name is the old one" }
       ]
     },
     {
@@ -124,7 +126,7 @@
       "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${layoutDb}" } } ] },
       "expect": [
         { "path": "layoutSettings[0].layoutName", "eq": "Tapir check rename layout renamed" },
-        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check master renamed twice" }
+        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check rename master" }
       ]
     }
   ],

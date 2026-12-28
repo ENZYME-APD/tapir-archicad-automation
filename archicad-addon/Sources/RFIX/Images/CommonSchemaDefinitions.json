@@ -206,7 +206,8 @@
         "description": "The settings of a layout or master layout.",
         "properties": {
             "layoutName": {
-                "type": "string"
+                "type": "string",
+                "description": "The name of the layout or master layout: its database name, as CreateLayout and SetLayoutSettings take it, without the layout number the Layout Book shows in front of it."
             },
             "horizontalSize": {
                 "type": "number"
@@ -52420,7 +52421,7 @@
             },
             "layoutName": {
                 "type": "string",
-                "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead."
+                "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead. Archicad 28 and later refuse a new name for a master layout: the item then fails, and the master layout keeps its name."
             },
             "horizontalSize": {
                 "type": "number"
