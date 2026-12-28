@@ -103,6 +103,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.3.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "A view with a space before or after its name was renamed even when the text to find was not in it: it is left alone now. In Archicad 30 interior elevations are listed as cannot rename in the Project Map, because Archicad kept their old name, and changing the ID of one gave the others wrong IDs while the script reported it as done. After renaming, the script now compares the names and IDs with what Archicad shows and reports every one that differs.",
+          "commit": "fc627b2abe7793184148d95f20a957fea7ddeb38",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@fc627b2abe7793184148d95f20a957fea7ddeb38/marketplace/bulk-view-renamer/BulkViewRenamer.py",
+          "sha256": "2623e698519876075d3d4ba8b0ed5f5e0b1eead4c9fc56ce2d0cdcd35e0c28f2",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:26:57Z"
+        },
+        {
           "version": "1.3.0",
           "archicadVersions": [
             25,
@@ -272,6 +290,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.0.1",
+          "changelog": "The selected elements now really stay where they are. Before, they also got the elevation of the source (the bottom of walls and columns, the level of beams, slabs, roofs, meshes, shells, morphs, objects and zones), a wall could jump to the other side of its reference line, columns and objects took the rotation of the source, and a stair moved beside its baseline and took the height and number of steps of the source. The README lists what is copied and what stays for each type of element.",
+          "commit": "d0ee06e02588e2f9c8cd57d9de1762422d845afb",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@d0ee06e02588e2f9c8cd57d9de1762422d845afb/marketplace/copy-settings-to-selection/CopySettingsToSelection.py",
+          "sha256": "96d2629e300c1a0084963546af2c5f6d8643085c47bedd8fefa35ecd3b5ca5b9",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:48:11Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -422,6 +458,24 @@
       "changes": "files",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Some results were wrong, so check your plans again. Two departments with only a window in the wall between them counted as touching. Without a door to a corridor, a department was measured from its door to the outside instead of from its centre. A stair that skips a story counted as one story. Departments joined by a door in a curved wall now touch. A CSV brief with semicolons could be read as one column, without its adjacencies and trips. The hours and kilometres of a suggestion now leave out trips that have no route, which made them many times too high. Curved walls, curved zone edges and round columns are measured as drawn, and a pair that is neutral in one half of the matrix and not in the other is reported.",
+          "commit": "d0ee06e02588e2f9c8cd57d9de1762422d845afb",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@d0ee06e02588e2f9c8cd57d9de1762422d845afb/marketplace/department-adjacency-check/DepartmentAdjacencyCheck.py",
+          "sha256": "9a95400786d30b0221100e10245b8cbac19fd71a49c838b40cf14798a09130ea",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:48:11Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -504,6 +558,23 @@
       "entry": "DoorWindowNumberingByZone.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.1.1",
+          "archicadVersions": [
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "A door or window exactly to the north of the zone stamp is now always the first of its zone. In some places in the plan a rounding error made it the last, which moved every other number of that zone by one.",
+          "commit": "aaeed38f8057b4b203a59d24d0aa02068add1dec",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@aaeed38f8057b4b203a59d24d0aa02068add1dec/marketplace/door-window-numbering-by-zone/DoorWindowNumberingByZone.py",
+          "sha256": "393f280e7af537705958774a6dae21aa75d77a5b637b6373d6feb5285f07186e",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:45:07Z"
+        },
         {
           "version": "1.1.0",
           "archicadVersions": [
@@ -601,6 +672,24 @@
       "entry": "DrawingStatusReport.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.2.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Update drawings said Updated also for a drawing that Archicad had left as it was: the script now reads the status again after the update and names every drawing that is still not OK. The window said that all drawings are up to date right after the model was changed; it now says that this is Archicad's last check, and how to check again (Check Status in the Drawing Manager).",
+          "commit": "aaeed38f8057b4b203a59d24d0aa02068add1dec",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@aaeed38f8057b4b203a59d24d0aa02068add1dec/marketplace/drawing-status-report/DrawingStatusReport.py",
+          "sha256": "d1c31983b40fdcf0bead684bcd2731be6e364c174bb920f8b78ecc66722674cd",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:45:07Z"
+        },
         {
           "version": "1.2.0",
           "archicadVersions": [
@@ -739,6 +828,24 @@
       "changes": "read-only",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Fixes sanitary objects reported as outside every zone although they stand in one: a WC or basin whose insertion point is on the zone's edge, as it is against the wall, and objects in rooms with curved walls (in a round room, all of them). With a worksheet, section or layout in front the check said that nothing was missing, because Archicad lists no project elements there; it now asks for the floor plan. Objects whose library part is missing were left out without a word; the script now says how many it could not check.",
+          "commit": "fe435722c57c8c951a917b5c62edf5e879c1b560",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@fe435722c57c8c951a917b5c62edf5e879c1b560/marketplace/electrical-plumbing-check/ElectricalPlumbingCheck.py",
+          "sha256": "bad7774d4f9ee78cedc14333ac3f7f961adab80330c44c77e3cd768d4999cb57",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:42:19Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -780,6 +887,24 @@
       "entry": "EscapeTravelDistances.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.0.2",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Several distances were wrong: check your plans again. Stairs did not count as exits, although ticked. Routes went through windows where the zones meet inside the wall or with Also walk where there is no zone, past curved walls and through the edge of round columns, and could slip through a joint between two walls. Zones with a curved edge were cut off at the chord. The farthest point could be up to half a metre short, so a room just over the limit showed as within it. Each of these is now measured as drawn. When old routes on the layer cannot be deleted, the window says so.",
+          "commit": "547f133576af09bfaecacd99964328cb0f2836b2",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@547f133576af09bfaecacd99964328cb0f2836b2/marketplace/escape-travel-distances/EscapeTravelDistances.py",
+          "sha256": "510a906b23ee6ba16167132929ce8346f6b8fc58abf0b391b999a99a7afe5af3",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:18:46Z"
+        },
         {
           "version": "1.0.1",
           "archicadVersions": [
@@ -886,6 +1011,24 @@
       "entry": "FlattenedPdfPublisher.py",
       "changes": "files",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.0.1",
+          "changelog": "When a flattened PDF could not be written because the one from an earlier run was open in a PDF viewer, a temporary file (name.flattening.tmp) stayed in the output folder: it is deleted now. The README gives the memory an A1 and an A0 page really take while they are rendered (it said 200 MB, measured 750 MB for A1 in colour at 300 DPI).",
+          "commit": "11e294293135c831ebc79716007f51a59062bc60",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@11e294293135c831ebc79716007f51a59062bc60/marketplace/flattened-pdf-publisher/FlattenedPdfPublisher.py",
+          "sha256": "dc7f3e3a884c53b533284b477c72ed09e736da817dc90f2b19760c5453798506",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:39:51Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
@@ -1084,6 +1227,24 @@
       "changes": "files",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "Current story now counts the elements whose home story is the current one. Before, it went by what the floor plan shows: it left out the roofs of the story and added slabs of the story above.",
+          "commit": "fe435722c57c8c951a917b5c62edf5e879c1b560",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@fe435722c57c8c951a917b5c62edf5e879c1b560/marketplace/material-take-off/MaterialTakeOff.py",
+          "sha256": "096d1d2925de65e23153f8db2b72a828274641536e2d6302132842fc4dd4c6b3",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:42:19Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -1125,6 +1286,24 @@
       "entry": "MissingLibraryParts.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "No longer misses library parts whose name has a point in it: a missing Table 1.5 was not listed when a part such as Table 1.2 was loaded, because only the text before the point was compared.",
+          "commit": "aaeed38f8057b4b203a59d24d0aa02068add1dec",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@aaeed38f8057b4b203a59d24d0aa02068add1dec/marketplace/missing-library-parts/MissingLibraryParts.py",
+          "sha256": "6fdedc13d2b31fb5e729824db3240671535b1e0750ccdbb41573894608d3c38b",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:45:07Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
@@ -1376,6 +1555,24 @@
       "entry": "PlaceSymbolsInRooms.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Fixes lights placed outside a room whose curved wall bends inwards, or in the opening of a zone that has a hole, and round rooms that were left out of the list without a word: a grid now follows curved edges. Along the boundary, a point in the middle of a straight wall no longer counts as a corner, so the spacing holds over the whole wall. A room too narrow for the margin still gets one light in the middle, and the list now says so. With a worksheet, section or layout in front the script said that there are no zones; it now asks for the floor plan.",
+          "commit": "11e294293135c831ebc79716007f51a59062bc60",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@11e294293135c831ebc79716007f51a59062bc60/marketplace/place-symbols-in-rooms/PlaceSymbolsInRooms.py",
+          "sha256": "a6730625ab335552e54e602ce2cfbaa3aad7313f326dcc01f8e09d7cb0012e92",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:39:51Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [
@@ -2228,6 +2425,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.1",
+          "changelog": "Curved walls are measured along their arc: before, they were taken as a straight, very thick wall, so their weight, stiffness, the centre of rigidity and the areas they carry were wrong. Slabs and zones with curved edges have their real area (a round slab counted only the square inside it). A slab whose reference plane is not its top is carried only by columns that end within 0.5 m of its underside, as described. Draw says when items of the earlier drawing could not be deleted.",
+          "commit": "fc627b2abe7793184148d95f20a957fea7ddeb38",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@fc627b2abe7793184148d95f20a957fea7ddeb38/marketplace/structural-scheme-check/StructuralSchemeCheck.py",
+          "sha256": "03f8514068482939cc43dce16f754f30e6e57fa07de39b2a9992c25525740079",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:26:57Z"
+        },
+        {
           "version": "1.0.0",
           "archicadVersions": [
             25,
@@ -2481,6 +2696,24 @@
       "entry": "TextFindReplace.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.0.1",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "With a layout, section, detail or worksheet in front, All stories searched only that window without saying so, and a text that is on the floor plan was reported as not found. The window now says that only the window in front was searched, and the README explains how to search the other windows.",
+          "commit": "11e294293135c831ebc79716007f51a59062bc60",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@11e294293135c831ebc79716007f51a59062bc60/marketplace/text-find-replace/TextFindReplace.py",
+          "sha256": "fdfda523780b95cb81a4f94aab3a86f49d1fe5f808bff95f9bb7c340333ffe2a",
+          "date": "2026-12-28",
+          "time": "2026-12-28T12:39:51Z"
+        },
         {
           "version": "1.0.0",
           "archicadVersions": [

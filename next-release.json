@@ -340,7 +340,17 @@
   "ModifyCurtainWallFrames accepts objectType, the name GetDetailsOfElements reads a curtain wall frame's object type under, so the value read (such as Invisible) can be sent back as it is.",
   "Zone Area Check reads target areas such as 1,500 ft² right; it took them as 1.5, so every zone was listed as over.",
   "Property Value Importer writes lengths, areas, volumes and angles in the project's units; in a project in feet, 41 feet became 41 m.",
-  "Cut and Fill, Wall Clearance, Story Setup and Property Value Exporter no longer give wrong results in the cases their changelogs name."
+  "Cut and Fill, Wall Clearance, Story Setup and Property Value Exporter no longer give wrong results in the cases their changelogs name.",
+  "Escape Travel Distances measures the full walking distance; many came out too short, some through windows or curved walls, so check earlier results again.",
+  "ModifyCurtainWallPanels puts a curtain wall panel in another panel class, such as one with a door panel, instead of failing.",
+  "Structural Scheme Check measures curved walls, slabs and zones by their real shape; a round slab counted as 32 m² instead of 50 m².",
+  "Place Symbols in Rooms no longer puts a symbol outside a room with a curved wall or in the hole of a zone, and lists round rooms.",
+  "Electrical and Plumbing Check no longer says that nothing is missing when a worksheet, section or layout is in front, and finds a WC against a wall in its room.",
+  "Material Take-Off counts the elements that belong to the current story; it left out roofs and added slabs of the story above.",
+  "Missing Library Parts finds missing parts with a point in the name, such as Table 1.5, and Drawing Status Report names every drawing Archicad did not update.",
+  "Door and Window Numbering by Zone always starts with the door to the north; in some places a rounding error made it the last.",
+  "Copy Settings to Selection leaves the selected elements where they are; it also moved them to the source's elevation, and walls and stairs sideways.",
+  "Department Adjacency and Travel Check no longer counts departments behind a window as open to each other and measures to the right door."
  ],
  "newScripts": [
   "Hydraulic Balancing",
