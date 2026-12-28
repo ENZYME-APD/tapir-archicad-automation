@@ -31,12 +31,12 @@ def catalogue ():
 
 
 def github (pages, errors=None):
-    """GitHub, where pages is {login: isPublic, or None for a person without a Sponsors page}."""
+    """GitHub, where pages is {login: whether they have a Sponsors page}; anyone else has no account."""
     def ask (query, variables):
         data = {}
         for key, login in variables.items ():
-            shown = pages.get (login.lower (), 'gone')
-            data['p' + key[1:]] = None if shown == 'gone' else {'sponsorsListing': None if shown is None else {'isPublic': shown}}
+            shown = pages.get (login.lower ())
+            data['p' + key[1:]] = None if shown is None else {'hasSponsorsListing': shown}
         return {'data': data, **({'errors': errors} if errors else {})}
     return ask
 
@@ -60,8 +60,8 @@ class Sponsors (unittest.TestCase):
                 sponsors.main (ask)
             return sponsors.read_json (path ('out'), None), sponsors.read_json (path ('catalogue'), None)
 
-    def test_only_public_pages_are_listed (self):
-        data, scripts = self.run_main (github ({'janedoe': True, 'zoe': None, 'private': False}))
+    def test_only_people_with_a_page_are_listed (self):
+        data, scripts = self.run_main (github ({'janedoe': True, 'zoe': False}))
         self.assertEqual ([p['login'].lower () for p in data['people']], ['janedoe'])
         self.assertEqual ([s['author'].get ('sponsors') for s in scripts['scripts']], [True, None, None])
 
@@ -76,6 +76,15 @@ class Sponsors (unittest.TestCase):
             data, scripts = self.run_main (ask, previous)
             self.assertEqual ([p['login'].lower () for p in data['people']], ['janedoe'])
             self.assertTrue (scripts['scripts'][0]['author']['sponsors'])
+
+    def test_the_query_asks_only_what_a_workflow_token_may_read (self):
+        # sponsorsListing answered FORBIDDEN, "Resource not accessible by integration", on the first live run.
+        asked = []
+        sponsors.with_sponsors_page (['zoe'], lambda q, v: asked.append (q) or github ({}) (q, v))
+        self.assertIn ('hasSponsorsListing', asked[0])
+        self.assertNotIn ('sponsorsListing', asked[0])
+        with self.assertRaises (ValueError):
+            sponsors.with_sponsors_page (['zoe'], github ({'zoe': True}, errors=[{'type': 'FORBIDDEN'}]))
 
     def test_a_failed_first_run_writes_nothing (self):
         data, scripts = self.run_main (fails)

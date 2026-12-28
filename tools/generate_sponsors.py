@@ -7,7 +7,7 @@ Script Manager can link to it.
 The people: the top contributors of community.json (generate_community_data.py), the authors of the
 marketplace scripts in catalogue.json (generate_catalogue.py) and the people the About page lists
 (docs/about/index.html), each by their GitHub login. GitHub's GraphQL API says for each whether they have
-a Sponsors page anyone can see; a person who set none up, or has not published it, is not listed. So
+a Sponsors page (hasSponsorsListing: the listing itself, sponsorsListing, is refused to a workflow's token). So
 nobody is asked for a link and nobody keeps a list: who opens a page shows up with the next run, and who
 closes it is gone.
 
@@ -83,14 +83,14 @@ def ask_github (query, variables):
 
 
 def with_sponsors_page (logins, ask=ask_github):
-    """The logins, lowercase, that have a public GitHub Sponsors page. An answer that is not complete is an
+    """The logins, lowercase, that have a GitHub Sponsors page. An answer that is not complete is an
     error: a person would otherwise lose their link because GitHub could not say."""
     found = set ()
     logins = sorted (logins)
     for start in range (0, len (logins), BATCH):
         batch = logins[start:start + BATCH]
         parameters = ', '.join (f'$l{i}: String!' for i in range (len (batch)))
-        fields = ' '.join (f'p{i}: repositoryOwner(login: $l{i}) {{ ... on Sponsorable {{ sponsorsListing {{ isPublic }} }} }}'
+        fields = ' '.join (f'p{i}: repositoryOwner(login: $l{i}) {{ ... on Sponsorable {{ hasSponsorsListing }} }}'
                            for i in range (len (batch)))
         answer = ask (f'query({parameters}) {{ {fields} }}', {f'l{i}': login for i, login in enumerate (batch)})
         # A login that is gone (a renamed or deleted account) is no failure; anything else is.
@@ -99,7 +99,7 @@ def with_sponsors_page (logins, ask=ask_github):
         if errors or not isinstance (data, dict) or any (f'p{i}' not in data for i in range (len (batch))):
             raise ValueError (f'GitHub did not say who has a Sponsors page: {str (errors or answer)[:300]}')
         for i, login in enumerate (batch):
-            if (((data[f'p{i}'] or {}).get ('sponsorsListing')) or {}).get ('isPublic') is True:
+            if (data[f'p{i}'] or {}).get ('hasSponsorsListing') is True:
                 found.add (login.lower ())
     return found
 
