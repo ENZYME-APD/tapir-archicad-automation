@@ -23438,6 +23438,10 @@
                 "$ref": "#/ElementId",
                 "description": "The roof (single- or multi-plane) or shell the skylight is placed in."
             },
+            "markerLibraryPartName": {
+                "type": "string",
+                "description": "Optional name of the marker library part the new Skylight gets, with the library part's default parameters (SetMarkerParametersOfElements changes them). When omitted the Skylight gets the marker of the favorite, else the one set in the Skylight tool, or none with 'No Marker'. Archicad adds no marker to a Skylight that is already placed without one."
+            },
             "libraryPartName": {
                 "type": "string",
                 "description": "Optional localized name of a skylight library part to place instead of the tool default's."

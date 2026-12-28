@@ -8,6 +8,11 @@
 namespace GDL { class Parameters; }
 #endif
 
+// The marker a new window, door or skylight (only the type of `opening` counts) is created with to get
+// the marker library part with this name: the tool's marker settings with the library part's own default
+// parameters. On an error `errMessage` says why. `marker.memo` is the caller's to dispose.
+GSErrCode PrepareNewMarkerWithLibraryPart (const API_Element& opening, const GS::UniString& libName, API_SubElement& marker, GS::UniString& errMessage);
+
 class GetGDLParametersOfElementsCommand : public CommandBase
 {
 public:

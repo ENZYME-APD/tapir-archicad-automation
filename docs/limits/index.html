@@ -595,6 +595,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Add a marker to a skylight that is already placed without one</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Create the skylight with its marker: <code>markerLibraryPartName</code> or <code>favoriteName</code> of <a href="../archicad-addon/#CreateSkylights">CreateSkylights</a>. A marker that is there can be changed with <a href="../archicad-addon/#SetMarkerLibraryPartOfElements">SetMarkerLibraryPartOfElements</a> and <a href="../archicad-addon/#SetMarkerParametersOfElements">SetMarkerParametersOfElements</a>.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPinc.h</code> (AC30) lists windows and doors for <code>ACAPI_Element_ChangeExt</code>, not skylights. In Archicad 30 INT (build 3001), on a skylight without a marker, <code>ACAPI_Element_ChangeExt</code> with a marker gave <code>APIERR_BADID</code>, <code>ACAPI_Element_Change</code> of <code>openingBase.markGuid</code> to another skylight's marker gave no error and changed nothing, and <code>ACAPI_Element_Create</code> of an object owned by the skylight gave <code>APIERR_BADINDEX</code>.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3946">#3946</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the distortion (matrix) or the inner radius of the cover fill orientation of a slab</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set the orientation type with <code>floorFill.orientation.type</code> in <a href="../archicad-addon/#ModifySlabs">ModifySlabs</a>, and the distortion in Archicad. <a href="../archicad-addon/#ModifySlabs">ModifySlabs</a> fails an item that gives a matrix, an origin or an inner radius Archicad does not keep, naming them, and puts the slab back.</td>

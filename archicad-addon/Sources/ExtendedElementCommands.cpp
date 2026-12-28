@@ -13274,6 +13274,105 @@ static void SetSkylightPlaneFromAnchor (API_SkylightType& skylight)
     }
 }
 
+// The marker a new skylight gets (#3946): the favorite's when the item names a favorite that has
+// one, else the Skylight tool's. `marker.memo` is the caller's to dispose.
+static void GetMarkerOfNewSkylight (const GS::UniString& favoriteName, API_SubElement& marker)
+{
+    if (!favoriteName.IsEmpty ()) {
+        API_Favorite favorite (favoriteName);
+        favorite.elementMarker.New ();
+        favorite.memoMarker.New ();
+        const GSErrCode err = ACAPI_Favorite_Get (&favorite);
+        if (err == NoError && favorite.elementMarker.HasValue () && favorite.memoMarker.HasValue () &&
+            favorite.elementMarker->object.libInd > 0 && favorite.memoMarker->params != nullptr) {
+            marker.subType = APISubElement_MainMarker;
+            marker.subElem = *favorite.elementMarker;
+            marker.memo = *favorite.memoMarker;
+            return;
+        }
+        if (favorite.memoMarker.HasValue ()) {
+            ACAPI_DisposeElemMemoHdls (favorite.memoMarker.GetPtr ());
+        }
+    }
+
+    API_Element defaults = {};
+    API_ElementMemo defaultsMemo = {};
+#ifdef ServerMainVers_2600
+    defaults.header.type = API_SkylightID;
+#else
+    defaults.header.typeID = API_SkylightID;
+#endif
+    marker.subType = APISubElement_MainMarker;
+    if (ACAPI_Element_GetDefaultsExt (&defaults, &defaultsMemo, 1UL, &marker) != NoError) {
+        ACAPI_DisposeElemMemoHdls (&marker.memo);
+        marker = {};
+    }
+    ACAPI_DisposeElemMemoHdls (&defaultsMemo);
+}
+
+// Creates a skylight with its marker. ACAPI_Element_Create leaves the marker out, so every new
+// skylight lost the tool's (#3946). ACAPI_Element_CreateExt takes it, though the DevKit does not
+// list skylights for it (AC30 INT, build 3001: the new skylight links to the marker). Without a
+// marker ("No Marker"), or where Archicad refuses it, the skylight is created as before.
+static GSErrCode CreateSkylightWithMarker (API_Element& element, API_ElementMemo& memo, API_SubElement& marker)
+{
+    if (marker.subElem.object.libInd > 0 && marker.memo.params != nullptr) {
+        const API_Element requestedElement = element;
+        marker.subElem.header.guid = APINULLGuid;
+        if (ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker) == NoError) {
+            // Archicad places the marker with its library part's own parameters whatever it is given,
+            // so they are written to the new marker, an object element of its own.
+            API_Element created = {};
+            created.header.guid = element.header.guid;
+            GSErrCode err = ACAPI_Element_Get (&created);
+            API_Guid markerGuid = created.skylight.openingBase.markGuid;
+            if (err == NoError && markerGuid != APINULLGuid) {
+                err = ACAPI_Element_ChangeMemo (markerGuid, APIMemoMask_AddPars, &marker.memo);
+            }
+            if (err != NoError) {
+                ACAPI_Element_Delete ({ element.header.guid });
+            }
+            return err;
+        }
+        element = requestedElement;
+    }
+    return ACAPI_Element_Create (&element, &memo);
+}
+
+GS::Optional<GS::ObjectState> CreateSkylightsCommand::CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const
+{
+    GS::UniString favoriteName;
+    parameters.Get ("favoriteName", favoriteName);
+    API_SubElement marker = {};
+    const GS::OnExit guard ([&marker] () { ACAPI_DisposeElemMemoHdls (&marker.memo); });
+    GS::UniString markerName;
+    const bool hasMarkerName = parameters.Get ("markerLibraryPartName", markerName) && !markerName.IsEmpty ();
+    if (hasMarkerName) {
+        GS::UniString errMessage;
+        const GSErrCode markerErr = PrepareNewMarkerWithLibraryPart (element, markerName, marker, errMessage);
+        if (markerErr != NoError) {
+            return CreateErrorResponse (markerErr, "markerLibraryPartName: " + errMessage + ".");
+        }
+    } else {
+        GetMarkerOfNewSkylight (favoriteName, marker);
+    }
+
+    const API_Element requestedElement = element;
+    const GSErrCode err = CreateSkylightWithMarker (element, memo, marker);
+    if (err != NoError) {
+        return CreateFailureResponse (err, requestedElement, memo, parameters);
+    }
+    if (hasMarkerName) {
+        API_Element created = {};
+        created.header.guid = element.header.guid;
+        if (ACAPI_Element_Get (&created) != NoError || created.skylight.openingBase.markGuid == APINULLGuid) {
+            ACAPI_Element_Delete ({ element.header.guid });
+            return CreateErrorResponse (APIERR_REFUSEDPAR, "Archicad did not give the new Skylight the marker of 'markerLibraryPartName', so it was not created.");
+        }
+    }
+    return {};
+}
+
 CreateSkylightsCommand::CreateSkylightsCommand () :
     CreateElementsCommandBase ("CreateSkylights", API_SkylightID, "skylightsData")
 {
@@ -18548,7 +18647,24 @@ GS::ObjectState RecreateSkylightsCommand::Execute (const GS::ObjectState& parame
             memo.params = oldMemo.params;
             oldMemo.params = nullptr;
 
-            stepErr = ACAPI_Element_Create (&element, &memo);
+            // The old skylight's marker, a separate element (#3946); one without a marker gets none.
+            API_SubElement marker = {};
+            const GS::OnExit markerGuard ([&marker] () { ACAPI_DisposeElemMemoHdls (&marker.memo); });
+            const API_Guid oldMarkerGuid = data.element.skylight.openingBase.markGuid;
+            if (oldMarkerGuid != APINULLGuid) {
+                marker.subType = APISubElement_MainMarker;
+                marker.subElem.header.guid = oldMarkerGuid;
+                stepErr = ACAPI_Element_Get (&marker.subElem);
+                if (stepErr == NoError) {
+                    stepErr = ACAPI_Element_GetMemo (oldMarkerGuid, &marker.memo, APIMemoMask_AddPars);
+                }
+                if (stepErr != NoError) {
+                    stepError = CreateErrorResponse (stepErr, "Failed to read the marker of the skylight. Nothing was changed.");
+                    return stepErr;
+                }
+            }
+
+            stepErr = CreateSkylightWithMarker (element, memo, marker);
             if (stepErr != NoError) {
                 stepError = CreateErrorResponse (stepErr, "Archicad could not create a skylight on the given roof or shell with the settings of the old one. Nothing was changed.");
                 return stepErr;
