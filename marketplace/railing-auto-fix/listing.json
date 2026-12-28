@@ -10,9 +10,9 @@
     "versions": [
         {
             "version": "1.0.0",
-            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "archicadVersions": [25, 27, 28, 29, 30],
             "minTapirVersion": "3.0.1",
-            "changelog": "First version."
+            "changelog": "First version. Names every railing, segment and check it could not check instead of counting it as meeting the limits, compares the balusters Archicad placed with the settings, and says what a refused railing really is after Apply. Not for Archicad 26, where Archicad refuses the changes."
         }
     ]
 }

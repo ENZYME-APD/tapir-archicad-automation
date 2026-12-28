@@ -8,7 +8,7 @@
 
 # /// tapir
 # category = "quality-assurance"
-# archicad-versions = [25, 26, 27, 28, 29, 30]
+# archicad-versions = [25, 27, 28, 29, 30]
 # min-tapir-version = "3.0.1"
 # changes = "model"
 # ///
@@ -18,35 +18,43 @@ Railing Auto-Fix
 
 A design aid, not a compliance certificate: check every number against the code that applies to the project.
 
-1. Check (read only). Each railing and its segments are read (GetDetailsOfElements, GetRailingSegmentPatterns) and
-   compared with the limits of the window:
+1. Check (read only). Each railing and its segments are read (GetDetailsOfElements, GetRailingSegmentPatterns,
+   GetSubelementsOfHierarchicalElements) and compared with the limits of the window. Every height is measured from the
+   railing's own base, not from the floor:
    - top rail height: the segment's height plus its vertical offset, at least the minimum (a higher minimum from a
      height of fall);
-   - handrail height: the height of the segment's handrail model plus the vertical offset, within the range;
-   - gap below the bottom rail: the height of the segment's rail model plus the vertical offset;
+   - handrail height: the highest handrail placed in the segment plus the vertical offset, within the range;
+   - gap below the bottom rail: the lowest rail placed in the segment plus the vertical offset;
    - clear gap between balusters: the centre spacing of the baluster set minus the baluster's width. The baluster
      set spans its pattern without its begin and end offsets; Archicad divides it by the set's distribution
      (Divisions: patternAmount equal divisions; PatternLength: a fixed spacing; BestDivisionByLength: equal
-     divisions no longer than the length). The width is the first of the GDL parameters named in the window that
-     a placed baluster of the segment has, else the library part's default, else the width of the window;
-   - distance between posts: the length of one pattern when the pattern has inner posts, else the segment.
+     divisions no longer than the length). The width is the smallest of the GDL parameters named in the window that
+     a placed baluster of the segment has, else the width of the window;
+   - distance between posts: the length of one pattern when the pattern has an inner post, else the segment.
    The lengths are taken in plan, so a sloping segment is measured as Archicad's horizontal clear gap.
+   The settings only count when the balusters Archicad placed agree with them. What cannot be measured (several inner
+   posts or baluster sets in a pattern, a pattern over a corner, panels, an unknown width, a railing that cannot be
+   read) is listed as not checked, is not changed, and never counts as meeting the limits.
 
 2. Solve. For each failing segment the number of patterns (n) and of baluster divisions per pattern (k) are chosen
    as a small integer programme (scipy.optimize.milp): every limit met, and the least of
        baluster weight x n x (k + 1) + post weight x n x inner posts per pattern + change weight x (|n - n now| + |k - k now|).
    The distribution type stays as it is: Divisions gets the count, a length type gets the length that gives it.
-   Heights move to the nearest allowed value. "python RailingAutoFix.py --self-test" compares the solver with
-   trying every count and checks the worked example of the README, without Archicad.
+   Heights move to the nearest allowed value; the only rail of a segment is never moved, as it may be a middle rail.
+   "python RailingAutoFix.py --self-test" compares the solver with trying every count, checks the worked example of
+   the README and what is said about made-up railings, without Archicad.
 
-3. Apply. The chosen railings are changed in one ModifyRailings call (one Undo step), read back and checked again.
-   ModifyRailings fails a railing whose value Archicad did not keep and puts it back; such railings are listed as
-   refused, and nothing is listed as fixed that the read-back does not show.
+3. Apply. The chosen railings are changed in one ModifyRailings call (one Undo step, and one more for each
+   railing it has to put back), read back and checked again.
+   ModifyRailings can leave a part of a refused railing changed (when Archicad refuses its second segment outright, the
+   first one stays changed), so the settings are compared with those before, and the list says which of the two it is.
+   Nothing is listed as fixed that the read-back, with the balusters Archicad placed, does not show.
 
-Only segment heights, the handrail and rail model heights and the distributions of the pattern and its baluster set
-are written; rail ends, connections and library parts are never touched. Archicad 29 and older make every segment
+Only segment heights, the heights of a placed handrail and rail, and the distributions of the pattern and its baluster
+set are written; rail ends, connections and library parts are never touched. Archicad 29 and older make every segment
 follow the pattern of segment 0, so there the pattern of segment 0 is set to the best division by the post distance
-and the baluster spacing, which fits every segment.
+and the baluster spacing, which fits every segment. Archicad 26 is left out: ModifyRailings cannot change a segment
+there (#4565).
 
 The settings are saved in Documents/Tapir/RailingAutoFix.json.
 """
@@ -55,6 +63,7 @@ import json
 import math
 import sys
 import tkinter as tk
+from itertools import zip_longest
 from pathlib import Path
 from tkinter import filedialog, ttk
 
@@ -86,25 +95,26 @@ EXTRA_COUNTS = 6  # how many more patterns and baluster divisions than the least
 FAIL_COLOR = [200, 40, 40, 255]
 FIX_COLOR = [230, 140, 0, 255]
 FIXED_COLOR = [0, 130, 200, 255]
+UNCHECKED_COLOR = [130, 70, 170, 255]
 DIMMED_COLOR = [200, 200, 200, 160]
 
 UNITS = {"mm": ("Millimetres", 0.001, 0), "in": ("Inches", 0.0254, 2)}
 
-# the limits in metres; the fall height and its threshold in metres too
+# name, the limits in metres (the fall height and its threshold too), and where the limits come from
+UK_SOURCE = ("Source: Building Regulations 2010 (England), Approved Document K, 2013 edition: heights Diagram 3.1 (with 1.38 "
+             "and 3.2), handrails 1.34, 100 mm sphere 1.39 and 3.3. The distance between posts is not from the code.")
 PRESETS = {
-    "uk": ("UK Approved Document K (guarding of 1.1 m)",
-           {"topLow": 1.1, "topHigh": 1.1, "fallThreshold": 0.0, "handrailMin": 0.9, "handrailMax": 1.0,
-            "gap": 0.1, "gapBelow": 0.1, "postSpacing": 1.5}),
-    "uk-dwelling": ("UK Approved Document K (dwellings: 0.9 m stairs, 1.1 m from 0.6 m of fall)",
-                    {"topLow": 0.9, "topHigh": 1.1, "fallThreshold": 0.6, "handrailMin": 0.9, "handrailMax": 1.0,
-                     "gap": 0.1, "gapBelow": 0.1, "postSpacing": 1.5}),
-    "us": ("US IBC (guards 42 in, handrails 34-38 in, 4 in sphere)",
-           {"topLow": 1.0668, "topHigh": 1.0668, "fallThreshold": 0.0, "handrailMin": 0.8636, "handrailMax": 0.9652,
-            "gap": 0.1016, "gapBelow": 0.1016, "postSpacing": 1.8288}),
-    "fall": ("By height of fall (1.0 m, 1.1 m from 12 m of fall)",
+    "uk-1100": ("UK Approved Document K: landings, floor edges, balconies, roof edges (1.1 m)",
+                {"topLow": 1.1, "topHigh": 1.1, "fallThreshold": 0.0, "handrailMin": 0.9, "handrailMax": 1.0,
+                 "gap": 0.1, "gapBelow": 0.1, "postSpacing": 1.5}, UK_SOURCE),
+    "uk-900": ("UK Approved Document K: stair flights, and floors inside a house (0.9 m)",
+               {"topLow": 0.9, "topHigh": 0.9, "fallThreshold": 0.0, "handrailMin": 0.9, "handrailMax": 1.0,
+                "gap": 0.1, "gapBelow": 0.1, "postSpacing": 1.5}, UK_SOURCE),
+    "fall": ("Your own rule by height of fall (1.0 m, 1.1 m from 12 m of fall)",
              {"topLow": 1.0, "topHigh": 1.1, "fallThreshold": 12.0, "handrailMin": 0.9, "handrailMax": 1.0,
-              "gap": 0.12, "gapBelow": 0.12, "postSpacing": 1.5}),
-    "custom": ("Custom", None),
+              "gap": 0.12, "gapBelow": 0.12, "postSpacing": 1.5},
+             "Not from a code: example numbers for a rule of your own. Enter the ones of the code that applies."),
+    "custom": ("Custom", None, "Your own limits."),
 }
 
 # the fields of the window: key, label, kind ("L" a length in the window's unit, "N" a plain number), default
@@ -120,15 +130,20 @@ LIMIT_FIELDS = [
     ("postSpacing", "Distance between posts at most", "L"),
 ]
 SOLVER_FIELDS = [
-    ("balusterWidth", "Baluster width when it cannot be read", "L"),
+    ("balusterWidth", "Baluster width when it cannot be read (0: not known)", "L"),
     ("weightBaluster", "Weight of one baluster", "N"),
     ("weightPost", "Weight of one inner post", "N"),
     ("weightChange", "Weight of a change by one (pattern or division)", "N"),
 ]
 FIELD_KINDS = {key: kind for key, _label, kind in LIMIT_FIELDS + SOLVER_FIELDS}
-DEFAULTS = {**PRESETS["uk"][1], "fall": 0.0, "balusterWidth": 0.02, "weightBaluster": 1.0, "weightPost": 3.0,
+DEFAULTS = {**PRESETS["uk-1100"][1], "fall": 0.0, "balusterWidth": 0.0, "weightBaluster": 1.0, "weightPost": 3.0,
             "weightChange": 2.0}
-DEFAULT_WIDTH_PARAMETERS = "A"
+# The size of the balusters of Archicad's library (Railing Post), 0.04 x 0.04 m by default (#2823). A, which every library
+# part has, is not it. Which of the two lies along the railing is not known, so the smaller one is used: the gap can only
+# be measured too wide.
+DEFAULT_WIDTH_PARAMETERS = "ac_postWidth, ac_postThickness"
+BASE_NOTE = ("Heights are measured from the railing's own base, not from the floor. If the base is not on the finished "
+             "floor or the pitch line (a kerb, a railing fixed to the slab edge), check them by hand.")
 
 
 def settings_folder() -> Path:
@@ -201,6 +216,7 @@ def measure(segment: dict, pattern: dict | None = None, baluster_distribution: d
     has_posts = int(entry.get("innerPostCount") or 0) > 0
     has_balusters = int(entry.get("balusterSetCount") or 0) > 0
     span = pattern_length if has_posts else length
+    # a width that is not known counts as none, so the gap is measured too wide, never too narrow
     result = {"patterns": patterns, "patternLength": pattern_length, "span": span, "hasPosts": has_posts,
               "hasBalusters": has_balusters, "begin": begin, "end": end, "balusterSpan": None, "divisions": None,
               "spacing": None, "gap": None}
@@ -209,7 +225,7 @@ def measure(segment: dict, pattern: dict | None = None, baluster_distribution: d
         result["balusterSpan"] = baluster_span
         if baluster_span > EPSILON:
             count, spacing = divisions(baluster_span, baluster_distribution)
-            result.update(divisions=count, spacing=spacing, gap=spacing - segment["width"])
+            result.update(divisions=count, spacing=spacing, gap=spacing - (segment["width"] or 0.0))
     return result
 
 
@@ -233,55 +249,140 @@ def passes(key: str, value: float, limits: dict) -> bool:
     return False
 
 
+def pattern_doubt(segment: dict) -> str | None:
+    """ Why the numbers of measure() do not hold for a segment, or None. They describe patterns of at most one inner post
+    and one baluster set that end at the segment's ends, with the balusters the settings give. """
+    entry = segment["entry"]
+    if segment["patternContinues"]:
+        return "Its pattern continues over a corner into the next segment."
+    posts, sets = int(entry.get("innerPostCount") or 0), int(entry.get("balusterSetCount") or 0)
+    if posts > 1:
+        return f"Its pattern has {posts} inner posts."
+    if sets > 1:
+        return f"Its pattern has {sets} baluster sets."
+    numbers = measure(segment)
+    if posts and segment["innerPosts"] < numbers["patterns"] - 1:
+        return f"Archicad placed {segment['innerPosts']} inner posts, its settings give {numbers['patterns']} patterns."
+    if not sets or numbers["divisions"] is None:
+        return None
+    # A fixed pattern length leaves a shorter last pattern, which has fewer balusters.
+    counts, divided = segment["balusterCounts"], numbers["divisions"]
+    cut = entry["distribution"].get("type") == "PatternLength"
+    if len(counts) < numbers["patterns"] or (len(counts) > numbers["patterns"] and not cut):
+        return f"Archicad placed {len(counts)} baluster sets, its settings give {numbers['patterns']}."
+    placed = max(counts) if cut else min(counts)
+    # one more or fewer than the divisions: a baluster at both ends of the set, or at none
+    if min(counts) < 1 or placed < divided - 1:
+        return f"Archicad placed {min(counts)} balusters in a set, its settings give {divided} divisions."
+    if segment.get("balustersOver") is not None and max(counts) - divided != segment["balustersOver"]:
+        return (f"Archicad placed {max(counts)} balusters in a set, {divided + segment['balustersOver']} were expected after "
+                "the change.")
+    return None
+
+
+def balusters_over(segment: dict) -> int | None:
+    """ How many balusters Archicad placed in a set above its number of divisions. """
+    divided = measure(segment)["divisions"]
+    return max(segment["balusterCounts"]) - divided if divided is not None and segment["balusterCounts"] else None
+
+
+def pattern_lock(segment: dict) -> str | None:
+    """ Why the solver must leave the pattern of a segment alone, or None. """
+    doubt = pattern_doubt(segment)
+    if doubt or not measure(segment)["hasBalusters"]:
+        return doubt
+    if segment["width"] is None:
+        return "The width of its balusters is not known: enter it in the window."
+    if (balusters_over(segment) or 0) > 1:
+        return "Its baluster set repeats several balusters at spacings that cannot be read."
+    return None
+
+
+def shown(rails: list[dict] | None) -> list[dict]:
+    return [r for r in rails or [] if r["visible"]]
+
+
 def check_segment(segment: dict, limits: dict, options: dict) -> list[dict]:
     """ One finding per check of the segment: item, now, limit (text), ok (True, False, or None: not checked). """
     findings = []
+
+    def add(key: str, item: str, now: float | None, limit: str, ok: bool | None, note: str = "") -> None:
+        findings.append({"key": key, "item": item, "now": now, "limit": limit, "ok": ok, "note": note})
+
+    if not segment["visible"]:
+        add("segment", "Segment", None, "", None, "The segment is hidden: not checked.")
+        return findings
     offset = segment["verticalOffset"]
     top = segment["height"] + offset
-    need = required_top(limits)
-    findings.append({"item": "Top rail height", "key": "top", "now": top, "limit": f">= {need}",
-                     "limitValue": need, "ok": top >= need - TOLERANCE})
-    handrail = segment["handrailModel"]
+    ok, note = passes("top", top, limits), ""
+    if ok and segment["toprails"] is None:
+        ok, note = None, "It could not be read whether the segment has a top rail: not checked."
+    elif ok and not shown(segment["toprails"]):
+        ok, note = None, "The segment shows no top rail: not checked."
+    elif ok and segment["base"] < -TOLERANCE:
+        ok, note = None, "The railing's base is below its story's level, so its height above the floor is not checked."
+    add("top", "Top rail height", top, f">= {required_top(limits)}", ok, note)
+
     if options["handrail"]:
-        if handrail and handrail.get("visible") and handrail.get("height") is not None:
-            value = float(handrail["height"]) + offset
-            findings.append({"item": "Handrail height", "key": "handrail", "now": value,
-                             "limit": f"{limits['handrailMin']} to {limits['handrailMax']}",
-                             "ok": limits["handrailMin"] - TOLERANCE <= value <= limits["handrailMax"] + TOLERANCE})
+        limit = f"{limits['handrailMin']} to {limits['handrailMax']}"
+        handrails = shown(segment["handrails"])
+        if segment["handrails"] is None:
+            add("handrail", "Handrail height", None, limit, None, "The handrails could not be read: not checked.")
+        elif not handrails:
+            add("handrail", "Handrail height", None, limit, None, "The segment shows no handrail: not checked.")
         else:
-            findings.append({"item": "Handrail height", "key": "handrail", "now": None, "limit": "",
-                             "ok": None, "note": "The segment shows no handrail: not checked."})
-    rail = segment["railModel"]
-    if options["bottomRail"] and rail and rail.get("visible"):
-        if rail.get("relative"):
-            findings.append({"item": "Gap below the bottom rail", "key": "rail", "now": None, "limit": "",
-                             "ok": None, "note": "The rail's height is relative: not checked."})
-        elif rail.get("height") is not None:
-            value = float(rail["height"]) + offset
-            findings.append({"item": "Gap below the bottom rail", "key": "rail", "now": value,
-                             "limit": f"<= {limits['gapBelow']}", "ok": value <= limits["gapBelow"] + TOLERANCE})
-    numbers = measure(segment)
-    if numbers["hasBalusters"]:
-        if numbers["gap"] is None:
-            findings.append({"item": "Clear gap between balusters", "key": "gap", "now": None, "limit": "",
-                             "ok": False, "note": "The pattern is shorter than its baluster set's offsets."})
+            value = max(r["height"] for r in handrails) + offset
+            add("handrail", "Handrail height", value, limit, passes("handrail", value, limits))
+
+    if options["bottomRail"]:
+        item, limit = "Gap below the bottom rail", f"<= {limits['gapBelow']}"
+        rails = shown(segment["rails"])
+        fixed = [r["height"] + offset for r in rails if not r["relative"]]
+        if segment["rails"] is None:
+            add("rail", item, None, limit, None, "The rails could not be read: not checked.")
+        elif not rails:
+            add("rail", item, None, limit, None, "The segment shows no rail: the gap at the bottom is not checked.")
+        elif fixed and passes("rail", min(fixed), limits):
+            add("rail", item, min(fixed), limit, True)
+        elif len(fixed) < len(rails):
+            add("rail", item, None, limit, None, "The height of a rail is relative: not checked.")
         else:
-            findings.append({"item": "Clear gap between balusters", "key": "gap", "now": numbers["gap"],
-                             "limit": f"<= {limits['gap']}", "ok": numbers["gap"] <= limits["gap"] + TOLERANCE})
-        widest_end = max(numbers["begin"], numbers["end"])
-        if widest_end > limits["gap"] + TOLERANCE:
-            findings.append({"item": "Baluster set end offset", "key": "ends", "now": widest_end,
-                             "limit": f"<= {limits['gap']}", "ok": False,
-                             "note": "The space at the ends of the baluster set comes from its begin and end offsets, "
-                                     "which the script does not change: set them in the pattern's baluster set."})
-    else:
+            add("rail", item, min(fixed), limit, False)
+
+    numbers, doubt = measure(segment), pattern_doubt(segment)
+    item, limit = "Clear gap between balusters", f"<= {limits['gap']}"
+    if not numbers["hasBalusters"]:
         panel = segment["entry"].get("panel") or {}
         has_panel = int(segment["entry"].get("panelCount") or 0) > 0 and panel.get("visible", True)
-        findings.append({"item": "Clear gap between balusters", "key": "gap", "now": None, "limit": "", "ok": None,
-                         "note": "The pattern has panels, no balusters: not checked." if has_panel else
-                                 "The pattern has no baluster set or panel: the infill is not checked."})
-    findings.append({"item": "Distance between posts", "key": "span", "now": numbers["span"],
-                     "limit": f"<= {limits['postSpacing']}", "ok": numbers["span"] <= limits["postSpacing"] + TOLERANCE})
+        add("gap", item, None, limit, None, "The pattern has panels, no balusters: not checked." if has_panel else
+            "The pattern has no baluster set or panel: the infill is not checked.")
+    elif doubt:
+        add("gap", item, None, limit, None, doubt + " Not checked.")
+    elif numbers["gap"] is None:
+        add("gap", item, None, limit, False, "The pattern is shorter than its baluster set's offsets.")
+    elif passes("gap", numbers["gap"], limits):
+        add("gap", item, numbers["gap"], limit, True)
+    elif pattern_lock(segment):
+        add("gap", item, None, limit, None, pattern_lock(segment) + " Not checked.")
+    else:
+        add("gap", item, numbers["gap"], limit, False)
+    if numbers["hasBalusters"]:
+        widest_end = max(numbers["begin"], numbers["end"])
+        if widest_end > limits["gap"] + TOLERANCE:
+            add("ends", "Baluster set end offset", widest_end, limit, False,
+                "The space at the ends of the baluster set comes from its begin and end offsets, which the script does "
+                "not change: set them in the pattern's baluster set.")
+        frame = segment["entry"]["balusterSet"].get("frame") or {}
+        if max(abs(float(frame.get(k) or 0.0)) for k in ("topOffset", "bottomOffset")) > limits["gap"] + TOLERANCE:
+            add("frame", "Opening above or below the balusters", None, limit, None,
+                "The baluster set has a top or bottom offset wider than the gap: the opening there is not checked.")
+
+    # Inner posts are at most one pattern apart, however many a pattern has.
+    ok, note = passes("span", numbers["span"], limits), ""
+    several = not segment["patternContinues"] and int(segment["entry"].get("innerPostCount") or 0) > 1
+    if doubt and not (ok and several):
+        ok, note = None, doubt + " Not checked."
+    add("span", "Distance between posts", None if ok is None else numbers["span"], f"<= {limits['postSpacing']}", ok, note)
     return findings
 
 
@@ -438,7 +539,7 @@ def solve_segment(segment: dict, limits: dict, weights: dict, options: dict, uni
 
     top = findings["top"]
     if top["ok"] is False:
-        height = nearest_height(top["now"], top["limitValue"], None) - offset
+        height = nearest_height(top["now"], required_top(limits), None) - offset
         if height <= 0:
             unsolved.append("The top rail cannot be set by the segment height: its vertical offset is above the "
                             "height asked for.")
@@ -447,21 +548,26 @@ def solve_segment(segment: dict, limits: dict, weights: dict, options: dict, uni
             changes.append(("Segment height", segment["height"], height))
     handrail = findings.get("handrail")
     if handrail and handrail["ok"] is False:
+        placed = max(shown(segment["handrails"]), key=lambda r: r["height"])
         height = nearest_height(handrail["now"], limits["handrailMin"], limits["handrailMax"]) - offset
         if height <= 0:
             unsolved.append("The handrail cannot be set to the range: the segment's vertical offset is above it.")
         else:
-            update["handrailModel"] = {"height": round(height, 4)}
-            changes.append(("Handrail height", float(segment["handrailModel"]["height"]), height))
+            update["handrails"] = [{"index": placed["index"], "height": round(height, 4)}]
+            changes.append(("Handrail height", placed["height"], height))
     rail = findings.get("rail")
     if rail and rail["ok"] is False:
+        placed = min(shown(segment["rails"]), key=lambda r: r["height"])
         height = nearest_height(rail["now"], None, limits["gapBelow"]) - offset
-        if height <= 0:
+        if len(shown(segment["rails"])) == 1:
+            unsolved.append("The segment's only rail may be a middle rail, so it is not moved: lower it in Archicad if it is "
+                            "the bottom rail, or add a bottom rail.")
+        elif height <= 0:
             unsolved.append("The bottom rail cannot be lowered enough: the segment's vertical offset is higher "
                             "than the gap allowed.")
         else:
-            update["railModel"] = {"height": round(height, 4)}
-            changes.append(("Bottom rail height", float(segment["railModel"]["height"]), height))
+            update["rails"] = [{"index": placed["index"], "height": round(height, 4)}]
+            changes.append(("Bottom rail height", placed["height"], height))
     if "ends" in findings:
         unsolved.append(findings["ends"]["note"])
 
@@ -471,7 +577,10 @@ def solve_segment(segment: dict, limits: dict, weights: dict, options: dict, uni
     if pattern_failed and findings["span"]["ok"] is False and not numbers["hasPosts"]:
         unsolved.append("The pattern has no inner posts, so the distance between the posts is the whole segment: "
                         "add inner posts to the pattern in Archicad.")
-    if pattern_failed and not uniform:
+    lock = pattern_lock(segment)
+    if pattern_failed and lock:
+        unsolved.append("The pattern is not changed. " + lock)
+    elif pattern_failed and not uniform:
         problem = counts_problem(segment, limits, weights)
         best = solve_by_milp(problem)
         if best is None:
@@ -492,14 +601,17 @@ def solve_segment(segment: dict, limits: dict, weights: dict, options: dict, uni
 def uniform_pattern(segments: list[dict], limits: dict) -> tuple[dict, list[str]]:
     """ For Archicad 29 and older, where every segment follows the pattern of segment 0: the best division by the post
     distance and by the baluster spacing, which gives each segment the fewest patterns and balusters that meet the
-    limits, whatever its length. Only the distributions that some segment needs are changed. """
+    limits, whatever its length. Only the distributions that some segment needs are changed, and none when the pattern of
+    one segment must be left alone. """
+    if any(pattern_lock(s) for s in segments):
+        return {}, []
     first = segments[0]["entry"]
     change, rows = {}, []
     if any(measure(s)["hasPosts"] and measure(s)["span"] > limits["postSpacing"] + TOLERANCE for s in segments):
         change["distribution"] = {"type": "BestDivisionByLength", "length": round(limits["postSpacing"], 7)}
         rows.append(f"pattern: best division by {limits['postSpacing']:.3f} m")
     if any(measure(s)["gap"] is not None and measure(s)["gap"] > limits["gap"] + TOLERANCE for s in segments):
-        width = max(s["width"] for s in segments)
+        width = min(s["width"] for s in segments if measure(s)["hasBalusters"])
         change["balusterSet"] = {"distribution": {"type": "BestDivisionByLength",
                                                   "length": round(limits["gap"] + width, 7)}}
         rows.append(f"balusters: best division by {limits['gap'] + width:.3f} m")
@@ -523,113 +635,219 @@ def _results(command: str, parameters: dict, key: str, elements: list[dict], ele
 
 
 def _width_from(parameters: list[dict], names: list[str]) -> float | None:
-    by_name = {str(p.get("name", "")).lower(): p for p in parameters or []}
-    for name in names:
-        value = parse_number((by_name.get(name.lower()) or {}).get("value"))
-        if value is not None and value > EPSILON:
-            return value
+    """ The smallest of the named parameters. """
+    names = {name.lower() for name in names}
+    values = [parse_number(p.get("value")) for p in parameters or [] if str(p.get("name", "")).lower() in names]
+    return min((v for v in values if v is not None and v > EPSILON), default=None)
+
+
+def _error_of(answer: dict | None) -> str | None:
+    if not isinstance(answer, dict):
+        return "Archicad gave no answer for it."
+    if "error" in answer:
+        return str((answer["error"] or {}).get("message") or "Archicad gave an error for it.")
     return None
 
 
-def read_railings(elements: list[dict], width_names: list[str], fallback_width: float) -> list[dict]:
-    """ The railings with their segments: length, slope, heights, handrail and rail models, the pattern entry, the
-    baluster width (and where it came from) and the baluster counts Archicad made. """
+def read_railings(elements: list[dict], width_names: list[str], fallback_width: float) -> tuple[list[dict], list[dict]]:
+    """ The railings with their segments: length, slope, heights, the placed rails and handrails, the pattern entry, the
+    baluster width (and where it came from) and the balusters Archicad placed; and the railings that cannot be read, each
+    with the reason. A segment that cannot be read is in the railing's unread list. """
     stories = get_story_names()
     details = get_details_of_elements(elements, ["elementId", "type", "id", "floorIndex", "details"])
     patterns = _results("GetRailingSegmentPatterns", {}, "railings", elements)
-    railings = []
-    for element, detail, pattern in zip(elements, details, patterns):
-        data = (detail or {}).get("details") or {}
-        if "error" in (detail or {}) or "error" in (pattern or {}) or not data.get("segments"):
-            continue
+    railings, unread = [], []
+    for element, detail, pattern in zip_longest(elements, details, patterns):
         guid = element["elementId"]["guid"]
-        railing = {"elementId": element["elementId"], "guid": guid,
-                   "label": (detail.get("id") or "").strip() or guid[:8],
-                   "story": stories.get(detail.get("floorIndex"), ""), "segments": []}
+        known = detail if isinstance(detail, dict) else {}
+        railing = {"elementId": element["elementId"], "guid": guid, "label": (known.get("id") or "").strip() or guid[:8],
+                   "story": stories.get(known.get("floorIndex"), ""), "segments": [], "unread": []}
+        data = known.get("details") or {}
+        reason = _error_of(detail) or _error_of(pattern) or (None if data.get("segments") else "It has no segments.")
+        if reason:
+            unread.append({**railing, "reason": reason})
+            continue
         points, nodes = data.get("referenceLine") or [], data.get("nodes") or []
+        closed = len(points) > 2 and math.dist((points[0]["x"], points[0]["y"]), (points[-1]["x"], points[-1]["y"])) < 1e-6
         entries = {s["segmentIndex"]: s for s in pattern.get("segments", [])}
+        last = len(data["segments"]) - 1
         for index, segment in enumerate(data["segments"]):
             if index + 1 >= len(points) or index not in entries:
+                railing["unread"].append(index)
                 continue
             length = plan_length(points, data.get("referenceLineArcs") or [], index)
             rise = 0.0
             if index + 1 < len(nodes):
                 rise = float(nodes[index + 1].get("elevation") or 0.0) - float(nodes[index].get("elevation") or 0.0)
+            corners = [n for n in (index, index + 1) if closed or 0 < n <= last]
+            instances = entries[index].get("instances") or {}
             railing["segments"].append({
                 "index": index, "length": length, "slope": math.degrees(math.atan2(rise, length)) if length else 0.0,
                 "height": float(segment.get("height") or 0.0),
                 "verticalOffset": float(segment.get("verticalOffset") or 0.0),
-                "handrailModel": segment.get("handrailModel"), "railModel": segment.get("railModel"),
-                "entry": entries[index]["entry"], "instances": entries[index].get("instances") or {},
-                "width": fallback_width, "widthSource": "setting", "balusterCounts": []})
+                "visible": segment.get("visible", True), "base": float(data.get("bottomOffset") or 0.0),
+                "patternContinues": any(n < len(nodes) and nodes[n].get("unifyPatterns") for n in corners),
+                "guid": (entries[index].get("segmentId") or {}).get("guid"), "entry": entries[index]["entry"],
+                "sets": [item["elementId"]["guid"] for item in instances.get("balusterSets") or []],
+                "innerPosts": len(instances.get("innerPosts") or []),
+                "toprails": None, "handrails": None, "rails": None, "balusterCounts": None,
+                "width": fallback_width or None, "widthSource": "setting" if fallback_width else "not known"})
         if railing["segments"]:
             railings.append(railing)
-    _read_balusters(railings, width_names)
-    return railings
+        else:
+            unread.append({**railing, "unread": [], "reason": "Its segments could not be read."})
+    _read_placed(railings, width_names)
+    return railings, unread
 
 
-def _read_balusters(railings: list[dict], width_names: list[str]) -> None:
-    """ The baluster counts of each segment's baluster sets, and the baluster width: from a placed baluster of the
-    segment, else from its library part's default, else the setting stays. """
-    set_owner = {}
-    for railing in railings:
-        for segment in railing["segments"]:
-            for item in (segment["instances"].get("balusterSets") or []):
-                set_owner[item["elementId"]["guid"]] = segment
-    if set_owner:
-        sets = [{"elementId": {"guid": guid}} for guid in set_owner]
-        for item, detail in zip(sets, get_details_of_elements(sets, ["details"])):
-            count = ((detail or {}).get("details") or {}).get("balusterCount")
-            if count is not None:
-                set_owner[item["elementId"]["guid"]]["balusterCounts"].append(int(count))
-    if not width_names or not set_owner:
+def _read_placed(railings: list[dict], width_names: list[str]) -> None:
+    """ The rails, handrails, top rails and balusters Archicad placed in each segment, and the baluster width from one
+    placed baluster of each set. What cannot be read stays None. """
+    if not railings:
         return
     try:
-        subelements = _results("GetSubelementsOfHierarchicalElements", {}, "subelements",
-                               [{"elementId": r["elementId"]} for r in railings])
+        answers = _results("GetSubelementsOfHierarchicalElements", {}, "subelements",
+                           [{"elementId": r["elementId"]} for r in railings])
     except ArchicadError as e:
-        print(f"The balusters could not be listed ({e}); their widths come from their library parts.")
-        subelements = []
-    balusters = [b for item in subelements for b in (item or {}).get("railingBalusters", [])]
-    one_per_segment = {}
-    for baluster, detail in zip(balusters, get_details_of_elements(balusters, ["details"]) if balusters else []):
-        owner = (((detail or {}).get("details") or {}).get("ownerElementId") or {}).get("guid")
-        segment = set_owner.get(owner)
-        if segment is not None and id(segment) not in one_per_segment:
-            one_per_segment[id(segment)] = (segment, baluster)
-    if one_per_segment:
-        pairs = list(one_per_segment.values())
-        try:
-            answers = _results("GetGDLParametersOfElements",
-                               {"parameterNames": width_names, "includePossibleValues": False},
-                               "gdlParametersOfElements", [{"elementId": b["elementId"]} for _s, b in pairs])
-        except ArchicadError as e:
-            print(f"The placed balusters could not be read ({e}); their widths come from their library parts.")
-            answers = []
-        for (segment, _b), answer in zip(pairs, answers):
-            width = _width_from((answer or {}).get("parameters"), width_names)
-            if width is not None:
-                segment["width"], segment["widthSource"] = width, "placed baluster"
-    by_part = {}
-    for railing in railings:
+        print(f"The rails and balusters could not be listed: {e}")
+        return
+    kinds = {"railingToprails": "toprails", "railingHandrails": "handrails", "railingRails": "rails",
+             "railingBalusters": None}
+    placed = [(railing, kinds[key], item) for railing, answer in zip(railings, answers) if _error_of(answer) is None
+              for key in kinds for item in answer.get(key) or []]
+    details = get_details_of_elements([{"elementId": item["elementId"]} for _r, _k, item in placed],
+                                      ["details"]) if placed else []
+    for railing, answer in zip(railings, answers):
+        if _error_of(answer) is None:
+            for segment in railing["segments"]:
+                segment.update(toprails=[], handrails=[], rails=[], balusterCounts=[0] * len(segment["sets"]))
+    first_of_set = []
+    lost = []
+    for (railing, kind, item), detail in zip_longest(placed, details):
+        data = (detail or {}).get("details") or {}
+        owner = (data.get("ownerElementId") or {}).get("guid")
+        if kind is None:
+            segment = next((s for s in railing["segments"] if owner in s["sets"]), None)
+            if segment is None:
+                continue  # its set then has too few balusters, which pattern_doubt () names
+            number = segment["sets"].index(owner)
+            segment["balusterCounts"][number] += 1
+            if segment["balusterCounts"][number] == 1:
+                first_of_set.append((segment, item))
+            continue
+        segment = next((s for s in railing["segments"] if owner and owner == s["guid"]), None)
+        if segment is None or (kind != "toprails" and data.get("height") is None):
+            lost.append((railing, kind))
+            continue
+        segment[kind].append({"index": len(segment[kind]), "visible": bool(data.get("visible", True)),
+                              "relative": bool(data.get("relative")), "height": float(data.get("height") or 0.0)})
+    for railing, kind in lost:
         for segment in railing["segments"]:
-            name = ((segment["entry"].get("baluster") or {}).get("libPart") or {}).get("name")
-            if segment["widthSource"] == "setting" and name:
-                by_part.setdefault(name, []).append(segment)
-    if by_part:
-        names = list(by_part)
-        try:
-            answers = run_tapir("GetGDLParametersOfLibraryParts", {
-                "libraryParts": [{"libraryPartName": n} for n in names], "parameterNames": width_names,
-            }).get("gdlParametersOfLibraryParts", [])
-        except ArchicadError as e:
-            print(f"The baluster library parts could not be read ({e}); the width of the window is used.")
-            answers = []
-        for name, answer in zip(names, answers):
-            width = _width_from((answer or {}).get("parameters"), width_names)
-            if width is not None:
-                for segment in by_part[name]:
-                    segment["width"], segment["widthSource"] = width, "library part default"
+            segment[kind] = None
+    if not width_names or not first_of_set:
+        return
+    try:
+        answers = _results("GetGDLParametersOfElements", {"parameterNames": width_names, "includePossibleValues": False},
+                           "gdlParametersOfElements", [{"elementId": b["elementId"]} for _s, b in first_of_set])
+    except ArchicadError as e:
+        print(f"The sizes of the balusters could not be read: {e}")
+        return
+    widths = {}
+    for (segment, _b), answer in zip_longest(first_of_set, answers):
+        widths.setdefault(id(segment), (segment, []))[1].append(_width_from((answer or {}).get("parameters"), width_names))
+    for segment, values in widths.values():
+        if None not in values:
+            segment["width"], segment["widthSource"] = min(values), "placed baluster"
+
+
+# ---- what the checks add up to -------------------------------------------------------------------------------------
+
+def check_summary(total: int, failing: int, solvable: int, unchecked: int, unread: int, off: list[str]) -> tuple[str, str]:
+    """ The status line after Check, and its kind. Only a railing with every check made and met counts as meeting the
+    limits. unchecked are the railings that fail nothing but have something not checked. """
+    meets = total - failing - unchecked - unread
+    parts = [f"{meets} of {total} railing(s) meet every limit checked."]
+    if failing:
+        parts.append(f"{failing} fail, of which {solvable} can be changed (orange): check the preview, then press Apply.")
+    if unchecked:
+        parts.append(f"{unchecked} could not be checked completely (grey rows).")
+    if unread:
+        parts.append(f"{unread} could not be read (grey rows).")
+    if off:
+        parts.append(f"Turned off: {' and '.join(off)}.")
+    return " ".join(parts), "ok" if meets == total else "warning"
+
+
+def written_settings(segment: dict) -> dict:
+    """ The settings of a segment ModifyRailings may have changed. """
+    entry = segment["entry"]
+    return {"height": segment["height"],
+            "rail heights": segment["rails"] and [r["height"] for r in segment["rails"]],
+            "handrail heights": segment["handrails"] and [r["height"] for r in segment["handrails"]],
+            "pattern": {k: entry["distribution"].get(k) for k in ("type", "length", "patternAmount")},
+            "baluster set": {k: entry["balusterSet"]["distribution"].get(k) for k in ("type", "length", "patternAmount")},
+            "placed balusters": segment["balusterCounts"]}
+
+
+def _same(a, b) -> bool:
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    if isinstance(a, float) or isinstance(b, float):
+        return a is not None and b is not None and abs(a - b) < 1e-6
+    return a == b
+
+
+def refusal_text(before: dict, after: dict | None, reason: str) -> str:
+    """ What a refused railing really is now, from its settings before and after: ModifyRailings puts back what it finds
+    not kept, but leaves the earlier segments changed when Archicad refuses a later one outright. """
+    reason = f"Archicad's answer (it counts segments from 0): {reason}"
+    old = {s["index"]: s for s in before["segments"]}
+    new = {s["index"]: s for s in after["segments"]} if after else {}
+    lost = old.keys() != new.keys() or after["unread"] != before["unread"] or any(
+        written_settings(new[i])[name] is None and value is not None
+        for i in old for name, value in written_settings(old[i]).items())
+    if lost:
+        return f"It could not be read back completely, so it may be changed: look at it, or press Undo in Archicad. {reason}"
+    changed = []
+    for index in sorted(old):
+        was, now = written_settings(old[index]), written_settings(new[index])
+        names = [name for name in was if not _same(was[name], now[name])]
+        if names:
+            changed.append(f"segment {segment_text(index)} ({', '.join(names)})")
+    if changed:
+        return (f"NOT put back: {'; '.join(changed)} did change. Undo in Archicad, up to and including Modify Railings, "
+                f"takes the changes of all railings back. "
+                f"{reason}")
+    return f"Nothing changed: its settings read back as before. {reason}"
+
+
+def read_back_result(before: dict, after: dict | None, refused: str | None, limits: dict,
+                     options: dict) -> tuple[str, list[dict]]:
+    """ What became of one railing after Apply: its state (fixed, refused, failing, unchecked) and its findings as (segment
+    index, finding) rows. Fixed needs every check made and met, with the balusters Archicad placed. """
+    if refused:
+        text = refusal_text(before, after, refused)
+        rows = [{"segment": None, "item": "Refused by Archicad", "ok": False, "note": text}]
+    elif after is None:
+        return "unchecked", [{"segment": None, "item": "Railing", "ok": None,
+                              "note": "It could not be read back after the change: check it in Archicad."}]
+    else:
+        rows = []
+    old = {s["index"]: s for s in before["segments"]}
+    for index in (after or {}).get("unread", []):
+        rows.append({"segment": index, "item": "Segment", "ok": None, "note": "It could not be read: not checked."})
+    for segment in (after or {}).get("segments", []):
+        if not refused and segment["index"] in old:
+            # Placed as before the change: as many balusters above the number of divisions as then.
+            segment = {**segment, "balustersOver": balusters_over(old[segment["index"]])}
+        for finding in check_segment(segment, limits, options):
+            if finding["ok"] is not True:
+                rows.append({"segment": segment["index"], **finding, "note": finding["note"] or "Still fails (read back)."})
+    if refused:
+        return "refused", rows
+    return ("failing" if any(r["ok"] is False for r in rows) else "unchecked" if rows else "fixed"), rows
 
 
 # ---- the window ----------------------------------------------------------------------------------------------------
@@ -651,6 +869,7 @@ class RailingAutoFix:
         self.applied = False
         self.archicad_version = None
         self._build_body()
+        self.unread: list[dict] = []
         self.window.add_button("Clear highlight", self.clear_highlight)
         self.window.add_button("Select in Archicad", self.select_rows)
         self.window.add_button("Export...", self.export)
@@ -678,11 +897,13 @@ class RailingAutoFix:
         unit_box.grid(row=0, column=5, sticky="w")
         unit_box.bind("<<ComboboxSelected>>", lambda _e: self.window.guarded(self._change_unit)())
         ttk.Label(top, text="Preset:").grid(row=0, column=6, sticky="e", padx=(24, 4))
-        self.preset = tk.StringVar(value=PRESETS["uk"][0])
+        self.preset = tk.StringVar(value=PRESETS["uk-1100"][0])
         preset_box = ttk.Combobox(top, textvariable=self.preset, values=[p[0] for p in PRESETS.values()],
-                                  state="readonly", width=56)
+                                  state="readonly", width=70)
         preset_box.grid(row=0, column=7, columnspan=2, sticky="w")
         preset_box.bind("<<ComboboxSelected>>", lambda _e: self.window.guarded(self._apply_preset)())
+        self.source = ttk.Label(top, style="Muted.TLabel", wraplength=1000, justify="left")
+        self.source.grid(row=1, column=0, columnspan=9, sticky="w", pady=(4, 0))
 
         settings = ttk.Frame(body)
         settings.grid(row=1, column=0, sticky="ew", pady=(8, 0))
@@ -699,6 +920,8 @@ class RailingAutoFix:
             row=len(LIMIT_FIELDS), column=0, sticky="w", pady=(4, 0))
         ttk.Checkbutton(limits, text="Check the gap below the bottom rail", variable=self.check_bottom_rail).grid(
             row=len(LIMIT_FIELDS), column=1, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Label(limits, text=BASE_NOTE, wraplength=480, justify="left").grid(
+            row=len(LIMIT_FIELDS) + 1, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
         solver = ttk.LabelFrame(settings, text="Balusters and solver", padding=(10, 6))
         solver.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
@@ -707,10 +930,10 @@ class RailingAutoFix:
         ttk.Label(solver, text="GDL parameters of the baluster width:").grid(row=len(SOLVER_FIELDS), column=0,
                                                                            sticky="w", pady=(2, 0))
         self.width_names = tk.StringVar(value=DEFAULT_WIDTH_PARAMETERS)
-        ttk.Entry(solver, textvariable=self.width_names, width=18).grid(row=len(SOLVER_FIELDS), column=1,
+        ttk.Entry(solver, textvariable=self.width_names, width=32).grid(row=len(SOLVER_FIELDS), column=1,
                                                                        columnspan=2, sticky="w", pady=(2, 0))
-        ttk.Label(solver, text="The first of these (comma separated) a baluster has is its width. The weights trade "
-                               "material (balusters, posts) against changes to the current settings.",
+        ttk.Label(solver, text="The smallest of these (comma separated) a baluster has is its width. The weights "
+                               "trade material (balusters, posts) against changes to the current settings.",
                   style="Muted.TLabel", wraplength=440, justify="left").grid(
             row=len(SOLVER_FIELDS) + 1, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
@@ -782,6 +1005,7 @@ class RailingAutoFix:
 
     def _apply_preset(self) -> None:
         code = next(code for code, preset in PRESETS.items() if preset[0] == self.preset.get())
+        self.source.configure(text=PRESETS[code][2])
         if PRESETS[code][1]:
             self._show_values(PRESETS[code][1])
 
@@ -811,6 +1035,7 @@ class RailingAutoFix:
         self.check_handrail.set(bool(data.get("handrail", True)))
         self.check_bottom_rail.set(bool(data.get("bottomRail", True)))
         self._show_values(values)
+        self.source.configure(text=next(p[2] for p in PRESETS.values() if p[0] == self.preset.get()))
 
     def save_settings(self) -> None:
         data = self._settings_data()
@@ -857,27 +1082,28 @@ class RailingAutoFix:
         with self.window.busy("Reading the railings..."):
             elements = get_elements(settings["scope"], ["Railing"])
             if not elements:
-                self.rows, self.railings, self.plans = [], [], {}
+                self.rows, self.railings, self.unread, self.plans = [], [], [], {}
                 self._show_rows()
                 run_tapir("HighlightElements", {"elements": [], "highlightedColors": []})
                 self.window.set_status("There are no railings to check: select railings in Archicad, or pick "
                                        "Current story or Whole project." if settings["scope"] == "selection"
                                        else "There are no railings here.", "warning")
                 return False
-            self.railings = read_railings(elements, settings["widthNames"], settings["limits"]["balusterWidth"])
+            self.railings, self.unread = read_railings(elements, settings["widthNames"],
+                                                       settings["limits"]["balusterWidth"])
             self.window.set_status("Solving...")
             self._plan(settings)
         self.checked_snapshot = json.dumps(self._settings_data(), sort_keys=True)
         self.applied = False
         self._show_rows()
         self._highlight()
-        failing = sum(1 for p in self.plans.values() if p["failing"])
-        solvable = sum(1 for p in self.plans.values() if p["update"]["segments"])
-        if not failing:
-            self.window.set_status(f"All {len(self.railings)} railing(s) meet the limits.", "ok")
-        else:
-            self.window.set_status(f"{failing} of {len(self.railings)} railing(s) fail; {solvable} can be changed "
-                                   "(orange). Check the preview, then press Apply.", "warning")
+        plans = self.plans.values()
+        self.window.set_status(*check_summary(
+            len(elements), sum(1 for p in plans if p["failing"]), sum(1 for p in plans if p["update"]["segments"]),
+            sum(1 for p in plans if p["unchecked"] and not p["failing"]), len(self.unread),
+            [name for key, name in (("handrail", "the handrail check"), ("bottomRail", "the check of the gap below the "
+                                                                                     "bottom rail"))
+             if not settings["options"][key]]))
         return True
 
     def _plan(self, settings: dict) -> None:
@@ -886,8 +1112,8 @@ class RailingAutoFix:
         uniform = self._uniform_patterns()
         self.rows, self.plans = [], {}
         for railing in self.railings:
-            plan = {"railing": railing, "failing": False, "update": {"elementId": railing["elementId"], "segments": []},
-                    "rows": []}
+            plan = {"railing": railing, "failing": False, "unchecked": bool(railing["unread"]),
+                    "update": {"elementId": railing["elementId"], "segments": []}, "rows": []}
             many = len(railing["segments"]) > 1 and uniform
             solutions = {}
             for segment in railing["segments"]:
@@ -896,12 +1122,18 @@ class RailingAutoFix:
                 solution = solve_segment(segment, limits, weights, options, many) if failed else None
                 solutions[segment["index"]] = (findings, solution)
                 plan["failing"] = plan["failing"] or bool(failed)
+                plan["unchecked"] = plan["unchecked"] or any(f["ok"] is None for f in findings)
             shared = {}
             if many and any(s and any(f["key"] in ("gap", "span") and f["ok"] is False for f in fs)
                             for fs, s in solutions.values()):
                 shared, notes = uniform_pattern(railing["segments"], limits)
                 if shared:
                     plan["sharedNotes"] = notes
+                else:
+                    for index, (fs, s) in solutions.items():
+                        if s and any(f["key"] in ("gap", "span") and f["ok"] is False for f in fs):
+                            s["unsolved"].append(f"Archicad {self.archicad_version or 29} gives every segment one pattern, "
+                                                 "and the pattern of a segment of this railing must be left alone.")
             for segment in railing["segments"]:
                 findings, solution = solutions[segment["index"]]
                 update = dict(solution["update"]) if solution else {}
@@ -913,12 +1145,21 @@ class RailingAutoFix:
                 if shared:
                     after = shared["predicted"][segment["index"]]
                 self._segment_rows(railing, segment, findings, solution, after, plan, shared, limits)
+            self.rows += [self._note_row(railing, index, "Segment", "It could not be read: not checked.")
+                          for index in railing["unread"]]
             self.plans[railing["guid"]] = plan
+        self.rows += [self._note_row(railing, None, "Railing", f"It could not be read: not checked. {railing['reason']}")
+                      for railing in self.unread]
+
+    @staticmethod
+    def _note_row(railing: dict, segment: int | None, item: str, text: str, status: str = "note") -> dict:
+        return {"railing": railing, "segment": segment, "kind": "note", "key": "", "item": item, "now": None, "limit": "",
+                "after": None, "status": status, "result": text}
 
     def _segment_rows(self, railing, segment, findings, solution, after, plan, shared, limits) -> None:
         """ The rows of one segment: its failing checks (with the value after the change), the checks a change
-        moves, the settings to change, what cannot be solved, and, when it has any of those, its "not checked"
-        notes and a line with its length, slope and baluster width. A passing segment that does not change gets none. """
+        moves, the settings to change, what cannot be solved, what is not checked, and, when it has any of those, a line
+        with its length, slope and baluster width. A segment with every check made and met gets none. """
         unit = self._factor()
         predicted = {}
         if solution:
@@ -935,8 +1176,9 @@ class RailingAutoFix:
         for finding in findings:
             key, now = finding["key"], finding["now"]
             if finding["ok"] is None:
-                notes.append({**base, "kind": "note", "key": key, "item": finding["item"], "now": None, "limit": "",
-                              "after": None, "status": "note", "result": finding.get("note", "")})
+                notes.append({**base, "kind": "note", "key": key, "item": finding["item"], "now": now,
+                              "limit": self._limit_text(finding["limit"]), "after": None, "status": "note",
+                              "result": finding["note"]})
                 continue
             value = predicted.get(key)
             if finding["ok"] is True and (value is None or now is None or abs(value - now) < EPSILON):
@@ -962,15 +1204,16 @@ class RailingAutoFix:
                              "now": None, "limit": "", "after": None, "status": "fix",
                              "result": f"Archicad {self.archicad_version or 29} gives every segment the pattern of "
                                        f"segment 1, which is set to: {note}."})
-        if not rows:
+        if not rows and not notes:
             return
         balusters = segment["balusterCounts"]
+        width = "not known" if segment["width"] is None else (
+            f"{segment['width'] / unit:.{max(1, UNITS[self.unit][2])}f} {self.unit} ({segment['widthSource']})")
         digits = UNITS[self.unit][2]
         notes.append({**base, "kind": "note", "key": "", "item": "Segment", "now": None, "limit": "", "after": None,
                       "status": "note",
                       "result": f"{segment['length'] / unit:.{digits}f} {self.unit} long, slope "
-                                f"{segment['slope']:.1f}°, baluster width {segment['width'] / unit:.{max(1, digits)}f} "
-                                f"{self.unit} ({segment['widthSource']})"
+                                f"{segment['slope']:.1f}°, baluster width {width}"
                                 + (f", Archicad made {min(balusters)} to {max(balusters)} balusters per set"
                                    if balusters else "") + "."})
         self.rows += rows + notes
@@ -999,15 +1242,16 @@ class RailingAutoFix:
                 row["railing"]["label"], row["railing"]["story"], segment_text(row["segment"]), row["item"],
                 self._length(row["now"]), row["limit"], self._length(row["after"]), row["result"]))
         if not self.rows:
-            self.summary.configure(text="Nothing to list: every checked railing meets the limits."
+            self.summary.configure(text="Nothing to list: every railing meets every limit checked."
                                    if self.railings else "Press Check to check the railings.")
             return
         self.summary.configure(text=f"Lengths in {UNITS[self.unit][0].lower()}. Red fails and cannot be solved here, "
-                                    "orange will change with Apply, blue is fixed and read back, grey is not checked. "
+                                    "orange will change with Apply, blue is fixed and read back, grey is NOT checked. "
                                     "Segments count from 1. Double-click a row to select its railing.")
 
     def _highlight(self) -> None:
         colors = {}
+        colors.update({railing["guid"]: UNCHECKED_COLOR for railing in self.unread})
         for guid, plan in self.plans.items():
             if plan.get("fixed"):
                 colors[guid] = FIXED_COLOR
@@ -1015,6 +1259,8 @@ class RailingAutoFix:
                 colors[guid] = FAIL_COLOR
             elif plan["failing"]:
                 colors[guid] = FIX_COLOR
+            elif plan["unchecked"]:
+                colors[guid] = UNCHECKED_COLOR
         if not colors:
             run_tapir("HighlightElements", {"elements": [], "highlightedColors": []})
             return
@@ -1079,8 +1325,9 @@ class RailingAutoFix:
                              in {p["railing"]["guid"] for p in plans})
         if not self.window.ask_ok_cancel(SCRIPT_NAME, (
                 f"Change {len(plans)} railing(s), {settings_count} setting(s) in all, in one Undo step?\n\n"
-                "Each railing is read back afterwards; a railing with a value Archicad does not keep is put back and "
-                "listed as refused.\n\n" + DISCLAIMER)):
+                "Each railing is read back afterwards, and the list says what Archicad did. A railing it refuses can be "
+                "partly changed. Undo up to and including Modify Railings takes all of it back (a railing put back adds an "
+                "Undo step of its own).\n\n" + DISCLAIMER)):
             return
 
         with self.window.busy(f"Changing {len(plans)} railing(s)..."):
@@ -1102,50 +1349,38 @@ class RailingAutoFix:
         self.applied = True
         self._show_rows()
         self._highlight()
-        fixed = sum(1 for p in plans if p.get("fixed"))
-        refused = sum(1 for p in plans if outcomes.get(p["railing"]["guid"]))
-        rest = len(plans) - fixed - refused
-        text = f"Fixed {fixed} of {len(plans)} railing(s) (blue)."
-        if refused:
-            text += f" {refused} refused by Archicad and put back."
-        if rest:
-            text += f" {rest} changed but still failing a limit (see the list)."
-        self.window.set_status(text, "ok" if fixed == len(plans) else "warning")
+        states = [p["state"] for p in plans]
+        text = f"Fixed {states.count('fixed')} of {len(plans)} railing(s) (blue)."
+        for state, words in (("refused", "refused by Archicad: the list says whether a part of them changed"),
+                             ("failing", "still failing a limit"), ("unchecked", "not checked completely after the change")):
+            if states.count(state):
+                text += f" {states.count(state)} {words}."
+        self.window.set_status(text, "ok" if states.count("fixed") == len(plans) else "warning")
 
     def _read_back(self, settings: dict, plans: list[dict], outcomes: dict) -> None:
         """ Reads the changed railings again and lists, per railing, what Archicad kept and what still fails. """
         limits, options = settings["limits"], settings["options"]
         elements = [{"elementId": p["railing"]["elementId"]} for p in plans]
-        fresh = {r["guid"]: r for r in read_railings(elements, settings["widthNames"], limits["balusterWidth"])}
-        kept_rows = [r for r in self.rows if r["railing"]["guid"] not in {p["railing"]["guid"] for p in plans}]
-        new_rows = []
+        fresh = {r["guid"]: r for r in read_railings(elements, settings["widthNames"], limits["balusterWidth"])[0]}
+        changed = {p["railing"]["guid"] for p in plans}
+        self.rows = [r for r in self.rows if r["railing"]["guid"] not in changed]
         for plan in plans:
             guid = plan["railing"]["guid"]
-            railing = fresh.get(guid, plan["railing"])
-            plan["railing"] = railing
-            refused = outcomes.get(guid)
-            if refused:
-                new_rows.append({"railing": railing, "segment": None, "kind": "note", "key": "",
-                                 "item": "Refused by Archicad", "now": None, "limit": "", "after": None,
-                                 "status": "fail", "result": f"Put back as it was: {refused}"})
-            still = 0
-            for segment in railing["segments"]:
-                for finding in check_segment(segment, limits, options):
-                    if finding["ok"] is False:
-                        still += 1
-                        new_rows.append({"railing": railing, "segment": segment["index"], "kind": "check",
-                                         "key": finding["key"], "item": finding["item"], "now": finding["now"],
-                                         "limit": self._limit_text(finding["limit"]), "after": None,
-                                         "status": "fail", "result": finding.get("note")
-                                         or "Still fails after the change (read back)."})
-            if not refused and not still:
-                plan["fixed"] = True
-                new_rows.append({"railing": railing, "segment": None, "kind": "note", "key": "", "item": "Railing",
-                                 "now": None, "limit": "", "after": None, "status": "fixed",
-                                 "result": "Fixed: read back, every checked limit is met."})
-            print(f"{railing['label']}: " + (f"refused ({refused})" if refused else
-                                             "fixed" if plan.get("fixed") else f"{still} check(s) still fail"))
-        self.rows = kept_rows + new_rows
+            railing = fresh.get(guid)
+            plan["state"], results = read_back_result(plan["railing"], railing, outcomes.get(guid), limits, options)
+            plan["fixed"] = plan["state"] == "fixed"
+            plan["railing"] = railing or plan["railing"]
+            for result in results:
+                row = self._note_row(plan["railing"], result["segment"], result["item"], result["note"],
+                                     "note" if result["ok"] is None else "fail")
+                if result.get("key"):
+                    row.update(now=result["now"], limit=self._limit_text(result["limit"]))
+                self.rows.append(row)
+            if plan["fixed"]:
+                self.rows.append(self._note_row(plan["railing"], None, "Railing",
+                                                "Fixed: read back, every limit checked is met.", "fixed"))
+            print(f"{plan['railing']['label']}: {plan['state']}"
+                  + (f". {results[0]['note']}" if plan["state"] == "refused" else ""))
 
     # ---- the rest ----
 
@@ -1166,20 +1401,212 @@ class RailingAutoFix:
 
 # ---- the self-test (no Archicad) -----------------------------------------------------------------------------------
 
-def _test_segment(length: float, width: float, pattern: dict, balusters: dict, inner_posts: int = 1,
-                  begin: float = 0.0, end: float = 0.0) -> dict:
-    return {"index": 0, "length": length, "slope": 0.0, "height": 1.1, "verticalOffset": 0.0,
-            "handrailModel": None, "railModel": None, "width": width, "widthSource": "test", "balusterCounts": [],
-            "entry": {"distribution": pattern, "innerPostCount": inner_posts, "balusterSetCount": 1, "panelCount": 0,
-                      "balusterSet": {"distribution": balusters,
-                                      "frame": {"beginOffset": begin, "endOffset": end}}}}
+def _test_segment(length: float, width: float | None, pattern: dict, balusters: dict, inner_posts: int = 1,
+                  begin: float = 0.0, end: float = 0.0, **changes) -> dict:
+    """ A made-up segment of 1.1 m with a handrail at 0.95 m and a bottom rail at 0.1 m, whose placed balusters agree with
+    its settings (one at both ends of each set). """
+    def rail(height):
+        return [{"index": 0, "visible": True, "relative": False, "height": height}]
+    segment = {"index": 0, "length": length, "slope": 0.0, "height": 1.1, "verticalOffset": 0.0, "visible": True, "base": 0.0,
+               "patternContinues": False, "toprails": rail(0.0), "handrails": rail(0.95), "rails": rail(0.1),
+               "width": width, "widthSource": "test", "innerPosts": 0, "balusterCounts": [],
+               "entry": {"distribution": pattern, "innerPostCount": inner_posts, "balusterSetCount": 1, "panelCount": 0,
+                         "balusterSet": {"distribution": balusters,
+                                         "frame": {"beginOffset": begin, "endOffset": end}}}}
+    _place(segment)
+    segment.update(changes)
+    return segment
+
+
+def _place(segment: dict) -> None:
+    """ Gives a made-up segment the balusters and inner posts its settings ask for. """
+    numbers = measure(segment)
+    segment["balusterCounts"] = [(numbers["divisions"] or 0) + 1] * numbers["patterns"]
+    segment["innerPosts"] = numbers["patterns"] * segment["entry"]["innerPostCount"]
+
+
+def _test_railing(*segments: dict, name: str = "R1") -> dict:
+    return {"elementId": {"guid": name}, "guid": name, "label": name, "story": "", "unread": [],
+            "segments": [{**segment, "index": index} for index, segment in enumerate(segments)]}
+
+
+class _FakeArchicad:
+    """ The answers of the commands read_railings () sends, for made-up railings: "good" has one segment of 1 m with two
+    rails, a handrail and 11 balusters 12 mm wide; "lost" cannot be read; "half" has a second segment without a pattern. """
+    ArchicadError = type("ArchicadError", (Exception,), {})
+
+    def details(self, elements, _fields):
+        points = [{"x": 0.0, "y": 0.0}, {"x": 1.0, "y": 0.0}, {"x": 2.0, "y": 0.0}]
+        parts = {"top": {}, "hand": {"height": 0.95}, "rail0": {"height": 0.6}, "rail1": {"height": 0.1}}
+        answers = []
+        for element in elements:
+            guid = element["elementId"]["guid"]
+            name, _, part = guid.partition("/")
+            if name == "lost":
+                answers.append({"error": {"message": "No access."}})
+            elif part.startswith("baluster"):
+                answers.append({"details": {"ownerElementId": {"guid": name + "/set"}}})
+            elif part:
+                answers.append({"details": {"ownerElementId": {"guid": name + "/segment"}, "visible": True, **parts[part]}})
+            else:
+                count = 2 if name == "half" else 1
+                answers.append({"id": name, "floorIndex": 0, "details": {
+                    "referenceLine": points[:count + 1], "nodes": [{}] * (count + 1), "bottomOffset": 0.0,
+                    "segments": [{"height": 1.1, "verticalOffset": 0.0, "visible": True}] * count}})
+        return answers
+
+    def run(self, command, parameters):
+        names = [e["elementId"]["guid"] for e in parameters.get("elements", [])]
+        ids = lambda name, parts: [{"elementId": {"guid": f"{name}/{part}"}} for part in parts]
+        if command == "GetRailingSegmentPatterns":
+            entry = _test_segment(1.0, None, {"type": "Divisions", "patternAmount": 1},
+                                  {"type": "Divisions", "patternAmount": 10}, inner_posts=0)["entry"]
+            return {"railings": [{"segments": [{
+                "segmentIndex": 0, "segmentId": {"guid": name + "/segment"}, "entry": entry,
+                "instances": {"balusterSets": ids(name, ["set"]), "innerPosts": []}}]} for name in names]}
+        if command == "GetSubelementsOfHierarchicalElements":
+            return {"subelements": [{"railingToprails": ids(name, ["top"]), "railingHandrails": ids(name, ["hand"]),
+                                     "railingRails": ids(name, ["rail0", "rail1"]),
+                                     "railingBalusters": ids(name, [f"baluster{i}" for i in range(11)])} for name in names]}
+        return {"gdlParametersOfElements": [{"parameters": [
+            {"name": "A", "value": 1.0}, {"name": "ac_postWidth", "value": 0.012},
+            {"name": "ac_postThickness", "value": 0.05}]} for _name in names]}
+
+
+def _judgement_tests() -> list[tuple[str, bool]]:
+    """ What the script says about made-up railings: (what is tested, whether it holds). """
+    limits = dict(DEFAULTS)
+    options = {"handrail": True, "bottomRail": True}
+    one, ten = {"type": "Divisions", "patternAmount": 1}, {"type": "Divisions", "patternAmount": 10}
+    five = {"type": "Divisions", "patternAmount": 5}
+    tests = []
+
+    def found(segment, key, **changed):
+        return next(f for f in check_segment(segment, {**limits, **changed}, options) if f["key"] == key)
+
+    def solved(segment):
+        return solve_segment(segment, limits, limits, options, False)
+
+    def planned(*railings, unread=()):
+        """ The rows and the plans the window makes, without its window. """
+        app = RailingAutoFix.__new__(RailingAutoFix)
+        app.unit, app.archicad_version, app.railings, app.unread = "mm", 30, list(railings), list(unread)
+        app._plan({"limits": limits, "weights": limits, "options": options})
+        return app
+
+    good = _test_segment(1.0, 0.02, one, ten)
+    app = planned(_test_railing(good))
+    tests.append(("a railing with every check met is listed nowhere", not app.rows and not app.plans["R1"]["unchecked"]))
+
+    # 1. what is not checked is named and never counts as meeting the limits
+    bare = _test_segment(1.0, 0.02, one, ten)
+    bare["entry"]["balusterSetCount"] = 0
+    panels = _test_segment(1.0, 0.02, one, ten)
+    panels["entry"].update(balusterSetCount=0, panelCount=1, panel={"visible": True})
+    for name, segment in (("no balusters or panels", bare), ("panels", panels)):
+        app = planned(_test_railing(segment))
+        tests.append((f"a railing with {name} is named as not checked", app.plans["R1"]["unchecked"] and any(
+            r["key"] == "gap" and r["status"] == "note" for r in app.rows)))
+    for name, changes, key in (("no handrail", {"handrails": []}, "handrail"), ("no rail", {"rails": []}, "rail"),
+                               ("rails that cannot be read", {"rails": None}, "rail"),
+                               ("no top rail", {"toprails": []}, "top"), ("a base below the floor", {"base": -0.3}, "top"),
+                               ("a hidden segment", {"visible": False}, "segment"),
+                               ("too few placed balusters", {"balusterCounts": [6]}, "gap"),
+                               ("a pattern over a corner", {"patternContinues": True}, "gap")):
+        tests.append((f"{name}: not checked", found({**good, **changes}, key)["ok"] is None))
+    tests.append(("a low top rail fails, also when hidden", found({**good, "height": 0.9, "toprails": []}, "top")["ok"] is False))
+    app = planned(unread=[{**_test_railing(name="R9"), "reason": "No access."}])
+    tests.append(("a railing that cannot be read is named", app.rows[0]["railing"]["label"] == "R9"))
+    text, kind = check_summary(1, 0, 0, 1, 0, [])
+    tests.append(("one railing not checked: 0 of 1 meet the limits", text.startswith("0 of 1 ") and kind == "warning"))
+    text, kind = check_summary(3, 1, 1, 0, 1, ["the handrail check"])
+    tests.append(("fails, unread and turned off are all in the summary", text.startswith("1 of 3 ") and kind == "warning"
+                  and "could not be read" in text and "Turned off" in text))
+    tests.append(("all met: ok", check_summary(2, 0, 0, 0, 0, [])[1] == "ok"))
+    unknown = _test_segment(1.0, None, one, ten)
+    tests.append(("an unknown baluster width passes only when the spacing does", found(unknown, "gap")["ok"] is True
+                  and found(unknown, "gap", gap=0.09)["ok"] is None))
+
+    # 4. what a refused railing really is
+    second = _test_segment(1.0, 0.02, one, five)
+    before = _test_railing(good, second)
+    half = _test_railing({**good, "height": 1.2}, second)
+    state, rows = read_back_result(before, half, "Failed to modify segment 1.", limits, options)
+    tests.append(("refused, segment 1 changed: said so", state == "refused" and "NOT put back: segment 1 (height)"
+                  in rows[0]["note"]))
+    state, rows = read_back_result(before, before, "Failed.", limits, options)
+    tests.append(("refused, nothing changed: said so", state == "refused" and "Nothing changed" in rows[0]["note"]))
+    for after in (None, _test_railing(good), _test_railing(good, {**second, "rails": None})):
+        tests.append(("refused and not read back: not said to be as before", "may be changed" in read_back_result(
+            before, after, "Failed.", limits, options)[1][0]["note"]))
+    fixed = _test_segment(1.0, 0.02, one, ten)
+    was = _test_railing(second)
+    tests.append(("changed, and the balusters follow: fixed",
+                  read_back_result(was, _test_railing(fixed), None, limits, options)[0] == "fixed"))
+    tests.append(("changed, but the old balusters stand: not fixed", read_back_result(
+        was, _test_railing({**fixed, "balusterCounts": [6]}), None, limits, options)[0] == "unchecked"))
+    tests.append(("changed, one baluster too few: not fixed", read_back_result(
+        was, _test_railing({**fixed, "balusterCounts": [10]}), None, limits, options)[0] == "unchecked"))
+    tests.append(("not read back: not fixed", read_back_result(was, None, None, limits, options)[0] == "unchecked"))
+
+    # 6. several inner posts or baluster sets in a pattern
+    def several(**counts):
+        segment = _test_segment(2.4, 0.02, one, ten)
+        segment["entry"].update(counts)
+        segment["innerPosts"] = counts.get("innerPostCount", 1)
+        return segment
+    for name, segment in (("two baluster sets", several(balusterSetCount=2)), ("two inner posts", several(innerPostCount=2))):
+        app = planned(_test_railing(segment))
+        tests.append((f"{name}: the gap is not checked, no false failure and no change",
+                      found(segment, "gap")["ok"] is None and not app.plans["R1"]["update"]["segments"]
+                      and not app.plans["R1"]["failing"] and app.plans["R1"]["unchecked"]))
+    short = _test_segment(1.4, 0.02, one, ten)
+    short["entry"]["innerPostCount"] = 2
+    tests.append(("two inner posts in a pattern shorter than the limit: the posts are close enough",
+                  found(short, "span")["ok"] is True))
+
+    # 7. a rail that may be a middle rail
+    def with_rails(*heights):
+        return {**good, "rails": [{"index": i, "visible": True, "relative": False, "height": h} for i, h in enumerate(heights)]}
+    solution = solved(with_rails(0.5))
+    tests.append(("a single rail at 500 mm fails and is not moved", found(with_rails(0.5), "rail")["ok"] is False
+                  and "rails" not in solution["update"] and bool(solution["unsolved"])))
+    tests.append(("of two rails the lower one moves", solved(with_rails(0.6, 0.2))["update"].get("rails")
+                  == [{"index": 1, "height": 0.1}]))
+    tests.append(("a middle rail above a good bottom rail is left alone", found(with_rails(0.5, 0.1), "rail")["ok"] is True))
+
+    # the presets: 600 mm is when a dwelling needs guarding (1.41), not when it needs 1.1 m
+    flight = {**limits, **PRESETS["uk-900"][1], "fall": 3.0}
+    tests.append(("a 900 mm railing on a flight meets the UK preset", required_top(flight) == 0.9))
+
+    # reading: nothing is left out silently
+    fake, names = _FakeArchicad(), ("ArchicadError", "batched", "get_details_of_elements", "get_story_names", "run_tapir")
+    kept = {name: globals().get(name) for name in names}
+    globals().update(ArchicadError=fake.ArchicadError, batched=lambda items, size: [items], run_tapir=fake.run,
+                     get_details_of_elements=fake.details, get_story_names=lambda: {0: "Ground"})
+    try:
+        read, unread = read_railings([{"elementId": {"guid": g}} for g in ("good", "lost", "half")],
+                                     [n.strip() for n in DEFAULT_WIDTH_PARAMETERS.split(",")], 0.0)
+    finally:
+        globals().update(kept)
+    segment = read[0]["segments"][0]
+    tests.append(("reading: the unreadable railing and segment are named", [r["label"] for r in unread] == ["lost"]
+                  and "No access." in unread[0]["reason"] and read[1]["unread"] == [1]))
+    tests.append(("reading: the placed balusters, rails and the smaller baluster size, not A", segment["balusterCounts"] == [11]
+                  and segment["width"] == 0.012 and [r["height"] for r in segment["rails"]] == [0.6, 0.1]
+                  and all(f["ok"] for f in check_segment(segment, limits, options))))
+    return tests
 
 
 def self_test() -> int:
-    """ The worked example of the README, and the solver against trying every count on small segments. """
+    """ What is said about made-up railings, the worked example of the README, and the solver against trying every count
+    on small segments. """
     import random
 
     failures = 0
+    for name, ok in _judgement_tests():
+        failures += not ok
+        print(f"{'ok' if ok else 'WRONG'}: {name}")
     limits = {**DEFAULTS, "gap": 0.1, "postSpacing": 10.0}
     weights = {"weightBaluster": 1.0, "weightPost": 3.0, "weightChange": 0.0}
     # a straight 3 m segment, one pattern, 20 mm balusters and a 100 mm gap: 25 divisions of 120 mm, so 26 balusters
