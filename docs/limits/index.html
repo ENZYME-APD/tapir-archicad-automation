@@ -315,6 +315,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Test whether an automatic zone would find a closed boundary at a point, without placing one</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Place the zone with <a href="../archicad-addon/#CreateZones">CreateZones</a> (<code>geometry.referencePosition</code>), see whether Archicad accepts it, and delete it again. A script can estimate gaps beforehand from the walls and columns of <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and their <code>zoneRel</code>, but that is its own guess, not Archicad's answer.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">No function of the DevKit answers for a point: <code>ACAPI_Element_RoomReductions</code> (<code>ACAPI_Database.h</code>, AC30) and <code>ACAPI::ZoneBoundaryQuery</code>, which Tapir's GetZoneBoundaries uses, both start from a zone that exists.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4386">#4386</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Change the height of a slanted curtain wall</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.</td>
@@ -532,6 +539,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3117">#3117</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the GDL parameters of a railing's posts, for example after changing their library part</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_RailingPostType</code> and <code>API_RailingInnerPostType</code>, which a railing's posts are made from, hold a <code>symbID</code> and a position but no parameters (<code>APIdefs_Elements.h</code>, AC30). A placed post refuses its parameters: <code>ACAPI_Element_Change</code> fails on a <code>RailingInnerPost</code> (reported from Archicad 30). Creating the railing from a favorite or a template railing was not tried for this.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4527">#4527</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Give one edge of a shell its own surface</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep, with the rest of the item written.</td>
@@ -667,6 +681,13 @@
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set the size with <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a>, then the zoom in a call of its own. A call that gives a new size and a zoom is refused.</td>
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_View_Change3DWindowSets</code> with <code>setWindowSize</code>, then again with <code>setZoom</code>, reads the zoom back kept in the same call, but Archicad resets it (the scale fitted to the window, the displacement half its size) after the command has answered: <code>Get3DWindowSettings</code> in the next call reads it reset, in Archicad 25 to 30, German and international. <code>ACAPI_View_Rebuild</code> or <code>ACAPI_View_Redraw</code> after the resize do not change that (Archicad 30 build 3001). A zoom set in a later call stays.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3831">#3831</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Rely on the 3D window keeping exactly the size that was set</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill" data-i18n>Partly possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Read the size again with <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> in a call of its own after <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a>, and use the size you read. It can be one pixel off, most often after the first resize.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">Archicad can change the size by one pixel after the command has answered, so the command cannot see it. In Archicad 30 INT a first resize to 720 x 540 was answered as 720 and read as 721 in the next calls; later resizes in the same run stayed as set. In Archicad 26 GER the window's own size, put back, read one pixel higher. A zoom set in a call of its own is not the cause (testers' runs on #4212 and #4361).</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4211">#4211</a>, <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4360">#4360</a>, <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4402">#4402</a></td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Tell whether an element is cut by the 3D window's cutaway or a section plane</td>
@@ -960,6 +981,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2801">#2801</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Know which files a Publisher Set will write, or overwrite, before publishing it</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill" data-i18n>Partly possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label"><a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> gives the set's folder and <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> its items in their order, so a script can find missing and duplicate items and look for files whose name contains an item's name or ID. To be sure nothing is overwritten, publish into an empty folder. <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> lists the files it wrote.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_PublishPars</code> holds only the set's guid and a path (<code>APIdefs_Automate.h</code>, AC30). Nothing in the headers gives the file name of an item, the set's naming rule or whether its items are merged into one file.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4390">#4390</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Create a revision Change without placing a Change Marker, or change the ID or description of an existing Change</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill" data-i18n>Partly possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Create the Change together with its first marker with <a href="../archicad-addon/#CreateChangeMarkers">CreateChangeMarkers</a> (createChange). To change an existing Change, use Archicad&rsquo;s Change Manager.</td>
@@ -1116,6 +1144,13 @@
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Put the script on one of Tapir's six <em>Run Script Shortcut</em> slots (the boxes 1 to 6 of the script's details in the Script Manager, or Tapir &gt; Manage Script Shortcuts...), then give that command a key in Options &gt; Work Environment &gt; Keyboard Shortcuts. From Archicad 29 the Script Manager shows the key and Work Environment names each slot after its script.</td>
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI::UI::Menu::MenuItem</code> (<code>UserInterfaceAPI/ACAPI/UI/Menu/MenuItem.hpp</code>, AC29&ndash;AC30) has only <code>GetShortcuts</code>, which reads the keys, and <code>SetWorkEnvironmentText</code>, which names the command in Work Environment; no function in <code>Inc/</code> or <code>Modules/UserInterfaceAPI</code> sets a key (AC25&ndash;AC30). DGLib's <code>DG::ShortcutManager</code> (<code>DGShortcutManager.hpp</code>) is not part of the documented API and Work Environment owns its scheme.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3042">#3042</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Let a script list the texts and buttons of the dialog Archicad is waiting in</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">While such a dialog is open, commands are refused with error 4001, whose message names the dialog (<code>there is an open modal dialog: Work Environment</code>): show that to the user. With <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> turned on beforehand, Archicad closes its dialogs with their default button instead of waiting.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">Tried in Archicad 30 INT (build 3001) with <em>Options &gt; Work Environment</em> open: Archicad refuses every JSON command, also its own <code>API.GetProductInfo</code>, before an add-on's code runs, so a command that reads the dialog with the Dialog Manager (<code>DGGetDialogId</code>, #4084) never gets to run. Not tried with an alert such as <em>Missing Add-Ons</em>, nor in other versions.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4083">#4083</a></td>
                         </tr>
                     </tbody>
                 </table>
