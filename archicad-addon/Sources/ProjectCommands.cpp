@@ -3,6 +3,7 @@
 #include "MigrationHelper.hpp"
 #include "Location.hpp"
 #include "FileSystem.hpp"
+#include "File.hpp"
 #include "NativeImage.hpp"
 #include "MemoryOChannel32.hpp"
 #include "Base64Converter.hpp"
@@ -13,12 +14,14 @@
 #include "ACAPI/IFCObjectID.hpp"
 #endif
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <unordered_map>
 #include <unordered_set>
 #include <optional>
 #include <initializer_list>
+#include <utility>
 
 GetProjectInfoCommand::GetProjectInfoCommand () :
     CommandBase (CommonSchema::NotUsed)
@@ -610,8 +613,7 @@ GS::Optional<GS::UniString> InterpretAutoTextsCommand::GetInputParametersSchema 
                 "type": "array",
                 "description": "The autotexts to resolve, either as they are written in the content of a Text or Label element, e.g. '<LAYOUTID>' or '<PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548>', or as bare keys without the surrounding '<' and '>', e.g. 'LAYOUTID'.",
                 "items": {
-                    "type": "string",
-                    "minLength": 1
+                    "$ref": "#/AutoTextExpression"
                 },
                 "minItems": 1
             },
@@ -638,17 +640,7 @@ GS::Optional<GS::UniString> InterpretAutoTextsCommand::GetRawResponseSchema () c
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "value": {
-                                    "type": "string",
-                                    "description": "The resolved value of the autotext."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "value"
-                            ]
+                            "$ref": "#/InterpretedAutoText"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -1756,20 +1748,7 @@ GS::Optional<GS::UniString> CreateProjectInfoGroupsCommand::GetInputParametersSc
             "projectInfoGroups": {
                 "type": "array",
                 "description": "The Project Info groups to create, in order. Each is added to the end of the group list.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the new group. It must not be used by another group.",
-                            "minLength": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
-                },
+                "items": { "$ref": "#/ProjectInfoGroupCreationData" },
                 "minItems": 1
             }
         },
@@ -3899,7 +3878,7 @@ GS::Optional<GS::UniString> OpenProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer."
+                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. In Archicad 30 on Windows this showed no dialog; other versions and macOS are not tested, and Archicad may show its dialog for the archive's library parts there, which someone has to answer."
             }
         },
         "additionalProperties": false,
@@ -3940,7 +3919,10 @@ GS::ObjectState OpenProjectCommand::Execute (const GS::ObjectState& parameters, 
     }
 
     openPars.libGiven = false;
-    openPars.useStoredLib = true;
+    // For an archive useStoredLib true brings up the dialog that asks for the library folder
+    // (APIdefs_Automate.h). With false Archicad 30 on Windows opened archives without any dialog
+    // and used the library parts inside the archive.
+    openPars.useStoredLib = openPars.fileTypeID != APIFType_A_PlanFile;
 #ifndef ServerMainVers_2900
     openPars.enableSaveAlert = false;
 #endif
@@ -4064,8 +4046,9 @@ GS::ObjectState CloseProjectCommand::Execute (const GS::ObjectState& /*parameter
 
     const GSErrCode err = ACAPI_ProjectOperation_Close ();
 
-    // Archicad 26 on Windows answers an error instead of NoError for its last open project (#2808),
-    // so the project is read again in both cases; the error code stays the one each case had.
+    // Archicad 26 on Windows answers an error instead of NoError for its last open project and keeps
+    // it open (#2808, #4322; no other close exists in its API), so the project is read again in both
+    // cases; the error code stays the one each case had.
     if (projectBefore.HasValue ()) {
         API_ProjectInfo projectInfo = {};
         if (ACAPI_ProjectOperation_Project (&projectInfo) == NoError && OpenProjectIdentity (projectInfo).IsSameAs (*projectBefore)) {
@@ -4437,14 +4420,12 @@ GS::Optional<GS::UniString> SaveCurrentWindowAsImageCommand::GetInputParametersS
                 "description": "Optional, true by default. false refuses to save when a file already exists at imageFilePath, and writes nothing."
             },
             "format": {
-                "type": "string",
-                "description": "Optional. The image file format; omitted, it comes from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif).",
-                "enum": ["png", "jpg", "bmp", "tiff", "gif"]
+                "$ref": "#/ImageFormat",
+                "description": "Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif)."
             },
             "colorDepth": {
-                "type": "string",
-                "description": "Optional, trueColor by default. The color depth of the image, as in the Save as picture dialog.",
-                "enum": ["blackAndWhite", "16Colors", "256Colors", "16Grays", "256Grays", "trueColor", "trueColorWithAlpha"]
+                "$ref": "#/ImageColorDepth",
+                "description": "Optional, trueColor by default."
             },
             "dithered": {
                 "type": "boolean",
@@ -4452,7 +4433,25 @@ GS::Optional<GS::UniString> SaveCurrentWindowAsImageCommand::GetInputParametersS
             },
             "entireDrawing": {
                 "type": "boolean",
-                "description": "Optional, false by default. Whether the image covers the entire drawing of a 2D window instead of its current zoom, as the Entire Drawing option of the Save as picture dialog does."
+                "description": "Optional, false by default. Whether the image covers the entire drawing of a 2D window instead of its current zoom, as the Entire Drawing option of the Save as picture dialog does. With width, height or resolution the image of a 2D window always covers the entire drawing, so false is refused with them."
+            },
+            "width": {
+                "type": "integer",
+                "description": "Optional. The width of the image in pixels. For a 2D window give one of width, height and resolution: the image shows the entire drawing with a margin around it, in the proportions of the window, so the other side follows. For the 3D window give width and height together. A 2D window gives at most 4000 pixels on the longer side, the 3D window at most 100 million pixels.",
+                "minimum": 16,
+                "maximum": 32767
+            },
+            "height": {
+                "type": "integer",
+                "description": "Optional. The height of the image in pixels, see width.",
+                "minimum": 16,
+                "maximum": 32767
+            },
+            "resolution": {
+                "type": "integer",
+                "description": "Optional, 2D windows only. The resolution of the image in dots per inch on paper, at the drawing scale of the window: at 100, the 420 mm of an A3 layout are 1654 pixels, and the margin comes on top. The longer side of the image cannot be more than 4000 pixels.",
+                "minimum": 1,
+                "maximum": 2400
             }
         },
         "additionalProperties": false,
@@ -4471,9 +4470,17 @@ GS::Optional<GS::UniString> SaveCurrentWindowAsImageCommand::GetRawResponseSchem
                 "type": "string",
                 "description": "The path of the written image file."
             },
+            "width": {
+                "type": "integer",
+                "description": "The width of the written image in pixels, read from the file."
+            },
+            "height": {
+                "type": "integer",
+                "description": "The height of the written image in pixels, read from the file."
+            },
             "zoom": {
                 "$ref": "#/Zoom",
-                "description": "The zoom of the window the image shows, as GetView2DTransformations reports it. Absent for the 3D window."
+                "description": "The zoom of the window the image shows, as GetView2DTransformations reports it. An image of the entire drawing (entireDrawing, width, height or resolution) shows more than this box. Absent for the 3D window."
             },
             "rotation": {
                 "type": "number",
@@ -4552,6 +4559,279 @@ static bool ParseColorDepth (const GS::UniString& colorDepth, API_ColorDepthID& 
     return true;
 }
 
+// Archicad makes the picture of an entire drawing at most this large on its longer side: beyond
+// it the picture gets smaller than the zoom asks for, without an error.
+static constexpr double MaxDrawingImageSide = 4000.0;
+// A picture of the 3D window takes 4 bytes a pixel while Archicad draws it.
+static constexpr double Max3DImagePixels = 100.0e6;
+
+struct ImageSize {
+    double width = 0.0;
+    double height = 0.0;
+
+    double LongerSide () const { return std::max (width, height); }
+};
+
+static bool GetImageFileSize (const IO::Location& location, ImageSize& size)
+{
+    IO::File file (location, IO::File::OnNotFound::Fail);
+    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError) {
+        return false;
+    }
+    UInt64 length = 0;
+    GS::Array<char> bytes;
+    USize read = 0;
+    bool ok = file.GetDataLength (&length) == NoError && length > 0 && length <= 0x7FFFFFFF;
+    if (ok) {
+        bytes.SetSize (static_cast<USize> (length));
+        ok = file.ReadBin (bytes.GetContent (), static_cast<USize> (length), &read) == NoError && read == static_cast<USize> (length);
+    }
+    file.Close ();
+
+    PictureFileFormat format = PictureFileFormat::Unknown;
+    UInt32 width = 0;
+    UInt32 height = 0;
+    if (!ok || !GetPictureFileInfo (reinterpret_cast<const unsigned char*> (bytes.GetContent ()), length, format, width, height) || width == 0 || height == 0) {
+        return false;
+    }
+    size.width = width;
+    size.height = height;
+    return true;
+}
+
+static GSErrCode SaveWindowPicture (const IO::Location& location, API_FTypeID fileTypeID, API_SavePars_Picture savePars)
+{
+    IO::Location fileLocation (location);
+    API_FileSavePars fileSavePars = {};
+    fileSavePars.fileTypeID = fileTypeID;
+    fileSavePars.file = &fileLocation;
+    return ACAPI_ProjectOperation_Save (&fileSavePars, &savePars);
+}
+
+// The size in pixels of the picture the 2D window in front gives at its current zoom, learned from
+// a temporary file: the size of the window with crop, of the entire drawing without.
+static GSErrCode MeasureWindowPicture (bool crop, ImageSize& size)
+{
+    IO::Location location;
+    GSErrCode err = IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &location);
+    if (err != NoError) {
+        return err;
+    }
+    location.AppendToLocal (IO::Name ("TapirWindowImage_" + GS::Guid (GS::Guid::GenerateGuid).ToUniString () + ".png"));
+
+    API_SavePars_Picture savePars = {};
+    savePars.colorDepth = TrueColorDepth;
+    savePars.view2D = true;
+    savePars.crop = crop;
+    err = SaveWindowPicture (location, APIFType_PNGFile, savePars);
+    if (err == NoError && !GetImageFileSize (location, size)) {
+        err = APIERR_GENERAL;
+    }
+    bool exists = false;
+    if (IO::fileSystem.Contains (location, &exists) == NoError && exists) {
+        IO::fileSystem.Delete (location);
+    }
+    return err;
+}
+
+struct RequestedImageSize {
+    Int32 width = 0;        // 0: not given
+    Int32 height = 0;
+    Int32 resolution = 0;
+
+    bool IsGiven () const { return width > 0 || height > 0 || resolution > 0; }
+};
+
+static GS::Optional<GS::ObjectState> CheckWrittenImageSize (const IO::Location& location, const RequestedImageSize& requested, const ImageSize& expected)
+{
+    ImageSize written;
+    if (!GetImageFileSize (location, written)) {
+        return CreateErrorResponse (APIERR_GENERAL, "The image was saved, but its size could not be read back.");
+    }
+    // A side that was not given follows from the drawing, whose edges fall between two pixels.
+    const auto isAsExpected = [] (Int32 requestedSide, double writtenSide, double expectedSide) {
+        return requestedSide > 0 ? writtenSide == requestedSide : std::fabs (writtenSide - expectedSide) <= 2.0 + 0.02 * expectedSide;
+    };
+    if (!isAsExpected (requested.width, written.width, expected.width) || !isAsExpected (requested.height, written.height, expected.height)) {
+        return CreateErrorResponse (APIERR_GENERAL, GS::UniString::Printf ("The image was saved, but Archicad made it %.0f x %.0f pixels instead of %.0f x %.0f.",
+                                                                           written.width, written.height, expected.width, expected.height));
+    }
+    return GS::NoValue;
+}
+
+// API_SavePars_Picture has no size, but the picture of an entire drawing is as large as the drawing
+// is at the current zoom of the window: so the window gets the zoom that gives the wanted size, and
+// its own zoom back after the save.
+static GS::Optional<GS::ObjectState> SaveDrawingInSize (const IO::Location& location, API_FTypeID fileTypeID, API_SavePars_Picture savePars, const RequestedImageSize& requested)
+{
+    API_Box originalBox = {};
+    API_Tranmat tranmat = {};
+    GSErrCode err = ACAPI_View_GetZoom (&originalBox, &tranmat);
+    if (err != NoError || originalBox.xMax <= originalBox.xMin || originalBox.yMax <= originalBox.yMin) {
+        return CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, "Failed to get the zoom of the current window, which an image of a given size needs.");
+    }
+
+    // The magnification of the window compared with its own zoom, around the same center.
+    double magnification = 1.0;
+    const auto magnify = [&] (double newMagnification) -> GSErrCode {
+        magnification = newMagnification;
+        const double centerX = (originalBox.xMin + originalBox.xMax) / 2.0;
+        const double centerY = (originalBox.yMin + originalBox.yMax) / 2.0;
+        const double halfWidth = (originalBox.xMax - originalBox.xMin) / 2.0 / magnification;
+        const double halfHeight = (originalBox.yMax - originalBox.yMin) / 2.0 / magnification;
+        API_Box box = { centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight };
+        return ACAPI_View_Zoom (&box, nullptr, &tranmat);
+    };
+
+    const auto save = [&] () -> GS::Optional<GS::ObjectState> {
+        static const char* const cannotSave = "Failed to save the current window as an image: the current window cannot be saved as a picture (only model, layout and 3D windows can), it is empty, or the file cannot be written.";
+        static const char* const cannotZoom = "Failed to set the zoom that gives the image its size.";
+
+        // Far zoomed in the picture is cut to 4000 pixels, and far zoomed out it is a few pixels or
+        // cannot be saved at all: neither tells the size of the drawing, so it is measured at a zoom
+        // between the two.
+        ImageSize drawing;
+        err = MeasureWindowPicture (false, drawing);
+        for (int i = 0; i < 10 && (err != NoError || drawing.LongerSide () >= MaxDrawingImageSide || drawing.LongerSide () < 1000.0); ++i) {
+            if (err != NoError && i >= 5) {
+                break;
+            }
+            const double step = err != NoError ? 16.0 : drawing.LongerSide () >= MaxDrawingImageSide ? 1.0 / 16.0 : 2000.0 / drawing.LongerSide ();
+            if (magnify (magnification * step) != NoError) {
+                return CreateErrorResponse (APIERR_GENERAL, cannotZoom);
+            }
+            err = MeasureWindowPicture (false, drawing);
+        }
+        if (err != NoError) {
+            return CreateErrorResponse (err, cannotSave);
+        }
+
+        double factor = 1.0;
+        if (requested.resolution > 0) {
+            double scale = 0.0;
+            err = ACAPI_Drawing_GetDrawingScale (&scale);
+            if (err != NoError || scale <= 0.0) {
+                return CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, "Failed to get the drawing scale of the current window, which resolution needs.");
+            }
+            ImageSize window;
+            err = MeasureWindowPicture (true, window);
+            if (err != NoError) {
+                return CreateErrorResponse (err, cannotSave);
+            }
+            const double pixelsPerMeter = window.width / (originalBox.xMax - originalBox.xMin) * magnification;
+            factor = requested.resolution / 0.0254 / scale / pixelsPerMeter;
+        } else {
+            factor = requested.width > 0 ? requested.width / drawing.width : requested.height / drawing.height;
+        }
+        const ImageSize expected = { drawing.width * factor, drawing.height * factor };
+        if (std::round (expected.LongerSide ()) > MaxDrawingImageSide) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("The image would be %.0f x %.0f pixels, but Archicad makes the image of a drawing at most 4000 pixels on its longer side: nothing was written. PublishPublisherSet can give a larger one.",
+                                                                              expected.width, expected.height));
+        }
+
+        // The first guess can miss the wanted side by a few pixels, so the zoom is narrowed down
+        // between one that gives too little and one that gives too much.
+        const double wanted = requested.width > 0 ? requested.width : requested.height;
+        double tooSmall = 0.0;
+        double tooLarge = 0.0;
+        err = magnify (magnification * factor);
+        for (int i = 0; i < 12 && err == NoError && requested.resolution == 0; ++i) {
+            err = MeasureWindowPicture (false, drawing);
+            if (err != NoError) {
+                return CreateErrorResponse (err, cannotSave);
+            }
+            const double side = requested.width > 0 ? drawing.width : drawing.height;
+            if (side == wanted) {
+                break;
+            }
+            (side < wanted ? tooSmall : tooLarge) = magnification;
+            err = magnify (tooSmall > 0.0 && tooLarge > 0.0
+                ? (tooSmall + tooLarge) / 2.0
+                : magnification * (wanted + (side < wanted ? 0.5 : -0.5)) / side);
+        }
+        if (err != NoError) {
+            return CreateErrorResponse (err, cannotZoom);
+        }
+
+        savePars.crop = false;
+        err = SaveWindowPicture (location, fileTypeID, savePars);
+        if (err != NoError) {
+            return CreateErrorResponse (err, cannotSave);
+        }
+        return CheckWrittenImageSize (location, requested, expected);
+    };
+
+    GS::Optional<GS::ObjectState> error = save ();
+    err = ACAPI_View_Zoom (&originalBox, nullptr, &tranmat);
+    if (err != NoError && !error.HasValue ()) {
+        return CreateErrorResponse (err, "The image was saved, but the zoom of the window could not be put back.");
+    }
+    return error;
+}
+
+// The picture of the 3D window has the size of the window: so the window gets the wanted size, and
+// its own size back after the save.
+static GS::Optional<GS::ObjectState> Save3DWindowInSize (const IO::Location& location, API_FTypeID fileTypeID, const API_SavePars_Picture& savePars, const RequestedImageSize& requested)
+{
+    API_3DWindowInfo original = {};
+    GSErrCode err = ACAPI_View_Get3DWindowSets (&original);
+    if (err != NoError || original.hSize <= 0 || original.vSize <= 0) {
+        return CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, "Failed to get the size of the 3D window.");
+    }
+
+    // The zoom of the 3D window is in pixels from its corner: after a resize alone the view would stay
+    // in that corner in its old size, so it is enlarged with the window, around the center.
+    const auto resize = [&] (short width, short height) -> GSErrCode {
+        const double enlargement = std::min (static_cast<double> (width) / original.hSize, static_cast<double> (height) / original.vSize);
+        API_3DWindowInfo windowInfo = original;
+        windowInfo.setWindowSize = true;
+        windowInfo.setZoom = true;
+        windowInfo.hSize = width;
+        windowInfo.vSize = height;
+        windowInfo.zoomScaleX = original.zoomScaleX * enlargement;
+        windowInfo.zoomScaleY = original.zoomScaleY * enlargement;
+        windowInfo.zoomDispX = width / 2.0 + (original.zoomDispX - original.hSize / 2.0) * enlargement;
+        windowInfo.zoomDispY = -height / 2.0 + (original.zoomDispY + original.vSize / 2.0) * enlargement;
+        const GSErrCode resizeErr = ACAPI_View_Change3DWindowSets (&windowInfo);
+        if (resizeErr != NoError) {
+            return resizeErr;
+        }
+        // Archicad resets the zoom when it resizes the window (#2470), so it is set again.
+        windowInfo.setWindowSize = false;
+        return ACAPI_View_Change3DWindowSets (&windowInfo);
+    };
+
+    GS::Optional<GS::ObjectState> error;
+    const ImageSize expected = { static_cast<double> (requested.width), static_cast<double> (requested.height) };
+    ImageSize windowSize = expected;
+    for (int i = 0; i < 2; ++i) {
+        err = resize (static_cast<short> (windowSize.width), static_cast<short> (windowSize.height));
+        if (err != NoError) {
+            error = CreateErrorResponse (err, "Failed to give the 3D window the size of the image.");
+            break;
+        }
+        err = SaveWindowPicture (location, fileTypeID, savePars);
+        if (err != NoError) {
+            error = CreateErrorResponse (err, "Failed to save the 3D window as an image: the file cannot be written, or the image is too large.");
+            break;
+        }
+        error = CheckWrittenImageSize (location, requested, expected);
+        ImageSize written;
+        if (!error.HasValue () || !GetImageFileSize (location, written)) {
+            break;
+        }
+        // On a Retina Mac the image has more pixels than the window has points.
+        windowSize.width = std::max (1.0, std::round (windowSize.width * expected.width / written.width));
+        windowSize.height = std::max (1.0, std::round (windowSize.height * expected.height / written.height));
+    }
+
+    err = resize (original.hSize, original.vSize);
+    if (err != NoError && !error.HasValue ()) {
+        return CreateErrorResponse (err, "The image was saved, but the size of the 3D window could not be put back.");
+    }
+    return error;
+}
+
 GS::ObjectState SaveCurrentWindowAsImageCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::UniString imageFilePath;
@@ -4595,14 +4875,36 @@ GS::ObjectState SaveCurrentWindowAsImageCommand::Execute (const GS::ObjectState&
     }
     const bool view2D = currentWindow.typeID != APIWind_3DModelID;
 
+    RequestedImageSize requestedSize;
+    const std::pair<const char*, Int32*> sizeParameters[] = { { "width", &requestedSize.width }, { "height", &requestedSize.height }, { "resolution", &requestedSize.resolution } };
+    for (const auto& sizeParameter : sizeParameters) {
+        Int32& value = *sizeParameter.second;
+        if (parameters.Contains (sizeParameter.first) && (!parameters.Get (sizeParameter.first, value) || value < 1 || value > 32767)) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString (sizeParameter.first) + " must be an integer from 1 to 32767.");
+        }
+    }
+    if (requestedSize.IsGiven ()) {
+        if (view2D) {
+            if ((requestedSize.width > 0) + (requestedSize.height > 0) + (requestedSize.resolution > 0) != 1) {
+                return CreateErrorResponse (APIERR_BADPARS, "Give only one of width, height and resolution for a 2D window: the other side of the image follows from the proportions of the window.");
+            }
+            if (parameters.Contains ("entireDrawing") && !entireDrawing) {
+                return CreateErrorResponse (APIERR_BADPARS, "An image with a given width, height or resolution always covers the entire drawing: leave out entireDrawing, or the size.");
+            }
+        } else {
+            if (requestedSize.width == 0 || requestedSize.height == 0 || requestedSize.resolution > 0) {
+                return CreateErrorResponse (APIERR_BADPARS, "Give width and height together for the 3D window, without resolution.");
+            }
+            if (static_cast<double> (requestedSize.width) * requestedSize.height > Max3DImagePixels) {
+                return CreateErrorResponse (APIERR_BADPARS, "The image would have more than 100 million pixels: nothing was written.");
+            }
+        }
+    }
+
     const GS::UniString overwriteRefusal = GetOverwriteRefusal (parameters, location);
     if (!overwriteRefusal.IsEmpty ()) {
         return CreateErrorResponse (APIERR_BADPARS, overwriteRefusal);
     }
-
-    API_FileSavePars fileSavePars = {};
-    fileSavePars.fileTypeID = fileTypeID;
-    fileSavePars.file = &location;
 
     API_SavePars_Picture savePars = {};
     savePars.colorDepth = colorDepthID;
@@ -4611,12 +4913,26 @@ GS::ObjectState SaveCurrentWindowAsImageCommand::Execute (const GS::ObjectState&
     // crop means "crop to the current zoom"; the Entire Drawing option is its opposite.
     savePars.crop = !entireDrawing;
 
-    const GSErrCode err = ACAPI_ProjectOperation_Save (&fileSavePars, &savePars);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to save the current window as an image: the current window cannot be saved as a picture (only model, layout and 3D windows can), or the file cannot be written.");
+    if (requestedSize.IsGiven ()) {
+        const GS::Optional<GS::ObjectState> error = view2D
+            ? SaveDrawingInSize (location, fileTypeID, savePars, requestedSize)
+            : Save3DWindowInSize (location, fileTypeID, savePars, requestedSize);
+        if (error.HasValue ()) {
+            return error.Get ();
+        }
+    } else {
+        const GSErrCode err = SaveWindowPicture (location, fileTypeID, savePars);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to save the current window as an image: the current window cannot be saved as a picture (only model, layout and 3D windows can), or the file cannot be written.");
+        }
     }
 
     GS::ObjectState response ("imageFilePath", imageFilePath);
+    ImageSize writtenSize;
+    if (GetImageFileSize (location, writtenSize)) {
+        response.Add ("width", static_cast<Int32> (writtenSize.width));
+        response.Add ("height", static_cast<Int32> (writtenSize.height));
+    }
     if (view2D) {
         // The same data GetView2DTransformations reports for the current database,
         // so a caller can map the pixels of the image back to model coordinates.
@@ -4794,7 +5110,10 @@ GS::Optional<GS::UniString> GetGeoLocationCommand::GetRawResponseSchema () const
 GS::ObjectState GetGeoLocationCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
 {
     API_GeoLocation apiGeoLocation = {};
-    ACAPI_GeoLocation_GetGeoLocation (&apiGeoLocation);
+    const GSErrCode err = ACAPI_GeoLocation_GetGeoLocation (&apiGeoLocation);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the geolocation.");
+    }
 
     GS::ObjectState surveyPoint (
         "position", GS::ObjectState (
@@ -5098,7 +5417,8 @@ GS::ObjectState GetCoordinateOriginsCommand::Execute (const GS::ObjectState& /*p
     return response;
 }
 
-// The fields of File > Info > Project Notes, in the order of API_ProjectNoteInfo.
+// The fields of API_ProjectNoteInfo, in its order: fields of File > Info > Project Info, not of the Project Notes
+// palette, which the Archicad API does not reach (#4026). notes holds 1023 bytes, the others 255.
 static const char* ProjectNotesPropertiesSchema = R"(
             "client": {
                 "type": "string",
@@ -5142,7 +5462,7 @@ static const char* ProjectNotesPropertiesSchema = R"(
             },
             "dateOfIssue": {
                 "type": "string",
-                "description": "Date of issue (free text, as typed in Project Notes)."
+                "description": "Date of issue (free text, as typed in Project Info)."
             },
             "keywords": {
                 "type": "string",
@@ -5150,7 +5470,7 @@ static const char* ProjectNotesPropertiesSchema = R"(
             },
             "notes": {
                 "type": "string",
-                "description": "Notes."
+                "description": "The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write."
             })";
 
 GetProjectNotesCommand::GetProjectNotesCommand () :
@@ -5425,31 +5745,8 @@ GS::Optional<GS::UniString> GetSunSettingsCommand::GetRawResponseSchema () const
                 "description": "The sun position for the project's date, time and location."
             },
             "sunLight": {
-                "type": "object",
-                "description": "The sun and ambient light settings of the project. Missing when Archicad cannot report them.",
-                "properties": {
-                    "sunColor": {
-                        "$ref": "#/ColorRGB"
-                    },
-                    "sunIntensity": {
-                        "type": "integer",
-                        "description": "The intensity of the sun light in percent."
-                    },
-                    "ambientColor": {
-                        "$ref": "#/ColorRGB"
-                    },
-                    "ambientIntensity": {
-                        "type": "integer",
-                        "description": "The intensity of the ambient light in percent."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "sunColor",
-                    "sunIntensity",
-                    "ambientColor",
-                    "ambientIntensity"
-                ]
+                "$ref": "#/SunLightSettings",
+                "description": "Missing when Archicad cannot report them."
             }
         },
         "additionalProperties": false,
@@ -7129,17 +7426,7 @@ static GS::ObjectState SetReferenceLevelsPage (const GS::ObjectState& pageFields
 
 #endif
 
-// The "required" list of a preferences object: every field in the response of
-// GetProjectPreferences, none in the input of SetProjectPreferences, where a
-// missing field keeps its value.
-static GS::UniString GetProjectPreferencesRequiredFields (bool allFieldsRequired, const GS::UniString& fields)
-{
-    if (allFieldsRequired) {
-        return GS::UniString ("\"required\": [") + fields + "]";
-    }
-    return "\"required\": []";
-}
-
+// Complete preference reads and partial updates use separate shared contracts.
 static GS::UniString GetWorkingUnitsSchema (bool allFieldsRequired)
 {
     if (allFieldsRequired) {
@@ -7190,135 +7477,26 @@ static GS::UniString GetFloorPlanCutPlaneSchema (bool allFieldsRequired)
 
 static GS::UniString GetLegacySchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Legacy page: settings kept for compatibility with projects made in earlier Archicad versions.",
-        "properties": {
-            "columnIntersectionPriority": {
-                "type": "integer",
-                "description": "The priority of columns when they intersect other elements, as set on the page."
-            },
-            "aboveHomeStoryLineTypeId": {
-                "$ref": "#/AttributeId",
-                "description": "The line type of construction elements shown above their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
-            },
-            "belowHomeStoryLineTypeId": {
-                "$ref": "#/AttributeId",
-                "description": "The line type of construction elements shown below their home story. It affects library parts only when their Use Symbol Linetypes checkbox is off, and not ghost story elements."
-            },
-            "roofContourDisplay": {
-                "type": "string",
-                "description": "How roofs are shown: with all their visible contours, or only with their top surface (the earlier way).",
-                "enum": [
-                    "AllVisibleContours",
-                    "OnlyTheTopSurface"
-                ]
-            },
-            "useLegacyIntersections": {
-                "type": "boolean",
-                "description": "Use the legacy intersection and surface methods for model elements."
-            },
-            "hideZonesOnSections": {
-                "type": "boolean",
-                "description": "Hide zones on sections."
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("columnIntersectionPriority", "aboveHomeStoryLineTypeId", "belowHomeStoryLineTypeId", "roofContourDisplay", "useLegacyIntersections", "hideZonesOnSections")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/LegacyPreferences"})";
+    }
+    return R"({"$ref": "#/LegacyPreferencesUpdate"})";
 }
 
 static GS::UniString GetImagingAndCalculationSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Imaging and Calculation page of the Work Environment (Options > Work Environment), not of the Project Preferences: these settings belong to the user's Archicad, not to the project.",
-        "properties": {
-            "autoRebuild3D": {
-                "type": "boolean",
-                "description": "Rebuild the 3D window whenever it is brought to the front."
-            },
-            "activate3DOnChange": {
-                "type": "boolean",
-                "description": "Bring the 3D window to the front whenever the 3D projection settings or the rendering mode change."
-            },
-            "keepZoomedSection": {
-                "type": "boolean",
-                "description": "Keep the magnified detail of a section window when it is rebuilt."
-            },
-            "showProgressWindow": {
-                "type": "boolean",
-                "description": "Show the 3D progress window."
-            },
-            "interruptOnError": {
-                "type": "boolean",
-                "description": "Interrupt imaging processes with error messages."
-            },
-            "progressSounds": {
-                "type": "boolean",
-                "description": "Play sounds for 3D processes."
-            },
-            "generate3DReport": {
-                "type": "boolean",
-                "description": "Write the 3D report."
-            },
-            "reportLevel": {
-                "type": "string",
-                "description": "The level of detail of the 3D report.",
-                "enum": [
-                    "No",
-                    "Brief",
-                    "Short",
-                    "Detailed",
-                    "Full"
-                ]
-            },
-            "selectedElementsListing": {
-                "type": "string",
-                "description": "How selected elements are listed: ShowAlert asks each time, ListAll lists every selected element, UseFilters applies the filters set for the listing.",
-                "enum": [
-                    "ShowAlert",
-                    "ListAll",
-                    "UseFilters"
-                ]
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("autoRebuild3D", "activate3DOnChange", "keepZoomedSection", "showProgressWindow", "interruptOnError", "progressSounds", "generate3DReport", "reportLevel", "selectedElementsListing")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/ImagingAndCalculationPreferences"})";
+    }
+    return R"({"$ref": "#/ImagingAndCalculationPreferencesUpdate"})";
 }
 
 static GS::UniString GetLayoutsSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Layouts page.",
-        "properties": {
-            "masterItemsColor": {
-                "$ref": "#/ColorRGB",
-                "description": "The color master items are shown in on layouts, when useOwnMasterItemsColor is false."
-            },
-            "useOwnMasterItemsColor": {
-                "type": "boolean",
-                "description": "Show the master items in their own colors instead of masterItemsColor."
-            },
-            "adjustDrawingFrameToViewZoom": {
-                "type": "boolean",
-                "description": "When a model view is placed onto a layout, fit its drawing frame to the zoomed area of the view."
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("masterItemsColor", "useOwnMasterItemsColor", "adjustDrawingFrameToViewZoom")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/LayoutPreferences"})";
+    }
+    return R"({"$ref": "#/LayoutPreferencesUpdate"})";
 }
 
 // Not named Get...Schema: the docs generator reads such a call without
@@ -7326,94 +7504,16 @@ static GS::UniString GetLayoutsSchema (bool allFieldsRequired)
 static GS::UniString BuildDataSafetySchema ()
 {
     return R"({
-        "type": "object",
-        "description": "The Data Safety page. Read only: Archicad does not let add-ons change it, so SetProjectPreferences has no dataSafety page.",
-        "properties": {
-            "temporaryFolder": {
-                "type": "string",
-                "description": "The path of the folder Archicad keeps its temporary files in; empty when Archicad gives none."
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "temporaryFolder"
-        ]
+        "$ref": "#/DataSafetyPreferences"
     })";
 }
 
 static GS::UniString GetCalculationRulesSchema (bool allFieldsRequired)
 {
-    GS::UniString schema = R"({
-        "type": "object",
-        "description": "The Calculation Rules page: the conditional rules that leave small holes out of element quantities, and the fills counted as insulation and air in walls, roofs and shells. A list given to SetProjectPreferences replaces the whole list on the page.",
-        "properties": {
-            "elementRules": {
-                "type": "array",
-                "description": "The conditional element rules. Each rule ignores the holes smaller than its holeLimit in a quantity (propertyType) of the given element types.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyType": {
-                            "type": "string",
-                            "description": "The quantity the rule applies to. Volume rules can apply to walls, slabs, roofs, shells and beams, Surface rules to walls, slabs, roofs and shells, Length rules to walls only.",
-                            "enum": [
-                                "Volume",
-                                "Surface",
-                                "Length"
-                            ]
-                        },
-                        "holeLimit": {
-                            "type": "number",
-                            "description": "The hole size limit: holes smaller than this are ignored in the quantity. In SI units, as Archicad stores it.",
-                            "minimum": 0
-                        },
-                        "elementTypes": {
-                            "type": "array",
-                            "description": "The element types the rule applies to.",
-                            "items": {
-                                "type": "string",
-                                "enum": [
-                                    "Wall",
-                                    "Slab",
-                                    "Roof",
-                                    "Shell",
-                                    "Beam"
-                                ]
-                            },
-                            "minItems": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "propertyType",
-                        "holeLimit",
-                        "elementTypes"
-                    ]
-                }
-            },
-            "wallInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in walls."
-            },
-            "wallAirFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as air in walls."
-            },
-            "roofInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in roofs."
-            },
-            "shellInsulationFills": {
-                "$ref": "#/AttributeIds",
-                "description": "The fills counted as insulation in shells."
-            }
-        },
-        "additionalProperties": false,
-        )";
-    schema += GetProjectPreferencesRequiredFields (allFieldsRequired, R"("elementRules", "wallInsulationFills", "wallAirFills", "roofInsulationFills", "shellInsulationFills")");
-    schema += R"(
-    })";
-    return schema;
+    if (allFieldsRequired) {
+        return R"({"$ref": "#/CalculationRulePreferences"})";
+    }
+    return R"({"$ref": "#/CalculationRulePreferencesUpdate"})";
 }
 
 GetProjectPreferencesCommand::GetProjectPreferencesCommand () :

@@ -1,0 +1,36 @@
+{
+    "slug": "wall-cladding-auto-place",
+    "name": "Wall Cladding Auto-Place",
+    "summary": "Places a cladding object along the outer face of the selected walls, with mitred or butt-jointed corners and the cladding opened around windows and doors.",
+    "category": "modeling-geometry",
+    "tags": ["walls", "cladding", "facade", "objects", "curved-walls", "openings"],
+    "author": { "name": "AhnHG", "github": "Archi-AHG", "discord": "godfather03905" },
+    "license": "MIT",
+    "entry": "WallCladdingAutoPlace.py",
+    "versions": [
+        {
+            "version": "1.2.0",
+            "archicadVersions": [30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "An object that bends (arcOn and arcR parameters) is placed as one object along each curved wall. A wall curved by exactly 180 degrees is clad on its real outer face instead of the opposite half circle. Where two pieces meet in line (a straight wall running on into a curved one, the cut between windows), an object with a runPos parameter gets the join mode at both ends and its distance along the run, so it draws no end line and its ribs run on."
+        },
+        {
+            "version": "1.1.0",
+            "archicadVersions": [30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "Choose the cladding object by selecting a placed one (Use selected, or select it with the walls) instead of typing its name; the pieces can take its settings. The name field keeps the last names used. Walls joined end to end are clad on one side all along, and curved walls get enough pieces to follow the curve within 10 mm."
+        },
+        {
+            "version": "1.0.1",
+            "archicadVersions": [30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "A Help button that explains the fields, corners, openings and how to place again or remove."
+        },
+        {
+            "version": "1.0.0",
+            "archicadVersions": [30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "First version."
+        }
+    ]
+}

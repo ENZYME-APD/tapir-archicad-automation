@@ -8,12 +8,14 @@
 #include "File.hpp"
 #include "Location.hpp"
 #include "MissingIndices.hpp"
+#include "PolygonGeometry.hpp"
 #ifdef ServerMainVers_2900
 #include "ACAPI/Favorite.hpp"
 #include "FileSystem.hpp"
 #include "Folder.hpp"
 #endif
 
+#include <memory>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -84,6 +86,28 @@ static bool IsFloorPlanOnlyModelElementType (API_ElemTypeID elemTypeID)
         case API_MeshID:
         case API_RailingID:
         case API_CurtainWallID:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Objects and lamps are placed in the floor plan, or as 2D symbols in a worksheet, a detail or a
+// layout (#2018), but not in a model view's own database. Created without a databaseId while an
+// elevation was the current database, a chair asked for on story 1 at z 3.5 came out on story 0 at
+// z 0 with a success, and stayed there for MoveElements and ModifyObjects (#4365). So from a
+// section, an elevation, an interior elevation or a 3D Document they are created on the floor plan,
+// as the model elements above are.
+static bool IsObjectCreatedOnFloorPlanFrom (API_ElemTypeID elemTypeID, API_WindowTypeID databaseTypeID)
+{
+    if (elemTypeID != API_ObjectID && elemTypeID != API_LampID) {
+        return false;
+    }
+    switch (databaseTypeID) {
+        case APIWind_SectionID:
+        case APIWind_ElevationID:
+        case APIWind_InteriorElevationID:
+        case APIWind_DocumentFrom3DID:
             return true;
         default:
             return false;
@@ -331,14 +355,26 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     parameters.Get (arrayFieldName, dataArray);
 
     GS::ObjectState response;
-    const auto& elements = response.AddList<GS::ObjectState> ("elements");
+    // The answers of the items, added to the response at the end, so a new element whose settings
+    // Archicad dropped when the undoable command ended can still fail its item (#3693).
+    GS::Array<GS::ObjectState> elementResults;
+    const auto elements = [&elementResults] (const GS::ObjectState& result) { elementResults.Push (result); };
+    struct AfterCommandCheck {
+        UIndex                  resultIndex;
+        API_Guid                guid;
+        const GS::ObjectState*  data;
+    };
+    GS::Array<AfterCommandCheck> afterCommandChecks;
 
     const GS::UniString elemTypeName = GetElementTypeNonLocalizedName (elemTypeID);
     const Stories stories = GetStories ();
     // Whether the items of this command take a layerIndex, so the error for a missing default layer
-    // can tell to pass one (CreateRailings and CreateCurtainWalls have none).
-    const GS::Optional<GS::UniString> inputSchema = GetInputParametersSchema ();
-    const bool takesLayerIndex = inputSchema.HasValue () && inputSchema.Get ().Contains ("\"layerIndex\"");
+    // can tell to pass one (CreateRailings and CreateCurtainWalls have none). The schema names the record of an item
+    // ("$ref": "#/SlabCreationData"), so its fields are in the common definitions the command uses.
+    const auto hasLayerIndex = [] (const GS::Optional<GS::UniString>& schema) {
+        return schema.HasValue () && schema.Get ().Contains ("\"layerIndex\"");
+    };
+    const bool takesLayerIndex = hasLayerIndex (GetInputParametersSchema ()) || hasLayerIndex (GetSchemaDefinitions ());
 
     // Optional top-level "databaseId" of the 2D Create* commands (#1602) and of CreateObjects
     // and CreateLamps (#2018, e.g. a legend of symbols in a worksheet): the elements are
@@ -377,11 +413,13 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             ACAPI_Database_ChangeCurrentDatabase (&modelPreviousDatabase);
         }
     });
-    if (databaseIdOs == nullptr && IsFloorPlanOnlyModelElementType (elemTypeID)) {
+    if (databaseIdOs == nullptr) {
         API_DatabaseInfo currentDatabase = {};
         if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
-            currentDatabase.typeID != APIWind_FloorPlanID &&
-            currentDatabase.typeID != APIWind_3DModelID)
+            ((IsFloorPlanOnlyModelElementType (elemTypeID) &&
+              currentDatabase.typeID != APIWind_FloorPlanID &&
+              currentDatabase.typeID != APIWind_3DModelID) ||
+             IsObjectCreatedOnFloorPlanFrom (elemTypeID, currentDatabase.typeID)))
         {
             const GSErrCode switchErr = SwitchCurrentDatabaseToFloorPlan (modelPreviousDatabase, modelDatabaseSwitched);
             if (switchErr != NoError) {
@@ -496,6 +534,8 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         bool favoriteApplied = false;
 
         for (const GS::ObjectState& data : dataArray) {
+            // The layer of the item's favorite when the project does not have it (#4108).
+            Int32 favoriteMissingLayer = 0;
             if (anyFavoriteName) {
                 GS::UniString favoriteName;
                 const bool hasFavoriteName = data.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
@@ -503,20 +543,14 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
 #ifdef ServerMainVers_2900
                     const GSErrCode favoriteErr = elemTypeID == API_RailingID
                         ? ApplyRailingFavoriteToDefaults (favoriteName)
-                        : ApplyFavoriteToElementDefaults (favoriteName, elemTypeID);
+                        : ApplyFavoriteToElementDefaults (favoriteName, elemTypeID, &favoriteMissingLayer);
 #else
-                    const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, elemTypeID);
+                    const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, elemTypeID, &favoriteMissingLayer);
 #endif
                     if (favoriteErr != NoError) {
-                        // Say which of the two usual causes it was: ApplyFavoriteToElementDefaults
-                        // answers APIERR_REFUSEDPAR for a favorite of another element type, and
-                        // passes on the ACAPI_Favorite_Get error when no favorite has this name
-                        // (a typo, trailing space or different case in the name is the usual reason).
-                        const GS::UniString reason = favoriteErr == APIERR_REFUSEDPAR
-                            ? GS::UniString ("it is not a " + elemTypeName + " favorite")
-                            : GS::UniString ("no favorite with this exact name was found");
                         elements (CreateErrorResponse (favoriteErr,
-                            "Failed to apply favoriteName '" + favoriteName + "' to the " + elemTypeName + " defaults: " + reason + "."));
+                            "Failed to apply favoriteName '" + favoriteName + "' to the " + elemTypeName + " defaults: " +
+                            GetApplyFavoriteFailureReason (favoriteErr, elemTypeName) + "."));
                         continue;
                     }
                     favoriteApplied = true;
@@ -543,6 +577,12 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             if (err != NoError) {
                 elements (CreateErrorResponse (err, "Failed to read the " + elemTypeName + " defaults."));
                 continue;
+            }
+            if (favoriteMissingLayer != 0) {
+                // The favorite was applied on the Archicad Layer only because its own layer is gone:
+                // put that layer back, so the item's layerIndex replaces it, or the check below
+                // refuses the item naming the favorite and its layer.
+                element.header.layer = ACAPI_CreateAttributeIndex (favoriteMissingLayer);
             }
             auto os = SetTypeSpecificParameters (element, memo, stories, data);
             if (os.HasValue ()) {
@@ -655,6 +695,9 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             notification.elemHead = element.header;
             AddElementNotificationClientCommand::ElementEventHandlerProc (&notification);
 
+            if (HasSettingsToCheckAfterCommand (data)) {
+                afterCommandChecks.Push ({ elementResults.GetSize (), element.header.guid, &data });
+            }
             elements (CreateElementIdObjectState (element.header.guid));
         }
 
@@ -685,6 +728,21 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     if (!databaseRefusal.IsEmpty ()) {
         return CreateErrorResponse (APIERR_BADDATABASE, databaseRefusal);
     }
+    // Read back once the undoable command has ended: Archicad may drop a setting it still held
+    // inside the command (#3693). Such a new element is deleted again and its item fails.
+    for (const AfterCommandCheck& check : afterCommandChecks) {
+        const GS::UniString notKept = GetSettingsNotKeptAfterCommand (check.guid, *check.data);
+        if (notKept.IsEmpty ()) {
+            continue;
+        }
+        GS::UniString deleted;
+        ACAPI_CallUndoableCommand ("Delete unfinished " + elemTypeName, [&] () -> GSErrCode {
+            deleted = DeleteUnfinishedElement (check.guid);
+            return NoError;
+        });
+        elementResults[check.resultIndex] = CreateErrorResponse (APIERR_REFUSEDPAR, "Archicad did not keep every setting of the new " + elemTypeName + " once it was created:" + notKept + " The " + elemTypeName + " was not finished, " + (deleted.IsEmpty () ? GS::UniString ("and it could not be deleted again") : deleted) + ".");
+    }
+    response.Add ("elements", elementResults);
     return response;
 }
 
@@ -712,132 +770,28 @@ GS::Optional<GS::ObjectState> ApplyLayerIndexFromParameters (const GS::ObjectSta
     return GS::NoValue;
 }
 
+// For the commands whose layerIndex takes effect only when it is positive (a 0 or negative index keeps
+// the layer of the tool defaults): a positive layerIndex is checked as ApplyLayerIndexFromParameters
+// checks it. CreateTexts put a text on a locked layer given by layerIndex, which DeleteElements then
+// could not delete, while CreateMeshes refused the same layer (#4465).
+GS::Optional<GS::ObjectState> ApplyPositiveLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element)
+{
+    Int32 layerIndex = 0;
+    if (!parameters.Get ("layerIndex", layerIndex) || layerIndex <= 0) {
+        return GS::NoValue;
+    }
+    return ApplyLayerIndexFromParameters (parameters, element);
+}
+
 GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "columnsData": {
                 "type": "array",
                 "description": "Array of data to create Columns.",
-                "items": {
-                    "type": "object",
-                    "description": "The parameters of the new Column.",
-                    "properties": {
-                        "favoriteName": {
-                            "type": "string",
-                            "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                        },
-                        "id": {
-                            "type": "string",
-                            "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                        },
-                        "drawIndex": {
-                            "$ref": "#/NewElementDrawIndex"
-                        },
-                        "layerIndex": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-                        },
-                        "coordinates": {
-                            "type": "object",
-                            "description" : "3D coordinate.",
-                            "properties" : {
-                                "x": {
-                                    "type": "number",
-                                    "description" : "X value of the coordinate."
-                                },
-                                "y" : {
-                                    "type": "number",
-                                    "description" : "Y value of the coordinate."
-                                },
-                                "z" : {
-                                    "type": "number",
-                                    "description" : "Z value of the coordinate."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required" : [
-                                "x",
-                                "y",
-                                "z"
-                            ]
-                        },
-                        "height": {
-                            "type": "number",
-                            "description": "Optional explicit column height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or of the tool defaults. Cannot be combined with a non-zero relativeTopStory.",
-                            "minimum": 0.0, "not": {"enum": [0.0]}
-                        },
-                        "relativeTopStory": {
-                            "type": "integer",
-                            "description": "Optional link of the column's top to another story, relative to its home story (1 is the story above); 0 means an explicit height. With a non-zero value Archicad computes the height from the story levels and topOffset. The linked story must exist. Cannot be combined with height. When omitted, the top link of the favorite or of the tool defaults is kept."
-                        },
-                        "topOffset": {
-                            "type": "number",
-                            "description": "Optional offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when the top is linked (relativeTopStory non-zero, given here or kept from the favorite or the tool defaults)."
-                        },
-                        "axisRotationAngle": {
-                            "type": "number",
-                            "description": "Optional column rotation angle in radians."
-                        },
-                        "slantAngle": {
-                            "type": "number",
-                            "description": "Optional slant angle in radians. A non-zero value also makes the column slanted, unless isSlanted is given explicitly."
-                        },
-                        "isSlanted": {
-                            "type": "boolean",
-                            "description": "Optional explicit slanted state. By default it is derived from slantAngle."
-                        },
-                        "slantDirectionAngle": {
-                            "type": "number",
-                            "description": "Optional rotation angle of the slanted column on the horizontal plane in radians."
-                        },
-                        "width": {
-                            "type": "number",
-                            "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the width; give buildingMaterialId to make a basic cross section of this size.",
-                            "minimum": 0.0, "not": {"enum": [0.0]}
-                        },
-                        "depth": {
-                            "type": "number",
-                            "description": "Cross section depth (height) of the column. Applied to all segments. Only effective for rectangular columns. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the depth; give buildingMaterialId to make a basic cross section of this size.",
-                            "minimum": 0.0, "not": {"enum": [0.0]}
-                        },
-                        "coreAnchor": {
-                            "$ref": "#/ColumnCoreAnchor"
-                        },
-                        "circleBased": {
-                            "type": "boolean",
-                            "description": "True for a round column cross section, false for rectangular. Ignored if profileId is also given. Applied to all segments."
-                        },
-                        "isWidthAndHeightLinked": {
-                            "type": "boolean",
-                            "description": "When true, width and depth are kept equal (a round cross section too): a width, or else a depth, given alone sets both. A width and a depth given together with different values make them independent, unless this is given too. When omitted, the tool default (or favoriteName) is used. Applied to all segments."
-                        },
-                        "buildingMaterialId": {
-                            "$ref": "#/AttributeId",
-                            "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments."
-                        },
-                        "profileId": {
-                            "$ref": "#/AttributeId",
-                            "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments."
-                        },
-                        "veneer": {
-                            "$ref": "#/ColumnVeneer",
-                            "description": "Veneer of the column (type, thickness, building material); the fields not given come from the tool defaults or favoriteName, thickness 0 creates the column without veneer. Applied to all segments."
-                        },
-                        "begCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the bottom of the new column. When omitted, the column has the bottom cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item." },
-                        "endCut": { "$ref": "#/BeamEndCut", "description": "Optional cut at the top of the new column, for example a Custom cut under a sloped beam. When omitted, the column has the top cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item." },
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "Optional floor index. If omitted, derived from the coordinate's z value."
-                        },)") + ColumnSurfaceAndFillSchemaProperties + R"(
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "coordinates"
-                    ]
-                }
+                "items": { "$ref": "#/ColumnCreationData" }
             }
         },
         "additionalProperties": false,
@@ -952,10 +906,10 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
                 }
             }
             API_AssemblySegmentData& segment = memo.columnSegments[i].assemblySegmentData;
-            ApplySectionSize (segment, hasWidth ? GS::Optional<double> (width) : GS::Optional<double> (), hasDepth ? GS::Optional<double> (depth) : GS::Optional<double> (), hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
             if (hasCircleBased) {
                 segment.circleBased = circleBased;
             }
+            ApplySectionSize (segment, hasWidth ? GS::Optional<double> (width) : GS::Optional<double> (), hasDepth ? GS::Optional<double> (depth) : GS::Optional<double> (), hasIsWidthAndHeightLinked, isWidthAndHeightLinked);
             if (profileIdOs != nullptr) {
                 segment.modelElemStructureType = API_ProfileStructure;
                 segment.profileAttr = GetAttributeIndexFromGuid (API_ProfileID, GetGuidFromObjectState (*profileIdOs));
@@ -1004,93 +958,20 @@ CreateSlabsCommand::CreateSlabsCommand () :
 
 GS::Optional<GS::UniString> CreateSlabsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "slabsData": {
-            "type": "array",
-            "description": "Array of data to create Slabs.",
-            "items": {
-                "type": "object",
-                "description" : "The parameters of the new Slab.",
-                "properties" : {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-                    },
-                    "level": {
-                        "type": "number",
-                        "description" : "The Z coordinate value of the reference line of the slab."	
-                    },
-                    "thickness": {
-                        "type": "number",
-                        "description": "Optional slab thickness. Only takes effect on a Basic (homogeneous) slab - a Composite slab takes its thickness from the composite attribute. Without structureType, buildingMaterialId or compositeId the new slab keeps the structure of the slab tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply.",
-                        "minimum": 0.0, "not": {"enum": [0.0]}
-                    },
-                    "structureType": {
-                        "$ref": "#/SlabStructureType",
-                        "description": "Optional structure of the slab. If omitted, derived from buildingMaterialId or compositeId when one is given, otherwise the slab tool default (or the favorite) is kept."
-                    },
-                    "buildingMaterialId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Building material of a Basic slab. Cannot be combined with compositeId."
-                    },
-                    "compositeId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Composite attribute of a Composite slab. Cannot be combined with buildingMaterialId."
-                    },
-                    "referencePlaneLocation": {
-                        "$ref": "#/SlabReferencePlaneLocation",
-                        "description": "For a basic (homogeneous) slab only 'Top' or 'Bottom' are valid."
-                    },
-                    "polygonCoordinates": { 
-                        "type": "array",
-                        "description": "The 2D coordinates of the edge of the slab.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 3
-                    },
-                    "polygonArcs": {
-                        "type": "array",
-                        "description": "Polygon outline arcs of the slab.",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    },
-                    "holes" : {
-                        "$ref": "#/Holes2D"
-                    },
-                    "floorIndex": {
-                        "type": "integer",
-                        "description": "Optional floor index. If omitted, derived from level."
-                    },)") + SlabSurfaceAndFillSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required" : [
-                    "level",
-                    "polygonCoordinates"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "slabsData": {
+                "type": "array",
+                "description": "Array of data to create Slabs.",
+                "items": { "$ref": "#/SlabCreationData" }
             }
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "slabsData"
-    ]
-})";
+        },
+        "additionalProperties": false,
+        "required": [
+            "slabsData"
+        ]
+    })";
 }
 
 GS::Array<API_PolyArc> GetPolyArcs (const GS::Array<GS::ObjectState>& arcs, Int32 iStart)
@@ -1347,6 +1228,20 @@ API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element)
     return typeId;
 }
 
+GS::UniString GetDegenerateArcSweepReason (double begAngle, double endAngle)
+{
+    constexpr double FullTurn = 2.0 * 3.14159265358979323846;
+    constexpr double AngleTolerance = 1e-9;
+    const double sweep = std::fmod (std::fabs (endAngle - begAngle), FullTurn);
+    if (sweep >= AngleTolerance && FullTurn - sweep >= AngleTolerance) {
+        return {};
+    }
+    if (std::fabs (endAngle - begAngle) < AngleTolerance) {
+        return "begAngle and endAngle are the same angle, which makes an arc of zero length.";
+    }
+    return "endAngle is a whole turn from begAngle, which Archicad keeps as an arc of zero length. Use CreateCircles for a whole circle.";
+}
+
 GS::UniString ComparePolygonMemo (const API_ElementMemo& before, const API_ElementMemo& after, bool withMeshParts)
 {
     const auto count = [] (GSConstHandle handle, size_t itemSize) -> Int32 {
@@ -1405,7 +1300,7 @@ GS::UniString ComparePolygonMemo (const API_ElementMemo& before, const API_Eleme
     return {};
 }
 
-GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details)
+GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details, bool withBoundaryMethod)
 {
     GS::ObjectState coverFill;
     details.Get ("coverFill", coverFill);
@@ -1420,7 +1315,11 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     details.Get ("linkToSettings", linkToSettings);
     Int32 homeStoryDifference = 0;
     const bool hasHomeStoryDifference = linkToSettings.Get ("homeStoryDifference", homeStoryDifference);
-    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo && !hasHomeStoryDifference) {
+    bool newCreationMode = false;
+    const bool hasNewCreationMode = linkToSettings.Get ("newCreationMode", newCreationMode);
+    GS::UniString boundaryMethod;
+    const bool hasBoundaryMethod = withBoundaryMethod && details.Get ("boundaryMethod", boundaryMethod);
+    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo && !hasHomeStoryDifference && !hasNewCreationMode && !hasBoundaryMethod) {
         return {};
     }
 
@@ -1452,6 +1351,12 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     }
     if (hasHomeStoryDifference && zone.linkToSettings.homeStoryDifference != homeStoryDifference) {
         add (GS::UniString::Printf ("linkToSettings.homeStoryDifference (it stayed %d)", static_cast<int> (zone.linkToSettings.homeStoryDifference)));
+    }
+    if (hasNewCreationMode && zone.linkToSettings.newCreationMode != newCreationMode) {
+        add (GS::UniString ("linkToSettings.newCreationMode (it stayed ") + (zone.linkToSettings.newCreationMode ? "true" : "false") + ")");
+    }
+    if (hasBoundaryMethod && zone.refLineFlag != (boundaryMethod == "ReferenceLine")) {
+        add (GS::UniString ("boundaryMethod (it stayed ") + (zone.refLineFlag ? "ReferenceLine" : "InnerEdge") + ")");
     }
     if (list.IsEmpty ()) {
         return {};
@@ -1586,64 +1491,11 @@ struct ZoneArea {
     std::vector<std::vector<API_Coord>> holes;
 };
 
-// 1 mm, the same as IsSame2DCoordinate: closer than this to an edge is "on" it.
-constexpr double ZoneBoundaryTolerance = 0.001;
 // How far inside an edge its probe point is taken; above the tolerance so that the
 // probe of a shared edge lands clearly outside the neighbouring Zone. Together the two
 // mean that a sliver overlap narrower than about 3 mm (with no crossing edges) is
 // taken as touching, not overlapping.
 constexpr double ZoneProbeOffset = 0.002;
-
-enum class RingPosition {
-    Outside,
-    OnBoundary,
-    Inside
-};
-
-static double SquaredDistance (const API_Coord& a, const API_Coord& b)
-{
-    const double dx = a.x - b.x;
-    const double dy = a.y - b.y;
-    return dx * dx + dy * dy;
-}
-
-static bool IsPointOnSegment (const API_Coord& p, const API_Coord& a, const API_Coord& b)
-{
-    const double abx = b.x - a.x;
-    const double aby = b.y - a.y;
-    const double lengthSquared = abx * abx + aby * aby;
-    double t = 0.0;
-    if (lengthSquared > 0.0) {
-        t = ((p.x - a.x) * abx + (p.y - a.y) * aby) / lengthSquared;
-        t = std::max (0.0, std::min (1.0, t));
-    }
-    const API_Coord closest = { a.x + t * abx, a.y + t * aby };
-    return SquaredDistance (p, closest) <= ZoneBoundaryTolerance * ZoneBoundaryTolerance;
-}
-
-static RingPosition GetRingPosition (const std::vector<API_Coord>& ring, const API_Coord& p)
-{
-    const size_t n = ring.size ();
-    if (n < 3) {
-        return RingPosition::Outside;
-    }
-    bool inside = false;
-    for (size_t i = 0, j = n - 1; i < n; j = i++) {
-        const API_Coord& a = ring[j];
-        const API_Coord& b = ring[i];
-        if (IsPointOnSegment (p, a, b)) {
-            return RingPosition::OnBoundary;
-        }
-        // Even-odd rule: count the edges crossed by the ray from p towards +x.
-        if ((a.y > p.y) != (b.y > p.y)) {
-            const double xAtP = a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y);
-            if (xAtP > p.x) {
-                inside = !inside;
-            }
-        }
-    }
-    return inside ? RingPosition::Inside : RingPosition::Outside;
-}
 
 // Strictly inside the Zone's area: inside its outline and neither in nor on a hole.
 static bool IsStrictlyInsideZone (const ZoneArea& zone, const API_Coord& p)
@@ -2019,25 +1871,26 @@ static GS::Optional<GS::ObjectState> ApplyZoneLetterSize (const GS::ObjectState&
 }
 
 // The link of the zone to its home story (linkToSettings, #3773). Applied by CreateZones (no
-// mask) and, through ApplyZoneSettings, by ModifyZones and SetDetailsOfElements. newCreationMode
-// is an instruction for creating an element, which Archicad does not keep on a change (measured
-// by the field round trip audit), so it is refused there instead of being reported as applied.
+// mask) and, through ApplyZoneSettings, by ModifyZones and SetDetailsOfElements, which read it back
+// (GetUnappliedZoneSettings): a value Archicad does not keep fails the item, and the zone is put back.
 static GS::Optional<GS::ObjectState> ApplyZoneLinkToSettings (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask)
 {
     const GS::ObjectState* linkOS = details.Get ("linkToSettings");
     if (linkOS == nullptr) {
         return {};
     }
-    if (mask != nullptr && linkOS->Contains ("newCreationMode")) {
-        return CreateErrorResponse (APIERR_BADPARS, "linkToSettings.newCreationMode only applies when a zone is created (CreateZones); Archicad does not keep it on an existing zone.");
-    }
     Int32 homeStoryDifference = zone.linkToSettings.homeStoryDifference;
     if (linkOS->Get ("homeStoryDifference", homeStoryDifference)) {
         zone.linkToSettings.homeStoryDifference = static_cast<short> (homeStoryDifference);
     }
-    linkOS->Get ("newCreationMode", zone.linkToSettings.newCreationMode);
+    bool newCreationMode = false;
+    if (linkOS->Get ("newCreationMode", newCreationMode)) {
+        zone.linkToSettings.newCreationMode = newCreationMode;
+    }
     if (mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET ((*mask), API_ZoneType, linkToSettings);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings.homeStoryDifference);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_ZoneType, linkToSettings.newCreationMode);
     }
     return {};
 }
@@ -2106,6 +1959,17 @@ GS::Optional<GS::ObjectState> ApplyZoneSettings (const GS::ObjectState& details,
     const GS::Optional<GS::ObjectState> linkError = ApplyZoneLinkToSettings (details, element.zone, &mask);
     if (linkError.HasValue ()) {
         return linkError;
+    }
+
+    // How an automatic zone finds its boundary: the walls' reference lines or their inner edges
+    // (refLineFlag), as GetDetailsOfElements returns it; read back by GetUnappliedZoneSettings.
+    GS::UniString boundaryMethod;
+    if (details.Get ("boundaryMethod", boundaryMethod)) {
+        if (boundaryMethod != "ReferenceLine" && boundaryMethod != "InnerEdge") {
+            return CreateErrorResponse (APIERR_BADPARS, "boundaryMethod must be ReferenceLine or InnerEdge.");
+        }
+        element.zone.refLineFlag = boundaryMethod == "ReferenceLine";
+        ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, refLineFlag);
     }
 
     return ApplyZoneLevels (details, element.zone, &mask);
@@ -2240,125 +2104,7 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
         "zonesData": {
             "type": "array",
             "description": "Array of data to create Zones.",
-            "items": {
-                "type": "object",
-                "description" : "The parameters of the new Zone.",
-                "properties" : {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "floorIndex": {
-                        "type": "number",
-                        "description" : "Optional story index of the new zone. An automatic zone (geometry.referencePosition) is found around its reference point on this story, which is made active in the floor plan while the zone is created; the previously active story is restored afterwards."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description" : "Name of the zone."
-                    },
-                    "numberStr": {
-                        "type": "string",
-                        "description" : "Zone number."	
-                    },
-                    "categoryAttributeId": {
-                        "$ref": "#/AttributeId",
-                        "description" : "The identifier of the zone category attribute."	
-                    },
-                    "stampPosition": {
-                        "$ref": "#/Coordinate2D",
-                        "description" : "Position of the origin of the zone stamp."
-                    },
-                    "stampAngle": {
-                        "type": "number",
-                        "description" : "Optional zone stamp rotation angle in radians."
-                    },
-                    "fixedStampAngle": {
-                        "type": "boolean",
-                        "description" : "If true, the zone stamp angle remains fixed when the element is rotated."
-                    },
-                    "contourLine": {
-                        "$ref": "#/ZoneContourLine",
-                        "description": "Optional contour line of the zone. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
-                    },
-                    "coverFill": {
-                        "$ref": "#/ZoneCoverFill",
-                        "description": "Optional cover fill of the zone. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
-                    },
-                    "surface": {
-                        "$ref": "#/ZoneSurface",
-                        "description": "Optional 3D surface of the zone (the Model panel). Fields that are left out keep the value of the favorite or of the Zone tool defaults."
-                    },
-                    "polygonDisplay": {
-                        "$ref": "#/ZonePolygonDisplay",
-                        "description": "Optional zone polygon display: Gross uses the reference line of the bounding walls, Net their inner edges. Only has an effect for a zone whose boundary is the reference line of the walls. When omitted, the value of the favorite or of the Zone tool defaults is kept."
-                    },
-                    "stampPen": {
-                        "$ref": "#/ZoneStampPen",
-                        "description": "Optional pen of the zone stamp. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
-                    },
-                    "reducePercent": {
-                        "$ref": "#/ZoneReducePercent",
-                        "description": "Optional percentage the calculated area of the zone is reduced by; 0 means no reduction. When omitted, the value of the favorite or of the Zone tool defaults is kept."
-                    },
-                    "allowOverlap": {
-                        "type": "boolean",
-                        "description" : "Optional, defaults to false. Archicad answers a new zone whose area overlaps an existing zone on the same story with a modal warning dialog that blocks the API until it is dismissed, so by default such an item fails with an error naming the overlapping zone and no element is created for it. Set it to true to skip this check and create the zone anyway; the dialog may then appear. Zones that only touch (a shared edge or corner) do not overlap; curved edges are checked by their chords, and an automatic zone counts as overlapping when its referencePosition lies inside an existing zone."
-                    },
-
-                    "height": {
-                        "type": "number",
-                        "minimum": 0.0, "not": {"enum": [0.0]},
-                        "description" : "Optional height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height); when omitted, the height and top link of the favorite or of the Zone tool defaults are kept. Do not combine with relativeTopStory."
-                    },
-                    "bottomOffset": {
-                        "type": "number",
-                        "description" : "Optional base level of the zone relative to its home story level."
-                    },
-                    "topOffset": {
-                        "type": "number",
-                        "description" : "Optional offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero."
-                    },
-                    "relativeTopStory": {
-                        "type": "number",
-                        "description" : "Optional top link: non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not combine with height."
-                    },
-                    "floorThickness": {
-                        "type": "number",
-                        "minimum": 0.0,
-                        "description" : "Optional thickness of the floor finish (subfloor thickness) of the zone."
-                    },
-                    "roomLSize": {
-                        "type": "number",
-                        "minimum": 0.0, "not": {"enum": [0.0]},
-                        "description" : "Optional letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
-                    },
-                    "linkToSettings": {
-                        "$ref": "#/LinkToSettings",
-                        "description": "Optional link of the zone to its home story. With newCreationMode true, homeStoryDifference (a number of stories) selects the home story relative to the story active in the floor plan, and floorIndex is not used for it; otherwise Archicad fills homeStoryDifference from the home story."
-                    },
-                    "geometry": {
-                        "$ref": "#/ZoneCreationGeometry"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name",
-                    "numberStr",
-                    "geometry"
-                ]
-            }
+            "items": { "$ref": "#/ZoneCreationData" }
         }
     },
     "additionalProperties": false,
@@ -2595,35 +2341,7 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetInputParametersSchema () cons
             "zonesWithDetails": {
                 "type": "array",
                 "description": "Array of Zone elements to modify, with the fields to change. Only the given fields are changed and the omitted fields are kept; the polygon is kept unless geometry is given. The same fields as the ZoneSettings of SetDetailsOfElements, plus geometry and allowOverlap.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "name": { "type": "string", "description": "Name of the zone." },
-                        "numberStr": { "type": "string", "description": "Zone number." },
-                        "categoryAttributeId": { "$ref": "#/AttributeId", "description": "The identifier of the zone category attribute." },
-                        "stampPosition": { "$ref": "#/Coordinate2D", "description": "Position of the origin of the zone stamp." },
-                        "stampAngle": { "type": "number", "description": "Rotation angle of the zone stamp in radians." },
-                        "fixedStampAngle": { "type": "boolean", "description": "If true, the zone stamp angle remains fixed when the element is rotated." },
-                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height), so do not combine it with relativeTopStory in the same call: whichever is applied last wins." },
-                        "bottomOffset": { "type": "number", "description": "Base level of the zone relative to its home story level." },
-                        "topOffset": { "type": "number", "description": "Offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero." },
-                        "relativeTopStory": { "type": "number", "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height." },
-                        "floorThickness": { "type": "number", "minimum": 0.0, "description": "Thickness of the floor finish (subfloor thickness) of the zone." },
-                        "roomLSize": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
-                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created." },
-                        "contourLine": { "$ref": "#/ZoneContourLine", "description": "Contour line of the zone. Only the given fields are changed." },
-                        "coverFill": { "$ref": "#/ZoneCoverFill", "description": "Cover fill of the zone. Only the given fields are changed." },
-                        "surface": { "$ref": "#/ZoneSurface", "description": "3D surface of the zone (the Model panel). Only the given fields are changed." },
-                        "polygonDisplay": { "$ref": "#/ZonePolygonDisplay" },
-                        "stampPen": { "$ref": "#/ZoneStampPen", "description": "Pen of the zone stamp. Only the given fields are changed." },
-                        "reducePercent": { "$ref": "#/ZoneReducePercent" },
-                        "geometry": { "$ref": "#/ManualZoneGeometry", "description": "Optional new polygon of a manual zone (isManual true in GetDetailsOfElements): its outline, arcs and holes, the same geometry as a manual zone of CreateZones. The whole polygon is replaced and the zone keeps its GUID, properties and other settings; the stamp stays where it is unless stampPosition is given too. Refused for an automatic zone, whose polygon Archicad computes from its boundaries (see UpdateZones)." },
-                        "allowOverlap": { "type": "boolean", "description": "Optional, defaults to false, only used with geometry. As in CreateZones: a new polygon that would overlap another zone on the same story fails with an error naming that zone instead of risking Archicad's modal overlap warning, which blocks the API. Set it to true to change the polygon anyway." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
-                }
+                "items": { "$ref": "#/ZoneModificationData" }
             }
         },
         "additionalProperties": false,
@@ -2641,6 +2359,27 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetRawResponseSchema () const
         "additionalProperties": false,
         "required": ["executionResults"]
     })";
+}
+
+// boundaryMethod of ModifyZones (refLineFlag), written on its own, after the other keys, and read back
+// with every write path (WriteFieldsFirstAndReadBack).
+static bool ApplyZoneFieldsWrittenLast (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    GS::UniString boundaryMethod;
+    if (!item.Get ("boundaryMethod", boundaryMethod) || (boundaryMethod != "ReferenceLine" && boundaryMethod != "InnerEdge")) {
+        return false;
+    }
+    wanted.zone.refLineFlag = boundaryMethod == "ReferenceLine";
+    ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, refLineFlag);
+    return true;
+}
+
+static GS::UniString ZoneFieldsWrittenLastNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    if (!item.Contains ("boundaryMethod") || wanted.zone.refLineFlag == got.zone.refLineFlag) {
+        return {};
+    }
+    return GS::UniString ("boundaryMethod (it stayed ") + (got.zone.refLineFlag ? "ReferenceLine" : "InnerEdge") + ")";
 }
 
 GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -2679,8 +2418,8 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            // The zone as it was, to put it back when Archicad does not keep a cover fill origin or angle.
-            const API_Element original = element;
+            // The zone as it was before the first write, put back with one mask for every write when the item fails.
+            ElementWrites writes (element, "zone");
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             auto settingsError = ApplyZoneSettings (item, element, mask);
@@ -2688,6 +2427,11 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 executionResults (CreateFailedExecutionResult (*settingsError));
                 continue;
             }
+
+            // The boundary method is written last: in the command that changed it, Archicad 30 refuses any
+            // further change of an automatic zone, so it could not be put back when another setting is refused.
+            element.zone.refLineFlag = writes.Original ().zone.refLineFlag;
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_ZoneType, refLineFlag);
 
             // Without geometry no memo is passed, so the polygon is kept as it is.
             API_ElementMemo memo = {};
@@ -2722,9 +2466,7 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 memoMask = APIMemoMask_Polygon;
             }
 
-            API_ElementMemo originalMemo = {};
-            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
-            if (memoMask != 0 && ACAPI_Element_GetMemo (element.header.guid, &originalMemo, memoMask) != NoError) {
+            if (memoMask != 0 && writes.KeepMemo (memoMask) != NoError) {
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the polygon of the zone before the change, so nothing was changed."));
                 continue;
             }
@@ -2743,13 +2485,32 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 executionResults (CreateFailedExecutionResult (err, "The zone was modified, but Archicad did not apply topOffset."));
                 continue;
             }
-            const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item);
+            if (item.GetFieldCount () > 2 || !item.Contains ("boundaryMethod")) {
+                writes.Add (writes.Original (), element, mask, memoMask != 0);
+            }
+            const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item, false);
             if (unappliedError.HasValue ()) {
-                const GS::UniString notPutBack = PutElementBack (original, mask, memoMask != 0 ? &originalMemo : nullptr, memoMask,
-                    [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
-                    [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                const GS::UniString notPutBack = PutWholeElementBack (writes.Original (), writes.Mask (), sizeof (API_ZoneType), memoMask != 0 ? &writes.OriginalMemo () : nullptr, memoMask, &writes.MaskAsWritten ());
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                 continue;
+            }
+
+            {
+                API_Element stored = {};
+                stored.header.guid = element.header.guid;
+                err = ACAPI_Element_Get (&stored);
+                if (err != NoError) {
+                    executionResults (writes.PutBackIfFailed (CreateFailedExecutionResult (err, "Failed to read the zone back after the change.")));
+                    continue;
+                }
+                const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (stored, "zone", { API_ZoneID },
+                    [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyZoneFieldsWrittenLast (item, wanted, fieldMask); },
+                    [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return ZoneFieldsWrittenLastNotKept (item, wanted, got); },
+                    writes);
+                if (fieldsError.HasValue ()) {
+                    executionResults (writes.PutBackIfFailed (fieldsError.Get ()));
+                    continue;
+                }
             }
 
             changeReporter.MarkChanged (element.header.guid);
@@ -2762,44 +2523,6 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
 
     return response;
 }
-
-// Shared "line-family settings" properties for Line/PolyLine/Arc/Circle/Spline creation
-// (API_LineType/API_PolyLineType/API_ArcType/API_SplineType all share this exact shape).
-// NOTE: no penWeight field here - confirmed live that a raw penWeight override does not
-// reliably take visible effect in Archicad; assign a linePenIndex whose pen already has the
-// desired weight in the project's pen table instead.
-static const char* LineFamilySettingsSchemaProperties = R"(
-                    "roomSeparator": {
-                        "type": "boolean",
-                        "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
-                    },
-                    "linePenIndex": {
-                        "type": "integer",
-                        "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
-                    },
-                    "lineTypeId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
-                    },
-                    "lineCategory": {
-                        "$ref": "#/LineCategory",
-                        "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
-                    })";
-
-// The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
-static const char* LineArrowsSchemaProperties = R"(
-                    "startArrow": {
-                        "$ref": "#/LineArrowhead",
-                        "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-                    },
-                    "endArrow": {
-                        "$ref": "#/LineArrowhead",
-                        "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-                    },
-                    "linkedArrowAttributes": {
-                        "$ref": "#/LinkedArrowAttributes",
-                        "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
-                    },)";
 
 static GS::Optional<GS::ObjectState> SetLineArrowsParameters (const GS::ObjectState& parameters, const LineArrows& arrows)
 {
@@ -2908,39 +2631,6 @@ static GS::Optional<GS::ObjectState> SetLineFamilySettingsParameters (const GS::
     return {};
 }
 
-// The settings CreatePolylines and ModifyPolylines both take beside the polygon and the
-// arrowheads, written by ApplyPolylineSettings with the keys GetDetailsOfElements returns.
-// penWeightMm, which ApplyPolylineSettings writes too, is only in the schema of CreatePolylines:
-// Archicad 29 (29.0.0 5101) did not keep a pen weight written with ACAPI_Element_Change, so
-// ModifyPolylines does not offer it.
-static const char* PolylineSettingsSchemaProperties = R"(
-                    "linePenIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the polyline contour. Optional parameter."
-                    },
-                    "lineTypeIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "description": "Line type attribute index of the polyline contour. Optional parameter, ignored when lineTypeId is given."
-                    },
-                    "lineTypeId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional line type attribute of the polyline contour, as CreateLineElements and SetDetailsOfElements take it and GetDetailsOfElements returns it. Takes precedence over lineTypeIndex."
-                    },
-                    "roomSeparator": {
-                        "type": "boolean",
-                        "description": "Is this a zone boundary line? Optional parameter."
-                    },
-                    "lineCategory": {
-                        "$ref": "#/LineCategory",
-                        "description": "Optional Line Category of the polyline."
-                    },
-                    "drawSegmentMode": {
-                        "$ref": "#/PolylineDrawSegmentMode"
-                    },)";
-
 CreatePolylinesCommand::CreatePolylinesCommand () :
     CreateElementsCommandBase ("CreatePolylines", API_PolyLineID, "polylinesData")
 {
@@ -2948,72 +2638,24 @@ CreatePolylinesCommand::CreatePolylinesCommand () :
 
 GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "polylinesData": {
-            "type": "array",
-            "description": "Array of data to create Polylines. The settings left out come from the Polyline tool defaults, or from the favorite given by favoriteName.",
-            "items": {
-                "type": "object",
-                "description" : "The parameters of the new Polyline.",
-                "properties" : {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new polyline. Polylines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no polyline. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-                    },
-                    "floorInd": {
-                        "type": "number",
-                        "description" : "The identifier of the floor. Optional parameter, by default the current floor is used."	
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
-                    },
-)") + PolylineSettingsSchemaProperties + LineArrowsSchemaProperties + R"(
-                    "penWeightMm": {
-                        "type": "number",
-                        "description": "Optional pen weight override in mm, greater than 0; -1 uses the weight of the pen."
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The 2D coordinates of the polyline. Two consecutive points must not be the same point: such a polyline is refused with an error naming them (RegularizePolylines removes them).",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 2
-                    },
-                    "arcs": { 
-                        "type": "array",
-                        "description": "The arcs of the polyline.",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required" : [
-                    "coordinates"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "polylinesData": {
+                "type": "array",
+                "description": "Array of data to create Polylines. The settings left out come from the Polyline tool defaults, or from the favorite given by favoriteName.",
+                "items": { "$ref": "#/PolylineCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "polylinesData"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "polylinesData"
+        ]
+    })";
 }
 
 // Returns false when the memo handles could not be allocated.
@@ -3070,7 +2712,7 @@ static bool ResolveAttributeIndex (const GS::ObjectState& attributeId, API_AttrT
         ACAPI_ELEMENT_MASK_SET (mask, typ, varnam.colorOverridePenIndex); \
     } while (false)
 
-// Writes the settings of PolylineSettingsSchemaProperties and the arrowheads (startArrow, endArrow)
+// Writes the settings of PolylineCreationData and the arrowheads (startArrow, endArrow)
 // given in parameters to element.polyLine: for CreatePolylines on the tool defaults (mask nullptr),
 // and for ModifyPolylines on the element read from the project, with the given fields marked in mask.
 // A given pen clears the color override of the pen, so the pen shows. Returns the error response of
@@ -3150,7 +2792,7 @@ static GS::Optional<GS::ObjectState> ApplyPolylineSettings (const GS::ObjectStat
         return CreateErrorResponse (APIERR_BADPARS, arrowsError.Get ());
     }
     if (arrowsChanged && mask != nullptr) {
-        SetLineArrowsMask (GetLineArrows (mask->polyLine));
+        SetLineArrowsMask (mask->polyLine);
     }
 
     return {};
@@ -3160,9 +2802,9 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     const GS::Optional<GS::ObjectState> settingsError = ApplyPolylineSettings (parameters, element, nullptr);
@@ -3187,9 +2829,43 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
     return {};
 }
 
+// The arrowheads (and for CreatePolylines the pen weight) given to a new Line, PolyLine, Arc or
+// Spline that Archicad did not keep, read back from the new element, each with both values.
+static GS::UniString GetLineSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters)
+{
+    const bool arrowsGiven = parameters.Contains ("startArrow") || parameters.Contains ("endArrow") || parameters.Contains ("linkedArrowAttributes");
+    const bool penWeightGiven = parameters.Contains ("penWeightMm");
+    if (!arrowsGiven && !penWeightGiven) {
+        return {};
+    }
+    API_Element kept = {};
+    kept.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&kept) != NoError) {
+        return " it could not be read back.";
+    }
+    GS::UniString notKept;
+    if (arrowsGiven) {
+        const GS::UniString arrows = CompareLineArrows (parameters, requestedElement, kept);
+        if (!arrows.IsEmpty ()) {
+            notKept += " the arrowheads (" + arrows + ").";
+        }
+    }
+    // -1 (API_DefPenWeigth) asks for the weight of the pen, which the polyline then has whatever it reads back.
+    if (penWeightGiven && GetElemTypeId (kept.header) == API_PolyLineID && std::abs (requestedElement.polyLine.penWeight - API_DefPenWeigth) > 1e-9 &&
+        std::abs (kept.polyLine.penWeight - requestedElement.polyLine.penWeight) > 1e-6) {
+        notKept += GS::UniString::Printf (" penWeightMm (it is %g, not %g).", kept.polyLine.penWeight, requestedElement.polyLine.penWeight);
+    }
+    return notKept;
+}
+
 GSErrCode CreatePolylinesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
     return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
+}
+
+GS::UniString CreatePolylinesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
 }
 
 // The optional databaseId of ModifyPolylines, ModifyHatches and ModifyPictures, handled as
@@ -3289,33 +2965,6 @@ static GS::Optional<GS::UniString> CheckOutlineArcs (const GS::Array<GS::ObjectS
     return {};
 }
 
-// Whether the arrowheads read back (kept) are those written (given): the same visibility of both ends,
-// and the same type, size and pen of a shown arrowhead. Archicad 29 (29.0.0 5101) normalizes a hidden
-// arrowhead (a hidden start arrowhead that the change did not touch read back EmptyCircle, size 0 and
-// pen 1), so its type, size and pen are not compared while it is hidden.
-static bool IsSameLineArrows (const LineArrows& kept, const LineArrows& given)
-{
-#ifdef ServerMainVers_2900
-    const auto isSame = [] (const API_ArrowData& keptData, const API_ArrowData& givenData) {
-        if (keptData.arrowVisibility != givenData.arrowVisibility) {
-            return false;
-        }
-        return !givenData.arrowVisibility ||
-               (keptData.arrowType == givenData.arrowType && keptData.arrowPen == givenData.arrowPen &&
-                std::abs (keptData.arrowSize - givenData.arrowSize) < 1e-6);
-    };
-    return isSame (kept.start, given.start) && isSame (kept.end, given.end);
-#else
-    // Before Archicad 29 both ends share one type, size and pen: compared when either end is shown.
-    if (kept.data.begArrow != given.data.begArrow || kept.data.endArrow != given.data.endArrow) {
-        return false;
-    }
-    return (!given.data.begArrow && !given.data.endArrow) ||
-           (kept.data.arrowType == given.data.arrowType && kept.data.arrowPen == given.data.arrowPen &&
-            std::abs (kept.data.arrowSize - given.data.arrowSize) < 1e-6);
-#endif
-}
-
 // Whether a pen read back is the pen written: the same pen index, and no color override of another
 // pen. Only a colorOverridePenIndex above 0 is an override (API_ExtendedPenType::IsOverriden), and
 // Archicad 29 (29.0.0 5101) reads back another value than the 0 written to clear it, so the raw field
@@ -3341,58 +2990,24 @@ GS::String ModifyPolylinesCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyPolylinesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "polylinesWithDetails": {
-            "type": "array",
-            "description": "The Polylines to change, each with the settings to change. Only the given settings are changed; the keys are those CreatePolylines takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs. The pen weight override (penWeightMm of CreatePolylines) is not taken: Archicad did not keep a pen weight changed on an existing polyline.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },)") + PolylineSettingsSchemaProperties + R"(
-                    "startArrow": {
-                        "$ref": "#/LineArrowhead",
-                        "description": "Optional new arrowhead at the start. Given, it is shown unless its visible is false; the type, size and pen left out are kept."
-                    },
-                    "endArrow": {
-                        "$ref": "#/LineArrowhead",
-                        "description": "Optional new arrowhead at the end. Given, it is shown unless its visible is false; the type, size and pen left out are kept."
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them; two consecutive points must not be the same point. Optional parameter.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 2
-                    },
-                    "arcs": {
-                        "type": "array",
-                        "description": "The arcs of the new polygon, with indices into coordinates (endIndex is begIndex + 1). Only taken with coordinates; without it the new polygon has straight segments only.",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "polylinesWithDetails": {
+                "type": "array",
+                "description": "The Polylines to change, each with the settings to change. Only the given settings are changed; the keys are those CreatePolylines takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs. The pen weight override (penWeightMm of CreatePolylines) is not taken: Archicad did not keep a pen weight changed on an existing polyline.",
+                "items": { "$ref": "#/PolylineModificationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "polylinesWithDetails"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "polylinesWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyPolylinesCommand::GetRawResponseSchema () const
@@ -3508,7 +3123,7 @@ static GS::ObjectState ModifyOnePolyline (const GS::ObjectState& item)
     if (item.Contains ("drawSegmentMode") && kept.drawSegmentMode != given.drawSegmentMode) {
         notApplied += " drawSegmentMode";
     }
-    if ((item.Contains ("startArrow") || item.Contains ("endArrow")) && !IsSameLineArrows (GetLineArrows (changed.polyLine), GetLineArrows (element.polyLine))) {
+    if ((item.Contains ("startArrow") || item.Contains ("endArrow") || item.Contains ("linkedArrowAttributes")) && !CompareLineArrows (item, element, changed).IsEmpty ()) {
         notApplied += " arrowheads";
     }
     if (hasCoordinates) {
@@ -3570,68 +3185,33 @@ CreateLineElementsCommand::CreateLineElementsCommand () :
 
 GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "linesData": {
-            "type": "array",
-            "description": "Array of data to create Lines.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new line. Lines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no line. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-                    },
-                    "floorInd": {
-                        "type": "number",
-                        "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
-                    },
-                    "begCoordinate": {
-                        "$ref": "#/Coordinate2D"
-                    },
-                    "endCoordinate": {
-                        "$ref": "#/Coordinate2D"
-                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "begCoordinate",
-                    "endCoordinate"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "linesData": {
+                "type": "array",
+                "description": "Array of data to create Lines.",
+                "items": { "$ref": "#/LineElementCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "linesData"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "linesData"
+        ]
+    })";
 }
 
 GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& /*memo*/, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState begCoordinate;
@@ -3659,6 +3239,11 @@ GSErrCode CreateLineElementsCommand::AfterCreateWithReason (const API_Element& /
     return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
+GS::UniString CreateLineElementsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
+}
+
 CreateArcsCommand::CreateArcsCommand () :
     CreateElementsCommandBase ("CreateArcs", API_ArcID, "arcsData")
 {
@@ -3666,92 +3251,33 @@ CreateArcsCommand::CreateArcsCommand () :
 
 GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "arcsData": {
-            "type": "array",
-            "description": "Array of data to create Arcs.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Arc.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new arc. Arcs have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no arc. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-                    },
-                    "floorInd": {
-                        "type": "number",
-                        "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
-                    },
-                    "origin": {
-                        "$ref": "#/Coordinate2D"
-                    },
-                    "radius": {
-                        "type": "number",
-                        "description": "Radius of the arc; an arc of radius 0 or less is refused."
-                    },
-                    "begAngle": {
-                        "type": "number",
-                        "description": "Beginning angle of the arc in radians."
-                    },
-                    "endAngle": {
-                        "type": "number",
-                        "description": "End angle of the arc in radians."
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "Optional angle of the ellipse's 'a' axis in radians. Defaults to 0.0."
-                    },
-                    "ratio": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "Optional 'a/b' ratio of the ellipse, as GetDetailsOfElements returns it. Defaults to 1.0, a circular arc."
-                    },
-                    "reflected": {
-                        "type": "boolean",
-                        "description": "Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept."
-                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties +R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "origin",
-                    "radius",
-                    "begAngle",
-                    "endAngle"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "arcsData": {
+                "type": "array",
+                "description": "Array of data to create Arcs.",
+                "items": { "$ref": "#/ArcCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "arcsData"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "arcsData"
+        ]
+    })";
 }
 
 GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& /*memo*/, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState origin;
@@ -3770,6 +3296,10 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("reflected", element.arc.reflected);
     parameters.Get ("begAngle", element.arc.begAng);
     parameters.Get ("endAngle", element.arc.endAng);
+    const GS::UniString sweepError = GetDegenerateArcSweepReason (element.arc.begAng, element.arc.endAng);
+    if (!sweepError.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "The arc was not created: " + sweepError);
+    }
 
     // The lineCategory of an Arc is only checked here and written by ApplyLineCategoryAfterCreate:
     // ACAPI_Element_Create refused a new arc whose determination was set (APIERR_BADINDEX in Archicad 30, #3671).
@@ -3787,6 +3317,11 @@ GSErrCode CreateArcsCommand::AfterCreateWithReason (const API_Element& /*request
     return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
+GS::UniString CreateArcsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
+}
+
 CreateCirclesCommand::CreateCirclesCommand () :
     CreateElementsCommandBase ("CreateCircles", API_CircleID, "circlesData")
 {
@@ -3794,69 +3329,33 @@ CreateCirclesCommand::CreateCirclesCommand () :
 
 GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "circlesData": {
-            "type": "array",
-            "description": "Array of data to create Circles.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Circle.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new circle. Circles have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no circle. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-                    },
-                    "floorInd": {
-                        "type": "number",
-                        "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
-                    },
-                    "origin": {
-                        "$ref": "#/Coordinate2D"
-                    },
-                    "radius": {
-                        "type": "number",
-                        "description": "Radius of the circle; a circle of radius 0 or less is refused."
-                    },)") + LineFamilySettingsSchemaProperties +R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "origin",
-                    "radius"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "circlesData": {
+                "type": "array",
+                "description": "Array of data to create Circles.",
+                "items": { "$ref": "#/CircleCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "circlesData"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "circlesData"
+        ]
+    })";
 }
 
 GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& /*memo*/, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState origin;
@@ -3894,49 +3393,11 @@ GS::Optional<GS::UniString> CreateHotspotsCommand::GetInputParametersSchema () c
         "hotspotsData": {
             "type": "array",
             "description": "Array of data to create Hotspots.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Hotspot.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new hotspot. Hotspots have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no hotspot. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-                    },
-                    "floorInd": {
-                        "type": "number",
-                        "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
-                    },
-                    "position": {
-                        "$ref": "#/Coordinate2D"
-                    },
-                    "height": {
-                        "type": "number"
-                    },
-                    "penIndex": {
-                        "type": "integer",
-                        "description": "Optional pen index. By default the current pen is used."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "position"
-                ]
-            }
+            "items": { "$ref": "#/HotspotCreationData" }
         },
         "databaseId": {
             "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
         }
     },
     "additionalProperties": false,
@@ -3950,9 +3411,9 @@ GS::Optional<GS::ObjectState> CreateHotspotsCommand::SetTypeSpecificParameters (
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::ObjectState position;
@@ -4144,74 +3605,11 @@ GS::Optional<GS::UniString> CreatePicturesCommand::GetInputParametersSchema () c
         "picturesData": {
             "type": "array",
             "description": "Array of data to create Pictures.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Picture. Give the image either as a file (path) or as its bytes (imageData), not both.",
-                "properties": {
-                    "path": {
-                        "type": "string",
-                        "description": "The full path of a PNG, JPEG, GIF, TIFF or BMP image file. The image is copied into the project: the picture does not change when the file changes or is deleted later."
-                    },
-                    "imageData": {
-                        "type": "string",
-                        "description": "The PNG, JPEG, GIF, TIFF or BMP image file as base64 text, instead of path."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "Optional name of the picture. By default the file name of path, or empty for imageData."
-                    },
-                    "position": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "Where the anchor point of the picture is placed, in model units (on a layout in layout units)."
-                    },
-                    "anchorPoint": {
-                        "$ref": "#/PictureAnchorPoint",
-                        "description": "The point of the picture's box that is placed at position and that the picture is rotated around. BottomLeft by default."
-                    },
-                    "width": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "The width of the picture in model units. When only height is given, the width keeps the proportions of the image."
-                    },
-                    "height": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "The height of the picture in model units. When only width is given, the height keeps the proportions of the image."
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "The rotation angle of the picture in radians, around its anchor point. 0 by default."
-                    },
-                    "mirrored": {
-                        "type": "boolean",
-                        "description": "Mirror the picture to its local vertical axis. false by default."
-                    },
-                    "transparent": {
-                        "type": "boolean",
-                        "description": "Draw the white pixels of the picture transparent. false by default."
-                    },
-                    "floorInd": {
-                        "type": "number",
-                        "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "position"
-                ]
-            }
+            "items": { "$ref": "#/PictureCreationData" }
         },
         "databaseId": {
             "$ref": "#/DatabaseId",
-            "description": "Optional database to create the pictures in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the pictures are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+            "description": "Optional database to create the pictures in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the pictures are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
         }
     },
     "additionalProperties": false,
@@ -4336,7 +3734,14 @@ GS::Optional<GS::ObjectState> CreatePicturesCommand::SetTypeSpecificParameters (
     parameters.Get ("mirrored", picture.mirrored);
     picture.transparent = false;
     parameters.Get ("transparent", picture.transparent);
-    GS::ucscpy (picture.pictName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
+    // The name, cut to what pictName holds and ended with 0 (the Figure's name, which ModifyPictures
+    // keeps or changes through this function too).
+    const USize nameLength = GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1);
+    const auto nameChars = name.ToUStr (0, nameLength);
+    for (USize i = 0; i < nameLength; ++i) {
+        picture.pictName[i] = nameChars.Get ()[i];
+    }
+    picture.pictName[nameLength] = 0;
 
     if (memo.pictHdl != nullptr) {
         BMKillHandle ((GSHandle*) &memo.pictHdl);
@@ -4350,81 +3755,6 @@ GS::Optional<GS::ObjectState> CreatePicturesCommand::SetTypeSpecificParameters (
     return {};
 }
 
-// The settings CreateHatches and ModifyHatches both take beside the polygon, written by
-// ApplyHatchSettings with the keys GetDetailsOfElements returns.
-static const char* HatchSettingsSchemaProperties = R"(
-                    "contourPenIndex": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 255,
-                        "description": "Optional pen index for the contour; 0 switches the contour off."
-                    },
-                    "contourLineTypeId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional line type of the contour."
-                    },
-                    "fillPenIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too."
-                    },
-                    "fillBackgroundPenIndex": {
-                        "type": "integer",
-                        "minimum": -1,
-                        "maximum": 255,
-                        "description": "Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too."
-                    },
-                    "foregroundColor": {
-                        "$ref": "#/ColorRGB",
-                        "description": "Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables."
-                    },
-                    "backgroundColor": {
-                        "$ref": "#/ColorRGB",
-                        "description": "Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given."
-                    },
-                    "fillId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written."
-                    },
-                    "buildingMaterialId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch."
-                    },
-                    "roomSpecial": {
-                        "type": "integer",
-                        "minimum": -128,
-                        "maximum": 100,
-                        "description": "The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off."
-                    },
-                    "showArea": {
-                        "type": "boolean",
-                        "description": "Optional: show the area text of the hatch."
-                    },
-                    "areaTextPen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
-                    },
-                    "areaTextSize": {
-                        "type": "number",
-                        "exclusiveMinimum": 0,
-                        "description": "Optional height of the area text's characters, in millimeters on paper."
-                    },
-                    "areaTextLeaderLine": {
-                        "type": "boolean",
-                        "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
-                    },
-                    "fillOrientation": {
-                        "$ref": "#/HatchOrientation",
-                        "description": "Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills."
-                    },
-                    "fillCategory": {
-                        "$ref": "#/HatchFillCategory",
-                        "description": "Optional fill category: Drafting, Cut or Cover."
-                    })";
-
 CreateHatchesCommand::CreateHatchesCommand () :
     CreateElementsCommandBase ("CreateHatches", API_HatchID, "hatchesData")
 {
@@ -4432,74 +3762,27 @@ CreateHatchesCommand::CreateHatchesCommand () :
 
 GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "hatchesData": {
-            "type": "array",
-            "description": "Array of data to create Hatches. The settings left out come from the Fill tool defaults, or from the favorite given by favoriteName.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Hatch.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "floorInd": {
-                        "type": "number",
-                        "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The 2D coordinates of the hatch outline. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 3
-                    },
-                    "arcs": {
-                        "type": "array",
-                        "description": "The arcs of the hatch outline.",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    },
-                    "holes": {
-                        "$ref": "#/Holes2D",
-                        "description": "Optional holes of the hatch, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline). The same format SetDetailsOfElements accepts and GetDetailsOfElements returns for hatches."
-                    },)") + HatchSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "coordinates"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "hatchesData": {
+                "type": "array",
+                "description": "Array of data to create Hatches. The settings left out come from the Fill tool defaults, or from the favorite given by favoriteName.",
+                "items": { "$ref": "#/HatchCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "hatchesData"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "hatchesData"
+        ]
+    })";
 }
 
-// Writes the settings of HatchSettingsSchemaProperties given in parameters to element.hatch: for
+// Writes the settings of HatchCreationData given in parameters to element.hatch: for
 // CreateHatches on the tool defaults (mask nullptr), and for ModifyHatches on the element read from the
 // project, with the given fields marked in mask. A given pen index clears the matching RGB override,
 // which the element or the tool defaults may carry, so the pen actually shows; a given color sets the
@@ -4507,6 +3790,22 @@ GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () co
 // uses, so a given attribute alone also switches the type; when both are given the type is kept, as
 // SetDetailsOfElements does, so the details read can be written back unchanged. Returns the error
 // response of an invalid value; element is then partly written and must not be used.
+// The contour's line weight of a hatch (API_HatchType::penWeight, #3693), written on its own and read
+// back: given is set when the item has it.
+static void ApplyHatchContourPenWeight (const GS::ObjectState& parameters, API_Element& element, API_Element& mask, bool& given)
+{
+    given = parameters.Get ("contourPenWeight", element.hatch.penWeight);
+    if (given) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, penWeight);
+    }
+}
+
+static GS::UniString HatchContourPenWeightNotKept (const API_Element& wanted, const API_Element& got)
+{
+    return std::fabs (got.hatch.penWeight - wanted.hatch.penWeight) > 1e-6 ?
+        GS::UniString::Printf ("contourPenWeight (read back %g)", got.hatch.penWeight) : GS::UniString ();
+}
+
 static GS::Optional<GS::ObjectState> ApplyHatchSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask)
 {
     API_HatchType& hatch = element.hatch;
@@ -4574,6 +3873,14 @@ static GS::Optional<GS::ObjectState> ApplyHatchSettings (const GS::ObjectState& 
 
     const GS::ObjectState* fillId = parameters.Get ("fillId");
     const GS::ObjectState* buildingMaterialId = parameters.Get ("buildingMaterialId");
+    // GetDetailsOfElements gives the zero id for a hatch without a building material, so writing
+    // its details back gives it too: that is "no building material", which leaves a fill hatch as it is.
+    if (buildingMaterialId != nullptr && GetGuidFromObjectState (*buildingMaterialId) == APINULLGuid) {
+        if (hatch.hatchType == API_BuildingMaterialHatch && fillId == nullptr) {
+            return CreateErrorResponse (APIERR_BADPARS, "'buildingMaterialId' is the zero id, which would leave this building material hatch without one; give a 'fillId' to make it a fill hatch.");
+        }
+        buildingMaterialId = nullptr;
+    }
     if (fillId != nullptr) {
         if (!ResolveAttributeIndex (*fillId, API_FilltypeID, hatch.fillInd)) {
             return CreateErrorResponse (APIERR_BADPARS, "'fillId' is not a fill of the project.");
@@ -4660,9 +3967,9 @@ GS::Optional<GS::ObjectState> CreateHatchesCommand::SetTypeSpecificParameters (A
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::Array<GS::ObjectState> coordinates;
@@ -4684,7 +3991,35 @@ GS::Optional<GS::ObjectState> CreateHatchesCommand::SetTypeSpecificParameters (A
         return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the polygon of the hatch.");
     }
 
+    API_Element unusedMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (unusedMask);
+    bool penWeightGiven = false;
+    ApplyHatchContourPenWeight (parameters, element, unusedMask, penWeightGiven);
     return ApplyHatchSettings (parameters, element, nullptr);
+}
+
+bool CreateHatchesCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const
+{
+    return parameters.Contains ("contourPenWeight");
+}
+
+// Archicad still held the contour's line weight of a new hatch at the end of the create and
+// dropped it when the undoable command ended (#3693), so it is read back once more then.
+GS::UniString CreateHatchesCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return FieldsNotKeptOnElement (newElementGuid,
+        [&parameters] (API_Element& wanted, API_Element& mask) { bool given = false; ApplyHatchContourPenWeight (parameters, wanted, mask, given); },
+        [] (const API_Element& wanted, const API_Element& got, const API_Element& /*mask*/) { return HatchContourPenWeightNotKept (wanted, got); });
+}
+
+// The contour's line weight given to CreateHatches (#3693): written once more on the new hatch
+// (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters) when the create did not keep it, and
+// the item fails (the new hatch is deleted) when Archicad still does not keep it.
+GS::UniString CreateHatchesCommand::GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return KeepFieldsOfNewElement (newElementGuid,
+        [&parameters] (API_Element& wanted, API_Element& mask) { bool given = false; ApplyHatchContourPenWeight (parameters, wanted, mask, given); },
+        [] (const API_Element& wanted, const API_Element& got, const API_Element& /*mask*/) { return HatchContourPenWeightNotKept (wanted, got); });
 }
 
 ModifyHatchesCommand::ModifyHatchesCommand () :
@@ -4699,54 +4034,24 @@ GS::String ModifyHatchesCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyHatchesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "hatchesWithDetails": {
-            "type": "array",
-            "description": "The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The new outline of the hatch, replacing the whole polygon, as CreateHatches takes it. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored. Optional parameter.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 3
-                    },
-                    "arcs": {
-                        "type": "array",
-                        "description": "The arcs of the new outline, with indices into coordinates. Only taken with coordinates; without it the new outline has straight edges only.",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    },
-                    "holes": {
-                        "$ref": "#/Holes2D",
-                        "description": "The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes."
-                    },)") + HatchSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "hatchesWithDetails": {
+                "type": "array",
+                "description": "The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
+                "items": { "$ref": "#/HatchModificationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "hatchesWithDetails"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "hatchesWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyHatchesCommand::GetRawResponseSchema () const
@@ -4788,13 +4093,142 @@ static bool IsSameColor (const API_RGBColor& color1, const API_RGBColor& color2)
            std::abs (color1.f_blue - color2.f_blue) < tolerance;
 }
 
+// The keys of ModifyHatches written on their own, first, and read back (WriteFieldsFirstAndReadBack):
+// the distortion and the origin of the fill orientation of a hatch that shows it, and the leader line
+// points, the text and the layer of the area text (note.begC, midC, endC, content, noteLayer).
+static bool HatchOrientationWrittenFirst (const GS::ObjectState& item, const API_HatchType& hatch, GS::ObjectState& orientationOs)
+{
+    if (!item.Get ("fillOrientation", orientationOs) || !HatchKeepsFillOrientation (hatch)) {
+        return false;
+    }
+    return orientationOs.Contains ("origin") || orientationOs.Contains ("matrix00") || orientationOs.Contains ("matrix10") ||
+           orientationOs.Contains ("matrix01") || orientationOs.Contains ("matrix11") || orientationOs.Contains ("innerRadius");
+}
+
+static bool ApplyHatchFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
+{
+    bool given = false;
+    GS::ObjectState orientationOs;
+    if (HatchOrientationWrittenFirst (item, wanted.hatch, orientationOs)) {
+        API_HatchOrientation orientation = wanted.hatch.hatchOrientation;
+        ApplyHatchFillOrientation (orientationOs, orientation);
+        wanted.hatch.hatchOrientation.type = orientation.type;
+        wanted.hatch.hatchOrientation.flags = orientation.flags;
+        wanted.hatch.hatchOrientation.origo.x = orientation.origo.x;
+        wanted.hatch.hatchOrientation.origo.y = orientation.origo.y;
+        wanted.hatch.hatchOrientation.matrix00 = orientation.matrix00;
+        wanted.hatch.hatchOrientation.matrix10 = orientation.matrix10;
+        wanted.hatch.hatchOrientation.matrix01 = orientation.matrix01;
+        wanted.hatch.hatchOrientation.matrix11 = orientation.matrix11;
+        wanted.hatch.hatchOrientation.innerRadius = orientation.innerRadius;
+        TAPIR_MASK_SET_HATCH_ORIENTATION (mask, API_HatchType, hatchOrientation);
+        given = true;
+    }
+    const GS::ObjectState* leader = item.Get ("areaTextLeaderPoints");
+    if (leader != nullptr) {
+        const GS::ObjectState* begin = leader->Get ("begin");
+        const GS::ObjectState* middle = leader->Get ("middle");
+        const GS::ObjectState* end = leader->Get ("end");
+        if (begin != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*begin);
+            wanted.hatch.note.begC.x = c.x;
+            wanted.hatch.note.begC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.begC);
+        }
+        if (middle != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*middle);
+            wanted.hatch.note.midC.x = c.x;
+            wanted.hatch.note.midC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.midC);
+        }
+        if (end != nullptr) {
+            const API_Coord c = Get2DCoordinateFromObjectState (*end);
+            wanted.hatch.note.endC.x = c.x;
+            wanted.hatch.note.endC.y = c.y;
+            ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.endC);
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    GS::UniString content;
+    if (item.Get ("areaTextContent", content)) {
+        wanted.hatch.note.contentUStr = nullptr;
+        std::strncpy (wanted.hatch.note.content, content.ToCStr (0, MaxUSize, CC_UTF8).Get (), sizeof (wanted.hatch.note.content) - 1);
+        wanted.hatch.note.content[sizeof (wanted.hatch.note.content) - 1] = '\0';
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.content);
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    const GS::ObjectState* layerId = item.Get ("areaTextLayerId");
+    if (layerId != nullptr) {
+        wanted.hatch.note.noteLayer = GetAttributeIndexFromGuid (API_LayerID, GetGuidFromObjectState (*layerId));
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.noteLayer);
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note);
+        given = true;
+    }
+    return given;
+}
+
+static GS::UniString HatchFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
+{
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& text) {
+        list += (list.IsEmpty () ? "" : ", ") + text;
+    };
+    const auto same = [] (double a, double b) { return std::abs (a - b) <= 1e-6; };
+    GS::ObjectState orientationOs;
+    if (item.Get ("fillOrientation", orientationOs)) {
+        const API_HatchOrientation& w = wanted.hatch.hatchOrientation;
+        const API_HatchOrientation& g = got.hatch.hatchOrientation;
+        // A fill given as Global follows the project origin and axes: Archicad does not use an origin or
+        // a matrix given with it and may reset them, so they are not compared (as after the main change).
+        const bool isGlobal = orientationOs.Contains ("type") && w.type == API_HatchGlobal;
+        if (!isGlobal && orientationOs.Contains ("origin") && (!same (w.origo.x, g.origo.x) || !same (w.origo.y, g.origo.y))) {
+            add (GS::UniString::Printf ("fillOrientation.origin (it stayed %g, %g)", g.origo.x, g.origo.y));
+        }
+        const std::pair<const char*, std::pair<double, double>> values[] = {
+            { "matrix00", { w.matrix00, g.matrix00 } }, { "matrix10", { w.matrix10, g.matrix10 } },
+            { "matrix01", { w.matrix01, g.matrix01 } }, { "matrix11", { w.matrix11, g.matrix11 } },
+            { "innerRadius", { w.innerRadius, g.innerRadius } }
+        };
+        for (const auto& value : values) {
+            if (isGlobal && std::strcmp (value.first, "innerRadius") != 0) {
+                continue;
+            }
+            if (orientationOs.Contains (value.first) && !same (value.second.first, value.second.second)) {
+                add (GS::UniString::Printf ("fillOrientation.%s (it stayed %g)", value.first, value.second.second));
+            }
+        }
+    }
+    const GS::ObjectState* leader = item.Get ("areaTextLeaderPoints");
+    if (leader != nullptr) {
+        const std::pair<const char*, std::pair<API_Coord, API_Coord>> points[] = {
+            { "begin", { wanted.hatch.note.begC, got.hatch.note.begC } },
+            { "middle", { wanted.hatch.note.midC, got.hatch.note.midC } },
+            { "end", { wanted.hatch.note.endC, got.hatch.note.endC } }
+        };
+        for (const auto& point : points) {
+            if (leader->Contains (point.first) && (!same (point.second.first.x, point.second.second.x) || !same (point.second.first.y, point.second.second.y))) {
+                add (GS::UniString::Printf ("areaTextLeaderPoints.%s (it stayed %g, %g)", point.first, point.second.second.x, point.second.second.y));
+            }
+        }
+    }
+    if (item.Contains ("areaTextContent") && std::strncmp (wanted.hatch.note.content, got.hatch.note.content, sizeof (wanted.hatch.note.content)) != 0) {
+        add (GS::UniString ("areaTextContent (it stayed \"") + GS::UniString (got.hatch.note.content, CC_UTF8) + "\")");
+    }
+    if (item.Contains ("areaTextLayerId") && !(wanted.hatch.note.noteLayer == got.hatch.note.noteLayer)) {
+        add (GS::UniString::Printf ("areaTextLayerId (it stayed layer %d)", static_cast<int> (GetAttributeIndex (got.hatch.note.noteLayer))));
+    }
+    return list;
+}
+
 // Changes one hatch: the settings through ApplyHatchSettings, as in CreateHatches, and the polygon
 // through the memo in the layout BuildHatchPolygonMemo writes for CreateHatches and SetDetailsOfElements
 // (ACAPI_Element_Change edits the polygon of a hatch, ACAPinc.h), in one ACAPI_Element_Change. The hatch
 // is read back, so a value Archicad did not keep is reported as a failure. Archicad may store a new
 // outline from another point or in the other direction, so the polygon is compared by its bounding box,
 // its number of contours (the outline and the holes) and its number of arcs.
-static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
+static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item, std::unique_ptr<ElementWrites>& writes)
 {
     const GS::ObjectState* elementId = item.Get ("elementId");
     if (elementId == nullptr) {
@@ -4839,6 +4273,7 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
         }
     }
 
+    writes.reset (new ElementWrites (element, "hatch"));
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     const GS::Optional<GS::ObjectState> settingsError = ApplyHatchSettings (item, element, &mask);
@@ -4864,6 +4299,51 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
         memoMask = APIMemoMask_Polygon;
     }
 
+    API_Element stored = writes->Original ();
+    // The contour's line weight (#3693) is written first, on its own, and read back: when Archicad
+    // does not keep it the item fails, naming it, and the hatch is put back as it was before anything
+    // else of the item is written.
+    {
+        API_Element wanted = stored;
+        API_Element fieldMask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+        bool given = false;
+        ApplyHatchContourPenWeight (item, wanted, fieldMask, given);
+        if (given) {
+            GSErrCode fieldErr = NoError;
+            const GS::UniString notKept = ChangeFieldsAndReadBack (stored, wanted, fieldMask, HatchContourPenWeightNotKept, fieldErr);
+            if (!notKept.IsEmpty ()) {
+                return CreateFailedExecutionResult (fieldErr, "The hatch was not changed: " + notKept);
+            }
+            writes->Add (stored, wanted, fieldMask);
+            err = ACAPI_Element_Get (&stored);
+            if (err != NoError) {
+                return CreateFailedExecutionResult (err, "Failed to read the hatch back after its contourPenWeight was changed.");
+            }
+            if (item.GetFieldCount () <= 2) {
+                return CreateSuccessfulExecutionResult ();
+            }
+        }
+    }
+
+    // The keys written on their own, first, and read back (WriteFieldsFirstAndReadBack).
+    {
+        const GS::Optional<GS::ObjectState> fieldsError = WriteFieldsFirstAndReadBack (stored, "hatch", { API_HatchID },
+            [&] (API_Element& wanted, API_Element& fieldMask) { return ApplyHatchFieldsWrittenFirst (item, wanted, fieldMask); },
+            [&] (const API_Element& wanted, const API_Element& got, const API_Element&) { return HatchFieldsWrittenFirstNotKept (item, wanted, got); },
+            *writes);
+        if (fieldsError.HasValue ()) {
+            return fieldsError.Get ();
+        }
+        const bool onlyFieldsWrittenFirst = writes->Any () && !item.Contains ("coordinates") &&
+            static_cast<Int32> (item.GetFieldCount ()) <= 1 + (item.Contains ("areaTextLeaderPoints") ? 1 : 0) + (item.Contains ("areaTextContent") ? 1 : 0) + (item.Contains ("areaTextLayerId") ? 1 : 0);
+        if (onlyFieldsWrittenFirst) {
+            return CreateSuccessfulExecutionResult ();
+        }
+    }
+
+    writes->TakeWrittenFields (element);
+    writes->AddOther ();
     err = ACAPI_Element_Change (&element, &mask, memoMask != 0 ? &memo : nullptr, memoMask, true);
     if (err != NoError) {
         const GS::UniString refusal = DescribeElementEditRefusal (err, element.header);
@@ -5001,7 +4481,12 @@ GS::ObjectState ModifyHatchesCommand::Execute (const GS::ObjectState& parameters
 
     const GS::Optional<GS::ObjectState> databaseError = CallUndoableModifyInDatabase (parameters, "ModifyHatches", [&] () {
         for (const GS::ObjectState& item : itemsWithDetails) {
-            const GS::ObjectState result = ModifyOneHatch (item);
+            // What the item wrote first is put back when it fails later (ElementWrites).
+            std::unique_ptr<ElementWrites> writes;   // not std::optional: Archicad 25 and 26 build as C++14
+            GS::ObjectState result = ModifyOneHatch (item, writes);
+            if (writes != nullptr) {
+                result = writes->PutBackIfFailed (result);
+            }
             changeReporter.MarkChangedIfSucceeded (item, result);
             executionResults (result);
         }
@@ -5022,78 +4507,41 @@ CreateSplinesCommand::CreateSplinesCommand () :
 
 GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "splinesData": {
-            "type": "array",
-            "description": "Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Spline.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new spline. Splines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no spline. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-                    },
-                    "floorInd": {
-                        "type": "number",
-                        "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The 2D coordinates of the spline points. Do not repeat the first point at the end even for a closed spline.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 3
-                    },
-                    "closed": {
-                        "type": "boolean",
-                        "description": "Is this a closed curve? Optional, defaults to false."
-                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "coordinates"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "splinesData": {
+                "type": "array",
+                "description": "Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).",
+                "items": { "$ref": "#/SplineCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "splinesData"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "splinesData"
+        ]
+    })";
 }
 
 GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
     parameters.Get ("floorInd", element.header.floorInd);
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     GS::Array<GS::ObjectState> coordinates;
     parameters.Get ("coordinates", coordinates);
-    parameters.Get ("closed", element.spline.closed);
+    bool closed = false;
+    if (parameters.Get ("closed", closed)) {
+        element.spline.closed = closed;
+    }
     element.spline.autoSmooth = true; // bezierDirs handle-editing not supported by this command
 
     const Int32 nPoints = (Int32) coordinates.GetSize ();
@@ -5118,141 +4566,9 @@ GSErrCode CreateSplinesCommand::AfterCreateWithReason (const API_Element& /*requ
     return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
-// Shared schema builder for CreateObjects and CreateLamps.
-//
-// API_LampType is a typedef alias of API_ObjectType in APIdefs_Elements.h
-// (verified across AC25..29), so the two commands differ only in name,
-// elemTypeID, JSON array field name, and the singular noun / description
-// used in the schema.
-// The properties shared by CreateObjects/CreateLamps (on top of libraryPartName/coordinates) and
-// ModifyObjects/ModifyLamps (all of these, nothing else) - kept as one string so the two schemas
-// can't drift apart. lightColor/lightIsOn are only meaningful for Lamps, gated by `isLamp`.
-static GS::UniString BuildObjectLampDetailFields (bool isLamp)
+GS::UniString CreateSplinesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    GS::UniString fields = R"(
-        "angle": { "type": "number" },
-        "pen": { "type": "integer" },
-        "lineTypeId": { "$ref": "#/AttributeId" },
-        "surfaceId": { "$ref": "#/AttributeId", "description": "Material/Surface override (API_ObjectType.mat)." },
-        "sectionFillId": { "$ref": "#/AttributeId" },
-        "sectionFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the section fill." },
-        "sectionFillBackgroundPen": { "type": "integer" },
-        "sectionContourPen": { "type": "integer" },
-        "useObjectPens": { "type": "boolean" },
-        "useObjectLineTypes": { "type": "boolean" },
-        "useObjectMaterials": { "type": "boolean" },
-        "useObjectSectionAttributes": { "type": "boolean" },
-        "reflected": { "type": "boolean" },
-        "useFixSize": { "type": "boolean" },
-        "fixPoint": { "type": "integer", "description": "0-based index of the hotspot to keep fixed (raw API_ObjectType.fixPoint value, not 1-based)." },
-        "offset": { "$ref": "#/Coordinate2D", "description": "Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType." },
-        "useFixedAngle": { "type": "boolean", "description": "Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify." },
-        "isAutoOnStoryVisibility": { "type": "boolean" },
-        "visibility": {
-            "$ref": "#/StoryVisibility"
-        },
-        "linkToSettings": {
-            "$ref": "#/LinkToSettings"
-        })";
-    if (isLamp) {
-        fields += R"(,
-        "lightColor": { "$ref": "#/ColorRGB", "description": "Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default light color). lightIsOn (the on/off state, as opposed to the color) does not have this problem." },
-        "lightIsOn": { "type": "boolean" })";
-    }
-    return fields;
-}
-
-// API_LampType is a typedef alias of API_ObjectType in APIdefs_Elements.h (verified across
-// AC25..29), so Object and Lamp share one schema shape beyond the element-type-specific
-// description strings.
-//
-// Built via plain GS::UniString concatenation rather than a single GS::UniString::Printf call -
-// confirmed live (crash dumps in APICommandBridge.dll, ACCESS_VIOLATION) that feeding the large
-// BuildObjectLampDetailFields blob through Printf's %s reliably crashed Archicad at add-on
-// registration time (RegisterCommand<T> calls GetInputParametersSchema() at startup); isolated by
-// bisection to the SIZE of that single %s argument, not its content (a 1-line stand-in placeholder
-// through the same Printf call never crashed). Root cause not confirmed further (suspected fixed-size
-// internal buffer in GS::UniString::Printf/PrintfFwd's va_arg handling) - concatenating instead
-// avoids the vararg path entirely for the large piece.
-
-
-static GS::UniString BuildLibraryPartBasedSchema (const char* arrayFieldName,
-                                                  const char* elementSingularName,
-                                                  const char* libraryPartNameDescription,
-                                                  bool isLamp)
-{
-    GS::UniString schema = GS::UniString::Printf (R"({
-        "type": "object",
-        "properties": {
-            "%s": {
-                "type": "array",
-                "description": "Array of data to create %ss.",
-                "items": {
-                    "type": "object",
-                    "description": "The parameters of the new %s.",
-                    "properties": {
-                        "libraryPartName": {
-                            "type": "string",
-                            "description" : "%s"
-                        },
-                        "coordinates": {
-                            "$ref": "#/Coordinate3D",
-                            "description": "The placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
-                        },
-                        "dimensions": {
-                            "$ref": "#/Dimensions3D"
-                        },
-                        )",
-        arrayFieldName, elementSingularName, elementSingularName, libraryPartNameDescription);
-
-    schema += BuildObjectLampDetailFields (isLamp);
-
-    schema += GS::UniString::Printf (R"(,
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "Optional floor index. If omitted, derived from the coordinate's z value."
-                        },
-                        "favoriteName": {
-                            "type": "string",
-                            "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                        },
-                        "id": {
-                            "type": "string",
-                            "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                        },
-                        "parameters": {
-                            "type": "array",
-                            "description": "Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
-                            "items": {"$ref": "#/ElementGDLParameterData"}
-                        },
-                        "drawIndex": {
-                            "$ref": "#/NewElementDrawIndex"
-                        },
-                        "layerIndex": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "libraryPartName",
-                        "coordinates"
-                    ]
-                }
-            },
-            "databaseId": {
-                "$ref": "#/DatabaseId",
-                "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "%s"
-        ]
-    })", arrayFieldName);
-
-    return schema;
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
 }
 
 CreateObjectsCommand::CreateObjectsCommand () :
@@ -5262,8 +4578,24 @@ CreateObjectsCommand::CreateObjectsCommand () :
 
 GS::Optional<GS::UniString> CreateObjectsCommand::GetInputParametersSchema () const
 {
-    return BuildLibraryPartBasedSchema ("objectsData", "Object",
-                                        "The name of the library part to use.", false);
+    return R"({
+        "type": "object",
+        "properties": {
+            "objectsData": {
+                "type": "array",
+                "description": "Array of data to create Objects.",
+                "items": { "$ref": "#/ObjectCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "objectsData"
+        ]
+    })";
 }
 
 constexpr const char* ParameterValueFieldName = "value";
@@ -5758,9 +5090,7 @@ GSErrCode CreateObjectsCommand::AfterCreateWithReason (const API_Element& /*requ
 
 // CreateLamps — parallel to CreateObjects but for AC subtype Lamp.
 // Without this command, lamp libparts cannot be placed via Tapir —
-// CreateObjects rejects them with APIERR_NOTSUPPORTED. The schema and
-// placement logic are shared via BuildLibraryPartBasedSchema and
-// ApplyObjectLampDetails above.
+// CreateObjects rejects them with APIERR_NOTSUPPORTED. Both commands use ApplyObjectLampDetails above.
 CreateLampsCommand::CreateLampsCommand () :
     CreateElementsCommandBase ("CreateLamps", API_LampID, "lampsData")
 {
@@ -5768,8 +5098,24 @@ CreateLampsCommand::CreateLampsCommand () :
 
 GS::Optional<GS::UniString> CreateLampsCommand::GetInputParametersSchema () const
 {
-    return BuildLibraryPartBasedSchema ("lampsData", "Lamp",
-                                        "The name of the lamp library part to use.", true);
+    return R"({
+        "type": "object",
+        "properties": {
+            "lampsData": {
+                "type": "array",
+                "description": "Array of data to create Lamps.",
+                "items": { "$ref": "#/LampCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "lampsData"
+        ]
+    })";
 }
 
 GS::Optional<GS::ObjectState> CreateLampsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const
@@ -5782,65 +5128,12 @@ GSErrCode CreateLampsCommand::AfterCreateWithReason (const API_Element& /*reques
     return KeepObjectLampElevation (newElementGuid, parameters, failureReason);
 }
 
-// Shared Modify schema builder for ModifyObjects/ModifyLamps, mirroring
-// BuildLibraryPartBasedSchema's Create-side counterpart - same field list via
-// BuildObjectLampDetailFields, minus libraryPartName/coordinates being required (Modify only
-// patches the fields actually given).
-// Built via concatenation, not a single Printf %s - see BuildLibraryPartBasedSchema's comment for
-// why (confirmed live crash feeding the large BuildObjectLampDetailFields blob through Printf).
-static GS::UniString BuildLibraryPartBasedModifySchema (const char* arrayFieldName, bool isLamp)
-{
-    GS::UniString schema = GS::UniString::Printf (R"({
-        "type": "object",
-        "properties": {
-            "%s": {
-                "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "coordinates": {
-                            "$ref": "#/Coordinate3D",
-                            "description": "The new placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
-                        },
-                        "origin": {
-                            "$ref": "#/Coordinate3D",
-                            "description": "The new placement as GetDetailsOfElements reads it (origin, z absolute), the same as coordinates, so an element read can be sent back. Ignored when coordinates is given."
-                        },
-                        "dimensions": {
-                            "$ref": "#/Dimensions3D"
-                        },
-                        )",
-        arrayFieldName);
-
-    schema += BuildObjectLampDetailFields (isLamp);
-
-    schema += GS::UniString::Printf (R"(
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "elementId"
-                    ]
-                }
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "%s"
-        ]
-    })", arrayFieldName);
-
-    return schema;
-}
-
 // Reads an Object or Lamp back after ModifyObjects or ModifyLamps changed it, and names each field
 // of 'visibility' (and 'isAutoOnStoryVisibility') given in item that Archicad did not keep, with the
 // value read back. Archicad 29 answered NoError to showAllBelow true with showAllAbove false and
 // stored showAllAbove true (#3417), so the item reported success for a state it does not have.
-static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_Guid& guid, const GS::ObjectState& item)
+// before is the visibility the element had, for the fields of 'visibility' item leaves out.
+static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_Guid& guid, const GS::ObjectState& item, const API_StoryVisibility& before)
 {
     const GS::ObjectState* visibilityOS = item.Get ("visibility");
     if (visibilityOS == nullptr && !item.Contains ("isAutoOnStoryVisibility")) {
@@ -5896,6 +5189,19 @@ static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_G
     }
 
     GS::UniString message = GS::UniString ("Archicad did not apply ") + list + ".";
+    if (visibilityOS != nullptr) {
+        // Archicad refuses all stories below without all stories above in two ways: Archicad 30 INT
+        // read back both false, Archicad 28 GER and 29 AUT both true (#3417, #4403), so the list above names
+        // showAllBelow in some versions and showAllAbove in others. Name the combination asked for.
+        bool requestedAbove = before.showAllAbove;
+        bool requestedBelow = before.showAllBelow;
+        visibilityOS->Get ("showAllAbove", requestedAbove);
+        visibilityOS->Get ("showAllBelow", requestedBelow);
+        const API_StoryVisibility& actual = readBack.object.visibility;
+        if (requestedBelow && !requestedAbove && !(actual.showAllBelow && !actual.showAllAbove)) {
+            message += " Archicad does not keep visibility.showAllBelow true with visibility.showAllAbove false on an Object or Lamp: show it on all stories above and below, or on a number of stories below (showRelBelow).";
+        }
+    }
     if (readBack.object.isAutoOnStoryVisibility) {
         message += " The automatic story visibility (isAutoOnStoryVisibility) is on, so Archicad computes the visibility from the element's vertical extent.";
     }
@@ -6009,10 +5315,10 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                 executionResults (CreateFailedExecutionResult (err, elevationFailure + ". The other given fields were changed."));
                 continue;
             }
-            GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item, oldVisibility);
             const GS::Optional<GS::UniString> firstUnapplied = unappliedVisibility;
             if (unappliedVisibility.HasValue () && WriteObjectLampVisibilityWithoutMemo (element.header.guid, &item) == NoError) {
-                unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+                unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item, oldVisibility);
             }
             if (unappliedVisibility.HasValue ()) {
                 // What the first write left, as the second one may have changed other fields Archicad couples
@@ -6054,7 +5360,20 @@ GS::String ModifyObjectsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyObjectsCommand::GetInputParametersSchema () const
 {
-    return BuildLibraryPartBasedModifySchema ("objectsWithDetails", false);
+    return R"({
+        "type": "object",
+        "properties": {
+            "objectsWithDetails": {
+                "type": "array",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "items": { "$ref": "#/ObjectModificationData" }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "objectsWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyObjectsCommand::GetRawResponseSchema () const
@@ -6090,7 +5409,20 @@ GS::String ModifyLampsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyLampsCommand::GetInputParametersSchema () const
 {
-    return BuildLibraryPartBasedModifySchema ("lampsWithDetails", true);
+    return R"({
+        "type": "object",
+        "properties": {
+            "lampsWithDetails": {
+                "type": "array",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "items": { "$ref": "#/LampModificationData" }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "lampsWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyLampsCommand::GetRawResponseSchema () const
@@ -6343,7 +5675,9 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
             // so the content is kept. A rebuild makes the text auto-width (see ApplyTextContent),
             // so then the wrap width is written after it, by SetTextWrapWidth: the given one, or
             // the one the text had, so that changing a pen or the content does not undo the wrap.
-            if (hasWrapWidth && !contentChanged) {
+            // Width 0 on a text that is auto-width already (GetDetailsOfElements reads it so) changes
+            // nothing, so nonBreaking is not written: a text read and written back keeps its layout (#4130).
+            if (hasWrapWidth && !contentChanged && (wrapWidth > 0.0 || !element.text.nonBreaking)) {
                 element.text.nonBreaking = wrapWidth <= 0.0;
                 ACAPI_ELEMENT_MASK_SET (mask, API_TextType, nonBreaking);
                 if (wrapWidth > 0.0) {
@@ -6353,16 +5687,22 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
             }
             const double widthAfterRebuild = hasWrapWidth ? wrapWidth : (wasWrapped ? currentWrapWidth : 0.0);
 
+            // An item that changes nothing (only the width 0 of an auto-width text) leaves the
+            // element alone instead of writing it again.
+            API_Element emptyMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (emptyMask);
+            const bool anyChange = contentChanged || std::memcmp (&mask, &emptyMask, sizeof (API_Element)) != 0;
+
             // withdel=false was tried and made things WORSE (even the style fields stopped
             // applying) - confirmed live. withdel=true is required here.
-            err = ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true);
+            err = anyChange ? ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true) : NoError;
             if (err == NoError && contentChanged) {
                 err = TextLabelDetails::KeepTextFactors (element.header.guid, widthFactor, charSpaceFactor);
                 if (err == NoError && widthAfterRebuild > 0.0) {
                     err = TextLabelDetails::SetTextWrapWidth (element.header.guid, widthAfterRebuild);
                 }
             }
-            if (err == NoError) {
+            if (err == NoError && anyChange) {
                 changeReporter.MarkChanged (element.header.guid);
             }
             if (err == NoError && styleOS != nullptr) {
@@ -6406,52 +5746,11 @@ GS::Optional<GS::UniString> ModifyPicturesCommand::GetInputParametersSchema () c
             "picturesWithDetails": {
                 "type": "array",
                 "description": "Array of Picture elements to modify, with the settings to change. Only the given settings are changed; the others are left as they are. The image itself is not changed. Archicad cannot change a picture in place, so a picture with a change is replaced by a new picture with the same image, layer, story and ID, and the original is deleted: the new picture has a new elementId (returned in elements), and labels, dimensions, properties and classifications of the original are not carried over.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "Where the anchor point of the picture is moved to, in model units (on a layout in layout units). When omitted, the anchor point stays where it is. GetDetailsOfElements reads it back with the same key, so the position read can be sent back."
-                        },
-                        "anchorPoint": {
-                            "$ref": "#/PictureAnchorPoint",
-                            "description": "The new anchor point: the point of the picture's box that is placed at position, that stays in place when the size changes, and that the picture is rotated around. When given without position, the picture's box stays where it is and only the anchor point changes; on a rotated picture the rotation is then around the new anchor point, which can move the picture. When omitted, the anchor point is kept."
-                        },
-                        "width": {
-                            "type": "number",
-                            "minimum": 0, "not": {"enum": [0]},
-                            "description": "The new width of the picture in model units. When only width is given, the height changes in proportion, so the picture keeps its current proportions."
-                        },
-                        "height": {
-                            "type": "number",
-                            "minimum": 0, "not": {"enum": [0]},
-                            "description": "The new height of the picture in model units. When only height is given, the width changes in proportion, so the picture keeps its current proportions."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "The new rotation angle of the picture in radians, around its anchor point."
-                        },
-                        "mirrored": {
-                            "type": "boolean",
-                            "description": "Mirror the picture to its local vertical axis. The picture's box stays where it is drawn."
-                        },
-                        "transparent": {
-                            "type": "boolean",
-                            "description": "Draw the white pixels of the picture transparent."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The new name of the picture."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
-                }
+                "items": { "$ref": "#/PictureModificationData" }
             },
             "databaseId": {
                 "$ref": "#/DatabaseId",
-                "description": "Optional database the pictures are in, e.g. a worksheet, a detail or a layout (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the pictures are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
+                "description": "Optional database the pictures are in, e.g. a worksheet, a detail or a layout (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the pictures are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
             }
         },
         "additionalProperties": false,
@@ -6582,7 +5881,14 @@ GS::ObjectState ModifyPicturesCommand::Execute (const GS::ObjectState& parameter
             GS::UniString name;
             if (item.Get ("name", name)) {
                 anyChange = anyChange || name != GS::UniString (picture.pictName);
-                GS::ucscpy (picture.pictName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
+                // The name, cut to what pictName holds and ended with 0 (the Figure's name, which ModifyPictures
+    // keeps or changes through this function too).
+    const USize nameLength = GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1);
+    const auto nameChars = name.ToUStr (0, nameLength);
+    for (USize i = 0; i < nameLength; ++i) {
+        picture.pictName[i] = nameChars.Get ()[i];
+    }
+    picture.pictName[nameLength] = 0;
             }
 
             if (!anyChange) {
@@ -6709,7 +6015,9 @@ static bool IsSameLabelPoint (const API_Coord& c1, const API_Coord& c2)
     return std::fabs (c1.x - c2.x) <= 1e-5 && std::fabs (c1.y - c2.y) <= 1e-5;
 }
 
-// Sets the begin and mid points of a label with a leader line, nothing else.
+// Sets the begin and mid points of a label with a leader line, nothing else. The three points are
+// written together, the end point as read: a change of midC masked alone closed Archicad 26 (#4539),
+// while the same label took all three points masked together.
 static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coord& begC, const API_Coord& midC)
 {
     API_Element element = {};
@@ -6718,30 +6026,27 @@ static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coo
     if (err != NoError) {
         return err;
     }
-    API_Element mask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (mask);
-    bool changed = false;
-    if (!IsSameLabelPoint (element.label.begC, begC)) {
-        element.label.begC = begC;
-        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
-        changed = true;
-    }
-    if (!IsSameLabelPoint (element.label.midC, midC)) {
-        element.label.midC = midC;
-        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
-        changed = true;
-    }
-    if (!changed) {
+    if (IsSameLabelPoint (element.label.begC, begC) && IsSameLabelPoint (element.label.midC, midC)) {
         return NoError;
     }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.label.begC = begC;
+    element.label.midC = midC;
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
 // Whether the given points of a label with a leader line move it as a whole: all three moved by the
-// offset of endCoordinate (where the text or symbol sits), or only midCoordinate given. Such a move is
-// a drag, as MoveElements does (see MoveLabelToCoordinates); any other combination re-points the
-// leader line (begCoordinate alone, endCoordinate alone moving the text, points moved by different
-// offsets), the points not given staying where they are, and is written as given (RepointLeaderLabel).
+// offset of endCoordinate (where the text or symbol sits). Such a move is a drag, as MoveElements does
+// (see MoveLabelToCoordinates); any other combination re-points the leader line (begCoordinate alone,
+// midCoordinate alone moving the break point, endCoordinate alone moving the text, points moved by
+// different offsets), the points not given staying where they are, and is written as given
+// (RepointLeaderLabel). midCoordinate alone was a drag of nothing with midC then masked alone, which
+// closed Archicad 26 in a section window (#4539); RepointLeaderLabel writes all three points together,
+// as an item with all three given did on the same label.
 static bool IsWholeLeaderLabelMove (const API_LabelType& label, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS)
 {
     double dx = 0.0;
@@ -6760,7 +6065,7 @@ static bool IsWholeLeaderLabelMove (const API_LabelType& label, const GS::Object
     draggedMidC.y += dy;
     const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
     const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
-    return IsSameLabelPoint (wantedBegC, draggedBegC) && (!dragged || IsSameLabelPoint (wantedMidC, draggedMidC));
+    return dragged && IsSameLabelPoint (wantedBegC, draggedBegC) && IsSameLabelPoint (wantedMidC, draggedMidC);
 }
 
 // Re-points a label with a leader line as it was done before #3593: the given begC, midC and endC are
@@ -7072,6 +6377,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
             bool contentChanged = false;
+            const GS::ObjectState* symbolStyleOS = nullptr;
 
             if (element.label.labelClass == APILblClass_Text) {
                 const GS::ObjectState* styleOS = item.Get ("style");
@@ -7123,7 +6429,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
 #endif
                 }
             } else {
-                const GS::ObjectState* symbolStyleOS = item.Get ("symbolStyle");
+                symbolStyleOS = item.Get ("symbolStyle");
                 if (symbolStyleOS != nullptr) {
                     auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, &mask);
                     if (symbolStyleErr.HasValue ()) {
@@ -7246,6 +6552,40 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                     continue;
                 }
             }
+            if (err == NoError && symbolStyleOS != nullptr) {
+                // Read back: no success when Archicad did not keep a given symbolStyle field. A field
+                // the change did not keep is written once more with ACAPI_Element_ChangeParameters, the
+                // other write path; one that still reads back different fails the item, and the label
+                // is put back as it was and read back (every field written, PutElementBack).
+                const auto putBack = [&] () -> GS::UniString {
+                    return PutElementBack (labelAsRead, mask, nullptr, 0,
+                        [symbolStyleOS] (const API_Element& before, const API_Element& after) { return TextLabelDetails::LabelSymbolStylePutBackDifferences (*symbolStyleOS, before.label, after.label); });
+                };
+                const auto putBackText = [] (const GS::UniString& notPutBack) {
+                    return notPutBack.IsEmpty () ? GS::UniString ("The label was put back as it was.") : "The label was not put back as it was: " + notPutBack + ".";
+                };
+                API_Element changed = {};
+                changed.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&changed) != NoError) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The label could not be read back to check that Archicad kept its symbolStyle. " + putBackText (putBack ())));
+                    continue;
+                }
+                GS::UniString notKept = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, wantedLabel, changed.label);
+                if (!notKept.IsEmpty ()) {
+                    API_Element again = changed;
+                    again.label.u.symbol = wantedLabel.u.symbol;
+                    again.label.u.head = changed.label.u.head;
+                    API_Element reread = {};
+                    reread.header.guid = element.header.guid;
+                    if (ACAPI_Element_ChangeParameters ({ element.header.guid }, &again, nullptr, &mask) == NoError && ACAPI_Element_Get (&reread) == NoError) {
+                        notKept = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, wantedLabel, reread.label);
+                    }
+                }
+                if (!notKept.IsEmpty ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep these symbolStyle fields of the Label: " + notKept + ". " + putBackText (putBack ())));
+                    continue;
+                }
+            }
             if (err == NoError && coordinatesGiven) {
                 bool moved = false;
                 const GS::Optional<GS::UniString> moveErr = MoveLabelToCoordinates (element.header.guid, begCOS, midCOS, endCOS, moved);
@@ -7311,6 +6651,12 @@ GS::Optional<GS::UniString> ChangeTextContentCommand::GetRawResponseSchema () co
     })";
 }
 
+namespace TextLabelDetails {
+static GSErrCode GetTextContentMemo (const API_Guid& elemGuid, API_ElementMemo& memo);
+static GS::UniString GetTextContentFromMemo (const API_ElementMemo& memo);
+static GS::Optional<GS::UniString> GetRawTextContent (const API_Guid& elemGuid, const GS::UniString& contentAsRead);
+} // namespace TextLabelDetails
+
 GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> contentChanges;
@@ -7359,13 +6705,39 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
                 continue;
             }
 
+            // Archicad refuses an insertion at the end of the content (from = its length, range 0: -50 on AC26,
+            // AC29, #3108), so an append replaces the last character with that character and the content. A
+            // last character that is a line end is left as it is: it cannot go into the content, and Archicad
+            // answers that call as it does.
+            if (range == 0 && from > 0 && !content.IsEmpty ()) {
+                API_ElementMemo memo = {};
+                const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+                if (TextLabelDetails::GetTextContentMemo (element.header.guid, memo) == NoError) {
+                    const GS::UniString contentAsRead = TextLabelDetails::GetTextContentFromMemo (memo);
+                    const GS::Optional<GS::UniString> rawContent = TextLabelDetails::GetRawTextContent (element.header.guid, contentAsRead);
+                    const GS::UniString current = rawContent.HasValue () ? *rawContent : contentAsRead;
+                    if (static_cast<UIndex> (from) == current.GetLength ()) {
+                        // A character outside the BMP is two UTF-16 units (a low surrogate last), as Archicad counts the positions.
+                        const GS::uchar_t lastUnit = static_cast<GS::uchar_t> (current[static_cast<UIndex> (from - 1)]);
+                        const UIndex lastLength = (from > 1 && lastUnit >= 0xDC00 && lastUnit <= 0xDFFF) ? 2 : 1;
+                        const GS::UniString last = current.GetSubstring (static_cast<UIndex> (from) - lastLength, lastLength);
+                        if (last.FindFirst (GS::UniChar (char ('\n'))) == MaxUIndex && last.FindFirst (GS::UniChar (char ('\r'))) == MaxUIndex) {
+                            from -= static_cast<Int32> (lastLength);
+                            range = static_cast<Int32> (lastLength);
+                            content = last + content;
+                        }
+                    }
+                }
+            }
+
             // API_ContentPars has no count member: Archicad takes the number of pieces to change from the sizes
             // of the from, range, content and separator blocks, which the DevKit marks as GSPtr (the struct's
             // comments in the AC25 header), so they must be memory manager blocks from BMpAll. Stack and
-            // std::vector memory made Archicad refuse every change, even an insertion at 0 (#1860). separator
-            // holds the end (byte) position of each piece in the concatenated content; with one piece it is
-            // the content's length. The content is passed as UTF-8, terminated; that Archicad reads it as UTF-8
-            // and not in the system code page is unverified, so non-ASCII content must be checked in Archicad.
+            // std::vector memory made Archicad refuse every change, even an insertion at 0 (#1860). The content
+            // is passed as UTF-8, terminated, but Archicad counts the positions, separator too, in characters
+            // (UTF-16 units, as GetLength counts them): separator holds the end position of each piece in the
+            // concatenated content, with one piece the content's length. A UTF-8 byte length there made every
+            // accented or other non-ASCII content fail with APIERR_BADPARS (#3108).
             const auto contentCStr = content.ToCStr (CC_UTF8);
             const Int32 contentLength = Strlen32 (contentCStr.Get ());
             Int32* fromBlock = reinterpret_cast<Int32*> (BMpAll (sizeof (Int32)));
@@ -7385,7 +6757,7 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
             }
             *fromBlock = from;
             *rangeBlock = range;
-            *separatorBlock = contentLength;
+            *separatorBlock = static_cast<Int32> (content.GetLength ());
             std::copy (contentCStr.Get (), contentCStr.Get () + contentLength + 1, contentBlock);
 
             API_ContentPars contentPars = {};
@@ -7404,7 +6776,7 @@ GS::ObjectState ChangeTextContentCommand::Execute (const GS::ObjectState& parame
             } else if (err == APIERR_PAROVERFLOW) {
                 executionResults (CreateFailedExecutionResult (err, "from is past the end of the content."));
             } else {
-                executionResults (CreateFailedExecutionResult (err, "Failed to change the content."));
+                executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to change the content.", err, element.header)));
             }
         }
         return NoError;
@@ -7427,135 +6799,7 @@ GS::Optional<GS::UniString> CreateMeshesCommand::GetInputParametersSchema () con
         "meshesData": {
             "type": "array",
             "description": "Array of data to create Meshes.",
-            "items": {
-                "type": "object",
-                "description" : "The parameters of the new Mesh.",
-                "properties" : {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-                    },
-                    "floorIndex": {
-                        "type": "integer"
-                    },
-                    "level": {
-                        "type": "number",
-                        "description": "The Z reference level of coordinates."
-                    },
-                    "skirtType": {
-                        "$ref": "#/MeshSkirtType"
-                    },
-                    "skirtLevel": {
-                        "type": "number",
-                        "description": "The height of the skirt."
-                    },
-                    "buildingMaterialId": {
-                        "$ref": "#/AttributeId",
-                        "description": "Optional building material of the mesh. Its top, side and bottom surface overrides are cleared, also one from the Mesh tool defaults, so the mesh shows the building material's own surface; topMaterial, sideMaterial and bottomMaterial given in the same item are applied after that."
-                    },
-                    "topMaterial": {
-                        "$ref": "#/OverriddenMaterial",
-                        "description": "Optional override of the surface of the top of the mesh; overridden false clears the override."
-                    },
-                    "sideMaterial": {
-                        "$ref": "#/OverriddenMaterial",
-                        "description": "Optional override of the surface of the sides (skirt) of the mesh; overridden false clears the override."
-                    },
-                    "bottomMaterial": {
-                        "$ref": "#/OverriddenMaterial",
-                        "description": "Optional override of the surface of the bottom of the mesh; overridden false clears the override."
-                    },
-                    "materialsChained": {
-                        "type": "boolean",
-                        "description": "Optional: whether the surface overrides are chained (the chain button of the Model panel)."
-                    },
-                    "visibility": {
-                        "$ref": "#/StoryVisibility",
-                        "description": "Optional: the stories the contour of the mesh is shown on. Only the given fields change."
-                    },
-                    "fillVisibility": {
-                        "$ref": "#/StoryVisibility",
-                        "description": "Optional: the stories the cover fill of the mesh is shown on. Only the given fields change."
-                    },
-                    "cutFillPen": {
-                        "$ref": "#/OverriddenPen",
-                        "description": "Optional override of the pen of the cut fill (shown on solid meshes); overridden false clears the override."
-                    },
-                    "cutFillBackgroundPen": {
-                        "$ref": "#/OverriddenPen",
-                        "description": "Optional override of the background pen of the cut fill (shown on solid meshes); overridden false clears the override."
-                    },
-                    "sectionContourPen": {
-                        "type": "integer",
-                        "description": "Optional pen of the contour of the mesh where it is cut in sections."
-                    },
-                    "floorFill": {
-                        "$ref": "#/MeshFloorFill",
-                        "description": "Optional cover fill of the mesh in the floor plan. Only the given fields change."
-                    },
-                    "ridges": {
-                        "$ref": "#/MeshRidges"
-                    },
-                    "showLines": {
-                        "type": "boolean",
-                        "description": "Whether to show secondary mesh lines (level lines other than the user-defined ones) on plan."
-                    },
-                    "contourPen": {
-                        "type": "integer",
-                        "description": "Optional pen attribute index for the mesh's contour line."
-                    },
-                    "levelPen": {
-                        "type": "integer",
-                        "description": "Optional pen attribute index for the mesh's level lines."
-                    },
-                    "lineTypeIndex": {
-                        "type": "integer",
-                        "description": "Optional line type attribute index for the mesh's contour."
-                    },
-                    "polygonCoordinates": {
-                        "type": "array",
-                        "description": "The 3D coordinates of the outline polygon of the mesh.",
-                        "items": {
-                            "$ref": "#/Coordinate3D"
-                        },
-                        "minItems": 3
-                    },
-                    "polygonArcs": {
-                        "type": "array",
-                        "description": "Polygon outline arcs of the mesh.",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    },
-                    "holes" : {
-                        "$ref": "#/Holes3D"
-                    },
-                    "sublines": {
-                        "type": "array",
-                        "description": "The leveling sublines inside the polygon of the mesh.",
-                        "items": {
-                            "$ref": "#/MeshSubline"
-                        },
-                        "minItems": 1
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "polygonCoordinates"
-                ]
-            }
+            "items": { "$ref": "#/MeshCreationData" }
         }
     },
     "additionalProperties": false,
@@ -7674,7 +6918,8 @@ CreateRailingsCommand::CreateRailingsCommand () :
 // of the request. A call whose items all stay on the active story runs exactly as before.
 GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
-    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl);
+    std::vector<short> itemStories;
+    const GS::ObjectState response = CreateOnTheirStories (parameters, processControl, itemStories);
 
     // No success when nothing was created (#3206): ACAPI_Element_Create answered NoError for a
     // railing of a favorite whose posts, rails and panels were not loaded, and the project then
@@ -7684,9 +6929,13 @@ GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameter
     if (!response.Get ("elements", elements)) {
         return response;
     }
+    GS::Array<GS::ObjectState> railingsData;
+    parameters.Get (arrayFieldName, railingsData);
+    const Stories stories = GetStories ();
     GS::ObjectState checkedResponse;
     const auto& checkedElements = checkedResponse.AddList<GS::ObjectState> ("elements");
-    for (const GS::ObjectState& item : elements) {
+    for (UIndex itemIndex = 0; itemIndex < elements.GetSize (); ++itemIndex) {
+        const GS::ObjectState& item = elements[itemIndex];
         const GS::ObjectState* elementId = item.Get ("elementId");
         if (elementId == nullptr) {
             checkedElements (item);
@@ -7694,7 +6943,32 @@ GS::ObjectState CreateRailingsCommand::Execute (const GS::ObjectState& parameter
         }
         const API_Guid railingGuid = GetGuidFromObjectState (*elementId);
         if (IsRailingInProject (railingGuid)) {
-            checkedElements (item);
+            // Its home story and bottom, read back (#4518): a railing Archicad put on the active story
+            // instead of its own is moved there, and one that cannot be moved is deleted and its item fails.
+            GS::UniString notPlaced;
+            if (itemIndex < itemStories.size () && itemIndex < railingsData.GetSize ()) {
+                API_Element railing = {};
+                railing.header.guid = railingGuid;
+                if (ACAPI_Element_Get (&railing) == NoError) {
+                    const short story = itemStories[itemIndex];
+                    const GS::Optional<double> requestedBottom = GetRequestedBottom (railingsData[itemIndex], story, stories);
+                    const double bottom = requestedBottom.HasValue ()
+                        ? requestedBottom.Get ()
+                        : GetZPos (railing.header.floorInd, railing.railing.bottomOffset, stories);
+                    notPlaced = PlaceRailingOnStory (railingGuid, story, bottom, stories);
+                }
+            }
+            if (notPlaced.IsEmpty ()) {
+                checkedElements (item);
+                continue;
+            }
+            GS::UniString deleted;
+            ACAPI_CallUndoableCommand ("Create Railing", [&] () -> GSErrCode {
+                deleted = DeleteUnfinishedElement (railingGuid);
+                return NoError;
+            });
+            checkedElements (CreateErrorResponse (APIERR_GENERAL,
+                "Archicad did not put the new Railing on its story at its height: " + notPlaced + ". The Railing was not finished, " + deleted + "."));
             continue;
         }
 
@@ -7725,11 +6999,66 @@ bool IsRailingInProject (const API_Guid& railingGuid)
     return ACAPI_Element_Get (&element) == NoError;
 }
 
-GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+GS::UniString PlaceRailingOnStory (const API_Guid& railingGuid, short floorInd, double absoluteBottom, const Stories& stories)
+{
+    const double tolerance = 1e-4;
+    const int maxChanges = 2;
+    GS::UniString notKept;
+    for (int changes = 0; ; ++changes) {
+        API_Element railing = {};
+        railing.header.guid = railingGuid;
+        if (ACAPI_Element_Get (&railing) != NoError) {
+            return "the railing could not be read back";
+        }
+        const double bottom = GetZPos (railing.header.floorInd, railing.railing.bottomOffset, stories);
+        if (railing.header.floorInd == floorInd && std::abs (bottom - absoluteBottom) <= tolerance) {
+            return {};
+        }
+        notKept = GS::UniString::Printf ("its home story is %d instead of %d and its bottom is at %.4f instead of %.4f (bottomOffset %.4f)",
+            static_cast<int> (railing.header.floorInd), static_cast<int> (floorInd), bottom, absoluteBottom, railing.railing.bottomOffset);
+        if (changes >= maxChanges) {
+            return notKept;
+        }
+
+        // A railing on another story gets the requested one with the bottomOffset of the requested bottom on it;
+        // one on the requested story whose bottom is elsewhere gets its bottomOffset corrected by the difference,
+        // as a person corrects it by hand (#4518).
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        if (railing.header.floorInd != floorInd) {
+            railing.header.floorInd = floorInd;
+            ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
+            railing.railing.bottomOffset = absoluteBottom - GetZPos (floorInd, 0.0, stories);
+        } else {
+            railing.railing.bottomOffset += absoluteBottom - bottom;
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, bottomOffset);
+        GSErrCode changeErr = NoError;
+        const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Place Railing", [&] () -> GSErrCode {
+            changeErr = ACAPI_Element_Change (&railing, &mask, nullptr, 0, true);
+            return NoError;
+        });
+        if (undoErr != NoError || changeErr != NoError) {
+            return notKept + ", and Archicad refused to move it";
+        }
+    }
+}
+
+GS::Optional<double> CreateRailingsCommand::GetRequestedBottom (const GS::ObjectState& data, short story, const Stories& stories) const
+{
+    double bottomOffset = 0.0;
+    if (data.Get ("bottomOffset", bottomOffset)) {
+        return GetZPos (story, bottomOffset, stories);
+    }
+    return GS::NoValue;
+}
+
+GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl, std::vector<short>& itemStories) const
 {
     GS::Array<GS::ObjectState> railingsData;
     parameters.Get (arrayFieldName, railingsData);
 
+    itemStories.clear ();
     API_StoryInfo storyInfo = {};
     const GSErrCode storyErr = ACAPI_ProjectSetting_GetStorySettings (&storyInfo);
     BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
@@ -7738,7 +7067,6 @@ GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectSta
     }
     const short originalActStory = storyInfo.actStory;
 
-    std::vector<short> itemStories;
     std::vector<short> storiesInOrder;
     itemStories.reserve (railingsData.GetSize ());
     for (const GS::ObjectState& data : railingsData) {
@@ -7829,52 +7157,7 @@ GS::Optional<GS::UniString> CreateRailingsCommand::GetInputParametersSchema () c
         "railingsData": {
             "type": "array",
             "description": "Array of data to create Railings.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Railing. Everything not given here - the posts, rails, handrails, toprails, panels and balusters - comes from the favorite or from the Railing tool defaults of the open project. Archicad generates one node per vertex and one segment per pair of consecutive vertices from them.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "templateElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer, home story and renovation status. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one."
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The 2D coordinates of the reference line of the railing on the floor plan. Each pair of consecutive coordinates becomes one straight segment.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 2
-                    },
-                    "floorIndex": {
-                        "type": "integer",
-                        "description": "Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story."
-                    },
-                    "bottomOffset": {
-                        "type": "number",
-                        "description": "Optional base height of the railing relative to the floor level. When omitted, the value of the favorite (or of the Railing tool defaults) is kept."
-                    },
-                    "height": {
-                        "type": "number",
-                        "description": "Optional height of the railing segments. When omitted, the segment height of the favorite (or of the Railing tool defaults) is kept.",
-                        "minimum": 0.0, "not": {"enum": [0.0]}
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "coordinates"
-                ]
-            }
+            "items": { "$ref": "#/RailingCreationData" }
         }
     },
     "additionalProperties": false,
@@ -8108,52 +7391,7 @@ GS::Optional<GS::UniString> CreateRailingsFromPolylineCommand::GetInputParameter
         "railingsData": {
             "type": "array",
             "description": "Array of data to create Railings.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Railing. Everything not given here - the posts, rails, handrails, toprails, panels and balusters - comes from the favorite or from the Railing tool defaults of the open project. Archicad generates one node per vertex and one segment per pair of consecutive vertices from them.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "floorIndex": {
-                        "type": "integer",
-                        "description": "Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story."
-                    },
-                    "polylineCoordinates": {
-                        "type": "array",
-                        "description": "The nodes of the reference line of the railing. z is the elevation of the node relative to the floor level of the home story, so the railing can climb or descend along its segments.",
-                        "items": {
-                            "$ref": "#/Coordinate3D"
-                        },
-                        "minItems": 2
-                    },
-                    "polylineArcs": {
-                        "type": "array",
-                        "description": "Optional arc segments of the reference line. begIndex and endIndex are indices into polylineCoordinates and must be consecutive (endIndex = begIndex + 1).",
-                        "items": {
-                            "$ref": "#/PolyArc"
-                        }
-                    },
-                    "height": {
-                        "type": "number",
-                        "description": "Optional height of the railing segments. When omitted, the segment height of the favorite (or of the Railing tool defaults) is kept.",
-                        "minimum": 0.0, "not": {"enum": [0.0]}
-                    },
-                    "templateElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite), as in CreateRailings: its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, layer, home story and renovation status. floorIndex and height given here override them. With itself as template, a railing is given a new 3D reference line by creating it again and deleting the old one."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "polylineCoordinates"
-                ]
-            }
+            "items": { "$ref": "#/RailingFromPolylineCreationData" }
         }
     },
     "additionalProperties": false,
@@ -8242,81 +7480,7 @@ GS::Optional<GS::UniString> CreateCurtainWallsCommand::GetInputParametersSchema 
         "curtainWallsData": {
             "type": "array",
             "description": "Array of data to create Curtain Walls.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Curtain Wall. Everything not given here - the frame and panel classes, the surfaces, the boundary and corner frames, the pattern - comes from the favorite or from the Curtain Wall tool defaults of the open project.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "templateElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "Optional existing Curtain Wall whose settings the new curtain wall takes instead of the tool defaults (or the favorite): its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer, renovation status and slant angle. The fields given here override them. With itself as template, a curtain wall is given a reference line with more or fewer segments by creating it again and deleting the old one (see RecreateCurtainWalls)."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "coordinates": {
-                        "type": "array",
-                        "description": "The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "minItems": 2
-                    },
-                    "zCoordinate": {
-                        "type": "number",
-                        "description": "Optional Z coordinate (absolute elevation) of the bottom of the curtain wall. When omitted, the base level of the favorite (or of the Curtain Wall tool defaults) relative to the floor is kept."
-                    },
-                    "floorIndex": {
-                        "type": "integer",
-                        "description": "Optional floor index. When omitted, derived from zCoordinate if that is given, otherwise the current story."
-                    },
-                    "height": {
-                        "type": "number",
-                        "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
-                        "minimum": 0.0, "not": {"enum": [0.0]}
-                    },
-                    "flipped": {
-                        "type": "boolean",
-                        "description": "Optional side of the reference line the curtain wall is on (API_CurtainWallType::flipped), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. When omitted, the side of the favorite (or of the Curtain Wall tool defaults) is kept."
-                    },
-                    "offset": {
-                        "type": "number",
-                        "description": "Optional offset of the panels from the reference line in meters (API_CurtainWallType::offset), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. The segments lie at this distance from the given coordinates, so their lengths, and the number of panels a pattern gives, depend on it. When omitted, the offset of the favorite (or of the Curtain Wall tool defaults) is kept; give 0 to place the segments on the coordinates whatever the template's default."
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
-                        "minimum": 0.0,
-                        "maximum": 180.0, "not": {"enum": [0.0, 180.0]}
-                    },
-                    "primaryPattern": {
-                        "$ref": "#/CurtainWallPattern",
-                        "description": "Optional column pattern: the sizes of the columns along the segment (the primary grid). When omitted, the pattern of the favorite (or of the tool defaults) is kept."
-                    },
-                    "secondaryPattern": {
-                        "$ref": "#/CurtainWallPattern",
-                        "description": "Optional row pattern: the sizes of the rows from the bottom up (the secondary grid). When omitted, the pattern of the favorite (or of the tool defaults) is kept."
-                    },
-                    "cells": {
-                        "type": "array",
-                        "description": "Optional assignment of panel and frame classes to the cells of the pattern unit. The unit repeats along and up the segment, so an assignment applies to every repetition of that cell. A cell not listed here keeps the assignment of the favorite (or of the tool defaults) when the pattern is unchanged, otherwise the assignment of the first default cell.",
-                        "items": {
-                            "$ref": "#/CurtainWallPatternCell"
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "coordinates"
-                ]
-            }
+            "items": { "$ref": "#/CurtainWallCreationData" }
         }
     },
     "additionalProperties": false,
@@ -8738,6 +7902,7 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     double cosA = 0.0;
     double dirX = 1.0;
     double dirY = 0.0;
+    bool horizontal = false;
     if (slanted) {
         const API_Coord endC = Get2DCoordinateFromObjectState (coordinates[1]);
         const double length = std::hypot (endC.x - begC.x, endC.y - begC.y);
@@ -8746,10 +7911,11 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         const double angleRad = angle * std::acos (-1.0) / 180.0;
         sinA = std::sin (angleRad);
         cosA = std::cos (angleRad);
-        // A horizontal plane (angle 0 or 180, e.g. the slant of a template drawn flat on the floor
-        // plan) has no vertical height, and the base offset below would be divided by zero (#3011).
-        if (std::fabs (sinA) < 1e-6) {
-            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A horizontal curtain wall (angle %.4f degrees) cannot be created: height and zCoordinate are measured vertically, and a horizontal plane has no vertical extent. With a horizontal templateElementId, give an angle above 0 and below 180 to override its slant.", angle));
+        // A horizontal plane (e.g. a tiled ceiling) has no vertical extent: height is its depth to
+        // the left of the reference line, and the base offset below cannot be stretched along it (#3011).
+        horizontal = std::fabs (sinA) < 1e-6;
+        if (horizontal && cosA < 0.0) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A curtain wall cannot be created with an angle of %.4f degrees. Give angle 0 and the coordinates in the opposite order for a horizontal curtain wall on the other side of the reference line.", angle));
         }
     }
     API_Tranmat& planeMatrix = element.curtainWall.planeMatrix;
@@ -8768,14 +7934,18 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         // left, in Archicad 29). The offset is stretched along the plane and the origin is moved
         // back by its sideways part, so the reference line stays where it was given, at the
         // given elevation.
+        // On a horizontal plane planeOffset only shifts it sideways, so the elevation is given by the
+        // origin instead.
         const double baseOffset = element.curtainWall.planeOffset;
-        const double sideways = baseOffset * cosA / sinA;
-        element.curtainWall.planeOffset = baseOffset / sinA;
+        const double sideways = horizontal ? 0.0 : baseOffset * cosA / sinA;
+        element.curtainWall.planeOffset = horizontal ? 0.0 : baseOffset / sinA;
         planeMatrix.tmx[0] = dirX;  planeMatrix.tmx[1] = normalX * sinA; planeMatrix.tmx[2] = normalX * cosA;  planeMatrix.tmx[3] = begC.x - normalX * sideways;
         planeMatrix.tmx[4] = dirY;  planeMatrix.tmx[5] = normalY * sinA; planeMatrix.tmx[6] = normalY * cosA;  planeMatrix.tmx[7] = begC.y - normalY * sideways;
-        planeMatrix.tmx[8] = 0.0;   planeMatrix.tmx[9] = -cosA;          planeMatrix.tmx[10] = sinA;           planeMatrix.tmx[11] = 0.0;
+        planeMatrix.tmx[8] = 0.0;   planeMatrix.tmx[9] = -cosA;          planeMatrix.tmx[10] = sinA;           planeMatrix.tmx[11] = horizontal ? baseOffset : 0.0;
         // height is the vertical height; Archicad measures it along the plane.
-        element.curtainWall.height /= sinA;
+        if (!horizontal) {
+            element.curtainWall.height /= sinA;
+        }
     } else if (hasAngle) {
         planeMatrix.tmx[0] = 1.0;
         planeMatrix.tmx[5] = 1.0;
@@ -8902,89 +8072,11 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
         "labelsData": {
             "type": "array",
             "description": "Array of data to create Labels.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Label.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-                    },
-                    "parentElementId": {
-                        "$ref": "#/ElementId",
-                        "description" : "The parent element if the label is an associative label. In a section, elevation, interior elevation or 3D document (the current window, or databaseId) give the model element: the label is attached to the section element that shows it there, which GetDetailsOfElements reports as the model element in ownerElementId. A section element of GetSectionElements is taken as it is. There, the label is placed at its default position unless begCoordinate, midCoordinate and endCoordinate are all given."
-                    },
-                    "labelClass": {
-                        "$ref": "#/LabelClass",
-                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the item fails instead of placing a label without content."
-                    },
-                    "libraryPartName": {
-                        "type": "string",
-                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol', and the Label tool default or the favorite must be a Symbol label (its other settings are kept). To switch the part of an existing label, use ChangeLibraryPartOfElements."
-                    },
-                    "text": {
-                        "type": "string",
-                        "description": "The text content if the label is a text label. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given. Without 'text' and 'runs' the label keeps the text content of the favorite given in favoriteName, or else of the Label tool's current settings, autotext included, with the fields of 'style' applied to it, as Document > Label Selected Items does; the item fails when that content is empty."
-                    },
-                    "runs": {
-                        "type": "array",
-                        "description": "Multi-style text content for a text label: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given. Like 'text', it replaces the content of the favorite given in favoriteName or of the Label tool's current settings.",
-                        "items": { "$ref": "#/TextRunDetails" },
-                        "minItems": 1
-                    },
-                    "style": {
-                        "$ref": "#/TextStyleSettableDetails",
-                        "description": "Ignored for symbol labels."
-                    },
-                    "symbolStyle": {
-                        "$ref": "#/LabelSymbolStyleSettableDetails",
-                        "description": "Ignored for text labels."
-                    },
-                    "leaderLine": {
-                        "$ref": "#/LabelLeaderLineSettableDetails"
-                    },
-                    "textWay": {
-                        "$ref": "#/LabelTextDirection",
-                        "description": "Optional text direction, for a Text or a Symbol label; when omitted the Label tool default (or the favorite) is kept. Refused together with symbolStyle.textWay."
-                    },
-                    "begCoordinate": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The begin coordinate of leader line. Optional parameter, but either begCoordinate or parentElementId must be provided. Unless midCoordinate and endCoordinate are both given too, the label is created at its default position relative to the parent element (Archicad's 'createAtDefaultPosition'), so the label may not end up at begCoordinate - read it back with GetDetailsOfElements after creation."
-                    },
-                    "midCoordinate": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The mid coordinate of leader line. Optional parameter; give it together with endCoordinate to place the label exactly where the coordinates say."
-                    },
-                    "endCoordinate": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The end coordinate of leader line. Optional parameter; give it together with midCoordinate to place the label exactly where the coordinates say."
-                    },
-
-                    "floorInd": {
-                        "type": "number",
-                        "description" : "The identifier of the floor. Optional parameter, by default the current floor or the floor of the parent element is used."	
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                ]
-            }
+            "items": { "$ref": "#/LabelCreationData" }
         },
         "databaseId": {
             "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
         }
     },
     "additionalProperties": false,
@@ -10282,6 +9374,44 @@ void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label
     os.Add ("effectSuperscript", (label.effectsBits & APIEffect_SuperScript) != 0);
     os.Add ("effectSubscript", (label.effectsBits & APIEffect_SubScript) != 0);
     os.Add ("effectProtected", (label.effectsBits & APIEffect_Protected) != 0);
+
+    // The symbol's own pens and attributes (API_ObjectType, "a symbol label" in its DevKit comment),
+    // with the keys an Object has for the same fields.
+    const API_ObjectType& symbol = label.u.symbol;
+    os.Add ("pen", (Int32) symbol.pen);
+    if (symbol.ltypeInd != APIInvalidAttributeIndex) {
+        os.Add ("lineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, symbol.ltypeInd)));
+    }
+    if (symbol.mat != APIInvalidAttributeIndex) {
+        os.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, symbol.mat)));
+    }
+    if (symbol.sectFill != APIInvalidAttributeIndex) {
+        os.Add ("sectionFillId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_FilltypeID, symbol.sectFill)));
+    }
+    os.Add ("sectionFillPen", (Int32) symbol.sectFillPen);
+    os.Add ("sectionFillBackgroundPen", (Int32) symbol.sectBGPen);
+    os.Add ("sectionContourPen", (Int32) symbol.sectContPen);
+    os.Add ("useObjectPens", symbol.useObjPens);
+    os.Add ("useObjectLineTypes", symbol.useObjLtypes);
+    os.Add ("useObjectMaterials", symbol.useObjMaterials);
+    os.Add ("useObjectSectionAttributes", symbol.useObjSectAttrs);
+
+    // The placement and size of the symbol itself, with the keys an Object has for the same fields.
+    os.Add ("reflected", symbol.reflected);
+    os.Add ("useFixSize", symbol.useXYFixSize);
+    os.Add ("fixPoint", (Int32) symbol.fixPoint);
+    os.Add ("angle", symbol.angle);
+    os.Add ("level", symbol.level);
+    os.Add ("xRatio", symbol.xRatio);
+    os.Add ("yRatio", symbol.yRatio);
+    os.Add ("offset", Create2DCoordinateObjectState (symbol.offset));
+    os.Add ("useFixedAngle", symbol.fixedAngle != 0);
+
+    // The symbol's story settings, with the keys an Object has for them.
+    os.Add ("visibility", CreateStoryVisibilityObjectState (symbol.visibility));
+    os.Add ("isAutoOnStoryVisibility", symbol.isAutoOnStoryVisibility);
+    os.Add ("linkToSettings", GS::ObjectState ("homeStoryDifference", (Int32) symbol.linkToSettings.homeStoryDifference, "newCreationMode", symbol.linkToSettings.newCreationMode));
+    os.Add ("lightIsOn", symbol.lightIsOn);
 }
 
 GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask)
@@ -10342,7 +9472,204 @@ GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::Ob
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, effectsBits);
     }
 
+    // The symbol's own pens and attributes, as CreateObjects / ModifyObjects write them on an Object.
+    API_ObjectType& symbol = label.u.symbol;
+    Int32 penValue = 0;
+    if (details.Get ("pen", penValue)) {
+        symbol.pen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pen);
+    }
+    const GS::ObjectState* lineTypeIdOS = details.Get ("lineTypeId");
+    if (lineTypeIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*lineTypeIdOS, API_LinetypeID, symbol.ltypeInd)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'lineTypeId' line type reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.ltypeInd);
+    }
+    const GS::ObjectState* surfaceIdOS = details.Get ("surfaceId");
+    if (surfaceIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*surfaceIdOS, API_MaterialID, symbol.mat)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'surfaceId' surface reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.mat);
+    }
+    const GS::ObjectState* sectionFillIdOS = details.Get ("sectionFillId");
+    if (sectionFillIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*sectionFillIdOS, API_FilltypeID, symbol.sectFill)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'sectionFillId' fill reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectFill);
+    }
+    if (details.Get ("sectionFillPen", penValue)) {
+        symbol.sectFillPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectFillPen);
+    }
+    if (details.Get ("sectionFillBackgroundPen", penValue)) {
+        symbol.sectBGPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectBGPen);
+    }
+    if (details.Get ("sectionContourPen", penValue)) {
+        symbol.sectContPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectContPen);
+    }
+    if (details.Get ("useObjectPens", symbol.useObjPens)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjPens);
+    }
+    if (details.Get ("useObjectLineTypes", symbol.useObjLtypes)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjLtypes);
+    }
+    if (details.Get ("useObjectMaterials", symbol.useObjMaterials)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjMaterials);
+    }
+    if (details.Get ("useObjectSectionAttributes", symbol.useObjSectAttrs)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjSectAttrs);
+    }
+
+    // The placement and size of the symbol, as CreateObjects / ModifyObjects write them on an Object.
+    if (details.Get ("reflected", symbol.reflected)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.reflected);
+    }
+    if (details.Get ("useFixSize", symbol.useXYFixSize)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useXYFixSize);
+    }
+    Int32 fixPointValue = 0;
+    if (details.Get ("fixPoint", fixPointValue)) {
+        symbol.fixPoint = (short) fixPointValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.fixPoint);
+    }
+    if (details.Get ("angle", symbol.angle)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.angle);
+    }
+    if (details.Get ("level", symbol.level)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.level);
+    }
+    if (details.Get ("xRatio", symbol.xRatio)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.xRatio);
+    }
+    if (details.Get ("yRatio", symbol.yRatio)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.yRatio);
+    }
+    const GS::ObjectState* offsetOS = details.Get ("offset");
+    if (offsetOS != nullptr) {
+        symbol.offset = Get2DCoordinateFromObjectState (*offsetOS);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.offset);
+    }
+    bool useFixedAngle = false;
+    if (details.Get ("useFixedAngle", useFixedAngle)) {
+        symbol.fixedAngle = useFixedAngle ? 1 : 0;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.fixedAngle);
+    }
+
+    // The symbol's story settings, as CreateObjects / ModifyObjects write them on an Object: each
+    // field masked on its own (ACAPI_ELEMENT_MASK_SET marks the first byte of what it names, #2821).
+    const GS::ObjectState* visibilityOS = details.Get ("visibility");
+    if (visibilityOS != nullptr) {
+        visibilityOS->Get ("showOnHome", symbol.visibility.showOnHome);
+        visibilityOS->Get ("showAllAbove", symbol.visibility.showAllAbove);
+        visibilityOS->Get ("showAllBelow", symbol.visibility.showAllBelow);
+        Int32 relValue = 0;
+        if (visibilityOS->Get ("showRelAbove", relValue)) {
+            symbol.visibility.showRelAbove = (short) relValue;
+        }
+        if (visibilityOS->Get ("showRelBelow", relValue)) {
+            symbol.visibility.showRelBelow = (short) relValue;
+        }
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showOnHome);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showAllAbove);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showAllBelow);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showRelAbove);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.visibility.showRelBelow);
+        }
+    }
+    if (details.Get ("isAutoOnStoryVisibility", symbol.isAutoOnStoryVisibility)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.isAutoOnStoryVisibility);
+    }
+    const GS::ObjectState* linkOS = details.Get ("linkToSettings");
+    if (linkOS != nullptr) {
+        Int32 homeDiff = 0;
+        if (linkOS->Get ("homeStoryDifference", homeDiff)) {
+            symbol.linkToSettings.homeStoryDifference = (short) homeDiff;
+        }
+        linkOS->Get ("newCreationMode", symbol.linkToSettings.newCreationMode);
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.linkToSettings.homeStoryDifference);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.linkToSettings.newCreationMode);
+        }
+    }
+    if (details.Get ("lightIsOn", symbol.lightIsOn)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.lightIsOn);
+    }
+
     return {};
+}
+
+GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolStyle, const API_LabelType& wanted, const API_LabelType& got)
+{
+    GS::UniString notApplied;
+    const auto check = [&] (const char* key, bool differs) {
+        if (symbolStyle.Contains (GS::String (key)) && differs) {
+            if (!notApplied.IsEmpty ()) {
+                notApplied += " ";
+            }
+            notApplied += GS::UniString (key);
+        }
+    };
+    check ("pen", got.u.symbol.pen != wanted.u.symbol.pen);
+    check ("lineTypeId", got.u.symbol.ltypeInd != wanted.u.symbol.ltypeInd);
+    check ("surfaceId", got.u.symbol.mat != wanted.u.symbol.mat);
+    check ("sectionFillId", got.u.symbol.sectFill != wanted.u.symbol.sectFill);
+    check ("sectionFillPen", got.u.symbol.sectFillPen != wanted.u.symbol.sectFillPen);
+    check ("sectionFillBackgroundPen", got.u.symbol.sectBGPen != wanted.u.symbol.sectBGPen);
+    check ("sectionContourPen", got.u.symbol.sectContPen != wanted.u.symbol.sectContPen);
+    check ("useObjectPens", got.u.symbol.useObjPens != wanted.u.symbol.useObjPens);
+    check ("useObjectLineTypes", got.u.symbol.useObjLtypes != wanted.u.symbol.useObjLtypes);
+    check ("useObjectMaterials", got.u.symbol.useObjMaterials != wanted.u.symbol.useObjMaterials);
+    check ("useObjectSectionAttributes", got.u.symbol.useObjSectAttrs != wanted.u.symbol.useObjSectAttrs);
+    const auto differ = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
+    check ("reflected", got.u.symbol.reflected != wanted.u.symbol.reflected);
+    check ("useFixSize", got.u.symbol.useXYFixSize != wanted.u.symbol.useXYFixSize);
+    check ("fixPoint", got.u.symbol.fixPoint != wanted.u.symbol.fixPoint);
+    check ("angle", differ (got.u.symbol.angle, wanted.u.symbol.angle));
+    check ("level", differ (got.u.symbol.level, wanted.u.symbol.level));
+    check ("xRatio", differ (got.u.symbol.xRatio, wanted.u.symbol.xRatio));
+    check ("yRatio", differ (got.u.symbol.yRatio, wanted.u.symbol.yRatio));
+    check ("offset", differ (got.u.symbol.offset.x, wanted.u.symbol.offset.x) || differ (got.u.symbol.offset.y, wanted.u.symbol.offset.y));
+    check ("useFixedAngle", (got.u.symbol.fixedAngle != 0) != (wanted.u.symbol.fixedAngle != 0));
+    const API_StoryVisibility& wv = wanted.u.symbol.visibility;
+    const API_StoryVisibility& gv = got.u.symbol.visibility;
+    check ("visibility", gv.showOnHome != wv.showOnHome || gv.showAllAbove != wv.showAllAbove || gv.showAllBelow != wv.showAllBelow ||
+        gv.showRelAbove != wv.showRelAbove || gv.showRelBelow != wv.showRelBelow);
+    check ("isAutoOnStoryVisibility", got.u.symbol.isAutoOnStoryVisibility != wanted.u.symbol.isAutoOnStoryVisibility);
+    check ("linkToSettings", got.u.symbol.linkToSettings.homeStoryDifference != wanted.u.symbol.linkToSettings.homeStoryDifference ||
+        got.u.symbol.linkToSettings.newCreationMode != wanted.u.symbol.linkToSettings.newCreationMode);
+    check ("lightIsOn", got.u.symbol.lightIsOn != wanted.u.symbol.lightIsOn);
+    return notApplied;
+}
+
+GS::UniString LabelSymbolStylePutBackDifferences (const GS::ObjectState& symbolStyle, const API_LabelType& before, const API_LabelType& after)
+{
+    GS::UniString differs = LabelSymbolStyleFieldsNotApplied (symbolStyle, before, after);
+    const auto check = [&] (const char* key, bool differ) {
+        if (symbolStyle.Contains (GS::String (key)) && differ) {
+            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (" ")) + GS::UniString (key);
+        }
+    };
+    check ("textWay", after.textWay != before.textWay);
+    check ("fontIndex", after.font != before.font);
+    check ("fontName", after.font != before.font);
+    check ("bold", after.faceBits != before.faceBits);
+    check ("italic", after.faceBits != before.faceBits);
+    check ("underline", after.faceBits != before.faceBits);
+    check ("flipEnabled", after.flipEnabled != before.flipEnabled);
+    check ("nonBreaking", after.nonBreaking != before.nonBreaking);
+    check ("textSize", std::abs (after.textSize - before.textSize) > 1e-6);
+    check ("useBackgroundFill", after.useBgFill != before.useBgFill);
+    check ("backgroundFillPenIndex", after.fillBgPen != before.fillBgPen);
+    for (const char* effect : { "effectStrikeout", "effectSuperscript", "effectSubscript", "effectProtected" }) {
+        check (effect, after.effectsBits != before.effectsBits);
+    }
+    return differs;
 }
 
 // API_LabelType::textWay is one field of the label, documented "for textual labels", and the
@@ -10745,23 +10072,48 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             return err;
         }
     } else {
+        // u.symbol shares its storage with u.text: when the defaults are a Text label, every u.symbol
+        // field (libInd, but also its pens, line type, surface and fill indices) holds bytes of the
+        // text settings, which may by chance be valid indices of something unrelated. Without a
+        // libraryPartName there is no symbol to place, so that is refused; with one, the symbol starts
+        // from the Object tool's settings (an API_ObjectType, as u.symbol is: "an object or a lamp, or a
+        // symbol label" in its DevKit comment) at the part's own size, never from those bytes (#3690).
+        if (defaultLabelClass != APILblClass_Symbol) {
+            if (!hasLibraryPartName) {
+                GS::UniString favoriteName;
+                const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("A Symbol label needs a library part, but the ") + (fromFavorite ? "favorite '" + favoriteName + "'" : GS::UniString ("Label tool default")) + " is a Text label: give libraryPartName, or apply a Symbol label favorite (favoriteName).");
+            }
+            API_Element objectDefaults = {};
+#ifdef ServerMainVers_2600
+            objectDefaults.header.type = API_ObjectID;
+#else
+            objectDefaults.header.typeID = API_ObjectID;
+#endif
+            const GSErrCode defaultsErr = ACAPI_Element_GetDefaults (&objectDefaults, nullptr);
+            if (defaultsErr != NoError) {
+                return CreateErrorResponse (defaultsErr, "Failed to read the Object tool settings a Symbol label's symbol starts from when the Label tool default is a Text label.");
+            }
+            const API_Elem_Head labelHead = element.label.u.head;
+            element.label.u.symbol = objectDefaults.object;
+            element.label.u.head = labelHead;
+            element.label.u.symbol.reflected = false;
+            element.label.u.symbol.useXYFixSize = false;
+            element.label.u.symbol.xRatio = 1.0;
+            element.label.u.symbol.yRatio = 1.0;
+            element.label.u.symbol.angle = 0.0;
+            element.label.u.symbol.level = 0.0;
+            element.label.u.symbol.offset = {};
+            element.label.u.symbol.fixPoint = 0;
+            element.label.u.symbol.fixedAngle = 0;
+        }
+
         const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
         if (symbolStyleOS != nullptr) {
             auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, nullptr);
             if (symbolStyleErr.HasValue ()) {
                 return symbolStyleErr;
             }
-        }
-
-        // u.symbol shares its storage with u.text: when the defaults are a Text label, every u.symbol
-        // field (libInd, but also its pens, line type, surface and fill indices) holds bytes of the
-        // text settings, which may by chance be valid indices of something unrelated. Setting
-        // libInd alone from libraryPartName would leave the rest of them as that garbage, so refuse
-        // instead of placing a label from it (or nothing, as it did before).
-        if (defaultLabelClass != APILblClass_Symbol) {
-            GS::UniString favoriteName;
-            const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
-            return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("A Symbol label needs Symbol label settings to start from, but the ") + (fromFavorite ? "favorite '" + favoriteName + "'" : GS::UniString ("Label tool default")) + " is a Text label - apply a Symbol label favorite (favoriteName) or set the Label tool to a symbol label first. libraryPartName then chooses the library part.");
         }
 
         if (hasLibraryPartName) {
@@ -10862,7 +10214,39 @@ static GSErrCode KeepLabelTextAnchorAndAngle (const API_Guid& labelGuid, const G
 GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
     if (requestedElement.label.labelClass != APILblClass_Text) {
-        return NoError;
+        // A symbolStyle field the create did not keep is written once more, with the mask of the
+        // given fields, as ModifyLabels does; GetSettingsNotKept then reads the label back.
+        const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
+        if (symbolStyleOS == nullptr) {
+            return NoError;
+        }
+        API_Element created = {};
+        created.header.guid = newElementGuid;
+        GSErrCode err = ACAPI_Element_Get (&created);
+        if (err != NoError || TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, requestedElement.label, created.label).IsEmpty ()) {
+            return err;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        API_Element again = created;
+        if (TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, again.label, &mask).HasValue ()) {
+            return NoError;
+        }
+        // ACAPI_Element_Create left several of them (the section pens, reflected, level, fixPoint) as the
+        // defaults had them while ACAPI_Element_Change keeps them; ChangeParameters
+        // after it for what still reads back different.
+        err = ACAPI_Element_Change (&again, &mask, nullptr, 0, true);
+        if (err != NoError) {
+            return err;
+        }
+        API_Element reread = {};
+        reread.header.guid = newElementGuid;
+        err = ACAPI_Element_Get (&reread);
+        if (err != NoError || TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, requestedElement.label, reread.label).IsEmpty ()) {
+            return err;
+        }
+        again.label.u.head = reread.label.u.head;
+        return ACAPI_Element_ChangeParameters ({ newElementGuid }, &again, nullptr, &mask);
     }
     // The factors of the style, the favorite or the tool defaults: the create with the content memo leaves them at 1.
     GSErrCode err = TextLabelDetails::KeepTextFactors (newElementGuid, requestedElement.label.u.text.widthFactor, requestedElement.label.u.text.charSpaceFactor);
@@ -10881,8 +10265,21 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
 // the label is deleted again and the item fails, naming them.
 GS::UniString CreateLabelsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
+    if (requestedElement.label.labelClass != APILblClass_Text) {
+        const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
+        if (symbolStyleOS == nullptr) {
+            return {};
+        }
+        API_Element created = {};
+        created.header.guid = newElementGuid;
+        if (ACAPI_Element_Get (&created) != NoError) {
+            return " symbolStyle (the new label could not be read back to check it).";
+        }
+        const GS::UniString notKept = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, requestedElement.label, created.label);
+        return notKept.IsEmpty () ? GS::UniString () : " symbolStyle " + notKept + ".";
+    }
     const GS::ObjectState* styleOS = parameters.Get ("style");
-    if (requestedElement.label.labelClass != APILblClass_Text || styleOS == nullptr) {
+    if (styleOS == nullptr) {
         return {};
     }
     API_Element element = {};
@@ -10930,82 +10327,11 @@ GS::Optional<GS::UniString> CreateTextsCommand::GetInputParametersSchema () cons
         "textsData": {
             "type": "array",
             "description": "Array of data to create Texts.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Text element.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "coordinate": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The placement position of the text. The z value is used to determine the floor when floorIndex is omitted."
-                    },
-                    "text": {
-                        "type": "string",
-                        "description": "The text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given."
-                    },
-                    "runs": {
-                        "type": "array",
-                        "description": "Multi-style text content: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given.",
-                        "items": { "$ref": "#/TextRunDetails" },
-                        "minItems": 1
-                    },
-                    "height": {
-                        "type": "number",
-                        "description": "The character height in millimeters. Optional; defaults to the Text tool default. Equivalent to style.height."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "description": "Optional pen attribute index. Equivalent to style.penIndex."
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "Optional rotation angle in radians. Equivalent to style.angle."
-                    },
-                    "justification": {
-                        "$ref": "#/Justification",
-                        "description": "Optional; equivalent to style.justification."
-                    },
-                    "style": {
-                        "$ref": "#/TextStyleSettableDetails",
-                        "description": "height/pen/angle/justification above take precedence over the same fields here if both are given."
-                    },
-                    "width": {
-                        "type": "number",
-                        "minimum": 0.0, "not": {"enum": [0.0]},
-                        "description": "Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false."
-                    },
-                    "floorIndex": {
-                        "type": "integer",
-                        "description": "Optional floor index. If omitted, derived from the coordinate's z value."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "coordinate"
-                ],
-                "anyOf": [
-                    { "required": ["text"] },
-                    { "required": ["runs"] }
-                ]
-            }
+            "items": { "$ref": "#/TextCreationData" }
         },
         "databaseId": {
             "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
+            "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
         }
     },
     "additionalProperties": false,
@@ -11031,9 +10357,9 @@ GS::Optional<GS::ObjectState> CreateTextsCommand::SetTypeSpecificParameters (API
         element.header.floorInd = floorIndexAndOffset.first;
     }
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     element.text.loc.x = apiCoordinate.x;
@@ -11537,64 +10863,24 @@ CreateLevelDimensionsCommand::CreateLevelDimensionsCommand () :
 
 GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "levelDimensionsData": {
-            "type": "array",
-            "description": "Array of data to create Level Dimensions (the Level Dimension tool). They are created in the current database (the floor plan, or the worksheet or detail whose window is active; from the 3D window on the floor plan), or in the one given by databaseId. Archicad has no Level Dimensions in sections, elevations, interior elevations, 3D Documents and layouts: with one of those current or given, nothing is created and the call fails.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Level Dimension.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of a Level Dimension favorite to base the new element on. Its settings (marker, format, text style, layer, pen) are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "position": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The location of the marker on the floor plan. With a parentElementId it must lie on that element, the measured level is the parent's height at this point. Outside the parent's outline Archicad still creates the dimension, but without a height (GetDetailsOfElements reads a level of -110000000)."
-                    },
-                    "parentElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "Optional element the level dimension is associated with (Mesh, Slab, Roof, Shell, Morph, Beam, Column, Wall, Object, Stair ...). The dimension then shows the element's height at the position and follows the element when it changes. Without it the dimension measures the floor level, or the given static level."
-                    },
-                    "level": {
-                        "type": "number",
-                        "description": "Optional fixed level value in meters (absolute, from the project zero). Only used without parentElementId; the dimension then shows this value instead of the floor level."
-                    },
-                    "floorIndex": {
-                        "type": "integer",
-                        "description": "The index of the floor to place the dimension on. Optional parameter, by default the floor of the parent element, otherwise the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
-                    },)") + LevelDimensionSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "position"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "levelDimensionsData": {
+                "type": "array",
+                "description": "Array of data to create Level Dimensions (the Level Dimension tool). They are created in the current database (the floor plan, or the worksheet or detail whose window is active; from the 3D window on the floor plan), or in the one given by databaseId. Archicad has no Level Dimensions in sections, elevations, interior elevations, 3D Documents and layouts: with one of those current or given, nothing is created and the call fails.",
+                "items": { "$ref": "#/LevelDimensionCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "levelDimensionsData"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "levelDimensionsData"
+        ]
+    })";
 }
 
 GS::Optional<GS::ObjectState> CreateLevelDimensionsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& /*memo*/, const Stories&, const GS::ObjectState& parameters) const
@@ -11639,9 +10925,9 @@ GS::Optional<GS::ObjectState> CreateLevelDimensionsCommand::SetTypeSpecificParam
         element.header.floorInd = static_cast<short> (floorIndex);
     }
 
-    Int32 layerIndex = 0;
-    if (parameters.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-        element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+    const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
+    if (layerError.HasValue ()) {
+        return layerError;
     }
 
     // ACAPI_Element_Create reads the custom texts after this returns, so they are kept in the command.
@@ -11686,123 +10972,26 @@ CreateAngleDimensionsCommand::CreateAngleDimensionsCommand () :
 {
 }
 
-// The settings of the Angle Dimension Settings that CreateAngleDimensions and ModifyAngleDimensions
-// both take with the same keys and GetDetailsOfElements returns (#3133), written by
-// ApplyAngleDimensionSettings.
-static const char* AngleDimensionSettingsSchemaProperties = R"(
-                    "onlyDimensionText": {
-                        "type": "boolean",
-                        "description": "Show only the dimension text, without the dimension arc and the witness lines (API onlyDimensionText). Optional parameter."
-                    },
-                    "textPosition": {
-                        "$ref": "#/AngleDimensionTextPosition",
-                        "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
-                    },
-                    "textDirection": {
-                        "$ref": "#/AngleDimensionTextDirection",
-                        "description": "Optional."
-                    },
-                    "witnessForm": {
-                        "$ref": "#/DimensionWitnessForm",
-                        "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
-                    },
-                    "witnessValue": {
-                        "type": "number",
-                        "minimum": 0,
-                        "description": "The gap (witnessForm Fix) or the length (witnessForm Large) of the witness lines, as GetDetailsOfElements returns it (API witnessVal). Optional parameter."
-                    },
-                    "marker": {
-                        "$ref": "#/DimensionMarker",
-                        "description": "The marker at the ends of the dimension arc. Only the fields given change. Optional parameter."
-                    },
-                    "textBox": {
-                        "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
-                    })";
-
 GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "angleDimensionsData": {
-            "type": "array",
-            "description": "Array of data to create Angle Dimensions (the Angle Dimension tool). They are created in the current database (the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active), or in the one given by databaseId.",
-            "items": {
-                "type": "object",
-                "description": "The parameters of the new Angle Dimension: the angle between two lines, each given by two points. The dimension is static: it is not associated with the elements the points lie on.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Optional name of an Angle Dimension favorite to base the new element on. Its settings (layer, pens, markers, text style) are applied first, then the explicitly given fields override them."
-                    },
-                    "id": {
-                        "type": "string",
-                        "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-                    },
-                    "firstLine": {
-                        "$ref": "#/AngleDimensionLine",
-                        "description": "The first measured line."
-                    },
-                    "secondLine": {
-                        "$ref": "#/AngleDimensionLine",
-                        "description": "The second measured line. It must not be parallel to the first one."
-                    },
-                    "arcPosition": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "A point the dimension arc passes through. Its distance from the intersection of the two lines is the radius of the arc, and the side it lies on chooses which of the angles between the lines is measured, as clicking the arc's position does with the Angle Dimension tool."
-                    },
-                    "smallArc": {
-                        "type": "boolean",
-                        "description": "Measure the smaller angle between the lines (inner dimension) rather than the larger one (outer dimension). Optional parameter, by default the favorite's or the tool default's setting."
-                    },
-                    "floorIndex": {
-                        "type": "integer",
-                        "description": "The index of the floor to place the dimension on, when it is created on the floor plan. Optional parameter, by default the current floor is used."
-                    },
-                    "drawIndex": {
-                        "$ref": "#/NewElementDrawIndex"
-                    },
-                    "layerIndex": {
-                        "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the dimension and witness lines. Optional parameter."
-                    },
-                    "textHeight": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "Height of the dimension text in millimeters (paper size). Optional parameter."
-                    },
-                    "textPen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the dimension text. Optional parameter."
-                    },)") + AngleDimensionSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "firstLine",
-                    "secondLine",
-                    "arcPosition"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "angleDimensionsData": {
+                "type": "array",
+                "description": "Array of data to create Angle Dimensions (the Angle Dimension tool). They are created in the current database (the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active), or in the one given by databaseId.",
+                "items": { "$ref": "#/AngleDimensionCreationData" }
+            },
+            "databaseId": {
+                "$ref": "#/DatabaseId",
+                "description": "Optional database to create the elements in, e.g. a section, an elevation, a worksheet or a detail (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
             }
         },
-        "databaseId": {
-            "$ref": "#/DatabaseId",
-            "description": "Optional database to create the elements in, e.g. a section, an elevation, a worksheet or a detail (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "angleDimensionsData"
-    ]
-})";
+        "additionalProperties": false,
+        "required": [
+            "angleDimensionsData"
+        ]
+    })";
 }
 
 static GS::Optional<GS::ObjectState> GetAngleDimensionLine (const GS::ObjectState& parameters, const char* name, API_Coord& beg, API_Coord& end)
@@ -11982,6 +11171,16 @@ static bool GetNoteArrowVisible (const API_NoteType& note)
 #endif
 }
 
+// A pen of a dimension text that the commands take only from 1 to 255. Archicad stores 0 for one
+// that was never set (the frame pen of a level dimension's second text): it is left out, so the
+// answer can be written back as it is (#4125).
+static void AddDimensionNotePen (GS::ObjectState& os, const char* name, short pen)
+{
+    if (pen >= 1 && pen <= 255) {
+        os.Add (name, static_cast<Int32> (pen));
+    }
+}
+
 // The fields of a #/DimensionNote every dimension text has, also the texts of a level dimension:
 // its angle, background and frame (LevelDimensionTextBoxKeys).
 static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& note)
@@ -11991,7 +11190,7 @@ static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& no
     os.Add ("opaque", note.opaque);
     os.Add ("frame", note.frame);
     os.Add ("backgroundPen", static_cast<Int32> (note.backgroundPen));
-    os.Add ("framePen", static_cast<Int32> (note.framePen));
+    AddDimensionNotePen (os, "framePen", note.framePen);
     return os;
 }
 
@@ -12006,13 +11205,15 @@ GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
     os.Add ("anchorPoint", LabelAnchorPointToString (note.anchorPoint));
     os.Add ("useLeaderLine", note.useLeaderLine);
     os.Add ("anchorAtTextEnd", note.anchorAtTextEnd);
-    os.Add ("leaderPen", static_cast<Int32> (note.leaderPen));
+    AddDimensionNotePen (os, "leaderPen", note.leaderPen);
     os.Add ("leaderLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, note.leaderLineType)));
     os.Add ("leaderShape", LeaderShapeToString (note.leaderShape));
     os.Add ("arrowType", ArrowTypeToString (note.arrowData.arrowType));
     os.Add ("arrowVisible", GetNoteArrowVisible (note));
-    os.Add ("arrowPen", static_cast<Int32> (note.arrowData.arrowPen));
-    os.Add ("arrowSize", note.arrowData.arrowSize);
+    AddDimensionNotePen (os, "arrowPen", note.arrowData.arrowPen);
+    if (note.arrowData.arrowSize > 0.0) {
+        os.Add ("arrowSize", note.arrowData.arrowSize);
+    }
     return os;
 }
 
@@ -12063,10 +11264,19 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
     if (given && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, framePen);
     }
-    // The layer of the text (noteLayer) is only read: Archicad kept the old one when an angle
-    // dimension was created or modified with another (community test of #3686, AC27).
-    if (noteOS.Contains ("layerId")) {
-        return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' cannot be written: Archicad does not keep the layer of a dimension text. Leave it out; GetDetailsOfElements returns it.");
+    // The layer of the text (noteLayer) is written, and the caller reads it back: Archicad kept the
+    // old one when an angle dimension was created or modified with another (community test of
+    // #3686, AC27), so the item then fails naming layerId and the dimension is put back.
+    const GS::ObjectState* layerIdOS = noteOS.Get ("layerId");
+    if (layerIdOS != nullptr) {
+        const API_AttributeIndex layer = GetAttributeIndexFromGuid (API_LayerID, GetGuidFromObjectState (*layerIdOS));
+        if (layer == ACAPI_CreateAttributeIndex (-1)) {
+            return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' is not a layer of the project.");
+        }
+        note.noteLayer = layer;
+        if (noteMask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, noteLayer);
+        }
     }
 
     GS::UniString name;
@@ -12191,6 +11401,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
         }
     };
     check ("textAngle", std::abs (got.noteAngle - wanted.noteAngle) > tolerance);
+    check ("layerId", got.noteLayer != wanted.noteLayer);
     check ("opaque", got.opaque != wanted.opaque);
     check ("frame", got.frame != wanted.frame);
     check ("backgroundPen", got.backgroundPen != wanted.backgroundPen);
@@ -12220,6 +11431,7 @@ GS::UniString CompareWrittenDimensionNoteFields (const API_NoteType& noteMask, c
     };
     const auto apart = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
     add ("noteAngle", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteAngle), apart (before.noteAngle, after.noteAngle));
+    add ("noteLayer", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteLayer), before.noteLayer != after.noteLayer);
     add ("noteSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteSize), apart (before.noteSize, after.noteSize));
     add ("notePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, notePen), before.notePen != after.notePen);
     add ("opaque", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, opaque), before.opaque != after.opaque);
@@ -12298,14 +11510,62 @@ static GS::UniString GetAngleDimensionSettingsNotKept (const GS::ObjectState& pa
     if (textBox != nullptr) {
         notKept += GetDimensionNoteNotKept (*textBox, wanted.note, got.note, "textBox");
     }
+    check ("textContent", got.note.contentType != wanted.note.contentType);
+    if (parameters.Contains ("customText") && !parameters.Contains ("textContent") && got.note.contentType != wanted.note.contentType) {
+        notKept += " customText";
+    }
     return notKept;
 }
 
-// The settings CreateAngleDimensions and ModifyAngleDimensions both take beside the geometry:
-// smallArc, pen, textHeight and textPen, and those of AngleDimensionSettingsSchemaProperties (#3133).
-// Sets their bits in mask when it is not nullptr.
-static GS::Optional<GS::ObjectState> ApplyAngleDimensionSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask)
+GS::UniString ReadAngleDimensionCustomText (const API_Guid& guid)
 {
+    bool savedAutoTextFlag = true;
+    if (ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) != NoError) {
+        return {};
+    }
+    bool offAutoTextFlag = false;
+    ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+    const GS::OnExit flagGuard ([&savedAutoTextFlag] () { ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag); });
+    GS::UniString content;
+    API_Element reread = {};
+    reread.header.guid = guid;
+    reread.angleDimension.note.contentUStr = &content;
+    if (ACAPI_Element_Get (&reread) != NoError) {
+        return {};
+    }
+    return GetLevelDimensionNoteContent (reread.angleDimension.note, content);
+}
+
+// The custom text given (customText) when Archicad keeps another one; empty when it kept it.
+static GS::UniString GetAngleDimensionCustomTextNotKept (const GS::ObjectState& parameters, const API_Guid& guid)
+{
+    GS::UniString given;
+    if (!parameters.Get ("customText", given)) {
+        return {};
+    }
+    return ReadAngleDimensionCustomText (guid) == given ? GS::UniString () : GS::UniString (" customText");
+}
+
+// The settings CreateAngleDimensions and ModifyAngleDimensions both take beside the geometry:
+// smallArc, pen, textHeight and textPen, and those of AngleDimensionCreationData (#3133).
+// Sets their bits in mask when it is not nullptr.
+static GS::Optional<GS::ObjectState> ApplyAngleDimensionSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask, GS::UniString& customTextStorage)
+{
+    // The text content and custom text (note.contentType, contentUStr), as level dimensions take them.
+    bool contentTypeChanged = false;
+    bool textChanged = false;
+    const auto contentError = ApplyLevelDimensionNoteContent (parameters, "textContent", "customText", element.angleDimension.note, customTextStorage, contentTypeChanged, textChanged);
+    if (contentError.HasValue ()) {
+        return contentError;
+    }
+    if (mask != nullptr && contentTypeChanged) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.contentType);
+    }
+    if (mask != nullptr && textChanged) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.content);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.contentUStr);
+    }
+
     if (parameters.Get ("smallArc", element.angleDimension.smallArc) && mask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, smallArc);
     }
@@ -12466,7 +11726,8 @@ GS::Optional<GS::ObjectState> CreateAngleDimensionsCommand::SetTypeSpecificParam
         return layerError;
     }
 
-    return ApplyAngleDimensionSettings (parameters, element, nullptr);
+    customText.Clear ();
+    return ApplyAngleDimensionSettings (parameters, element, nullptr, customText);
 }
 
 // With a section or elevation window active, ACAPI_Element_Create of a dimension can report
@@ -12487,7 +11748,8 @@ GS::UniString CreateAngleDimensionsCommand::GetSettingsNotKept (const API_Elemen
     if (ACAPI_Element_Get (&created) != NoError) {
         return " (the new angle dimension could not be read back)";
     }
-    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false);
+    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false) +
+        GetAngleDimensionCustomTextNotKept (parameters, newElementGuid);
 }
 
 ModifyAngleDimensionsCommand::ModifyAngleDimensionsCommand () :
@@ -12502,52 +11764,20 @@ GS::String ModifyAngleDimensionsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyAngleDimensionsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "angleDimensionsWithDetails": {
-            "type": "array",
-            "description": "The Angle Dimensions to change, each with the settings to change. Only the given settings are changed; the keys are those CreateAngleDimensions takes and GetDetailsOfElements returns. The lines and the arc position cannot be changed: Archicad keeps them as they are, so delete the dimension and create it again with CreateAngleDimensions.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "smallArc": {
-                        "type": "boolean",
-                        "description": "Measure the smaller angle between the lines (inner dimension) rather than the larger one (outer dimension). Optional parameter."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the dimension and witness lines. Optional parameter."
-                    },
-                    "textHeight": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "Height of the dimension text in millimeters (paper size). Optional parameter."
-                    },
-                    "textPen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the dimension text. Optional parameter."
-                    },)") + AngleDimensionSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "angleDimensionsWithDetails": {
+                "type": "array",
+                "description": "The Angle Dimensions to change, each with the settings to change. Only the given settings are changed; the keys are those CreateAngleDimensions takes and GetDetailsOfElements returns. The lines and the arc position cannot be changed: Archicad keeps them as they are, so delete the dimension and create it again with CreateAngleDimensions.",
+                "items": { "$ref": "#/AngleDimensionModificationData" }
             }
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "angleDimensionsWithDetails"
-    ]
-})";
+        },
+        "additionalProperties": false,
+        "required": [
+            "angleDimensionsWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyAngleDimensionsCommand::GetRawResponseSchema () const
@@ -12607,13 +11837,33 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
 
-            const auto settingsError = ApplyAngleDimensionSettings (item, element, &mask);
+            GS::UniString customText;
+            const auto settingsError = ApplyAngleDimensionSettings (item, element, &mask, customText);
             if (settingsError.HasValue ()) {
                 executionResults (CreateFailedExecutionResult (settingsError.Get ()));
                 continue;
             }
 
+            // The custom text is written with the autotext flag off, as CreateAngleDimensions
+            // creates it, so its Autotext keys stay keys; the text as it was is kept for the put-back.
+            const bool textGiven = ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, note.contentUStr);
+            // A custom text is kept, put back and compared also when only textContent was given: Archicad
+            // drops it when the dimension goes back to the measured value.
+            const bool hadCustomText = original.angleDimension.note.contentType == API_NoteContent_Custom;
+            GS::UniString originalText;
+            if (textGiven || hadCustomText) {
+                originalText = ReadAngleDimensionCustomText (element.header.guid);
+            }
+            bool savedAutoTextFlag = true;
+            const bool flagRead = ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) == NoError;
+            if (flagRead && textGiven) {
+                bool offAutoTextFlag = false;
+                ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+            }
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+            if (flagRead && textGiven) {
+                ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+            }
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the angle dimension.", err, element.header)));
                 continue;
@@ -12627,10 +11877,22 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                 executionResults (CreateFailedExecutionResult (err, "Failed to read the angle dimension back after the change."));
                 continue;
             }
-            const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true);
+            const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true) +
+                GetAngleDimensionCustomTextNotKept (item, element.header.guid);
             if (!notApplied.IsEmpty ()) {
-                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0,
-                    [&mask] (const API_Element& before, const API_Element& after) -> GS::UniString {
+                API_Element putBack = original;
+                putBack.angleDimension.note.contentUStr = textGiven || hadCustomText ? &originalText : nullptr;
+                API_Element putBackMask = mask;
+                if (hadCustomText) {
+                    ACAPI_ELEMENT_MASK_SET (putBackMask, API_AngleDimensionType, note.contentType);
+                    ACAPI_ELEMENT_MASK_SET (putBackMask, API_AngleDimensionType, note.contentUStr);
+                }
+                if (flagRead && (textGiven || hadCustomText)) {
+                    bool offAutoTextFlag = false;
+                    ACAPI_AutoText_ChangeAutoTextFlag (&offAutoTextFlag);
+                }
+                const GS::UniString notPutBack = PutElementBack (putBack, putBackMask, nullptr, 0,
+                    [&mask, textGiven, hadCustomText, &originalText] (const API_Element& before, const API_Element& after) -> GS::UniString {
                         const API_AngleDimensionType& b = before.angleDimension;
                         const API_AngleDimensionType& a = after.angleDimension;
                         GS::UniString differs;
@@ -12649,12 +11911,17 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                         add ("marker.type", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerType), b.markerData.markerType != a.markerData.markerType);
                         add ("marker.pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerPen), b.markerData.markerPen != a.markerData.markerPen);
                         add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
+                        add ("textContent", hadCustomText || ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, note.contentType), b.note.contentType != a.note.contentType);
+                        add ("customText", textGiven || hadCustomText, ReadAngleDimensionCustomText (after.header.guid) != originalText);
                         const GS::UniString note = CompareWrittenDimensionNoteFields (mask.angleDimension.note, b.note, a.note, "textBox");
                         if (!note.IsEmpty ()) {
                             differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;
                         }
                         return differs;
                     });
+                if (flagRead && (textGiven || hadCustomText)) {
+                    ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+                }
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "." +
                     (notPutBack.IsEmpty () ? GS::UniString (" The angle dimension was put back as it was.") : " The angle dimension was not put back as it was: " + notPutBack + ".")));
                 continue;
@@ -12859,6 +12126,9 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
 
+            const double readAngle1 = element.levelDimension.note1.noteAngle;
+            const double readAngle2 = element.levelDimension.note2.noteAngle;
+
             const GS::ObjectState* positionOS = item.Get ("position");
             if (positionOS != nullptr) {
                 element.levelDimension.loc = Get2DCoordinateFromObjectState (*positionOS);
@@ -12882,6 +12152,31 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
                 continue;
             }
 
+            // No parameter moves a text, but Archicad fixed the position of a text whose text box
+            // was written (note1.fixPos turned true by a textAngle written back as read, #4122). An
+            // angle given as it was read is not written at all, and the fixPos of each text whose
+            // angle does not change is written as it was read and put back below if Archicad turned
+            // it. A text that is really rotated is left to Archicad, which may fix it to turn it.
+            const double angleTolerance = 1e-6;
+            const bool rotate1 = std::abs (element.levelDimension.note1.noteAngle - readAngle1) > angleTolerance;
+            const bool rotate2 = std::abs (element.levelDimension.note2.noteAngle - readAngle2) > angleTolerance;
+            if (!rotate1) {
+                element.levelDimension.note1.noteAngle = readAngle1;
+                ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_LevelDimensionType, note1.noteAngle);
+            }
+            if (!rotate2) {
+                element.levelDimension.note2.noteAngle = readAngle2;
+                ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_LevelDimensionType, note2.noteAngle);
+            }
+            const bool fixPos1 = element.levelDimension.note1.fixPos;
+            const bool fixPos2 = element.levelDimension.note2.fixPos;
+            if (!rotate1) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_LevelDimensionType, note1.fixPos);
+            }
+            if (!rotate2) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_LevelDimensionType, note2.fixPos);
+            }
+
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the level dimension.", err, element.header)));
@@ -12895,6 +12190,29 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to read the level dimension back after the change."));
                 continue;
+            }
+            const bool fixPos1Turned = !rotate1 && changed.levelDimension.note1.fixPos != fixPos1;
+            const bool fixPos2Turned = !rotate2 && changed.levelDimension.note2.fixPos != fixPos2;
+            if (fixPos1Turned || fixPos2Turned) {
+                API_Element fixPosMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (fixPosMask);
+                if (fixPos1Turned) {
+                    ACAPI_ELEMENT_MASK_SET (fixPosMask, API_LevelDimensionType, note1.fixPos);
+                    changed.levelDimension.note1.fixPos = fixPos1;
+                }
+                if (fixPos2Turned) {
+                    ACAPI_ELEMENT_MASK_SET (fixPosMask, API_LevelDimensionType, note2.fixPos);
+                    changed.levelDimension.note2.fixPos = fixPos2;
+                }
+                // An error here is reported by the read-back below, which finds fixPos still turned.
+                ACAPI_Element_Change (&changed, &fixPosMask, nullptr, 0, true);
+                changed = {};
+                changed.header.guid = element.header.guid;
+                err = ACAPI_Element_Get (&changed);
+                if (err != NoError) {
+                    executionResults (CreateFailedExecutionResult (err, "Failed to read the level dimension back after the change."));
+                    continue;
+                }
             }
             const double tolerance = 1e-6;
             GS::UniString notApplied;
@@ -12953,6 +12271,12 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
                 notApplied += " secondTextContent";
             }
             notApplied += GetLevelDimensionTextBoxesNotKept (item, element.levelDimension, changed.levelDimension);
+            if (!rotate1 && changed.levelDimension.note1.fixPos != fixPos1) {
+                notApplied += " the main text's position (Archicad changed whether it is fixed)";
+            }
+            if (!rotate2 && changed.levelDimension.note2.fixPos != fixPos2) {
+                notApplied += " the second text's position (Archicad changed whether it is fixed)";
+            }
             // The custom text itself is not compared: Archicad may write an Autotext key differently
             // from how it was given. GetDetailsOfElements reads it back in customText.
             if (!notApplied.IsEmpty ()) {
@@ -12990,24 +12314,7 @@ GS::Optional<GS::UniString> MeasureTextsCommand::GetInputParametersSchema () con
                 "type": "array",
                 "description": "The texts to measure, each with the font, style and height it would be placed with. Nothing is created.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "text": { "type": "string", "description": "The text to measure. Newlines separate lines, each measured on its own; Windows-style CRLF (and bare CR) line endings are treated as LF." },
-                        "fontIndex": { "type": "integer", "description": "The index of the font, as GetDetailsOfElements and GetFontsByName report it in fontIndex. One of fontName and fontIndex is required." },
-                        "fontName": { "type": "string", "description": "Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required." },
-                        "height": { "type": "number", "description": "The character height in millimetres, as a Text's height." },
-                        "bold": { "type": "boolean", "description": "Bold style. Optional, default false." },
-                        "italic": { "type": "boolean", "description": "Italic style. Optional, default false." },
-                        "underline": { "type": "boolean", "description": "Underline style. Optional, default false." },
-                        "slant": { "type": "number", "description": "The slant angle of the characters in radians; pi/2 (the default) is upright text." },
-                        "inModelUnits": { "type": "boolean", "description": "When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["text", "height"],
-                    "anyOf": [
-                        { "required": ["fontIndex"] },
-                        { "required": ["fontName"] }
-                    ]
+                    "$ref": "#/TextMeasurementData"
                 }
             }
         },

@@ -41,6 +41,9 @@ public:
     // one stays empty and the commands override GetRawResponseSchema.
     virtual GS::Optional<GS::UniString> GetResponseSchema () const override final;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const;
+    // Whether the Tapir Palette shows its spinner while the command runs (ArchicadSchemaCommand::Execute). False
+    // for the commands that are the palette's own display (ShowScriptProgress, a script's dialog).
+    virtual bool ShowsSpinner () const { return true; }
 
 private:
     CommonSchema mCommonSchema;
@@ -258,6 +261,22 @@ GS::Optional<GS::UniString> ValidateHoles (const GS::Array<GS::ObjectState>& hol
 GS::Array<GS::ObjectState> GetOpenHatchOutline (const GS::Array<GS::ObjectState>& coordinates);
 bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, const GS::Array<GS::ObjectState>& holes, API_Polygon& poly, API_ElementMemo& memo);
 void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& holesFieldName);
+// The settings a new hole of a beam starts from (API_BeamType holeType, holeContureOn, holeWidth,
+// holeHeight, holeLevel), in the BeamHoleDefaults shape; written by CreateBeams and ModifyBeams.
+GS::ObjectState CreateBeamHoleDefaultsObjectState (const API_BeamType& beam);
+// Writes the given fields of holeDefaults into element and marks them in mask; false when none is given.
+bool ApplyBeamHoleDefaults (const GS::ObjectState& holeDefaults, API_Element& element, API_Element& mask);
+// Names the hole default fields marked in mask that differ between wanted and got (empty: none).
+GS::UniString BeamHoleDefaultsNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask);
+// The default edge type of a shell's contour edges (API_ShellType::defEdgeType) by its name in the
+// ShellContourEdgeType definition, and back (false for an unknown name).
+GS::UniString ShellContourEdgeTypeToString (API_ShellBaseContourEdgeTypeID edgeType);
+bool ShellContourEdgeTypeFromString (const GS::UniString& name, API_ShellBaseContourEdgeTypeID& edgeType);
+// Writes defaultEdgeType and (Extruded only) shapeDirection of a shell item into element and marks them
+// in mask. Answers an error for a wrong value; given is set when one of them is given.
+GS::Optional<GS::UniString> ApplyShellEdgeTypeAndShapeDirection (const GS::ObjectState& details, API_Element& element, API_Element& mask, bool& given);
+// Names the fields of those two marked in mask that differ between wanted and got (empty: none).
+GS::UniString ShellEdgeTypeAndShapeDirectionNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
@@ -280,9 +299,11 @@ API_OverriddenAttribute GetOverriddenMaterialFromObjectState (const GS::ObjectSt
 GS::ObjectState CreateOverriddenPenObjectState (const API_OverriddenPen& pen);
 API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os);
 // The guid of a Model View Options combination read by index with ACAPI_Navigator_ModelViewOptions_Get
-// (name is the uniStringNamePtr it filled). Archicad 29 leaves head.guid empty there (#3482), so it is then
-// asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid that search gives
-// for another index is not taken. APINULLGuid when Archicad gives none.
+// (name is the uniStringNamePtr it filled). A combination has no guid of its own ("Model View Options do not
+// have own GUID", APIdefs_Attributes.h, AC27 to AC30): Archicad 28 to 30 leave head.guid empty there (#3482,
+// #4163), so it is then asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid
+// that search gives for another index is not taken. In Archicad 28 and 30 it gives none either, by index, by
+// name and by both (#4163). APINULLGuid when Archicad gives none.
 API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name);
 // Adds modelViewOptionId to os only when the combination has a guid, so no command returns an empty id
 // that it would then refuse as input.
@@ -396,8 +417,22 @@ void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows);
 // types, sizes or pens or for linkedArrowAttributes false.
 GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, const LineArrows& arrows, bool& changed);
 
-// Marks every arrowhead member in the mask (pass GetLineArrows of the mask's union member).
-void SetLineArrowsMask (const LineArrows& maskArrows);
+// Marks every arrowhead member in the mask's union member (a Circle is an API_ArcType), each named
+// with ACAPI_ELEMENT_MASK_SET.
+void SetLineArrowsMask (API_LineType& mask);
+void SetLineArrowsMask (API_PolyLineType& mask);
+void SetLineArrowsMask (API_ArcType& mask);
+void SetLineArrowsMask (API_SplineType& mask);
+
+// The arrowhead members the parameters give ("startArrow"/"endArrow" and, from Archicad 29,
+// "linkedArrowAttributes") of a Line, PolyLine, Arc, Circle or Spline that differ between the element
+// as written and as read back, each with both values (empty when all are the same, and for other
+// element types). Members the parameters leave out are Archicad's to fill (a shown arrowhead's pen 0
+// reads back 1).
+GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_Element& wanted, const API_Element& kept);
+
+// sizeof the type struct of a Line, PolyLine, Arc, Circle or Spline (0 for other element types).
+size_t LineFamilyTypeSize (const API_Elem_Head& head);
 
 struct Story {
     Story (short _index, double _level)
@@ -415,6 +450,10 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// The main GUID of the built-in railing component subtype with the international name subtypeName
+// ("Railing Rail Component", "Railing Post Component", "Railing End Component"), the same in every
+// language's library while its name is not. Null when subtypeName is none of these or Archicad gives none.
+GS::Guid GetBuiltInRailingSubtypeMainGuid (const GS::UniString& subtypeName);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);
@@ -427,6 +466,14 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+// The same name for an element of type typeID (GetElemTypeId of its header, or the type read from the
+// element), except that an MEP element (API_ExternalElemID with an MEP class ID, Archicad 28 or later)
+// gets its MEP type as GetMEPElements names it ("RigidSegment", "Terminal", ...) instead of "Unknown"
+// (#4036). Defined in CommandBase.cpp.
+GS::UniString GetElementTypeNonLocalizedName (const API_Elem_Head& header, API_ElemTypeID typeID);
+// The MEP type of an MEP element's class ID, as GetMEPElements names it; empty for any other class ID and
+// before Archicad 28. Defined in MEPCommands.cpp.
+GS::UniString GetMEPElementTypeNameOfClassId (const API_Guid& classId);
 
 // Compares an element as it was with the element as read back; answers an empty text when the
 // fields that matter are the same, otherwise the names of those that differ (with both values).
@@ -669,7 +716,20 @@ GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector,
 // rejected by the create call without that extra metadata). Returns APIERR_REFUSEDPAR
 // when the favorite belongs to a different element type. Defined in
 // ExtendedElementCommands.cpp, next to the Window/Door specific variant.
-GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId);
+// A favorite can keep a layer the project no longer has (it was deleted after the favorite was
+// saved), and Archicad then refuses the whole favorite with APIERR_BADINDEX (#4108). With
+// missingLayer, such a favorite is applied on the Archicad Layer and *missingLayer gets the
+// favorite's layer index (0 when its layer is there); the caller puts that index back into the
+// new element's header after ACAPI_Element_GetDefaults, so the item's layerIndex replaces it or
+// GetMissingDefaultLayerError refuses the item naming the favorite. Without missingLayer such a
+// favorite is not applied and APIERR_BADINDEX is returned.
+GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId, Int32* missingLayer = nullptr);
+
+// Why ApplyFavoriteToElementDefaults (or a type's own variant of it) failed, for the error
+// "Failed to apply favoriteName '...' to the <type> defaults: <reason>.": a favorite of another
+// type (APIERR_REFUSEDPAR), no favorite of this name (APIERR_BADNAME), else that Archicad refused
+// its settings. Defined in ExtendedElementCommands.cpp.
+GS::UniString GetApplyFavoriteFailureReason (GSErrCode err, const GS::UniString& elemTypeName);
 
 // Makes the database of the given window type (e.g. the floor plan or the 3D model) the current
 // database (not the front window) and reports in `switched` whether it had to; the caller puts
@@ -679,6 +739,25 @@ GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo
 inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched)
 {
     return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
+}
+
+// Calls an Archicad API function that may throw a C++ exception out of Archicad and returns its
+// error code, or APIERR_GENERAL with `outThrown` set when it threw. Uncaught, such an exception ended
+// the undoable command or closed Archicad; caught, only that one item gets an error. Found in
+// ACAPI_GraphicalOverride_CreateOverrideRule / ChangeOverrideRule for a criterion they cannot use
+// (e.g. "is not" on a multiple choice option set property, Archicad 29), and in the cut functions
+// of ACAPI_CuttingPlane for a mesh with smooth ridges and a level line (MeshBodyEditor::
+// PgonToPolygon2DData, Archicad 29, #4533). An access violation is no C++ exception and is not caught.
+template <typename ApiCall>
+GSErrCode CallCatchingArchicadException (const ApiCall& apiCall, bool& outThrown)
+{
+    outThrown = false;
+    try {
+        return apiCall ();
+    } catch (...) {
+        outThrown = true;
+        return APIERR_GENERAL;
+    }
 }
 
 // Makes one database of a scan over every view and layout database the current one, and tells

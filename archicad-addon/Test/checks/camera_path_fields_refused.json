@@ -1,0 +1,77 @@
+{
+  "title": "Cameras: SetElementFields (through ACAPI_Element_ChangeParameters) fails naming a camera's active flag and Bezier direction in its path, which Archicad computes and does not keep, and they read back as before",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "a Camera Set",
+      "command": "CreateCameraSets",
+      "params": { "cameraSets": [{"name": "Tapir check camera fields"}] },
+      "save": { "set": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "set created"}]
+    },
+    {
+      "id": "two cameras in it",
+      "command": "CreateCameras",
+      "params": {
+        "cameras": [
+          { "cameraSetElementId": {"guid": "${set}"}, "cameraPosition": {"x": 1751.0, "y": 702.0, "z": 1.75}, "targetPosition": {"x": 1761.0, "y": 702.0, "z": 1.25} },
+          { "cameraSetElementId": {"guid": "${set}"}, "cameraPosition": {"x": 1771.0, "y": 703.0, "z": 1.75}, "targetPosition": {"x": 1771.0, "y": 713.0, "z": 1.25} }
+        ]
+      },
+      "save": { "cam": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[1].elementId.guid", "exists": true, "name": "cameras created"}]
+    },
+    {
+      "id": "camera: before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cam}"}}], "fields": ["perspCam.active", "perspCam.dirAng", "perspCam.lenNext", "perspCam.lenPrev"] },
+      "save": {
+        "c_v_perspCam_active": "elementFields[0].fields.perspCam.active",
+        "c_v_perspCam_dirAng": "elementFields[0].fields.perspCam.dirAng",
+        "c_v_perspCam_lenNext": "elementFields[0].fields.perspCam.lenNext",
+        "c_v_perspCam_lenPrev": "elementFields[0].fields.perspCam.lenPrev"
+      },
+      "expect": [
+        { "path": "elementFields[0].fields.perspCam.active", "exists": true, "name": "camera: before read" },
+        { "path": "elementFields[0].fields.perspCam.active", "eq": false, "name": "camera: a new camera is not active in the path" }
+      ]
+    },
+    {
+      "id": "camera: SetElementFields writes each",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": {"guid": "${cam}"}, "fields": {"perspCam.active": true} },
+          { "elementId": {"guid": "${cam}"}, "fields": {"perspCam.dirAng": 1.25} },
+          { "elementId": {"guid": "${cam}"}, "fields": {"perspCam.lenNext": 7.5} },
+          { "elementId": {"guid": "${cam}"}, "fields": {"perspCam.lenPrev": 6.5} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "camera: active in the path is refused" },
+        { "path": "executionResults[0].error.message", "contains": "perspCam.active", "name": "camera: active in the path: the error names perspCam.active" },
+        { "path": "executionResults[1].success", "eq": false, "name": "camera: the Bezier direction angle is refused" },
+        { "path": "executionResults[1].error.message", "contains": "perspCam.dirAng", "name": "camera: the Bezier direction angle: the error names perspCam.dirAng" },
+        { "path": "executionResults[2].success", "eq": false, "name": "camera: the next Bezier length is refused" },
+        { "path": "executionResults[2].error.message", "contains": "perspCam.lenNext", "name": "camera: the next Bezier length: the error names perspCam.lenNext" },
+        { "path": "executionResults[3].success", "eq": false, "name": "camera: the previous Bezier length is refused" },
+        { "path": "executionResults[3].error.message", "contains": "perspCam.lenPrev", "name": "camera: the previous Bezier length: the error names perspCam.lenPrev" }
+      ]
+    },
+    {
+      "id": "camera: after, as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cam}"}}], "fields": ["perspCam.active", "perspCam.dirAng", "perspCam.lenNext", "perspCam.lenPrev"] },
+      "expect": [
+        { "path": "elementFields[0].fields.perspCam.active", "name": "camera: perspCam.active as before", "eq": "${c_v_perspCam_active}" },
+        { "path": "elementFields[0].fields.perspCam.dirAng", "approx": "${c_v_perspCam_dirAng}", "name": "camera: perspCam.dirAng as before" },
+        { "path": "elementFields[0].fields.perspCam.lenNext", "approx": "${c_v_perspCam_lenNext}", "name": "camera: perspCam.lenNext as before" },
+        { "path": "elementFields[0].fields.perspCam.lenPrev", "approx": "${c_v_perspCam_lenPrev}", "name": "camera: perspCam.lenPrev as before" }
+      ]
+    }
+  ]
+}

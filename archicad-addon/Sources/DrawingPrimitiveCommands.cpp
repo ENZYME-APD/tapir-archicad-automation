@@ -103,8 +103,23 @@ static void AddCoordinatesToList (const ListAdder& list, const API_Coord* coords
     }
 }
 
+// par3 of a PLine or Poly primitive (APIdefs_Callback.h, ShapePrimsProc). The array is read 0 based,
+// as the memo's parcs is; its begIndex and endIndex are 1 based vertex indices, made 0 based by
+// CreatePolyArcObjectState.
+static void AddArcsToObjectState (GS::ObjectState& os, const void* par3, Int32 nArcs)
+{
+    const auto* arcs = static_cast<const API_PolyArc*> (par3);
+    if (arcs == nullptr || nArcs <= 0)
+        return;
+
+    const auto& arcList = os.AddList<GS::ObjectState> ("arcs");
+    for (Int32 i = 0; i < nArcs; ++i) {
+        arcList (CreatePolyArcObjectState (arcs[i]));
+    }
+}
+
 static GSErrCode CollectDrawingPrimitives (const API_PrimElement* primElem,
-                                           const void* par1, const void* par2, const void* /*par3*/)
+                                           const void* par1, const void* par2, const void* par3)
 {
     if (tl_drawingPrimitiveCtx == nullptr || primElem == nullptr)
         return NoError;
@@ -171,8 +186,14 @@ static GSErrCode CollectDrawingPrimitives (const API_PrimElement* primElem,
             os.Add ("nCoords", pline.nCoords);
             os.Add ("nArcs", pline.nArcs);
             os.Add ("penWeight", pline.penWeight);
-            // The vertices are not read: nothing in this add-on confirms how par1 is indexed for
-            // a polyline primitive, and a wrong guess would read past the array.
+            // par1 is the vertices, 1 based as for a Poly (the DevKit's Element_Test example,
+            // PrimElem::DrawPolyline, skips the first entry too); par3 is the arcs.
+            const auto* coords = static_cast<const API_Coord*> (par1);
+            if (coords != nullptr && pline.nCoords > 0) {
+                const auto& coordinates = os.AddList<GS::ObjectState> ("coordinates");
+                AddCoordinatesToList (coordinates, coords, 1, pline.nCoords);
+            }
+            AddArcsToObjectState (os, par3, pline.nArcs);
             break;
         }
         case API_PrimTriID: {
@@ -218,6 +239,7 @@ static GSErrCode CollectDrawingPrimitives (const API_PrimElement* primElem,
                     begIndex = endIndex + 1;
                 }
             }
+            AddArcsToObjectState (os, par3, poly.nArcs);
             break;
         }
         case API_PrimPictID: {

@@ -67,5 +67,14 @@
     'Element settings':
         'Réglages des éléments',
     'A call such as <code>ACAPI_Element_Change</code> counts as one used item above, though a command may write only some of an element\'s settings with it. The <a href="../field-coverage/">field coverage</a> lists every setting of every element type, and whether a command has a key of its own for it.':
-        'Un appel comme <code>ACAPI_Element_Change</code> compte ci-dessus comme un élément utilisé, alors qu\'une commande peut n\'écrire avec lui que certains réglages d\'un élément. La <a href="../field-coverage/">couverture des champs</a> liste chaque réglage de chaque type d\'élément, et si une commande a une clé propre pour lui.'
+        'Un appel comme <code>ACAPI_Element_Change</code> compte ci-dessus comme un élément utilisé, alors qu\'une commande peut n\'écrire avec lui que certains réglages d\'un élément. La <a href="../field-coverage/">couverture des champs</a> liste chaque réglage de chaque type d\'élément, et si une commande a une clé propre pour lui.',
+    // Links to How Tapir works (dev/), the page for developers
+    'Want to add a command yourself? <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and what a new command needs.':
+        'Vous voulez ajouter une commande vous-même ? <a href="../dev/#add">Comment fonctionne Tapir</a> montre où se trouve le code de l\'add-on et ce qu\'il faut à une nouvelle commande.',
+    'An item no command uses yet is work you can take on: <a href="../dev/#add">How Tapir works</a> shows where the add-on\'s code lives and how a command is added.':
+        'Un élément qu\'aucune commande n\'utilise encore est un travail que vous pouvez prendre en charge : <a href="../dev/#add">Comment fonctionne Tapir</a> montre où se trouve le code de l\'add-on et comment on ajoute une commande.',
+    'A field without a key of its own is work you can take on: <a href="../dev/#find-addon">How Tapir works</a> shows where the add-on\'s code lives and how to build it.':
+        'Un champ sans clé propre est un travail que vous pouvez prendre en charge : <a href="../dev/#find-addon">Comment fonctionne Tapir</a> montre où se trouve le code de l\'add-on et comment le compiler.',
+    'A command without a component is work you can take on: <a href="../dev/#find-grasshopper">How Tapir works</a> shows where the plugin\'s code lives.':
+        'Une commande sans composant est un travail que vous pouvez prendre en charge : <a href="../dev/#find-grasshopper">Comment fonctionne Tapir</a> montre où se trouve le code du plugin.',
 });

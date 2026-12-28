@@ -40,7 +40,8 @@
     'Check names first': 'Comprueba antes los nombres',
     'Graphisoft': 'Graphisoft',
     'Tapir or Graphisoft’s MCP?': '¿Tapir o el MCP de Graphisoft?',
-    'Either, or both: an AI app can use both servers at once and pick the one that has the command it needs.': 'Uno, otro o los dos: una aplicación de IA puede usar ambos servidores a la vez y elegir el que tiene el comando que necesita.',
+    'Either, or both. Graphisoft’s needs Archicad 30 and a Collaborate or Max subscription; Tapir’s is free in every Archicad version Tapir supports. An AI app can use both at once and pick the one with the command it needs.':
+        'Uno, otro o los dos. El de Graphisoft necesita Archicad 30 y una suscripción Collaborate o Max; el de Tapir es gratuito en cada versión de Archicad que Tapir admite. Una app de IA puede usar los dos a la vez y elegir el que tiene el comando que necesita.',
     'How they compare': 'Cómo se comparan',
     'Apps': 'Aplicaciones',
     'Which AI app?': '¿Qué aplicación de IA?',

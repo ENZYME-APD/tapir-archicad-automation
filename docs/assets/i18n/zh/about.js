@@ -1,6 +1,8 @@
 /* 中文 (简体): the About page (about/index.html). See ../README.md.
    The names of the people stay as they are. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'What comes next is on the <a href="../roadmap/">Roadmap</a>, and every release since the first on <a href="../downloads/">Downloads</a>.':
+        '接下来会有什么，见<a href="../roadmap/">路线图</a>；从第一版起的每个版本，见<a href="../downloads/">下载</a>。',
     'About the open-source Archicad add-on | Tapir': '关于这款开源 Archicad 插件 | Tapir',
     'Why the open-source Archicad add-on Tapir exists, how it grew from Enzyme\'s R&D and Tibor Lorántfy\'s JSON template, who builds it and how to support it.':
         '开源 Archicad 插件 Tapir 为何存在，它如何从 Enzyme 的研发和 Tibor Lorántfy 的 JSON 模板成长起来，由谁开发，以及如何支持它。',

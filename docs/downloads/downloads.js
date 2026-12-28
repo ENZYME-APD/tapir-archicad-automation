@@ -552,13 +552,14 @@
         });
     }
 
-    // By file: the four kinds the page explains, each with its share of the largest as a bar.
+    // By file: the kinds the page explains, each with its share of the largest as a bar.
     function renderKinds (releases) {
-        var groups = { addon: 0, installer: 0, versioned: 0, other: 0 };
+        var groups = { addon: 0, installer: 0, office: 0, versioned: 0, other: 0 };
         releases.forEach (function (release) {
             Object.keys (release.files).forEach (function (kind) {
                 var group = /^TapirAddOn_/.test (kind) ? 'addon'
                     : /^TapirInstaller_(Win|Mac)$/.test (kind) ? 'installer'
+                    : /^TapirInstaller_(Win|Mac)_office$/.test (kind) ? 'office'
                     : /^TapirInstaller_.*_<version>$/.test (kind) ? 'versioned' : 'other';
                 groups[group] += release.files[kind];
             });
@@ -571,7 +572,7 @@
             }
             setCount (row.querySelector ('.dl-count'), number (groups[key]));
             row.querySelector ('.dl-bar i').style.width = (most ? Math.max (groups[key] / most * 100, 0.5) : 0) + '%';
-            row.hidden = key === 'other' && groups[key] === 0;
+            row.hidden = (key === 'other' || key === 'office') && groups[key] === 0;
         });
     }
 

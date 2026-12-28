@@ -1,0 +1,28 @@
+{
+  "want": {
+    "en": "Set a camera's Bezier direction in its path, or make it the active camera of the path",
+    "de": "Die Bézier-Richtung einer Kamera in ihrem Pfad setzen oder sie zur aktiven Kamera des Pfads machen",
+    "es": "Definir la dirección Bézier de una cámara en su recorrido, o hacerla la cámara activa del recorrido",
+    "fr": "Définir la direction de Bézier d'une caméra dans son parcours, ou en faire la caméra active du parcours",
+    "hi": "किसी कैमरे की उसके पथ में बेज़ियर दिशा सेट करना, या उसे पथ का सक्रिय कैमरा बनाना",
+    "it": "Impostare la direzione di Bézier di una telecamera nel suo percorso, o renderla la telecamera attiva del percorso",
+    "ja": "パス内のカメラのベジェ方向を設定する、またはそれをパスのアクティブなカメラにする",
+    "zh": "设置相机在其路径中的贝塞尔方向，或将其设为路径的活动相机"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a>, and <a href=\"../archicad-addon/#GetCameras\">GetCameras</a> reads it. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.",
+    "de": "Archicad berechnet die Bézier-Richtung aus den Kameras des Pfads: Platzieren Sie die Kameras mit <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a>, und <a href=\"../archicad-addon/#GetCameras\">GetCameras</a> liest sie. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> antwortet mit einem Fehler, der jedes dieser Felder nennt, und die Kamera bleibt, wie sie war.",
+    "es": "Archicad calcula la dirección Bézier a partir de las cámaras del recorrido: coloque las cámaras con <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a>, y <a href=\"../archicad-addon/#GetCameras\">GetCameras</a> la lee. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> responde con un error que nombra cada uno de estos campos, y la cámara queda como estaba.",
+    "fr": "Archicad calcule la direction de Bézier à partir des caméras du parcours : placez les caméras avec <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a>, et <a href=\"../archicad-addon/#GetCameras\">GetCameras</a> la lit. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> répond par une erreur qui nomme chacun de ces champs, et la caméra reste comme elle était.",
+    "hi": "Archicad बेज़ियर दिशा पथ के कैमरों से गणना करता है: <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> से कैमरे रखें, और <a href=\"../archicad-addon/#GetCameras\">GetCameras</a> उसे पढ़ता है। <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> इन सभी फ़ील्ड का नाम लेकर त्रुटि देता है, और कैमरा पहले जैसा रहता है।",
+    "it": "Archicad calcola la direzione di Bézier dalle telecamere del percorso: posizionate le telecamere con <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a>, e <a href=\"../archicad-addon/#GetCameras\">GetCameras</a> la legge. <a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> risponde con un errore che nomina ciascuno di questi campi, e la telecamera resta com'era.",
+    "ja": "Archicadはベジェ方向をパスのカメラから計算します。<a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a>でカメラを配置し、<a href=\"../archicad-addon/#GetCameras\">GetCameras</a>で読み取ります。<a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a>はこれらの各フィールドを名指すエラーを返し、カメラは元のままです。",
+    "zh": "Archicad 根据路径中的相机计算贝塞尔方向：用 <a href=\"../archicad-addon/#CreateCameras\">CreateCameras</a> 放置相机，<a href=\"../archicad-addon/#GetCameras\">GetCameras</a> 读取它。<a href=\"../archicad-addon/#SetElementFields\">SetElementFields</a> 返回一个指名这些字段的错误，相机保持原样。"
+  },
+  "evidence": "<code>API_PerspCamPars</code> (<code>APIdefs_Elements.h</code>, AC30): <code>lenPrev</code>, <code>lenNext</code>, <code>dirAng</code> (&ldquo;Bezier direction&rdquo;) and <code>active</code> (&ldquo;Active in the path?&rdquo;). <code>ACAPI_Element_Change</code> answers <code>APIERR_BADID</code> for every camera; written with <code>ACAPI_Element_ChangeParameters</code> (mask bit set) each read back unchanged in Archicad 26 (ModifyCameras, #3693) and Archicad 30 INT 3001.",
+  "issues": [
+    3693,
+    3117
+  ]
+}

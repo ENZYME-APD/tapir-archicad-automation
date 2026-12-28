@@ -353,6 +353,24 @@ class OutputTest(unittest.TestCase):
         self.assertEqual(r.fork_owner(cfg, {"head": {"repo": None}}), "deleted fork")
         self.assertIsNone(r.fork_owner(cfg, {"head": {"repo": {"full_name": cfg["repo"]}}}))
 
+    def test_a_maintainers_own_fork_is_trusted(self):
+        cfg = dict(r.DEFAULTS)
+
+        def pull(author: str, association: str, fork: str = "Maint/tapir-fork") -> dict:
+            return {"number": 1, "user": {"login": author}, "author_association": association,
+                    "head": {"sha": "abc", "repo": {"full_name": fork}}}
+
+        for association in ("OWNER", "MEMBER", "COLLABORATOR"):
+            self.assertTrue(r.fork_trusted(cfg, pull("maint", association)), association)
+        # Anyone else's fork, or a maintainer's pull request from someone else's fork, still needs trustedForks.
+        self.assertFalse(r.fork_trusted(cfg, pull("maint", "CONTRIBUTOR")))
+        self.assertFalse(r.fork_trusted(cfg, pull("maint", "NONE")))
+        self.assertFalse(r.fork_trusted(cfg, pull("maint", "MEMBER", fork="someone/tapir")))
+        self.assertFalse(r.fork_trusted(cfg, {"number": 1, "author_association": "MEMBER", "head": {"repo": None}}))
+        self.assertTrue(r.fork_trusted(dict(cfg, trustedForks=["someone"]), pull("x", "NONE", fork="someone/tapir")))
+        self.assertTrue(r.fork_trusted(dict(cfg, allowForks=True), pull("x", "NONE", fork="someone/tapir")))
+        self.assertTrue(r.fork_trusted(cfg, {"number": 1, "head": {"repo": {"full_name": cfg["repo"]}}}))
+
 
 if __name__ == "__main__":
     unittest.main()

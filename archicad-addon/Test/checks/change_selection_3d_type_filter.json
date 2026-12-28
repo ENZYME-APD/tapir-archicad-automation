@@ -1,0 +1,97 @@
+{
+  "title": "ChangeSelectionOfElements answers success for an element the element type filter of the 3D window hides, as Archicad keeps it selected",
+  "minTapir": "3.1.1",
+  "minArchicad": 27,
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 705, "y": 700},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {"wall": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "show everything in 3D",
+      "command": "ShowElementsIn3D",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "success", "eq": true, "name": "no chosen elements in 3D"}]
+    },
+    {
+      "id": "the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "3DModel"},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "hide the walls with the element type filter",
+      "command": "Set3DFilterAndCutSettings",
+      "creates": false,
+      "params": {"settings": {"elemTypeFilter": [{"elementType": "Wall", "show": false}]}, "rebuild": true},
+      "expect": [{"path": "settings.filterMode", "eq": "FilterByRules", "name": "the 3D window filters by rules"}]
+    },
+    {
+      "id": "is the wall in 3D",
+      "command": "FilterElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${wall}"}}], "filters": ["IsVisibleIn3D"]},
+      "expect": [{"path": "elements", "len": 0, "name": "the wall is not shown in 3D"}]
+    },
+    {
+      "id": "nothing selected",
+      "command": "DeselectAll",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "select the wall",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {"addElementsToSelection": [{"elementId": {"guid": "${wall}"}}]},
+      "expect": [{"path": "executionResultsOfAddToSelection[0].success", "eq": true, "name": "success"}]
+    },
+    {
+      "id": "the selection after it",
+      "command": "GetSelectedElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "elements", "len": 1, "name": "one element is selected"},
+        {"path": "elements[0].elementId.guid", "eq": "${wall}", "name": "Archicad keeps the wall selected"}
+      ]
+    }
+  ],
+  "teardown": [
+    {"id": "deselect", "command": "DeselectAll", "creates": false, "params": {}},
+    {
+      "id": "show the walls again",
+      "command": "Set3DFilterAndCutSettings",
+      "creates": false,
+      "params": {"settings": {"elemTypeFilter": [{"elementType": "Wall", "show": true}]}, "rebuild": true}
+    },
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    }
+  ]
+}

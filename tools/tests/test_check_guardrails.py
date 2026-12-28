@@ -107,6 +107,65 @@ class CompareTest (unittest.TestCase):
         self.assertEqual (g.main (['--compare', str (HERE / 'none.json'), head, '--any-change']), 0)
 
 
+LEANS = {
+    'title': 'A check that leans on the template',
+    'steps': [
+        {'id': 'surfaces', 'command': 'GetAttributesByType', 'creates': False, 'params': {'attributeType': 'Surface'},
+         'save': {'s2': 'attributes[1].attributeId.guid', 's1': 'attributes[0].attributeId.guid'}},
+        {'id': 'map', 'command': 'GetNavigatorItemTree', 'creates': False, 'params': {'navigatorMapId': 'ProjectMap'},
+         'expect': [{'path': 'navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type', 'eq': 'StoryItem'}]},
+        {'id': 'sections', 'command': 'GetDatabases', 'creates': False, 'params': {'types': ['Section']},
+         'expect': [{'path': 'databases', 'len': 1}]},
+        {'id': 'parent', 'command': 'CreateLibraryParts', 'params': {'libraryParts': [{'parentName': 'General GDL Object'}]}},
+        {'id': 'mine', 'command': 'GetAttributesByType', 'creates': False,
+         'params': {'attributeType': 'Surface', 'attributeIds': [{'guid': '${made}'}]},
+         'save': {'x': 'attributes[1].attributeId.guid'}},
+        {'id': 'walls', 'command': 'GetElementsByType', 'creates': False, 'params': {'elementType': 'Wall'},
+         'expect': [{'path': 'elements', 'len': 1}]},
+        {'id': 'an object of the library', 'command': 'GetAvailableLibraryParts', 'creates': False,
+         'params': {'filterByTypeId': 'Object'}, 'save': {'objectParent': 'libraryParts[0].guid'}},
+    ]}
+
+
+class TemplateTest (unittest.TestCase):
+    """(f): a check that leans on the international template fails in another language's Archicad (#4003)."""
+
+    def test_a_count_relative_to_a_saved_list_is_not_the_templates (self):
+        def check (length):
+            return {'steps': [{'id': 'before', 'command': 'GetDatabases', 'creates': False, 'params': {'types': ['Section']},
+                               'save': {'before': 'databases[*].databaseId.guid'}},
+                              {'id': 'after', 'command': 'GetDatabases', 'creates': False, 'params': {'types': ['Section']},
+                               'expect': [{'path': 'databases', 'len': length}]}]}
+        self.assertEqual (g.template_findings ('x.json', None, check ('count(${before}) + 1')), [])
+        for fixed in (1, '1 + 0', 'count + 1'):
+            self.assertEqual (len (g.template_findings ('x.json', None, check (fixed))), 1, fixed)
+
+    def test_what_leans_on_the_template (self):
+        found = g.template_findings ('t.json', None, LEANS)
+        self.assertEqual (len (found), 4)
+        self.assertIn ('steps "an object of the library" save objectParent (libraryParts[0].guid)', found[3])
+        self.assertIn ('steps "surfaces" save s2 (attributes[1].attributeId.guid): picks the template\'s item', found[0])
+        self.assertIn ('steps "sections" expect[0] (databases): counts what the template has', found[1])
+        self.assertIn ('steps "parent": "General GDL Object"', found[2])
+        # the first item, items the check named or made, elements of an empty project, and the Project Map's
+        # own levels (project, stories group, story: Archicad's, the same in every language) are not the template's
+        self.assertFalse (any ('s1' in f or '"mine"' in f or '"walls"' in f or '"map"' in f for f in found))
+
+    def test_only_new_or_changed_steps (self):
+        self.assertEqual (g.template_findings ('t.json', LEANS, LEANS), [])
+        changed = json.loads (json.dumps (LEANS))
+        changed['steps'][2]['expect'].append ({'path': 'databases[0].name', 'exists': True})
+        found = g.template_findings ('t.json', LEANS, changed)
+        self.assertEqual (len (found), 1)
+        self.assertIn ('steps "sections"', found[0])
+
+    def test_compare_reports_it_too (self):
+        base = {'title': 't', 'steps': LEANS['steps'][4:]}
+        head = {'title': 't', 'steps': LEANS['steps'][4:] + [LEANS['steps'][0]]}
+        self.assertEqual (len ([f for f in g.compare ('t.json', base, head) + g.template_findings ('t.json', base, head)
+                                if 'template' in f]), 1)
+
+
 @unittest.skipUnless (shutil.which ('git'), 'needs git')
 class RefsTest (unittest.TestCase):
     """check_refs on a throwaway repository: a new check is not compared, a weakened one is, and a
@@ -141,6 +200,13 @@ class RefsTest (unittest.TestCase):
         found = g.check_refs ('main', 'HEAD')
         self.assertEqual (len (found), 1)
         self.assertTrue (found[0].startswith ('archicad-addon/Test/checks/wall.json: 5 assertion row(s)'))
+
+    def test_a_new_check_that_leans_on_the_template (self):
+        pathlib.Path ('archicad-addon/Test/checks/leans.json').write_text (json.dumps (LEANS))
+        self.commit ('a new check that leans on the template')
+        found = g.check_refs ('main', 'HEAD')
+        self.assertEqual (len (found), 4)
+        self.assertTrue (all (f.startswith ('archicad-addon/Test/checks/leans.json: ') for f in found))
 
     def test_generated_docs (self):
         os.makedirs ('docs/commands')

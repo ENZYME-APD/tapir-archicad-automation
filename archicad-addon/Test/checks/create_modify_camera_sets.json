@@ -1,6 +1,6 @@
 {
   "title": "CreateCameraSets creates Camera Sets, one of them active, and ModifyCameraSets refuses a new name and another active set, which Archicad does not keep, and puts the 3D projection back (#2657, #3483)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.0.1",
   "steps": [
     {
       "id": "create set A, active, and set B",
@@ -38,18 +38,20 @@
     },
     {
       "id": "set A is the active set",
-      "command": "GetElementFields",
+      "command": "GetCameras",
       "creates": false,
       "params": {
-        "elements": [
-          { "elementId": { "guid": "${setA}" } },
-          { "elementId": { "guid": "${setB}" } }
-        ],
-        "fields": [ "active" ]
+        "cameraSets": [
+          { "cameraSetElementId": { "guid": "${setA}" } },
+          { "cameraSetElementId": { "guid": "${setB}" } }
+        ]
       },
       "expect": [
-        { "path": "elementFields[0].fields.active", "eq": true, "name": "set A active" },
-        { "path": "elementFields[1].fields.active", "eq": false, "name": "set B not active" }
+        { "path": "cameraSets", "len": 2 },
+        { "path": "cameraSets[0].cameraSetElementId.guid", "eq": "${setA}", "name": "set A read first" },
+        { "path": "cameraSets[1].cameraSetElementId.guid", "eq": "${setB}", "name": "set B read second" },
+        { "path": "cameraSets[0].isActive", "eq": true, "name": "set A active" },
+        { "path": "cameraSets[1].isActive", "eq": false, "name": "set B not active" }
       ]
     },
     {
@@ -160,20 +162,22 @@
     },
     {
       "id": "set A is still the active set, with its name",
-      "command": "GetElementFields",
+      "command": "GetCameras",
       "creates": false,
       "params": {
-        "elements": [
-          { "elementId": { "guid": "${setA}" } },
-          { "elementId": { "guid": "${setB}" } }
-        ],
-        "fields": [ "active", "name" ]
+        "cameraSets": [
+          { "cameraSetElementId": { "guid": "${setA}" } },
+          { "cameraSetElementId": { "guid": "${setB}" } }
+        ]
       },
       "expect": [
-        { "path": "elementFields[0].fields.active", "eq": true, "name": "set A active" },
-        { "path": "elementFields[1].fields.active", "eq": false, "name": "set B not active" },
-        { "path": "elementFields[0].fields.name", "eq": "Tapir check set A", "name": "set A keeps its name" },
-        { "path": "elementFields[1].fields.name", "eq": "Tapir check set B", "name": "set B keeps its name" }
+        { "path": "cameraSets", "len": 2 },
+        { "path": "cameraSets[0].cameraSetElementId.guid", "eq": "${setA}", "name": "set A read first" },
+        { "path": "cameraSets[1].cameraSetElementId.guid", "eq": "${setB}", "name": "set B read second" },
+        { "path": "cameraSets[0].isActive", "eq": true, "name": "set A active" },
+        { "path": "cameraSets[1].isActive", "eq": false, "name": "set B not active" },
+        { "path": "cameraSets[0].name", "eq": "Tapir check set A", "name": "set A keeps its name" },
+        { "path": "cameraSets[1].name", "eq": "Tapir check set B", "name": "set B keeps its name" }
       ]
     },
     {
