@@ -1,0 +1,28 @@
+{
+  "want": {
+    "en": "Hide the arrowhead of the leader line of a dimension text or a label",
+    "de": "Die Pfeilspitze der Hinweislinie eines Bemaßungstextes oder eines Etiketts ausblenden",
+    "es": "Ocultar la punta de flecha de la línea de referencia de un texto de cota o de una etiqueta",
+    "fr": "Masquer la flèche de la ligne de rappel d'un texte de cote ou d'une étiquette",
+    "hi": "किसी आयाम के टेक्स्ट या लेबल की लीडर लाइन का तीर छिपाना",
+    "it": "Nascondere la freccia della linea di richiamo di un testo di quota o di un'etichetta",
+    "ja": "寸法テキストまたはラベルの引出線の矢印を非表示にする",
+    "zh": "隐藏尺寸标注文字或标签的引线箭头"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Switch the arrowhead off in the settings dialog in Archicad, or make it small with <code>arrowSize</code> of <a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> or <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. Both fail an item that gives <code>arrowVisible</code> <code>false</code> and Archicad does not keep it, naming it.",
+    "de": "Schalten Sie die Pfeilspitze im Einstellungsdialog in Archicad aus, oder machen Sie sie mit <code>arrowSize</code> von <a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> oder <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> klein. Beide lassen ein Element mit <code>arrowVisible</code> <code>false</code>, das Archicad nicht übernimmt, scheitern und nennen es.",
+    "es": "Desactive la punta de flecha en el diálogo de ajustes de Archicad, o hágala pequeña con <code>arrowSize</code> de <a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> o <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. Ambos hacen fallar un elemento que da <code>arrowVisible</code> <code>false</code> y que Archicad no conserva, y lo nombran.",
+    "fr": "Désactivez la flèche dans la boîte de dialogue des réglages d'Archicad, ou réduisez-la avec <code>arrowSize</code> de <a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> ou <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. Les deux font échouer un élément qui donne <code>arrowVisible</code> <code>false</code> qu'Archicad ne garde pas, en le nommant.",
+    "hi": "Archicad के सेटिंग डायलॉग में तीर बंद करें, या <a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> या <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> के <code>arrowSize</code> से उसे छोटा करें। Archicad <code>arrowVisible</code> <code>false</code> को न रखे तो दोनों उस आइटम को विफल करते हैं और उसका नाम बताते हैं।",
+    "it": "Disattivate la freccia nella finestra delle impostazioni di Archicad, o rimpicciolitela con <code>arrowSize</code> di <a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> o <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a>. Entrambi fanno fallire un elemento che dà <code>arrowVisible</code> <code>false</code> e che Archicad non mantiene, indicandolo.",
+    "ja": "Archicad の設定ダイアログで矢印をオフにするか、<a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> または <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> の <code>arrowSize</code> で小さくしてください。Archicad が <code>arrowVisible</code> の <code>false</code> を保持しない場合、どちらもその名前を示して項目を失敗させます。",
+    "zh": "在 Archicad 的设置对话框中关闭箭头，或用 <a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> 或 <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> 的 <code>arrowSize</code> 将其缩小。如果 Archicad 未保留 <code>arrowVisible</code> <code>false</code>，两者都会使该项失败并指出它。"
+  },
+  "evidence": "<code>API_NoteType::arrowData</code> and <code>API_LabelType::arrowData</code> (<code>API_ArrowData::arrowVisibility</code>, &ldquo;Is arrow visible?&rdquo;, <code>APIdefs_Elements.h</code>, AC29&ndash;AC30). In Archicad 29 (AUT) <code>false</code> written with <code>ACAPI_Element_Change</code> and every <code>arrowData</code> field in the mask read back <code>true</code> on an angle dimension's text with a leader line (#3423) and on a text label (#3416), while the pen and the size of the arrowhead were kept.",
+  "issues": [
+    3423,
+    3416
+  ]
+}

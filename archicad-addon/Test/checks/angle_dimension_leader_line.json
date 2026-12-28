@@ -1,0 +1,172 @@
+{
+  "title": "CreateAngleDimensions and ModifyAngleDimensions place the leader line of the dimension text with leaderLine, say that anchorAtTextEnd needs one, and fail naming arrowVisible, which Archicad does not hide (#3423)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "angle dimension",
+      "command": "CreateAngleDimensions",
+      "params": {"angleDimensionsData": [{"firstLine": {"begCoordinate": {"x": 980.0, "y": 900.0}, "endCoordinate": {"x": 984.0, "y": 900.0}}, "secondLine": {"begCoordinate": {"x": 980.0, "y": 900.0}, "endCoordinate": {"x": 983.4641016, "y": 902.0}}, "arcPosition": {"x": 982.8977775, "y": 900.7764571}}]},
+      "save": {"d": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "created"}
+      ]
+    },
+    {
+      "id": "its text has no leader line",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${d}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.textBox.useLeaderLine", "eq": false, "name": "no leader line"},
+        {"path": "detailsOfElements[0].details.leaderLine", "exists": false, "name": "so no points"}
+      ]
+    },
+    {
+      "id": "[the text end anchor without a leader line (reported)]",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {"angleDimensionsWithDetails": [{"elementId": {"guid": "${d}"}, "textBox": {"anchorAtTextEnd": true}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused"},
+        {"path": "executionResults[0].error.message", "contains": "no leader line: give textBox.useLeaderLine", "name": "the error says what is missing"}
+      ]
+    },
+    {
+      "id": "points without a leader line",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {"angleDimensionsWithDetails": [{"elementId": {"guid": "${d}"}, "leaderLine": {"begin": {"x": 982.9, "y": 900.8}, "middle": {"x": 984.0, "y": 902.0}, "end": {"x": 985.5, "y": 902.0}}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused"},
+        {"path": "executionResults[0].error.message", "contains": "textBox.useLeaderLine", "name": "the error says what is missing"}
+      ]
+    },
+    {
+      "id": "the refused items changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${d}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.textBox.useLeaderLine", "eq": false, "name": "still no leader line"},
+        {"path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": false, "name": "anchor as it was"}
+      ]
+    },
+    {
+      "id": "[a leader line with its points and the text end anchor (reported)]",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {"angleDimensionsWithDetails": [{"elementId": {"guid": "${d}"}, "textBox": {"useLeaderLine": true, "anchorAtTextEnd": true}, "leaderLine": {"begin": {"x": 982.9, "y": 900.8}, "middle": {"x": 984.0, "y": 902.0}, "end": {"x": 985.5, "y": 902.0}}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "leader line written and read back by the command"}
+      ]
+    },
+    {
+      "id": "the leader line is where it was put",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${d}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.textBox.useLeaderLine", "eq": true, "name": "leader line on"},
+        {"path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": true, "name": "anchored at the text end"},
+        {"path": "detailsOfElements[0].details.leaderLine.begin.x", "approx": 982.9, "tol": 0.001, "name": "begin x"},
+        {"path": "detailsOfElements[0].details.leaderLine.begin.y", "approx": 900.8, "tol": 0.001, "name": "begin y"},
+        {"path": "detailsOfElements[0].details.leaderLine.middle.x", "approx": 984.0, "tol": 0.001, "name": "middle x"},
+        {"path": "detailsOfElements[0].details.leaderLine.middle.y", "approx": 902.0, "tol": 0.001, "name": "middle y"},
+        {"path": "detailsOfElements[0].details.leaderLine.end.x", "approx": 985.5, "tol": 0.001, "name": "end x"},
+        {"path": "detailsOfElements[0].details.leaderLine.end.y", "approx": 902.0, "tol": 0.001, "name": "end y"}
+      ]
+    },
+    {
+      "id": "other points alone",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {"angleDimensionsWithDetails": [{"elementId": {"guid": "${d}"}, "leaderLine": {"begin": {"x": 982.9, "y": 900.8}, "middle": {"x": 983.5, "y": 903.0}, "end": {"x": 986.0, "y": 903.0}}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "points written"}
+      ]
+    },
+    {
+      "id": "the leader line moved",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${d}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.leaderLine.begin.x", "approx": 982.9, "tol": 0.001, "name": "begin x"},
+        {"path": "detailsOfElements[0].details.leaderLine.begin.y", "approx": 900.8, "tol": 0.001, "name": "begin y"},
+        {"path": "detailsOfElements[0].details.leaderLine.middle.x", "approx": 983.5, "tol": 0.001, "name": "middle x"},
+        {"path": "detailsOfElements[0].details.leaderLine.middle.y", "approx": 903.0, "tol": 0.001, "name": "middle y"},
+        {"path": "detailsOfElements[0].details.leaderLine.end.x", "approx": 986.0, "tol": 0.001, "name": "end x"},
+        {"path": "detailsOfElements[0].details.leaderLine.end.y", "approx": 903.0, "tol": 0.001, "name": "end y"}
+      ]
+    },
+    {
+      "id": "[the arrowhead off (reported)]",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {"angleDimensionsWithDetails": [{"elementId": {"guid": "${d}"}, "textBox": {"arrowVisible": false}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "Archicad does not hide it, so no success"},
+        {"path": "executionResults[0].error.message", "contains": "textBox.arrowVisible", "name": "the error names arrowVisible"}
+      ]
+    },
+    {
+      "id": "the arrowhead is still shown, the leader line where it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${d}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.textBox.arrowVisible", "eq": true, "name": "arrowhead shown"},
+        {"path": "detailsOfElements[0].details.leaderLine.begin.x", "approx": 982.9, "tol": 0.001, "name": "begin x"},
+        {"path": "detailsOfElements[0].details.leaderLine.begin.y", "approx": 900.8, "tol": 0.001, "name": "begin y"},
+        {"path": "detailsOfElements[0].details.leaderLine.middle.x", "approx": 983.5, "tol": 0.001, "name": "middle x"},
+        {"path": "detailsOfElements[0].details.leaderLine.middle.y", "approx": 903.0, "tol": 0.001, "name": "middle y"},
+        {"path": "detailsOfElements[0].details.leaderLine.end.x", "approx": 986.0, "tol": 0.001, "name": "end x"},
+        {"path": "detailsOfElements[0].details.leaderLine.end.y", "approx": 903.0, "tol": 0.001, "name": "end y"}
+      ]
+    },
+    {
+      "id": "the leader line off",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {"angleDimensionsWithDetails": [{"elementId": {"guid": "${d}"}, "textBox": {"useLeaderLine": false, "anchorAtTextEnd": false}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "leader line turned off"}
+      ]
+    },
+    {
+      "id": "no leader line",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${d}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.textBox.useLeaderLine", "eq": false, "name": "leader line off"},
+        {"path": "detailsOfElements[0].details.leaderLine", "exists": false, "name": "no points"}
+      ]
+    },
+    {
+      "id": "an angle dimension created with a leader line",
+      "command": "CreateAngleDimensions",
+      "params": {"angleDimensionsData": [{"firstLine": {"begCoordinate": {"x": 980.0, "y": 920.0}, "endCoordinate": {"x": 984.0, "y": 920.0}}, "secondLine": {"begCoordinate": {"x": 980.0, "y": 920.0}, "endCoordinate": {"x": 983.4641016, "y": 922.0}}, "arcPosition": {"x": 982.8977775, "y": 920.7764571}, "textBox": {"useLeaderLine": true}, "leaderLine": {"begin": {"x": 982.9, "y": 920.8}, "middle": {"x": 984.0, "y": 922.0}, "end": {"x": 985.5, "y": 922.0}}}]},
+      "save": {"e": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].error", "exists": false, "name": "not refused"},
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "created"}
+      ]
+    },
+    {
+      "id": "the created leader line",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${e}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.textBox.useLeaderLine", "eq": true, "name": "leader line on"},
+        {"path": "detailsOfElements[0].details.leaderLine.begin.x", "approx": 982.9, "tol": 0.001, "name": "begin x"},
+        {"path": "detailsOfElements[0].details.leaderLine.begin.y", "approx": 920.8, "tol": 0.001, "name": "begin y"},
+        {"path": "detailsOfElements[0].details.leaderLine.middle.x", "approx": 984.0, "tol": 0.001, "name": "middle x"},
+        {"path": "detailsOfElements[0].details.leaderLine.middle.y", "approx": 922.0, "tol": 0.001, "name": "middle y"},
+        {"path": "detailsOfElements[0].details.leaderLine.end.x", "approx": 985.5, "tol": 0.001, "name": "end x"},
+        {"path": "detailsOfElements[0].details.leaderLine.end.y", "approx": 922.0, "tol": 0.001, "name": "end y"}
+      ]
+    }
+  ]
+}

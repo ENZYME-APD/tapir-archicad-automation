@@ -2123,7 +2123,7 @@ struct WitnessPointText {
 };
 
 // The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
-static GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note)
+GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note)
 {
     return GS::ObjectState (
         "begin", Create2DCoordinateObjectState (note.begC),
