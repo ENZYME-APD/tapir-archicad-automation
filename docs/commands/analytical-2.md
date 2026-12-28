@@ -33,7 +33,7 @@ Group: Analytical Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com
 
 Parameters:
 
-- `supports` (array of AnalyticalSupport, required): The supports to create, as GetAnalyticalSupports returns them. Each is created from the defaults of the Analytical Support tool.
+- `supports` (array of AnalyticalSupport, required): The supports to create, as GetAnalyticalSupports returns them. Each is created on the layer of its supported member with the Existing renovation status, not from the defaults of the Analytical Support tool (#3842).
 
 Returns:
 
@@ -74,7 +74,7 @@ Parameters:
 
 Returns:
 
-- `links` (array of ConvertedAnalyticalLink or ErrorItem, required): The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.
+- `links` (array of ConvertedAnalyticalLink or ErrorItem, required): The link each element holds after the conversion, read back from it, in the order of the input: an end that followed an edge is a CustomVertex at a fixed coordinate, an end at a vertex is unchanged. Archicad changes no link, so it is replaced by the converted one, which keeps its elementId, Element ID, classifications and property values. An element that cannot be converted, or a link with both ends at a vertex already, is represented by an error object.
 
 Grasshopper: `ConvertAnalyticalLinksToNonShortestComponent`
 
@@ -107,7 +107,7 @@ Group: Analytical Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com
 
 Parameters:
 
-- `loads` (array of object or object or object, required): The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created as the DevKit's example creates loads, not from the defaults of its tool, whose reading makes Archicad exit (#3650). A load goes on its layerIndex, else on the layer of its loaded member; a load Archicad puts on another layer than the one asked for is deleted again and reported as an error item. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface and is created without custom data (#3650), so a curve or contour given for it is refused (an error item).
+- `loads` (array of AnalyticalPointLoadData or AnalyticalEdgeLoadData or AnalyticalSurfaceLoadData, required): The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created as the DevKit's example creates loads, not from the defaults of its tool, whose reading makes Archicad exit (#3650). A load goes on its layerIndex, else on the layer of its loaded member; a load Archicad puts on another layer than the one asked for is deleted again and reported as an error item. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface and is created without custom data (#3650), so a curve or contour given for it is refused (an error item).
 
 Returns:
 
@@ -192,6 +192,26 @@ object
 
 object
 - `link` (AnalyticalLink, required)
+
+### AnalyticalPointLoadData
+
+object
+- `layerIndex` (integer): Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so.
+- `pointLoad` (AnalyticalPointLoad, required)
+
+### AnalyticalEdgeLoadData
+
+object
+- `layerIndex` (integer): Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so.
+- `edgeLoad` (AnalyticalEdgeLoad, required)
+- `customData` (AnalyticalEdgeLoadCustomData)
+
+### AnalyticalSurfaceLoadData
+
+object
+- `layerIndex` (integer): Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so.
+- `surfaceLoad` (AnalyticalSurfaceLoad, required)
+- `customData` (AnalyticalSurfaceLoadCustomData)
 
 ### AnalyticalLinkDetails
 

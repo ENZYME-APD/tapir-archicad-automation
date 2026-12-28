@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 10,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,
@@ -22,191 +22,24 @@
  },
  "commands": [
   {
-   "name": "CreateWindows",
+   "name": "CreateStairs",
    "group": "Element Commands",
-   "version": "1.4.0",
-   "description": "Creates Window elements in host walls based on the given parameters.",
+   "version": "1.5.0",
+   "description": "Creates Stair elements based on the given baseline and parameters, optionally with the segment type of each baseline edge and the turn at each baseline point (landings and winders), and with curved baseline edges (baseLineArcs) for curved and spiral stairs. Accepts the same settings as ModifyStairs: the step values with their locks, the top link (relativeTopStory, topOffset), the Rules and Standards, the headroom, the finish and structure visibility, the extra treads, the walking line, the numbering, the walking direction, and the tread, riser and structure settings of the flights and the landings (with the monolith data of a Monolith structure and the stringer data of a Side one), and the floor plan and reflected ceiling plan display (shown stories and components, the symbol on each story, the break line and the line type, pen and fill overrides), and the line types, pens and fills of the structure symbols (structureSymbols, monolithStructureSymbols) with their visibility on the stories (structureVisibilityOnStories); settings not given come from the Stair tool defaults or the favorite. A given walking direction or walking line is read back: a stair Archicad did not keep it on is deleted again and its item fails with what Archicad made of it. Archicad lays out the boundaries and the walking lines from the baseline and the flight width, and the API cannot write them: an item that gives one is refused with an error that says so.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "windowsData": {
+     "stairsData": {
       "type": "array",
+      "description": "Array of data to create Stair elements.",
       "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-        },
-        "layerIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
-        },
-        "ownerWallId": {
-         "$ref": "#/ElementId"
-        },
-        "width": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "height": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "sillHeight": {
-         "type": "number"
-        },
-        "centerOffset": {
-         "type": "number",
-         "minimum": 0.0
-        },
-        "reflected": {
-         "type": "boolean"
-        },
-        "refSide": {
-         "type": "boolean"
-        },
-        "oSide": {
-         "type": "boolean"
-        },
-        "reveal": {
-         "type": "boolean",
-         "description": "Turn the reveal on or off."
-        },
-        "revealDepthOffset": {
-         "type": "number",
-         "description": "Distance the frame plane is moved across the wall thickness, along the wall normal."
-        },
-        "displayOption": {
-         "$ref": "#/DisplayOption"
-        },
-        "pen": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255,
-         "description": "Pen of the opening's floor plan symbol; used unless useObjectPens is true."
-        },
-        "lineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true."
-        },
-        "cutLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the cut lines of the opening."
-        },
-        "sectionFillId": {
-         "$ref": "#/AttributeId",
-         "description": "Fill of the section of the opening; used unless useObjectSectionAttributes is true."
-        },
-        "sectionFillPen": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Foreground pen of the fill of the section of the opening."
-        },
-        "sectionFillBackgroundPen": {
-         "type": "integer",
-         "minimum": -1,
-         "maximum": 255,
-         "description": "Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color."
-        },
-        "sectionContourPen": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255
-        },
-        "aboveViewLinePen": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255,
-         "description": "Pen of the overhead lines (\"Overhead Line Pens\")."
-        },
-        "aboveViewLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the overhead lines (\"Overhead Lines\")."
-        },
-        "belowViewLinePen": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255,
-         "description": "Pen of the uncut lines of the opening."
-        },
-        "belowViewLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the uncut lines (\"Uncut Lines\")."
-        },
-        "useObjectPens": {
-         "type": "boolean",
-         "description": "Use the pens defined in the library part instead of 'pen'."
-        },
-        "useObjectLineTypes": {
-         "type": "boolean",
-         "description": "Use the line types defined in the library part instead of 'lineTypeId'."
-        },
-        "useObjectSectionAttributes": {
-         "type": "boolean",
-         "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens."
-        },
-        "verticalLink": {
-         "$ref": "#/WindowDoorVerticalLink"
-        },
-        "verticalLinkStoryIndex": {
-         "type": "integer",
-         "description": "The index of the story the opening is anchored to when verticalLink is 'SillToStory' or 'HeaderToStory' (API_VerticalLink::linkValue). When a story anchor is given without it, the opening keeps the story it is anchored to, or else its home story."
-        },
-        "subFloorThickness": {
-         "type": "number",
-         "minimum": 0.0,
-         "description": "Sub-floor thickness: the floor build-up the sill height is given from (API_OpeningBaseType::subFloorThickness)."
-        },
-        "revealDepthLocation": {
-         "$ref": "#/WindowDoorRevealDepthLocation"
-        },
-        "surfaceId": {
-         "$ref": "#/AttributeId",
-         "description": "The one surface of the whole window or door (API_OpeningBaseType::mat); used unless useObjectMaterials is true."
-        },
-        "useObjectMaterials": {
-         "type": "boolean",
-         "description": "Use the surfaces defined in the library part instead of 'surfaceId'."
-        },
-        "directionType": {
-         "$ref": "#/WindowDoorDirectionType"
-        },
-        "fixPoint": {
-         "$ref": "#/WindowDoorFixPoint"
-        },
-        "libraryPartName": {
-         "type": "string",
-         "description": "Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a window library part. Set on the created window only, with its A and B from `width` and `height` (or the tool default's width and height); the Window tool defaults are not changed."
-        },
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional. Name of an existing Window favorite (as returned by `GetFavoritesByType`). Applied to the Window tool defaults before the create."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "ownerWallId",
-        "centerOffset"
-       ]
+       "$ref": "#/StairCreationData"
       }
      }
     },
     "additionalProperties": false,
     "required": [
-     "windowsData"
+     "stairsData"
     ]
    },
    "outputSchema": {
@@ -222,474 +55,48 @@
     ]
    },
    "grasshopperComponents": [
-    "WindowsComponent"
+    "CreateStairsComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/CreateWindows.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateWindows.py",
-    "description": "Creates a wall and places a 1 m x 1.5 m window in it with CreateWindows. centerOffset is measured along the wall from its begin point. The library part comes from the Window tool defaults, or from libraryPartName or favoriteName. id sets the window's Element ID and layerIndex its layer; without them it gets the next automatic ID and the layer of the tool defaults.",
-    "code": "\"\"\"Creates a wall and places a 1 m x 1.5 m window in it with CreateWindows.\n\ncenterOffset is measured along the wall from its begin point. The library part comes from the Window\ntool defaults, or from libraryPartName or favoriteName. id sets the window's Element ID and layerIndex\nits layer; without them it gets the next automatic ID and the layer of the tool defaults.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateWindows', {'windowsData': [{\n    'ownerWallId': wall['elementId'],\n    'id': 'W-01',\n    'centerOffset': 3.0,\n    'sillHeight': 0.9,\n    'width': 1.0,\n    'height': 1.5\n}]}))\n"
+    "path": "archicad-addon/Examples/Element/CreateStairs.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateStairs.py",
+    "description": "Creates a straight stair, a U-shaped stair with a half landing and a curved stair with CreateStairs. Two baseline points make a straight stair; more points make an L- or U-shaped one. baseLineArcs bends baseline edges into arcs (0-based point indices, as GetDetailsOfElements returns them). The straight stair's baseline runs along the middle of its flight (baselinePosition), and its treads and structure are set with the same tread, riser and structure settings ModifyStairs accepts. Fields not given come from the Stair tool defaults.",
+    "code": "\"\"\"Creates a straight stair, a U-shaped stair with a half landing and a curved stair with CreateStairs.\n\nTwo baseline points make a straight stair; more points make an L- or U-shaped one. baseLineArcs bends\nbaseline edges into arcs (0-based point indices, as GetDetailsOfElements returns them). The straight\nstair's baseline runs along the middle of its flight (baselinePosition), and its treads and structure\nare set with the same tread, riser and structure settings ModifyStairs accepts. Fields not given come\nfrom the Stair tool defaults.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateStairs', {'stairsData': [\n    {\n        'baseLinePoints': [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}],\n        'baselinePosition': 'Center',\n        'zCoordinate': 0.0,\n        'totalHeight': 3.0,\n        'flightWidth': 1.2,\n        'treadDepth': 0.28,\n        'extraTopTread': False,\n        'numberingType': 'Treads',\n        'treads': [{'role': 'Run', 'thickness': 0.04, 'nosingType': 'ByValue', 'nosingValue': 0.02}],\n        'structures': [{'role': 'Run', 'side': 'UnderSide', 'visible': True, 'structureType': 'Monolith', 'bottomType': 'Smooth', 'thickness': 0.18}]\n    },\n    {\n        'baseLinePoints': [{'x': 10.0, 'y': 0.0}, {'x': 13.455, 'y': 0.0}, {'x': 13.455, 'y': 1.39}, {'x': 10.0, 'y': 1.39}],\n        'zCoordinate': 0.0,\n        'totalHeight': 2.7684,\n        'riserHeight': 0.1538,\n        'treadDepth': 0.24,\n        'flightWidth': 1.15,\n        'baseLineEdges': [{'segmentType': 'Flight'}, {'segmentType': 'Landing'}, {'segmentType': 'Flight'}],\n        'baseLineVertices': [{'turnType': 'None'}, {'turnType': 'Landing'}, {'turnType': 'Landing'}, {'turnType': 'None'}]\n    },\n    {\n        'baseLinePoints': [{'x': 20.0, 'y': 0.0}, {'x': 24.0, 'y': 0.0}],\n        'baseLineArcs': [{'begIndex': 0, 'endIndex': 1, 'arcAngle': 1.2}],\n        'baselinePosition': 'Center',\n        'zCoordinate': 0.0,\n        'totalHeight': 2.8,\n        'flightWidth': 1.1\n    }\n]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWindows"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateStairs"
   },
   {
-   "name": "CreateDoors",
-   "group": "Element Commands",
-   "version": "1.4.0",
-   "description": "Creates Door elements in host walls based on the given parameters.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "doorsData": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-        },
-        "layerIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
-        },
-        "ownerWallId": {
-         "$ref": "#/ElementId"
-        },
-        "width": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "height": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "sillHeight": {
-         "type": "number"
-        },
-        "centerOffset": {
-         "type": "number",
-         "minimum": 0.0
-        },
-        "reflected": {
-         "type": "boolean"
-        },
-        "refSide": {
-         "type": "boolean"
-        },
-        "oSide": {
-         "type": "boolean"
-        },
-        "reveal": {
-         "type": "boolean",
-         "description": "Turn the reveal on or off."
-        },
-        "revealDepthOffset": {
-         "type": "number",
-         "description": "Distance the frame plane is moved across the wall thickness, along the wall normal."
-        },
-        "displayOption": {
-         "$ref": "#/DisplayOption"
-        },
-        "pen": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255,
-         "description": "Pen of the opening's floor plan symbol; used unless useObjectPens is true."
-        },
-        "lineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true."
-        },
-        "cutLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the cut lines of the opening."
-        },
-        "sectionFillId": {
-         "$ref": "#/AttributeId",
-         "description": "Fill of the section of the opening; used unless useObjectSectionAttributes is true."
-        },
-        "sectionFillPen": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Foreground pen of the fill of the section of the opening."
-        },
-        "sectionFillBackgroundPen": {
-         "type": "integer",
-         "minimum": -1,
-         "maximum": 255,
-         "description": "Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color."
-        },
-        "sectionContourPen": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255
-        },
-        "aboveViewLinePen": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255,
-         "description": "Pen of the overhead lines (\"Overhead Line Pens\")."
-        },
-        "aboveViewLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the overhead lines (\"Overhead Lines\")."
-        },
-        "belowViewLinePen": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255,
-         "description": "Pen of the uncut lines of the opening."
-        },
-        "belowViewLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the uncut lines (\"Uncut Lines\")."
-        },
-        "useObjectPens": {
-         "type": "boolean",
-         "description": "Use the pens defined in the library part instead of 'pen'."
-        },
-        "useObjectLineTypes": {
-         "type": "boolean",
-         "description": "Use the line types defined in the library part instead of 'lineTypeId'."
-        },
-        "useObjectSectionAttributes": {
-         "type": "boolean",
-         "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens."
-        },
-        "verticalLink": {
-         "$ref": "#/WindowDoorVerticalLink"
-        },
-        "verticalLinkStoryIndex": {
-         "type": "integer",
-         "description": "The index of the story the opening is anchored to when verticalLink is 'SillToStory' or 'HeaderToStory' (API_VerticalLink::linkValue). When a story anchor is given without it, the opening keeps the story it is anchored to, or else its home story."
-        },
-        "subFloorThickness": {
-         "type": "number",
-         "minimum": 0.0,
-         "description": "Sub-floor thickness: the floor build-up the sill height is given from (API_OpeningBaseType::subFloorThickness)."
-        },
-        "revealDepthLocation": {
-         "$ref": "#/WindowDoorRevealDepthLocation"
-        },
-        "surfaceId": {
-         "$ref": "#/AttributeId",
-         "description": "The one surface of the whole window or door (API_OpeningBaseType::mat); used unless useObjectMaterials is true."
-        },
-        "useObjectMaterials": {
-         "type": "boolean",
-         "description": "Use the surfaces defined in the library part instead of 'surfaceId'."
-        },
-        "directionType": {
-         "$ref": "#/WindowDoorDirectionType"
-        },
-        "fixPoint": {
-         "$ref": "#/WindowDoorFixPoint"
-        },
-        "libraryPartName": {
-         "type": "string",
-         "description": "Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a door library part. Set on the created door only, with its A and B from `width` and `height` (or the tool default's width and height); the Door tool defaults are not changed."
-        },
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional. Name of an existing Door favorite (as returned by `GetFavoritesByType`). Applied to the Door tool defaults before the create."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "ownerWallId",
-        "centerOffset"
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "doorsData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "DoorsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateDoors.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateDoors.py",
-    "description": "Creates a wall and places a 1 m x 2.1 m door in it with CreateDoors. centerOffset is measured along the wall from its begin point. The library part comes from the Door tool defaults, or from libraryPartName or favoriteName.",
-    "code": "\"\"\"Creates a wall and places a 1 m x 2.1 m door in it with CreateDoors.\n\ncenterOffset is measured along the wall from its begin point. The library part comes from the Door\ntool defaults, or from libraryPartName or favoriteName.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateDoors', {'doorsData': [{\n    'ownerWallId': wall['elementId'],\n    'centerOffset': 2.0,\n    'width': 1.0,\n    'height': 2.1\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateDoors"
-  },
-  {
-   "name": "CreateOpenings",
-   "group": "Element Commands",
-   "version": "1.4.0",
-   "description": "Creates Opening elements in the given host elements.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "openingsData": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "ownerElementId": {
-         "$ref": "#/ElementId"
-        },
-        "basePoint": {
-         "$ref": "#/Coordinate3D"
-        },
-        "width": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "height": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "ownerElementId",
-        "basePoint"
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "openingsData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "CreateOpeningsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateOpenings.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateOpenings.py",
-    "description": "Creates a wall and cuts a 0.8 m x 0.8 m opening into it with CreateOpenings. basePoint is the bottom left corner of the opening in world coordinates.",
-    "code": "\"\"\"Creates a wall and cuts a 0.8 m x 0.8 m opening into it with CreateOpenings.\n\nbasePoint is the bottom left corner of the opening in world coordinates.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateOpenings', {'openingsData': [{\n    'ownerElementId': wall['elementId'],\n    'basePoint': {'x': 2.0, 'y': 0.0, 'z': 1.0},\n    'width': 0.8,\n    'height': 0.8\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateOpenings"
-  },
-  {
-   "name": "GetOpeningDefault",
+   "name": "SolveStairBaseline",
    "group": "Element Commands",
    "version": "1.7.3",
-   "description": "Returns the settings of the Opening tool defaults: the extrusion parameters (as GetOpeningDetails returns them) and the floor plan parameters (as GetOpeningFloorPlanParameters returns them). Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "extrusionParameters": {
-      "$ref": "#/OpeningExtrusionParameters"
-     },
-     "floorPlanParameters": {
-      "$ref": "#/OpeningDefaultFloorPlanParameters"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "extrusionParameters",
-     "floorPlanParameters"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetOpeningDefaultComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/GetOpeningDefault.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningDefault.py",
-    "description": "Prints the extrusion and floor plan settings of the Opening tool defaults with GetOpeningDefault. Requires Archicad 29 or later.",
-    "code": "\"\"\"Prints the extrusion and floor plan settings of the Opening tool defaults with GetOpeningDefault.\n\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningDefault', {}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningDefault"
-  },
-  {
-   "name": "SetOpeningDefault",
-   "group": "Element Commands",
-   "version": "1.8.0",
-   "description": "Changes the settings of the Opening tool defaults, with the names GetOpeningDefault returns. Only the given settings change. Available from Archicad 29.",
+   "description": "Runs the Archicad stair solver on the given Stair baselines (straight or with curved edges) and parameters without creating any element. Returns for each one whether the baseline was already correct, could be solved or could not be solved, with the baseline and the main stair settings after solving, and the Rules and Standards (riser height and going limits, 2R+G, R+G, R/G, pitch) CreateStairs would lay the steps out by, with a given treadDepth pinned as CreateStairs pins it. The solver checks the baseline only: it does not lay out the steps, so stepNum, riserHeight and treadDepth are the given values or the tool defaults, and CreateStairs picks the riser count and height for totalHeight within the rules. Available from Archicad 27.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "extrusionParameters": {
-      "$ref": "#/OpeningExtrusionParametersUpdate"
-     },
-     "floorPlanParameters": {
-      "$ref": "#/OpeningFloorPlanParametersUpdate",
-      "description": "The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed."
-     }
-    },
-    "additionalProperties": false
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elementType": {
-      "$ref": "#/ElementType",
-      "description": "The type of the elements the changed settings are the defaults of."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elementType"
-    ]
-   },
-   "grasshopperComponents": [
-    "SetOpeningDefaultComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetOpeningDefault.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetOpeningDefault.py",
-    "description": "Changes the floor plan display mode of the Opening tool defaults with SetOpeningDefault, then restores it. Requires Archicad 29 or later.",
-    "code": "\"\"\"Changes the floor plan display mode of the Opening tool defaults with SetOpeningDefault, then restores it.\n\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\ndefault = aclib.RunTapirCommand ('GetOpeningDefault', {})\noldMode = default['floorPlanParameters'].get ('floorPlanDisplayMode', 'Symbolic')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningDefault', {\n    'floorPlanParameters': {'floorPlanDisplayMode': 'Projected'}\n}))\naclib.RunTapirCommand ('GetOpeningDefault', {})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningDefault', {\n    'floorPlanParameters': {'floorPlanDisplayMode': oldMode}\n}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningDefault"
-  },
-  {
-   "name": "PlaceOpenings",
-   "group": "Element Commands",
-   "version": "1.8.0",
-   "description": "Places openings with the Opening tool settings at points of their parent elements. A point off the parent element's surface is moved to the closest point of the surface. Each opening can be given its own extrusion and floor plan settings, which change only that opening and not the tool's settings. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "openingsData": {
+     "stairsData": {
       "type": "array",
+      "description": "Array of Stair data to check, with the same fields as the items of CreateStairs (without favoriteName). Nothing is created.",
       "items": {
-       "type": "object",
-       "properties": {
-        "parentElementId": {
-         "$ref": "#/ElementId",
-         "description": "The element to place the opening in."
-        },
-        "point": {
-         "$ref": "#/Coordinate3D",
-         "description": "Where to place the opening. A point off the parent element's surface is moved to the closest point of the surface."
-        },
-        "extrusionParameters": {
-         "$ref": "#/OpeningExtrusionParametersUpdate"
-        },
-        "floorPlanParameters": {
-         "$ref": "#/OpeningFloorPlanParametersUpdate",
-         "description": "The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "parentElementId",
-        "point"
-       ]
+       "$ref": "#/StairBaselineData"
       }
      }
     },
     "additionalProperties": false,
     "required": [
-     "openingsData"
+     "stairsData"
     ]
    },
    "outputSchema": {
     "type": "object",
     "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "PlaceOpeningsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/PlaceOpenings.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/PlaceOpenings.py",
-    "description": "Creates a wall and places two openings in it with PlaceOpenings. The first opening uses the Opening tool settings, the second gets its own size and floor plan display (the tool settings are not changed). Requires Archicad 29 or later.",
-    "code": "\"\"\"Creates a wall and places two openings in it with PlaceOpenings.\n\nThe first opening uses the Opening tool settings, the second gets its own size and floor plan display\n(the tool settings are not changed). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 8.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('PlaceOpenings', {'openingsData': [\n    {\n        'parentElementId': wall['elementId'],\n        'point': {'x': 2.0, 'y': 0.0, 'z': 1.0}\n    },\n    {\n        'parentElementId': wall['elementId'],\n        'point': {'x': 5.0, 'y': 0.0, 'z': 1.0},\n        'extrusionParameters': {'linkedStatus': 'NotLinked', 'width': 1.2, 'height': 0.6},\n        'floorPlanParameters': {'floorPlanDisplayMode': 'Projected'}\n    }\n]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#PlaceOpenings"
-  },
-  {
-   "name": "GetOpeningFloorPlanParameters",
-   "group": "Element Commands",
-   "version": "1.7.3",
-   "description": "Returns the floor plan parameters of Opening elements: the floor plan display mode, the divided opening mode, the open edge style, the reference axis, the cut surface and outline lines, the cover fills and the cut and uncut symbols. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/Elements",
-      "description": "The Opening elements (made with the Opening tool) to read."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "openings": {
+     "solutions": {
       "type": "array",
-      "description": "The floor plan parameters of the openings, in the order of the given elements.",
+      "description": "The results of the stair solver, aligned with the input stairsData.",
       "items": {
        "type": "object",
        "oneOf": [
         {
-         "$ref": "#/OpeningFloorPlanDetails"
+         "$ref": "#/StairBaselineSolution"
         },
         {
          "$ref": "#/ErrorItem"
@@ -700,419 +107,39 @@
     },
     "additionalProperties": false,
     "required": [
-     "openings"
+     "solutions"
     ]
    },
    "grasshopperComponents": [
-    "GetOpeningFloorPlanParametersComponent"
+    "SolveStairBaselineComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/GetOpeningFloorPlanParameters.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningFloorPlanParameters.py",
-    "description": "Prints the floor plan parameters of every opening with GetOpeningFloorPlanParameters. Needs at least one Opening (made with the Opening tool). Requires Archicad 29 or later.",
-    "code": "\"\"\"Prints the floor plan parameters of every opening with GetOpeningFloorPlanParameters.\n\nNeeds at least one Opening (made with the Opening tool). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements']\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningFloorPlanParameters', {'elements': openings}))\n"
+    "path": "archicad-addon/Examples/Element/SolveStairBaseline.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SolveStairBaseline.py",
+    "description": "Checks an L-shaped stair baseline with SolveStairBaseline, without creating a stair. Prints whether the baseline is Correct, Solved (with the solved baseline) or NotSolved. Requires Archicad 27 or later.",
+    "code": "\"\"\"Checks an L-shaped stair baseline with SolveStairBaseline, without creating a stair.\n\nPrints whether the baseline is Correct, Solved (with the solved baseline) or NotSolved.\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('SolveStairBaseline', {'stairsData': [{\n    'baseLinePoints': [{'x': 0.0, 'y': 0.0}, {'x': 0.0, 'y': 3.0}, {'x': 3.0, 'y': 3.0}],\n    'zCoordinate': 0.0,\n    'totalHeight': 3.0,\n    'flightWidth': 1.2\n}]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningFloorPlanParameters"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SolveStairBaseline"
   },
   {
-   "name": "SetOpeningFloorPlanParameters",
+   "name": "CreateSlabs",
    "group": "Element Commands",
-   "version": "1.7.3",
-   "description": "Changes the floor plan parameters of Opening elements returned by GetOpeningFloorPlanParameters, and sets or removes their cut and uncut symbols. Available from Archicad 29.",
+   "version": "1.0.3",
+   "description": "Creates Slab elements based on the given parameters. Takes the same surfaces (top, side, bottom), cut fill pens, floor fill and floor plan and section display (contour, section contour and hidden contour pens and line types, the story visibility of the contour and the fill, materialsChained, linkToSettings) as ModifySlabs, besides the outline, holes, level and structure; settings not given come from the Slab tool defaults or the favorite. The Edge Angle and the surface of single edges are written afterwards with ModifySlabs (edgeTrim, edgeTrims, edgeSideMaterials). Not written by either command: the cut fill pens before Archicad 27; of the floor fill orientation Archicad applies only the type through the API.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "openingsWithFloorPlanParameters": {
+     "slabsData": {
       "type": "array",
+      "description": "Array of data to create Slabs.",
       "items": {
-       "$ref": "#/OpeningFloorPlanModificationData"
+       "$ref": "#/SlabCreationData"
       }
      }
     },
     "additionalProperties": false,
     "required": [
-     "openingsWithFloorPlanParameters"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "SetOpeningFloorPlanParametersComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetOpeningFloorPlanParameters.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetOpeningFloorPlanParameters.py",
-    "description": "Shows the reference axis of the first opening with SetOpeningFloorPlanParameters, then restores it. Needs at least one Opening (made with the Opening tool). Requires Archicad 29 or later.",
-    "code": "\"\"\"Shows the reference axis of the first opening with SetOpeningFloorPlanParameters, then restores it.\n\nNeeds at least one Opening (made with the Opening tool). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements'][:1]\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\nold = aclib.RunTapirCommand ('GetOpeningFloorPlanParameters', {'elements': openings})['openings'][0]['floorPlanParameters']\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningFloorPlanParameters', {'openingsWithFloorPlanParameters': [{\n    'elementId': openings[0]['elementId'],\n    'floorPlanParameters': {'showReferenceAxis': not old['showReferenceAxis']}\n}]}))\naclib.RunTapirCommand ('GetOpeningFloorPlanParameters', {'elements': openings})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningFloorPlanParameters', {'openingsWithFloorPlanParameters': [{\n    'elementId': openings[0]['elementId'],\n    'floorPlanParameters': {'showReferenceAxis': old['showReferenceAxis']}\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningFloorPlanParameters"
-  },
-  {
-   "name": "GetOpeningSymbolParameters",
-   "group": "Element Commands",
-   "version": "1.8.0",
-   "description": "Returns the GDL parameters of the cut and uncut floor plan symbols of Opening elements, in the format of GetGDLParametersOfElements. A symbol the opening does not have is left out. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/Elements",
-      "description": "The Opening elements (made with the Opening tool) to read."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "openings": {
-      "type": "array",
-      "description": "The GDL parameters of the floor plan symbols of the openings, in the order of the given elements.",
-      "items": {
-       "type": "object",
-       "oneOf": [
-        {
-         "$ref": "#/OpeningSymbolParameters"
-        },
-        {
-         "$ref": "#/ErrorItem"
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "openings"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetOpeningSymbolParametersComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/GetOpeningSymbolParameters.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningSymbolParameters.py",
-    "description": "Prints the GDL parameters of the cut and uncut floor plan symbols of every opening with GetOpeningSymbolParameters. Needs at least one Opening (made with the Opening tool). Requires Archicad 29 or later.",
-    "code": "\"\"\"Prints the GDL parameters of the cut and uncut floor plan symbols of every opening with GetOpeningSymbolParameters.\n\nNeeds at least one Opening (made with the Opening tool). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements']\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningSymbolParameters', {'elements': openings}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningSymbolParameters"
-  },
-  {
-   "name": "SetOpeningSymbolParameters",
-   "group": "Element Commands",
-   "version": "1.8.0",
-   "description": "Changes the GDL parameters of the cut and uncut floor plan symbols of Opening elements, in the format of SetGDLParametersOfElements. Only the given parameters are changed. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "type": "array",
-      "items": {
-       "$ref": "#/OpeningSymbolParametersUpdate"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "SetOpeningSymbolParametersComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetOpeningSymbolParameters.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetOpeningSymbolParameters.py",
-    "description": "Flips a Boolean parameter of the cut symbol of the first opening with SetOpeningSymbolParameters, then restores it. Needs an Opening (made with the Opening tool) with a cut symbol that has a Boolean parameter. Requires Archicad 29 or later.",
-    "code": "\"\"\"Flips a Boolean parameter of the cut symbol of the first opening with SetOpeningSymbolParameters, then restores it.\n\nNeeds an Opening (made with the Opening tool) with a cut symbol that has a Boolean parameter.\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements'][:1]\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\nsymbol = aclib.RunTapirCommand ('GetOpeningSymbolParameters', {'elements': openings})['openings'][0]\nbooleans = [p for p in symbol.get ('cutSymbolParameters', []) if p['type'] == 'Boolean' and 'dimension1' not in p]\nif not booleans:\n    raise SystemExit ('The first opening has no cut symbol with a Boolean parameter.')\n\nparameter = booleans[0]\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningSymbolParameters', {'elements': [{\n    'elementId': openings[0]['elementId'],\n    'cutSymbolParameters': [{'name': parameter['name'], 'value': not parameter['value']}]\n}]}))\naclib.RunTapirCommand ('GetOpeningSymbolParameters', {'elements': openings})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningSymbolParameters', {'elements': [{\n    'elementId': openings[0]['elementId'],\n    'cutSymbolParameters': [{'name': parameter['name'], 'value': parameter['value']}]\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningSymbolParameters"
-  },
-  {
-   "name": "GetOpeningDetails",
-   "group": "Element Commands",
-   "version": "1.7.3",
-   "description": "Returns the details of Opening elements: whether they exist, the parent element, the cut and connected elements, the geometry (anchor point, extrusion direction, axes, polygon) and the extrusion parameters (constraint, limit type, linked status, shape type, size, anchor, offsets, surface overrides). Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/Elements",
-      "description": "The Opening elements (made with the Opening tool) to read."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "openings": {
-      "type": "array",
-      "description": "The details of the openings, in the order of the given elements.",
-      "items": {
-       "type": "object",
-       "oneOf": [
-        {
-         "$ref": "#/OpeningDetails"
-        },
-        {
-         "$ref": "#/ErrorItem"
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "openings"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetOpeningDetailsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/GetOpeningDetails.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningDetails.py",
-    "description": "Prints the parent element, cut elements, geometry and extrusion settings of every opening with GetOpeningDetails. Needs at least one Opening (made with the Opening tool). Requires Archicad 29 or later.",
-    "code": "\"\"\"Prints the parent element, cut elements, geometry and extrusion settings of every opening with GetOpeningDetails.\n\nNeeds at least one Opening (made with the Opening tool). Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements']\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningDetails', {'elements': openings}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningDetails"
-  },
-  {
-   "name": "SetOpeningDetails",
-   "group": "Element Commands",
-   "version": "1.7.3",
-   "description": "Changes the details of Opening elements: the parent element, the cut elements, the polygon, a transformation of the geometry and the extrusion parameters (constraint, limit type, linked status, shape type, size, anchor, offsets, surface overrides) returned by GetOpeningDetails. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "openingsWithDetails": {
-      "type": "array",
-      "description": "The Opening elements (made with the Opening tool) to change, each with the details to set. A detail that is left out stays as it is.",
-      "items": {
-       "$ref": "#/OpeningModificationData"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "openingsWithDetails"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "SetOpeningDetailsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetOpeningDetails.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetOpeningDetails.py",
-    "description": "Moves the first opening 0.5 m along X with SetOpeningDetails, reads it back, then moves it back. Needs at least one Opening (made with the Opening tool). The transformation is a 3x4 matrix, row by row, with the translation in the 4th, 8th and 12th numbers. Requires Archicad 29 or later.",
-    "code": "\"\"\"Moves the first opening 0.5 m along X with SetOpeningDetails, reads it back, then moves it back.\n\nNeeds at least one Opening (made with the Opening tool). The transformation is a 3x4 matrix, row by\nrow, with the translation in the 4th, 8th and 12th numbers. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Opening'})['elements'][:1]\nif not openings:\n    raise SystemExit ('No opening in the project.')\n\naclib.RunTapirCommand ('GetOpeningDetails', {'elements': openings})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningDetails', {'openingsWithDetails': [{\n    'elementId': openings[0]['elementId'],\n    'transformation': [1, 0, 0, 0.5,\n                       0, 1, 0, 0,\n                       0, 0, 1, 0]\n}]}))\naclib.RunTapirCommand ('GetOpeningDetails', {'elements': openings})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetOpeningDetails', {'openingsWithDetails': [{\n    'elementId': openings[0]['elementId'],\n    'transformation': [1, 0, 0, -0.5,\n                       0, 1, 0, 0,\n                       0, 0, 1, 0]\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningDetails"
-  },
-  {
-   "name": "CreateMorphs",
-   "group": "Element Commands",
-   "version": "1.4.0",
-   "description": "Creates Morph elements from simple box definitions or arbitrary bodies. Each item may name a favorite (favoriteName) to start from, a layer (layerIndex) and an Element ID (id); the given geometry and floor are kept.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "morphsData": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a Morph favorite to base the new morph on. Its settings are applied first, then the explicitly given fields override them. The geometry (basePoint, size or body, axes) and the floor always come from this item, not from the favorite."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-        },
-        "layerIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-        },
-        "basePoint": {
-         "$ref": "#/Coordinate3D",
-         "description": "Origin of the morph (the corner of a size box, the (0, 0, 0) of a body). Its z is absolute, measured from the project zero, unless level is given, which then decides the height instead."
-        },
-        "size": {
-         "$ref": "#/Dimensions3D",
-         "description": "Builds a simple axis-aligned box of this size. Mutually exclusive with `body` - give exactly one of the two."
-        },
-        "body": {
-         "$ref": "#/MorphBody",
-         "description": "Builds arbitrary geometry instead of a simple box. Mutually exclusive with `size` - give exactly one of the two."
-        },
-        "buildingMaterialId": {
-         "$ref": "#/AttributeId"
-        },
-        "xAxis": {
-         "$ref": "#/Coordinate3D"
-        },
-        "yAxis": {
-         "$ref": "#/Coordinate3D"
-        },
-        "zAxis": {
-         "$ref": "#/Coordinate3D"
-        },
-        "surfaceId": {
-         "$ref": "#/AttributeId"
-        },
-        "topExpansion": {
-         "type": "number",
-         "minimum": 0.0,
-         "description": "Only used with `size` (box) morphs. Expands the top rectangle outwards on all four sides by this amount, creating a frustum (e.g. sloped excavation shape). 0 creates a cuboid."
-        },
-        "castShadow": {
-         "type": "boolean"
-        },
-        "receiveShadow": {
-         "type": "boolean"
-        },
-        "isAutoOnStoryVisibility": {
-         "type": "boolean"
-        },
-        "showContour": {
-         "$ref": "#/StoryVisibility"
-        },
-        "showFill": {
-         "$ref": "#/StoryVisibility"
-        },
-        "linkToSettings": {
-         "$ref": "#/LinkToSettings"
-        },
-        "displayOption": {
-         "$ref": "#/DisplayOption"
-        },
-        "viewDepthLimitation": {
-         "$ref": "#/ViewDepthLimitation"
-        },
-        "cutFillPen": {
-         "type": "integer"
-        },
-        "cutFillBackgroundPen": {
-         "type": "integer"
-        },
-        "cutLineType": {
-         "$ref": "#/AttributeId"
-        },
-        "cutLinePen": {
-         "type": "integer"
-        },
-        "uncutLineType": {
-         "$ref": "#/AttributeId"
-        },
-        "uncutLinePen": {
-         "type": "integer"
-        },
-        "overheadLineType": {
-         "$ref": "#/AttributeId"
-        },
-        "overheadLinePen": {
-         "type": "integer"
-        },
-        "useCoverFillType": {
-         "type": "boolean"
-        },
-        "outlineContourDisplay": {
-         "type": "boolean"
-        },
-        "coverFillType": {
-         "$ref": "#/AttributeId"
-        },
-        "coverFillPen": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Foreground pen of the cover fill."
-        },
-        "coverFillBGPen": {
-         "type": "integer"
-        },
-        "use3DHatching": {
-         "type": "boolean"
-        },
-        "coverFillOrientation": {
-         "$ref": "#/CoverFillOrientation"
-        },
-        "useDistortedCoverFill": {
-         "type": "boolean"
-        },
-        "textureProjectionType": {
-         "$ref": "#/TextureProjectionType"
-        },
-        "textureProjectionCoords": {
-         "type": "array",
-         "items": {
-          "$ref": "#/Coordinate3D"
-         },
-         "minItems": 4,
-         "maxItems": 4
-        },
-        "level": {
-         "type": "number",
-         "description": "Optional height of the base point above the home story (floorIndex, or the story derived from basePoint's z when floorIndex is omitted), the same value GetDetailsOfElements reports as level. When given, it replaces basePoint's z."
-        },
-        "floorIndex": {
-         "type": "integer",
-         "description": "Optional home story. If omitted, derived from the basePoint's z value."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "basePoint"
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "morphsData"
+     "slabsData"
     ]
    },
    "outputSchema": {
@@ -1128,26 +155,19 @@
     ]
    },
    "grasshopperComponents": [
-    "CreateMorphsComponent",
-    "MorphsComponent"
+    "CreateSlabsComponent",
+    "SlabsComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/CreateMorphs.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateMorphs.py",
-    "description": "Creates a 2 m box morph and a tetrahedron morph from vertices and faces with CreateMorphs. A body's vertices are local to the morph's basePoint; each face lists vertex indices counterclockwise as seen from outside. An item may also name a Morph favorite to start from (favoriteName), a layer (layerIndex) and an Element ID (id), as the box does with its id.",
-    "code": "\"\"\"Creates a 2 m box morph and a tetrahedron morph from vertices and faces with CreateMorphs.\n\nA body's vertices are local to the morph's basePoint; each face lists vertex indices counterclockwise\nas seen from outside. An item may also name a Morph favorite to start from (favoriteName), a layer\n(layerIndex) and an Element ID (id), as the box does with its id.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateMorphs', {'morphsData': [\n    {\n        'id': 'MORPH-BOX',\n        'basePoint': {'x': 0.0, 'y': 0.0, 'z': 0.0},\n        'size': {'x': 2.0, 'y': 2.0, 'z': 2.0}\n    },\n    {\n        'basePoint': {'x': 4.0, 'y': 0.0, 'z': 0.0},\n        'body': {\n            'vertices': [\n                {'x': 0.0, 'y': 0.0, 'z': 0.0},\n                {'x': 2.0, 'y': 0.0, 'z': 0.0},\n                {'x': 0.0, 'y': 2.0, 'z': 0.0},\n                {'x': 0.0, 'y': 0.0, 'z': 2.0}\n            ],\n            'polygons': [\n                {'vertexIds': [0, 2, 1]},\n                {'vertexIds': [0, 1, 3]},\n                {'vertexIds': [1, 2, 3]},\n                {'vertexIds': [0, 3, 2]}\n            ]\n        }\n    }\n]}))\n"
+    "path": "archicad-addon/Examples/Element/CreateSlabs.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateSlabs.py",
+    "description": "Creates a 6 m x 5 m slab with a 1 m x 1 m hole, a top surface and a floor fill with CreateSlabs. level is the elevation of the slab's reference plane, in meters. CreateSlabs takes the same surfaces, cut fill pens (written from Archicad 27) and floor fill as ModifySlabs.",
+    "code": "\"\"\"Creates a 6 m x 5 m slab with a 1 m x 1 m hole, a top surface and a floor fill with CreateSlabs.\n\nlevel is the elevation of the slab's reference plane, in meters. CreateSlabs takes the same surfaces,\ncut fill pens (written from Archicad 27) and floor fill as ModifySlabs.\n\"\"\"\nimport aclib\n\nsurface = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Surface'})['attributes'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateSlabs', {'slabsData': [{\n    'level': 0.0,\n    'thickness': 0.25,\n    'polygonCoordinates': [\n        {'x': 0.0, 'y': 0.0},\n        {'x': 6.0, 'y': 0.0},\n        {'x': 6.0, 'y': 5.0},\n        {'x': 0.0, 'y': 5.0}\n    ],\n    'holes': [{\n        'polygonOutline': [\n            {'x': 2.0, 'y': 2.0},\n            {'x': 3.0, 'y': 2.0},\n            {'x': 3.0, 'y': 3.0},\n            {'x': 2.0, 'y': 3.0}\n        ]\n    }],\n    'topMaterial': {'overridden': True, 'attributeId': surface['attributeId']},\n    'floorFill': {'use': True, 'foregroundPen': 3}\n}]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMorphs"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateSlabs"
   }
  ],
  "schemaDefinitions": {
-  "Elements": {
-   "type": "array",
-   "description": "A list of elements.",
-   "items": {
-    "$ref": "#/ElementIdArrayItem"
-   }
-  },
   "ElementIdArrayItem": {
    "type": "object",
    "properties": {
@@ -1211,54 +231,6 @@
    "format": "uuid",
    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
   },
-  "MorphPolygonHole": {
-   "type": "object",
-   "properties": {
-    "vertexIds": {
-     "type": "array",
-     "items": {
-      "type": "integer"
-     },
-     "minItems": 3
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "vertexIds"
-   ]
-  },
-  "MorphPolygon": {
-   "type": "object",
-   "properties": {
-    "vertexIds": {
-     "type": "array",
-     "description": "Counterclockwise outer-loop vertex indices for this face.",
-     "items": {
-      "type": "integer"
-     },
-     "minItems": 3
-    },
-    "filled": {
-     "type": "boolean",
-     "description": "Defaults to true. Set to false to create only this loop's edges (a wireframe outline, e.g. a bare rectangle with no surface fill) without an actual face - holes/surfaceId are ignored in that case, since there is no fill for them to apply to."
-    },
-    "holes": {
-     "type": "array",
-     "description": "Optional hole loops cut out of this face, each a clockwise list of vertex indices.",
-     "items": {
-      "$ref": "#/MorphPolygonHole"
-     }
-    },
-    "surfaceId": {
-     "$ref": "#/AttributeId",
-     "description": "Optional per-face surface (render material) override. Uses the Morph's default surface (the morph's own surfaceId) when omitted, and takes precedence over it when given. Ignored in Archicad 25 and 26."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "vertexIds"
-   ]
-  },
   "LinkToSettings": {
    "type": "object",
    "description": "Mode of linking an element to its home story.",
@@ -1274,39 +246,29 @@
    },
    "additionalProperties": false
   },
-  "CoverFillOrientation": {
+  "PolyArc": {
    "type": "object",
-   "description": "Orientation/distortion of the floor plan cover fill.",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
    "properties": {
-    "type": {
-     "$ref": "#/HatchOrientationType"
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
     },
-    "origo": {
-     "$ref": "#/Coordinate2D",
-     "description": "Origin of the fill relative to the project origin."
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
     },
-    "matrix00": {
+    "arcAngle": {
      "type": "number",
-     "description": "X component of the primary distortion (direction) vector - the cosine of the fill angle, if not distorted."
-    },
-    "matrix10": {
-     "type": "number",
-     "description": "Y component of the primary distortion (direction) vector - the sine of the fill angle, if not distorted."
-    },
-    "matrix01": {
-     "type": "number",
-     "description": "X component of the secondary distortion vector - the cosine of the normal vector's angle, if not distorted."
-    },
-    "matrix11": {
-     "type": "number",
-     "description": "Y component of the secondary distortion vector - the sine of the normal vector's angle, if not distorted."
-    },
-    "innerRadius": {
-     "type": "number",
-     "description": "Radius for circular fill distortion (type Centered only)."
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
     }
    },
-   "additionalProperties": false
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
   },
   "Coordinate2D": {
    "type": "object",
@@ -1325,53 +287,6 @@
    "required": [
     "x",
     "y"
-   ]
-  },
-  "Coordinate3D": {
-   "type": "object",
-   "description": "3D coordinate.",
-   "properties": {
-    "x": {
-     "type": "number",
-     "description": "X value of the coordinate."
-    },
-    "y": {
-     "type": "number",
-     "description": "Y value of the coordinate."
-    },
-    "z": {
-     "type": "number",
-     "description": "Z value of the coordinate. 0 when left out."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "x",
-    "y"
-   ]
-  },
-  "Dimensions3D": {
-   "type": "object",
-   "description": "Dimensions in 3D.",
-   "properties": {
-    "x": {
-     "type": "number",
-     "description": "X dimension."
-    },
-    "y": {
-     "type": "number",
-     "description": "Y dimension."
-    },
-    "z": {
-     "type": "number",
-     "description": "Z dimension."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "x",
-    "y",
-    "z"
    ]
   },
   "Error": {
@@ -1405,1051 +320,448 @@
     "error"
    ]
   },
-  "SuccessfulExecutionResult": {
-   "type": "object",
-   "description": "The result of a successful execution.",
-   "properties": {
-    "success": {
-     "type": "boolean",
-     "enum": [
-      true
-     ]
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "success"
-   ]
-  },
-  "FailedExecutionResult": {
-   "type": "object",
-   "description": "The result of a failed execution.",
-   "properties": {
-    "success": {
-     "type": "boolean",
-     "enum": [
-      false
-     ]
-    },
-    "error": {
-     "$ref": "#/Error"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "success",
-    "error"
-   ]
-  },
-  "ExecutionResult": {
-   "type": "object",
-   "description": "The result of the execution.",
-   "oneOf": [
-    {
-     "$ref": "#/SuccessfulExecutionResult"
-    },
-    {
-     "$ref": "#/FailedExecutionResult"
-    }
-   ]
-  },
-  "ExecutionResults": {
-   "type": "array",
-   "description": "A list of execution results.",
-   "items": {
-    "$ref": "#/ExecutionResult"
-   }
-  },
-  "ElementType": {
-   "type": "string",
-   "description": "The type of an element.",
-   "enum": [
-    "Wall",
-    "Column",
-    "Beam",
-    "Window",
-    "Door",
-    "Object",
-    "Lamp",
-    "Slab",
-    "Roof",
-    "Mesh",
-    "Dimension",
-    "RadialDimension",
-    "LevelDimension",
-    "AngleDimension",
-    "Text",
-    "Label",
-    "Zone",
-    "Hatch",
-    "Line",
-    "PolyLine",
-    "Arc",
-    "Circle",
-    "Spline",
-    "Hotspot",
-    "CutPlane",
-    "Camera",
-    "CamSet",
-    "Group",
-    "SectElem",
-    "Drawing",
-    "Picture",
-    "Detail",
-    "Elevation",
-    "InteriorElevation",
-    "Worksheet",
-    "Hotlink",
-    "CurtainWall",
-    "CurtainWallSegment",
-    "CurtainWallFrame",
-    "CurtainWallPanel",
-    "CurtainWallJunction",
-    "CurtainWallAccessory",
-    "Shell",
-    "Skylight",
-    "Morph",
-    "ChangeMarker",
-    "Stair",
-    "Riser",
-    "Tread",
-    "StairStructure",
-    "Railing",
-    "RailingToprail",
-    "RailingHandrail",
-    "RailingRail",
-    "RailingPost",
-    "RailingInnerPost",
-    "RailingBaluster",
-    "RailingPanel",
-    "RailingSegment",
-    "RailingNode",
-    "RailingBalusterSet",
-    "RailingPattern",
-    "RailingToprailEnd",
-    "RailingHandrailEnd",
-    "RailingRailEnd",
-    "RailingToprailConnection",
-    "RailingHandrailConnection",
-    "RailingRailConnection",
-    "RailingEndFinish",
-    "BeamSegment",
-    "ColumnSegment",
-    "Opening",
-    "Unknown"
-   ]
-  },
-  "DisplayOption": {
-   "type": "string",
-   "description": "Floor plan display option.",
-   "enum": [
-    "Standard",
-    "StandardWithAbstract",
-    "CutOnly",
-    "OutLinesOnly",
-    "AbstractAll",
-    "CutAll"
-   ]
-  },
-  "ViewDepthLimitation": {
-   "type": "string",
-   "description": "Floor plan view depth limitation.",
-   "enum": [
-    "ToFloorPlanRange",
-    "ToAbsoluteLimit",
-    "EntireElement"
-   ]
-  },
-  "TextureProjectionType": {
-   "type": "string",
-   "description": "Projection type of the 3D texture.",
-   "enum": [
-    "Invalid",
-    "Planar",
-    "Default",
-    "Cylindric",
-    "Spheric",
-    "Box"
-   ]
-  },
-  "GDLParameterValue": {
-   "type": "object",
-   "properties": {
-    "name": {
-     "type": "string",
-     "description": "The name of the parameter."
-    },
-    "type": {
-     "$ref": "#/GDLParameterValueType"
-    },
-    "dimension1": {
-     "type": "integer",
-     "description": "The 1st dimension of an array parameter."
-    },
-    "dimension2": {
-     "type": "integer",
-     "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-    },
-    "value": {
-     "description": "The value of the parameter as the parameter list holds it: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "name",
-    "type",
-    "value"
-   ],
-   "description": "A GDL parameter value read from a parameter list."
-  },
-  "GDLParameterValueUpdate": {
-   "type": "object",
-   "properties": {
-    "name": {
-     "type": "string",
-     "description": "The name of the parameter."
-    },
-    "index1": {
-     "type": "integer",
-     "description": "The 1-based first index of the one item of an array parameter to change. Only with a single value."
-    },
-    "index2": {
-     "type": "integer",
-     "description": "The 1-based second index of the item to change, only together with index1. Defaults to 1."
-    },
-    "value": {
-     "description": "The new value, in the format the parameter list was read in. For an array parameter without index1, a list of all of its items, flat (the first index outer) or as a list of rows; resizing an array is not supported."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "name",
-    "value"
-   ],
-   "description": "A GDL parameter value to change, optionally at an array index."
-  },
-  "GDLParameterValueType": {
+  "SlabStructureType": {
    "type": "string",
    "enum": [
-    "Integer",
-    "Length",
-    "Angle",
-    "RealNumber",
-    "LightSwitch",
-    "RGBColor",
-    "Intensity",
-    "LineType",
-    "Material",
-    "FillPattern",
-    "PenColor",
-    "String",
-    "Boolean",
-    "BuildingMaterial",
-    "Profile"
-   ],
-   "description": "The type of the parameter."
+    "Basic",
+    "Composite"
+   ]
   },
-  "OpeningModificationData": {
+  "SlabReferencePlaneLocation": {
+   "type": "string",
+   "description": "Location of the slab reference plane.",
+   "enum": [
+    "Top",
+    "CoreTop",
+    "CoreBottom",
+    "Bottom"
+   ]
+  },
+  "Hole2D": {
    "type": "object",
+   "description": "A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.",
    "properties": {
-    "elementId": {
-     "$ref": "#/ElementId"
-    },
-    "parentElementId": {
-     "$ref": "#/ElementId",
-     "description": "The new element the opening belongs to."
-    },
-    "addCutElements": {
+    "polygonOutline": {
      "type": "array",
-     "description": "Elements the opening should cut as well.",
-     "items": {
-      "$ref": "#/ElementIdArrayItem"
-     }
-    },
-    "removeCutElements": {
-     "type": "array",
-     "description": "Elements the opening should no longer cut.",
-     "items": {
-      "$ref": "#/ElementIdArrayItem"
-     }
-    },
-    "polygon": {
-     "type": "array",
-     "description": "The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point.",
+     "description": "The 2D coordinates of the edge of the hole.",
      "items": {
       "$ref": "#/Coordinate2D"
      },
      "minItems": 3
     },
-    "transformation": {
+    "polygonCoordinates": {
      "type": "array",
-     "description": "A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.'",
-     "items": {
-      "type": "number"
-     },
-     "minItems": 12,
-     "maxItems": 12
-    },
-    "extrusionParameters": {
-     "$ref": "#/OpeningExtrusionParametersUpdate"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementId"
-   ],
-   "description": "Partial changes to the details of one opening."
-  },
-  "OpeningFloorPlanModificationData": {
-   "type": "object",
-   "properties": {
-    "elementId": {
-     "$ref": "#/ElementId"
-    },
-    "floorPlanParameters": {
-     "$ref": "#/OpeningFloorPlanParametersUpdate"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementId",
-    "floorPlanParameters"
-   ],
-   "description": "Partial floor plan parameter changes for one opening."
-  },
-  "OpeningDetails": {
-   "type": "object",
-   "properties": {
-    "elementId": {
-     "$ref": "#/ElementId"
-    },
-    "exists": {
-     "type": "boolean",
-     "description": "Whether the opening still exists in the project."
-    },
-    "parentElementId": {
-     "$ref": "#/ElementId",
-     "description": "The element the opening was placed in. Left out when the opening has none."
-    },
-    "cutElements": {
-     "type": "array",
-     "description": "The elements the opening cuts.",
-     "items": {
-      "$ref": "#/ElementIdArrayItem"
-     }
-    },
-    "connectedOpenings": {
-     "type": "array",
-     "description": "The openings Archicad reports as connected to this one. Left out when they cannot be read.",
-     "items": {
-      "$ref": "#/ElementIdArrayItem"
-     }
-    },
-    "geometry": {
-     "$ref": "#/OpeningGeometry"
-    },
-    "extrusionParameters": {
-     "$ref": "#/OpeningExtrusionParameters"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementId",
-    "exists",
-    "cutElements",
-    "geometry",
-    "extrusionParameters"
-   ],
-   "description": "The details returned for one opening."
-  },
-  "OpeningFloorPlanDetails": {
-   "type": "object",
-   "properties": {
-    "elementId": {
-     "$ref": "#/ElementId"
-    },
-    "floorPlanParameters": {
-     "$ref": "#/OpeningFloorPlanParameters"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementId",
-    "floorPlanParameters"
-   ],
-   "description": "The floor plan parameters returned for one opening."
-  },
-  "OpeningGeometry": {
-   "type": "object",
-   "properties": {
-    "anchorPoint": {
-     "$ref": "#/Coordinate3D",
-     "description": "The anchor point of the opening in world coordinates."
-    },
-    "extrusionDirection": {
-     "$ref": "#/Coordinate3D",
-     "description": "The direction the opening is extruded in."
-    },
-    "xAxis": {
-     "$ref": "#/Coordinate3D",
-     "description": "The X axis of the plane of the opening's polygon."
-    },
-    "yAxis": {
-     "$ref": "#/Coordinate3D",
-     "description": "The Y axis of the plane of the opening's polygon."
-    },
-    "polygon": {
-     "type": "array",
-     "description": "The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint (the origin of the opening's own coordinate system). Left out when the opening has no polygon.",
+     "description": "Legacy alias of polygonOutline.",
      "items": {
       "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the hole.",
+     "items": {
+      "$ref": "#/PolyArc"
      }
     }
    },
    "additionalProperties": false,
-   "required": [
-    "anchorPoint",
-    "extrusionDirection",
-    "xAxis",
-    "yAxis"
-   ],
-   "description": "The geometry reported for an opening."
-  },
-  "OpeningExtrusionParameters": {
-   "type": "object",
-   "description": "The size and extrusion settings. A size Archicad does not give for the opening's shape is left out.",
-   "properties": {
-    "constraint": {
-     "$ref": "#/OpeningConstraint"
+   "oneOf": [
+    {
+     "required": [
+      "polygonOutline"
+     ]
     },
-    "limitType": {
-     "$ref": "#/OpeningLimitType"
-    },
-    "linkedStatus": {
-     "$ref": "#/OpeningLinkedStatus",
-     "description": "Left out when Archicad gives none."
-    },
-    "shapeType": {
-     "$ref": "#/OpeningShapeType"
-    },
-    "width": {
-     "type": "number"
-    },
-    "height": {
-     "type": "number"
-    },
-    "anchor": {
-     "$ref": "#/OpeningAnchor"
-    },
-    "anchorAltitude": {
-     "type": "number"
-    },
-    "extrusionStartOffset": {
-     "type": "number"
-    },
-    "finiteBodyLength": {
-     "type": "number"
-    },
-    "isExtrusionSurfaceOverridden": {
-     "type": "boolean"
-    },
-    "extrusionSurfaceId": {
-     "$ref": "#/AttributeId",
-     "description": "The surface of the extrusion faces. Only given when it is overridden."
-    },
-    "isEndSurfaceOverridden": {
-     "type": "boolean"
-    },
-    "endSurfaceId": {
-     "$ref": "#/AttributeId",
-     "description": "The surface of the end faces. Only given when it is overridden."
-    },
-    "areOverriddenSurfacesLinked": {
-     "type": "boolean"
+    {
+     "required": [
+      "polygonCoordinates"
+     ]
     }
-   },
-   "additionalProperties": false,
-   "required": [
-    "anchor",
-    "isExtrusionSurfaceOverridden",
-    "isEndSurfaceOverridden",
-    "areOverriddenSurfacesLinked"
    ]
   },
-  "OpeningExtrusionParametersUpdate": {
+  "Holes2D": {
+   "type": "array",
+   "description": "A list of 2D holes in an element defined by closed polylines",
+   "items": {
+    "$ref": "#/Hole2D"
+   }
+  },
+  "NewElementDrawIndex": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 14,
+   "description": "Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got."
+  },
+  "SlabCreationData": {
    "type": "object",
-   "description": "The size and extrusion settings to change, with the names GetOpeningDetails returns. The ones left out are not changed.",
+   "description": "The parameters of the new Slab.",
    "properties": {
-    "constraint": {
-     "$ref": "#/OpeningConstraint"
+    "favoriteName": {
+     "type": "string",
+     "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
     },
-    "limitType": {
-     "$ref": "#/OpeningLimitType"
+    "id": {
+     "type": "string",
+     "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
     },
-    "linkedStatus": {
-     "$ref": "#/OpeningLinkedStatus",
-     "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
+    "drawIndex": {
+     "$ref": "#/NewElementDrawIndex"
     },
-    "shapeType": {
-     "$ref": "#/OpeningShapeType"
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
     },
-    "width": {
+    "level": {
      "type": "number",
+     "description": "The absolute height of the reference level of the slab, measured from the Project Zero, not from its story: 3.0 on a story at 3.0 puts it on the floor level. It is the zCoordinate of GetDetailsOfElements; the level returned there is the distance from the floor level."
+    },
+    "thickness": {
+     "type": "number",
+     "description": "Optional slab thickness. Only takes effect on a Basic (homogeneous) slab - a Composite slab takes its thickness from the composite attribute. Without structureType, buildingMaterialId or compositeId the new slab keeps the structure of the slab tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply.",
      "minimum": 0.0,
      "not": {
       "enum": [
        0.0
       ]
-     },
-     "description": "The opening's width. See linkedStatus."
+     }
     },
-    "height": {
+    "structureType": {
+     "$ref": "#/SlabStructureType",
+     "description": "Optional structure of the slab. If omitted, derived from buildingMaterialId or compositeId when one is given, otherwise the slab tool default (or the favorite) is kept."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "Building material of a Basic slab. Cannot be combined with compositeId."
+    },
+    "compositeId": {
+     "$ref": "#/AttributeId",
+     "description": "Composite attribute of a Composite slab. Cannot be combined with buildingMaterialId."
+    },
+    "referencePlaneLocation": {
+     "$ref": "#/SlabReferencePlaneLocation",
+     "description": "For a basic (homogeneous) slab only 'Top' or 'Bottom' are valid."
+    },
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "The 2D coordinates of the edge of the slab.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the slab.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    },
+    "floorIndex": {
+     "type": "integer",
+     "description": "Optional floor index. If omitted, derived from level."
+    },
+    "topMaterial": {
+     "$ref": "#/OverriddenMaterial",
+     "description": "Overrides the surface of the top of the slab."
+    },
+    "sideMaterial": {
+     "$ref": "#/OverriddenMaterial",
+     "description": "Overrides the surface of the sides of the slab."
+    },
+    "bottomMaterial": {
+     "$ref": "#/OverriddenMaterial",
+     "description": "Overrides the surface of the bottom of the slab."
+    },
+    "cutFillPen": {
+     "$ref": "#/OverriddenPen",
+     "description": "Overrides the pen of the cut fill. Written from Archicad 27."
+    },
+    "cutFillBackgroundPen": {
+     "$ref": "#/OverriddenPen",
+     "description": "Overrides the background pen of the cut fill. Written from Archicad 27."
+    },
+    "floorFill": {
+     "$ref": "#/FloorFill",
+     "description": "The cover fill of the slab in the floor plan. Only the given fields change; of the orientation Archicad applies only its type through the API, read it back with GetDetailsOfElements."
+    },
+    "materialsChained": {
+     "type": "boolean",
+     "description": "Whether the surface materials are chained."
+    },
+    "contourPen": {
+     "type": "integer",
+     "description": "Pen of the slab's contour in the floor plan."
+    },
+    "contourLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the slab's contour in the floor plan."
+    },
+    "sectionContourPen": {
+     "type": "integer",
+     "description": "Pen of the slab's contour where it is cut in sections."
+    },
+    "sectionContourLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the slab's contour where it is cut in sections."
+    },
+    "hiddenContourLinePen": {
+     "type": "integer",
+     "description": "Pen of the slab's hidden contour lines in the floor plan."
+    },
+    "hiddenContourLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the slab's hidden contour lines in the floor plan."
+    },
+    "isAutoOnStoryVisibility": {
+     "type": "boolean",
+     "description": "Archicad 29 and later: when true, Archicad recomputes visibility and fillVisibility from the slab's elevation and ignores the values given for them. Giving visibility or fillVisibility without this key turns it off. Before Archicad 29 a slab has no such setting, and the item fails when this key is given."
+    },
+    "visibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the slab's contour is shown on. Only the given fields change."
+    },
+    "fillVisibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the slab's cover fill is shown on. Only the given fields change."
+    },
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "How the slab is linked to its home story."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "level",
+    "polygonCoordinates"
+   ]
+  },
+  "StairTreadSettings": {
+   "type": "object",
+   "description": "The tread settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::tread[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
+   "properties": {
+    "role": {
+     "$ref": "#/StairPartRole"
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the treads are present."
+    },
+    "thickness": {
      "type": "number",
      "minimum": 0.0,
-     "not": {
-      "enum": [
-       0.0
-      ]
-     },
-     "description": "The opening's height. See linkedStatus."
+     "description": "The thickness of the treads."
     },
-    "anchor": {
-     "$ref": "#/OpeningAnchor"
-    },
-    "anchorAltitude": {
-     "type": "number"
-    },
-    "extrusionStartOffset": {
-     "type": "number"
-    },
-    "finiteBodyLength": {
-     "type": "number"
-    },
-    "isExtrusionSurfaceOverridden": {
-     "type": "boolean"
-    },
-    "extrusionSurfaceId": {
-     "$ref": "#/AttributeId",
-     "description": "The surface of the extrusion faces. Only used when the surface is overridden."
-    },
-    "isEndSurfaceOverridden": {
-     "type": "boolean"
-    },
-    "endSurfaceId": {
-     "$ref": "#/AttributeId",
-     "description": "The surface of the end faces. Only used when the surface is overridden."
-    },
-    "areOverriddenSurfacesLinked": {
-     "type": "boolean"
-    }
-   },
-   "additionalProperties": false
-  },
-  "OpeningDefaultFloorPlanParameters": {
-   "type": "object",
-   "properties": {
-    "floorPlanDisplayMode": {
-     "$ref": "#/OpeningFloorPlanDisplayMode"
-    },
-    "dividedOpeningMode": {
-     "$ref": "#/OpeningDividedMode"
-    },
-    "openEdgeStyle": {
-     "$ref": "#/OpeningEdgeStyle"
-    },
-    "showReferenceAxis": {
-     "type": "boolean",
-     "description": "Whether the reference axis of the opening is shown on the floor plan."
-    },
-    "referenceAxisPen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "referenceAxisLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "The line type of the reference axis."
-    },
-    "referenceAxisOverhang": {
+    "offset": {
      "type": "number",
-     "description": "How far the reference axis reaches beyond the opening."
+     "description": "The offset of the treads."
     },
-    "cutSurfacesUseLineOfCutElements": {
-     "type": "boolean",
-     "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId."
+    "nosingType": {
+     "$ref": "#/StairTreadNosingType"
     },
-    "cutSurfacesLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "cutSurfacesLineTypeId": {
-     "$ref": "#/AttributeId"
-    },
-    "outlinesUseLineOfCutElements": {
-     "type": "boolean",
-     "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below."
-    },
-    "outlinesUncutLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "outlinesUncutLineTypeId": {
-     "$ref": "#/AttributeId"
-    },
-    "outlinesOverheadLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "outlinesOverheadLineTypeId": {
-     "$ref": "#/AttributeId"
-    },
-    "useCoverFills": {
-     "type": "boolean"
-    },
-    "coverFillsUseFillsOfCutElements": {
-     "type": "boolean",
-     "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId."
-    },
-    "coverFillId": {
-     "$ref": "#/AttributeId",
-     "description": "The fill of the cover fills."
-    },
-    "coverFillPen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255,
-     "description": "Foreground pen of the cover fills."
-    },
-    "coverFillBackgroundPen": {
-     "type": "integer",
-     "minimum": -1,
-     "maximum": 255,
-     "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color."
-    },
-    "coverFillOrientation": {
-     "$ref": "#/HatchOrientationType"
-    },
-    "coverFillTransformation": {
-     "$ref": "#/CoverFillTransformation",
-     "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
-    },
-    "cutSymbolLibPartId": {
-     "$ref": "#/Guid",
-     "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
-    },
-    "unCutSymbolLibPartId": {
-     "$ref": "#/Guid",
-     "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
-    }
-   },
-   "additionalProperties": false,
-   "description": "The floor plan parameters of the opening tool default."
-  },
-  "OpeningFloorPlanParameters": {
-   "type": "object",
-   "properties": {
-    "floorPlanDisplayMode": {
-     "$ref": "#/OpeningFloorPlanDisplayMode"
-    },
-    "dividedOpeningMode": {
-     "$ref": "#/OpeningDividedMode"
-    },
-    "openEdgeStyle": {
-     "$ref": "#/OpeningEdgeStyle"
-    },
-    "showReferenceAxis": {
-     "type": "boolean",
-     "description": "Whether the reference axis of the opening is shown on the floor plan."
-    },
-    "referenceAxisPen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "referenceAxisLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "The line type of the reference axis."
-    },
-    "referenceAxisOverhang": {
+    "nosingValue": {
      "type": "number",
-     "description": "How far the reference axis reaches beyond the opening."
+     "description": "The length of the nosing."
     },
-    "cutSurfacesUseLineOfCutElements": {
+    "nosingSlant": {
+     "type": "number",
+     "description": "The slant of the nosing in radians."
+    },
+    "isCustom": {
      "type": "boolean",
-     "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId."
+     "description": "Whether the treads of this part are custom ones (API_StairTreadType::isCustom). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
     },
-    "cutSurfacesLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
+    "zOffset": {
+     "type": "number",
+     "description": "The custom vertical offset of the treads of this part, in meters (API_StairTreadType::zOffset). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
     },
-    "cutSurfacesLineTypeId": {
-     "$ref": "#/AttributeId"
-    },
-    "outlinesUseLineOfCutElements": {
-     "type": "boolean",
-     "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below."
-    },
-    "outlinesUncutLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "outlinesUncutLineTypeId": {
-     "$ref": "#/AttributeId"
-    },
-    "outlinesOverheadLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "outlinesOverheadLineTypeId": {
-     "$ref": "#/AttributeId"
-    },
-    "useCoverFills": {
-     "type": "boolean"
-    },
-    "coverFillsUseFillsOfCutElements": {
-     "type": "boolean",
-     "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId."
-    },
-    "coverFillId": {
-     "$ref": "#/AttributeId",
-     "description": "The fill of the cover fills."
-    },
-    "coverFillPen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255,
-     "description": "Foreground pen of the cover fills."
-    },
-    "coverFillBackgroundPen": {
-     "type": "integer",
-     "minimum": -1,
-     "maximum": 255,
-     "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color."
-    },
-    "coverFillOrientation": {
-     "$ref": "#/HatchOrientationType"
-    },
-    "coverFillTransformation": {
-     "$ref": "#/CoverFillTransformation",
-     "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
-    },
-    "cutSymbolLibPartId": {
+    "libraryPartGuid": {
      "$ref": "#/Guid",
-     "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
-    },
-    "unCutSymbolLibPartId": {
-     "$ref": "#/Guid",
-     "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
+     "description": "The GUID of the library part the treads of this part are built from (API_StairTreadType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
     }
    },
    "additionalProperties": false,
    "required": [
-    "showReferenceAxis",
-    "referenceAxisPen",
-    "referenceAxisLineTypeId",
-    "referenceAxisOverhang",
-    "cutSurfacesUseLineOfCutElements",
-    "cutSurfacesLinePen",
-    "cutSurfacesLineTypeId",
-    "outlinesUseLineOfCutElements",
-    "outlinesUncutLinePen",
-    "outlinesUncutLineTypeId",
-    "outlinesOverheadLinePen",
-    "outlinesOverheadLineTypeId",
-    "useCoverFills",
-    "coverFillsUseFillsOfCutElements",
-    "coverFillId",
-    "coverFillPen",
-    "coverFillBackgroundPen",
-    "coverFillOrientation"
-   ],
-   "description": "The floor plan parameters of an opening."
+    "role"
+   ]
   },
-  "OpeningFloorPlanParametersUpdate": {
+  "StairRiserSettings": {
    "type": "object",
-   "description": "The floor plan parameters to change, with the names GetOpeningFloorPlanParameters returns. The ones left out are not changed.",
+   "description": "The riser settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::riser[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
    "properties": {
-    "floorPlanDisplayMode": {
-     "$ref": "#/OpeningFloorPlanDisplayMode"
+    "role": {
+     "$ref": "#/StairPartRole"
     },
-    "dividedOpeningMode": {
-     "$ref": "#/OpeningDividedMode"
-    },
-    "openEdgeStyle": {
-     "$ref": "#/OpeningEdgeStyle"
-    },
-    "showReferenceAxis": {
+    "visible": {
      "type": "boolean",
-     "description": "Whether the reference axis of the opening is shown on the floor plan."
+     "description": "Whether the risers are present."
     },
-    "referenceAxisPen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "referenceAxisLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "The line type of the reference axis."
-    },
-    "referenceAxisOverhang": {
+    "thickness": {
      "type": "number",
-     "description": "How far the reference axis reaches beyond the opening."
+     "minimum": 0.0,
+     "description": "The thickness of the risers."
     },
-    "cutSurfacesUseLineOfCutElements": {
-     "type": "boolean",
-     "description": "Whether the cut surfaces use the line of the cut elements instead of cutSurfacesLinePen and cutSurfacesLineTypeId."
+    "offset": {
+     "type": "number",
+     "description": "The offset of the risers."
     },
-    "cutSurfacesLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
+    "crossSection": {
+     "$ref": "#/StairRiserCrossSection"
     },
-    "cutSurfacesLineTypeId": {
-     "$ref": "#/AttributeId"
+    "angle": {
+     "type": "number",
+     "description": "The angle of a slanted riser in radians."
     },
-    "outlinesUseLineOfCutElements": {
-     "type": "boolean",
-     "description": "Whether the outlines use the line of the cut elements instead of the uncut and overhead lines below."
+    "position": {
+     "$ref": "#/StairRiserPosition"
     },
-    "outlinesUncutLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "outlinesUncutLineTypeId": {
-     "$ref": "#/AttributeId"
-    },
-    "outlinesOverheadLinePen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "outlinesOverheadLineTypeId": {
-     "$ref": "#/AttributeId"
-    },
-    "useCoverFills": {
-     "type": "boolean"
-    },
-    "coverFillsUseFillsOfCutElements": {
-     "type": "boolean",
-     "description": "Whether the cover fills are the fills of the cut elements instead of coverFillId."
-    },
-    "coverFillId": {
-     "$ref": "#/AttributeId",
-     "description": "The fill of the cover fills."
-    },
-    "coverFillPen": {
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 255,
-     "description": "Foreground pen of the cover fills."
-    },
-    "coverFillBackgroundPen": {
-     "type": "integer",
-     "minimum": -1,
-     "maximum": 255,
-     "description": "Background pen of the cover fills; 0 makes the background transparent and -1 gives it the window background color."
-    },
-    "coverFillOrientation": {
-     "$ref": "#/HatchOrientationType"
-    },
-    "coverFillTransformation": {
-     "$ref": "#/CoverFillTransformation",
-     "description": "The orientation and distortion of the cover fill. Left out when Archicad gives none."
-    },
-    "cutSymbolLibPartId": {
+    "libraryPartGuid": {
      "$ref": "#/Guid",
-     "description": "The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol."
-    },
-    "unCutSymbolLibPartId": {
-     "$ref": "#/Guid",
-     "description": "The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol."
-    },
-    "clearCutSymbol": {
-     "type": "boolean",
-     "description": "Removes the cut symbol of the opening. Cannot be given together with cutSymbolLibPartId."
-    },
-    "clearUnCutSymbol": {
-     "type": "boolean",
-     "description": "Removes the uncut symbol of the opening. Cannot be given together with unCutSymbolLibPartId."
-    }
-   },
-   "additionalProperties": false
-  },
-  "OpeningAnchor": {
-   "type": "string",
-   "enum": [
-    "TopLeft",
-    "TopCenter",
-    "TopRight",
-    "MiddleLeft",
-    "Center",
-    "MiddleRight",
-    "BottomLeft",
-    "BottomCenter",
-    "BottomRight"
-   ],
-   "description": "The anchor point of the opening's polygon."
-  },
-  "OpeningSymbolParameters": {
-   "type": "object",
-   "properties": {
-    "elementId": {
-     "$ref": "#/ElementId"
-    },
-    "cutSymbolParameters": {
-     "type": "array",
-     "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
-     "items": {
-      "$ref": "#/GDLParameterValue"
-     }
-    },
-    "unCutSymbolParameters": {
-     "type": "array",
-     "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
-     "items": {
-      "$ref": "#/GDLParameterValue"
-     }
+     "description": "The GUID of the library part the risers of this part are built from (API_StairRiserType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
     }
    },
    "additionalProperties": false,
    "required": [
-    "elementId"
-   ],
-   "description": "The symbol parameters returned for one opening."
+    "role"
+   ]
   },
-  "OpeningFloorPlanDisplayMode": {
-   "type": "string",
-   "enum": [
-    "Symbolic",
-    "SymbolicCut",
-    "SymbolicOverhead",
-    "Projected"
-   ],
-   "description": "How the opening is shown on the floor plan."
-  },
-  "OpeningDividedMode": {
-   "type": "string",
-   "enum": [
-    "Disconnected",
-    "Connected"
-   ],
-   "description": "How the parts of an opening divided by the floor plan cut are shown."
-  },
-  "OpeningEdgeStyle": {
-   "type": "string",
-   "enum": [
-    "Hide",
-    "ShowUncut",
-    "ShowOverhead"
-   ],
-   "description": "How the open edges of the opening are shown on the floor plan."
-  },
-  "OpeningConstraint": {
-   "type": "string",
-   "enum": [
-    "ForcedVertical",
-    "ForcedHorizontal",
-    "Aligned",
-    "Free"
-   ],
-   "description": "How the opening's orientation is constrained."
-  },
-  "OpeningLimitType": {
-   "type": "string",
-   "enum": [
-    "Infinite",
-    "Finite",
-    "HalfInfinite"
-   ],
-   "description": "How far the opening's extrusion reaches."
-  },
-  "OpeningLinkedStatus": {
-   "type": "string",
-   "enum": [
-    "Linked",
-    "NotLinked"
-   ],
-   "description": "Whether the opening's width and height are linked."
-  },
-  "OpeningShapeType": {
-   "type": "string",
-   "enum": [
-    "Rectangular",
-    "Circular",
-    "Polygonal"
-   ],
-   "description": "The shape of the opening's polygon."
-  },
-  "OpeningSymbolParametersUpdate": {
+  "StairStructureSettings": {
    "type": "object",
    "properties": {
-    "elementId": {
-     "$ref": "#/ElementId"
+    "role": {
+     "$ref": "#/StairPartRole"
     },
-    "cutSymbolParameters": {
-     "type": "array",
-     "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
-     "items": {
-      "$ref": "#/GDLParameterValueUpdate"
-     }
+    "side": {
+     "$ref": "#/StairStructureSideInput"
     },
-    "unCutSymbolParameters": {
-     "type": "array",
-     "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
-     "items": {
-      "$ref": "#/GDLParameterValueUpdate"
-     }
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the structure is present."
+    },
+    "structureType": {
+     "$ref": "#/StairStructureType"
+    },
+    "bottomType": {
+     "$ref": "#/StairStructureBottomTypeInput"
+    },
+    "thickness": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The thickness of the structure."
+    },
+    "horizontalThickness": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The horizontal thickness of the structure."
+    },
+    "monolith": {
+     "$ref": "#/StairMonolithStructureSettings",
+     "description": "The monolith data of the structure: only for a Monolith structure (its structureType, given in the same item or already set), refused otherwise."
+    },
+    "sideStair": {
+     "$ref": "#/StairSideStructureSettings",
+     "description": "The stringer data of the structure: only for a Side structure (its structureType, given in the same item or already set), refused otherwise."
+    },
+    "libraryPartGuid": {
+     "$ref": "#/Guid",
+     "description": "The GUID of the library part the structures of this part and side are built from (API_StairStructureType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
     }
    },
    "additionalProperties": false,
    "required": [
-    "elementId"
+    "role",
+    "side"
    ],
-   "description": "Symbol parameter changes for one opening."
+   "description": "The structure settings applied when creating or modifying a stair."
   },
-  "WindowDoorVerticalLink": {
-   "type": "string",
-   "enum": [
-    "SillToWallBottom",
-    "SillToStory",
-    "HeaderToWallBottom",
-    "HeaderToStory",
-    "SillToWallTop",
-    "HeaderToWallTop"
-   ],
-   "description": "What the vertical position of a window or door is anchored to, as the anchor in \"Preview and Positioning\" (API_OpeningBaseType::verticalLink): its sill or its header, to the bottom or the top of the owner wall, or to a story (verticalLinkStoryIndex). The DevKit has no anchor to the project zero or to a reference level."
-  },
-  "WindowDoorRevealDepthLocation": {
+  "StairStructureType": {
    "type": "string",
    "enum": [
     "Side",
-    "Core"
+    "Monolith",
+    "BeamSupport",
+    "CantileveredSupport"
    ],
-   "description": "What revealDepthOffset of a window or door is measured from (API_WindowType::revealDepthLocation): 'Side' the clicked face of the wall, 'Core' the core skin (clicked side) of a composite wall."
+   "description": "The type of the structure: side stringers, monolithic, beam supported or cantilevered."
   },
-  "WindowDoorDirectionType": {
+  "StairPartRole": {
    "type": "string",
    "enum": [
-    "AssociativeToWall",
-    "Vertical"
+    "Run",
+    "Landing"
    ],
-   "description": "The plane of a window or door in a slanted wall (API_WindowType::directionType): 'AssociativeToWall' follows the plane of the wall, 'Vertical' stays vertical."
+   "description": "The part of the stair: the flights (Run) or the landings (Landing)."
   },
-  "WindowDoorFixPoint": {
+  "StairRiserCrossSection": {
    "type": "string",
    "enum": [
-    "Beginning",
+    "Simple",
+    "Slanted"
+   ],
+   "description": "The cross section of the risers."
+  },
+  "StairTreadNosingType": {
+   "type": "string",
+   "enum": [
+    "ByValue",
+    "BySlanting"
+   ],
+   "description": "Whether the nosing is given by its length (nosingValue) or by the slant of the riser (nosingSlant)."
+  },
+  "StairStructureSideInput": {
+   "type": "string",
+   "enum": [
+    "LeftSide",
+    "RightSide",
+    "UnderSide"
+   ],
+   "description": "The side of the structure."
+  },
+  "StairStructureBottomTypeInput": {
+   "type": "string",
+   "enum": [
+    "Stepped",
+    "Flat",
+    "Smooth"
+   ],
+   "description": "The shape of the underside of the structure."
+  },
+  "StairWalkingLinePosition": {
+   "type": "string",
+   "enum": [
+    "Left",
+    "Right",
     "Center",
-    "End"
+    "Auto"
    ],
-   "description": "The fixed (placement) point of a window or door, relative to the owner wall's reference line (API_WindowType::fixPoint)."
+   "description": "Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)."
+  },
+  "StairNumberingType": {
+   "type": "string",
+   "enum": [
+    "Treads",
+    "Risers"
+   ],
+   "description": "Whether the steps are numbered on their treads or on their risers."
+  },
+  "StairInputDirection": {
+   "type": "string",
+   "enum": [
+    "Upward",
+    "Inverse"
+   ],
+   "description": "The walking direction along the baseline: upward from its first point, or inverse (downward). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)."
+  },
+  "StairDisplayTypeInput": {
+   "type": "string",
+   "enum": [
+    "Custom",
+    "ByModelViewOptions"
+   ],
+   "description": "Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions). While it is ByModelViewOptions, Archicad may show the stair by the Model View Options instead of floorPlanLayout and reflectedCeilingPlanLayout; give Custom in the same call to use them."
   },
   "StoryVisibility": {
    "type": "object",
@@ -2478,129 +790,961 @@
    },
    "additionalProperties": false
   },
-  "MorphBody": {
-   "description": "A Morph's full body geometry: an indexed vertex list plus one entry per face (polygon). Shared shape between GetDetailsOfElements' output and CreateMorphs/ModifyMorphs' input - what Get reports is what Create/Modify accept back. There is no fillet/chamfer operation in the Archicad API - a caller wanting rounded geometry must supply the already-tessellated facets here; edgeOverrides only controls how an existing straight edge is DISPLAYED (hidden/visible/smooth-shaded), not its shape.",
+  "StairCreationData": {
    "type": "object",
+   "description": "The parameters of the new Stair.",
    "properties": {
-    "bodyType": {
+    "favoriteName": {
      "type": "string",
-     "description": "Whether the body is a closed solid or an open surface shell. Reported accurately on Get; on Create/Modify this is set on the element but a confirmed Archicad SDK bug means it may not take effect (bodyType has been observed always coming back Solid regardless of what was requested - see edgeOverrides' note).",
-     "enum": [
-      "Solid",
-      "Surface"
-     ]
+     "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
     },
-    "isClosed": {
-     "type": "boolean",
-     "description": "READ-ONLY, Get output only (ignored if sent to Create/Modify). Geometrically computed from the body's edges: true if every edge in the body has exactly two adjacent faces (a watertight/manifold volume), false if any edge borders only one face (an open shell / has holes or gaps). Distinct from bodyType, which is the caller's declared INTENT (Solid vs Surface) rather than the actual computed geometry - a body can be declared bodyType 'Solid' yet still be geometrically open if a face is missing."
-    },
-    "edgeDefault": {
+    "id": {
      "type": "string",
-     "description": "Default display status for every edge that has no entry in edgeOverrides. Reported accurately on Get. On Create/Modify it takes effect from Archicad 29 on, where it is applied to every edge of the element with ACAPI_Element_ChangeMorphEdgeType right after the element is created or changed (e.g. 'HardHidden' hides all edges of a triangulated body). The Morph's layer must be shown and unlocked: on a hidden or locked layer CreateMorphs creates no Morph and returns an error. On Archicad 28 and earlier it is set on the element but does not take effect due to the same confirmed Archicad SDK bug as edgeOverrides (element.morph.edgeType is silently discarded by ACAPI_Element_Create/Change).",
-     "enum": [
-      "HardVisible",
-      "HardHidden",
-      "SoftHidden"
-     ]
+     "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
     },
-    "vertices": {
+    "drawIndex": {
+     "$ref": "#/NewElementDrawIndex"
+    },
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+    },
+    "baseLinePoints": {
      "type": "array",
-     "description": "Flat, indexed vertex list, local to the Morph's own placement (not world coordinates). A Solid body needs at least 4 (a tetrahedron, the minimum closed volume); a Surface body has no closedness requirement at all - the minimum is 2 vertices joined by a single wireEdge (a lone vertex with no edge at all is rejected by Archicad itself, confirmed live) - enforced with a bodyType-aware error message, not by this minItems floor alone.",
+     "description": "2D coordinates of the stair baseline polyline. Whether the baseline runs along the left edge, the right edge or the center of the flight is the Stair tool's baseline position, taken from baselinePosition, or else from the tool defaults or favoriteName: with the baseline on the left edge, the flight lies to the right of it, looking from the first point to the last. The first point is kept; the length of the flight comes from the riser count and going, so the flight does not necessarily end at the last point given. Minimum 2 points for a straight stair, 3+ for L-shaped or U-shaped stairs.",
      "items": {
-      "$ref": "#/Coordinate3D"
+      "$ref": "#/Coordinate2D"
      },
      "minItems": 2
     },
-    "polygons": {
-     "type": "array",
-     "description": "One entry per face loop (into `vertices`), counterclockwise as seen from outside the body. Optional - a body made entirely of wireEdges (see below) needs none. Set \"filled\": false on an entry to create only that loop's edges (e.g. the outline of a pyramid's side faces) without an actual filled face.",
-     "items": {
-      "$ref": "#/MorphPolygon"
-     }
+    "baselinePosition": {
+     "type": "string",
+     "enum": [
+      "Left",
+      "Right",
+      "Center"
+     ],
+     "description": "Optional. Where the baseline runs on the flight, looking from the first point to the last. Left: along the left edge, the flight lies to the right of the baseline. Right: along the right edge, the flight lies to the left of it. Center: along the middle of the flight. Without it the baseline position of the Stair tool defaults (or of favoriteName) is used."
     },
-    "wireEdges": {
-     "type": "array",
-     "description": "Standalone edges that belong to no face at all (e.g. a bare rectangle outline, or a pyramid with a filled base but wireframe-only sides - set \"filled\": false on a polygons entry for a whole closed loop like that instead, this is for individual edges not already covered by any polygon loop). Reported accurately by GetDetailsOfElements (every edge with zero adjacent faces); accepted back by CreateMorphs/ModifyMorphs. Identifies an edge by the (unordered) pair of vertex indices it connects - reuses whatever edge already exists between those two vertices if the polygons above happen to share it.",
-     "items": {
-      "type": "object",
-      "properties": {
-       "vertexIds": {
-        "type": "array",
-        "items": {
-         "type": "integer"
-        },
-        "minItems": 2,
-        "maxItems": 2
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "vertexIds"
+    "baselineOffset": {
+     "type": "number",
+     "description": "Optional. The offset of the baseline from the flight edge that baselinePosition names (Left or Right); not used with Center. Without it the offset of the Stair tool defaults (or of favoriteName) is kept."
+    },
+    "zCoordinate": {
+     "type": "number",
+     "description": "The Z coordinate (absolute elevation) of the stair base."
+    },
+    "floorIndex": {
+     "type": "integer",
+     "description": "Optional floor index. If omitted, derived from zCoordinate."
+    },
+    "totalHeight": {
+     "type": "number",
+     "description": "Total height of the stair.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
       ]
      }
     },
-    "edgeOverrides": {
-     "type": "array",
-     "description": "READ-ONLY in practice: reported accurately by GetDetailsOfElements (reflecting whatever Archicad itself currently has), but CreateMorphs/ModifyMorphs silently ignore this field on input - per-edge display status cannot be set by an add-on due to a confirmed, still-unresolved Archicad SDK bug (element.morph.edgeType/bodyType are silently discarded by ACAPI_Element_Create/Change; see the GRAPHISOFT community forum thread 'Help with setting morph's hidden edges in the API'). To hide or smooth ALL edges of a Morph use edgeDefault, which does take effect from Archicad 29 on. Sparse when present - only edges whose display status differs from edgeDefault get an entry. Identifies an edge by the (unordered) pair of vertex indices it connects.",
-     "items": {
-      "type": "object",
-      "properties": {
-       "vertexIds": {
-        "type": "array",
-        "items": {
-         "type": "integer"
-        },
-        "minItems": 2,
-        "maxItems": 2
-       },
-       "hidden": {
-        "type": "boolean",
-        "description": "Hide this edge's line entirely."
-       },
-       "smooth": {
-        "type": "boolean",
-        "description": "Shade the two adjacent faces smoothly across this edge instead of as a hard crease - the 'aide a la courbe' rounded-look hint. Does not change actual geometry."
-       },
-       "silhouetteOnly": {
-        "type": "boolean",
-        "description": "Show this edge's line only where it forms a silhouette/contour from the current viewpoint."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "vertexIds"
+    "flightWidth": {
+     "type": "number",
+     "description": "Width of the stair flight.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
       ]
      }
+    },
+    "stepNum": {
+     "type": "integer",
+     "description": "Number of risers (steps). Advisory: Archicad computes the step layout from totalHeight and the stair rules, so the created stair may not have this many risers.",
+     "minimum": 1
+    },
+    "riserHeight": {
+     "type": "number",
+     "description": "Height of each riser. Advisory: Archicad computes the step layout from totalHeight and the stair rules, so the created stair may not use this riser height.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "treadDepth": {
+     "type": "number",
+     "description": "Depth (going) of each tread. Pinned as a fixed going in the stair rules, so the run length follows from the number of treads; the standard's combined riser/going rules (2R+G, R+G, R/G) are not applied to this stair.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "baseLineEdges": {
+     "type": "array",
+     "description": "Optional. The segment type of each baseline edge, one item per edge (baseLinePoints.length - 1 items; edge i runs from point i to point i + 1). A U-shaped stair with a half landing is Flight, Landing, Flight with landing turns at both inner points. When neither baseLineEdges nor baseLineVertices is given, Archicad decides the segments and turns itself; when only baseLineVertices is given, every edge is a flight. Combinations Archicad cannot build fail like any other invalid stair.",
+     "items": {
+      "$ref": "#/StairBaseLineEdge"
+     }
+    },
+    "baseLineVertices": {
+     "type": "array",
+     "description": "Optional. The turn at each baseline point, one item per point (baseLinePoints.length items). When neither baseLineEdges nor baseLineVertices is given, Archicad decides the segments and turns itself; when only baseLineEdges is given, the first and last points get no turn and every other point a landing turn. Each turn takes its own winder settings (winder step numbers, number of winders, winder type, riser offsets, divided landing division); the ones left out get the values Archicad derives itself, and GetDetailsOfElements reads back what the stair uses.",
+     "items": {
+      "$ref": "#/StairBaseLineVertex"
+     }
+    },
+    "baseLineArcs": {
+     "type": "array",
+     "description": "Optional. The curved edges of the baseline, for a curved or spiral stair, in the format GetDetailsOfElements returns them: begIndex and endIndex are 0-based indices of baseLinePoints, and an arc bends one edge, so endIndex = begIndex + 1. arcAngle is the angle of the arc in radians, not 0 and less than a full turn; it is positive if the arc is on the right-hand side of the straight edge. At most one arc per edge; the edges without an arc are straight.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "relativeTopStory": {
+     "type": "integer",
+     "minimum": -32768,
+     "maximum": 32767,
+     "description": "Links the top of the stair to a story, relative to its home story (1 is the story above); 0 unlinks it. With a top link Archicad computes totalHeight from the story levels and topOffset, so a totalHeight given in the same call is not kept. Archicad does not return the link when the stair is read, so GetDetailsOfElements does not report it; read the resulting totalHeight back instead."
+    },
+    "topOffset": {
+     "type": "number",
+     "description": "The offset of the top of the stair from the level of the linked top story (for example -0.15 for 15 cm below it). Only used when the stair's top is linked (relativeTopStory not 0)."
+    },
+    "rules": {
+     "$ref": "#/StairRules",
+     "description": "The Rules and Standards of the stair: only the given limits and applied flags are written, the others are kept. Archicad lays the steps out within the applied limits, so read the riser count and going back with GetDetailsOfElements. In CreateStairs and ModifyStairs a treadDepth pins the going limits and releases the 2R+G, R+G and R/G rules first; the rules given here are written after that. An unknown key is refused, and ModifyStairs reads the given rules back and reports one Archicad did not apply as an error."
+    },
+    "headroom": {
+     "$ref": "#/StairHeadroom",
+     "description": "The headroom of the stair (Stair Settings > Headroom): only the given fields are written, the others are kept. An unknown key is refused, and ModifyStairs reads the given fields back and reports one Archicad did not apply as an error."
+    },
+    "treadDepthLocked": {
+     "type": "boolean",
+     "description": "Whether the going lengths are locked."
+    },
+    "totalHeightLocked": {
+     "type": "boolean",
+     "description": "Whether the total height is locked."
+    },
+    "finishVisible": {
+     "type": "boolean",
+     "description": "Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers."
+    },
+    "extraTopTread": {
+     "type": "boolean",
+     "description": "Whether the stair has an extra tread at its top."
+    },
+    "extraBottomTread": {
+     "type": "boolean",
+     "description": "Whether the stair has an extra tread at its bottom."
+    },
+    "walkingLinePosition": {
+     "$ref": "#/StairWalkingLinePosition"
+    },
+    "walkingLineOffset": {
+     "type": "number",
+     "description": "The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)."
+    },
+    "walkingLineSymbolPosition": {
+     "$ref": "#/StairWalkingLineSymbolPosition",
+     "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom)."
+    },
+    "numberingType": {
+     "$ref": "#/StairNumberingType"
+    },
+    "inputDirection": {
+     "$ref": "#/StairInputDirection"
+    },
+    "uniformFinish": {
+     "type": "boolean",
+     "description": "Whether the flights and the landings share one finish setting."
+    },
+    "uniformMonolithAttributes": {
+     "type": "boolean",
+     "description": "Whether the monolithic structures of the flights and the landings share one set of attributes."
+    },
+    "uniformDrainings": {
+     "type": "boolean",
+     "description": "Whether the flights and the landings share one draining setting."
+    },
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back."
+    },
+    "structureVisibility": {
+     "type": "boolean",
+     "description": "Whether the structure of the stair is shown."
+    },
+    "stairDisplayType": {
+     "$ref": "#/StairDisplayTypeInput"
+    },
+    "floorPlanLayout": {
+     "$ref": "#/StairLayoutSettings",
+     "description": "The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout."
+    },
+    "reflectedCeilingPlanLayout": {
+     "$ref": "#/StairLayoutSettings",
+     "description": "The reflected ceiling plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of floorPlanLayout."
+    },
+    "structureSymbols": {
+     "type": "array",
+     "description": "The line types, pens and fills of the structure symbol, per structure type (UnderStructure, Stringer) and view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
+     "items": {
+      "$ref": "#/StairStructureSymbolSettings"
+     }
+    },
+    "monolithStructureSymbols": {
+     "type": "array",
+     "description": "The line types, pens and fills of the monolithic structure's symbol, per view (FloorPlan, CeilingPlan) and part (Visible, Hidden), with the keys GetDetailsOfElements returns. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
+     "items": {
+      "$ref": "#/StairMonolithStructureSymbolSettings"
+     }
+    },
+    "structureVisibilityOnStories": {
+     "type": "array",
+     "description": "Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Archicad uses the story items of a view only while uniformSymbolRepresentationEnabled is false, so give false with them. Only the given fields of the given items are changed; CreateStairs and ModifyStairs read them back and report one Archicad did not apply as an error.",
+     "items": {
+      "$ref": "#/StairStructureVisibilitySettings"
+     }
+    },
+    "treads": {
+     "type": "array",
+     "description": "The tread settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in treads.",
+     "items": {
+      "$ref": "#/StairTreadSettings"
+     }
+    },
+    "risers": {
+     "type": "array",
+     "description": "The riser settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in risers.",
+     "items": {
+      "$ref": "#/StairRiserSettings"
+     }
+    },
+    "structures": {
+     "type": "array",
+     "description": "The structure settings of the flights (Run) and of the landings (Landing), for each side: the left and right side structures and the structure under the stair, with the keys GetDetailsOfElements reads in structures. Only the given fields of the given parts and sides are changed. ModifyStairs reads the given monolith and sideStair data back and reports a value Archicad did not apply as an error.",
+     "items": {
+      "$ref": "#/StairStructureSettings"
+     }
+    },
+    "leftBoundary": {
+     "$ref": "#/StairOutlineNotWritable",
+     "description": "Not writable: the left boundary of the stair. An item with it is refused."
+    },
+    "rightBoundary": {
+     "$ref": "#/StairOutlineNotWritable",
+     "description": "Not writable: the right boundary of the stair. An item with it is refused."
+    },
+    "walkingLine": {
+     "$ref": "#/StairOutlineNotWritable",
+     "description": "Not writable: the walking line of the stair. An item with it is refused."
+    },
+    "customWalkingLine": {
+     "$ref": "#/StairOutlineNotWritable",
+     "description": "Not writable: the custom walking line of the stair. An item with it is refused."
+    },
+    "centerWalkingLine": {
+     "$ref": "#/StairOutlineNotWritable",
+     "description": "Not writable: the center walking line of the stair. An item with it is refused."
     }
    },
    "additionalProperties": false,
    "required": [
-    "vertices"
+    "baseLinePoints",
+    "zCoordinate"
    ]
   },
-  "CoverFillTransformation": {
+  "StairOutlineNotWritable": {
    "type": "object",
-   "description": "Orientation and distortion parameters of a cover fill.",
+   "description": "Not writable: a boundary or a walking line of a stair, as GetDetailsOfElements reads it (leftBoundary, rightBoundary, walkingLine, customWalkingLine, centerWalkingLine). Archicad lays them out itself from the baseline and the flight width, and the API keeps none given: ACAPI_Element_Change refuses a stair memo that holds them (APIERR_GENERAL, also when it is unchanged) or ignores them, ACAPI_Element_ChangeExt does not take stairs (APIERR_BADID), and ACAPI_Element_Create lays them out again, whatever the memo holds (checked on Archicad 29). The walking line stays in the middle of the flight: Archicad 29 keeps walkingLinePosition Center and walkingLineOffset half the flight width whatever is written. An item that gives one is refused with an error, before anything is changed. Change the baseline instead (CreateStairs, RecreateStairs), or flightWidth (ModifyStairs), which moves the boundaries and keeps the walking line in the middle."
+  },
+  "StairMonolithStructureSettings": {
+   "type": "object",
+   "description": "The data of a monolithic stair structure that CreateStairs and ModifyStairs write (API_MonolithStairStructData), with the keys GetDetailsOfElements reads in StairMonolithStructure. Only the given fields are changed. An attribute is given by the id of an existing attribute of its type; an unknown id is refused.",
    "properties": {
-    "origin": {
-     "$ref": "#/Coordinate2D",
-     "description": "The origin of the fill relative to the center of the element."
+    "thinning": {
+     "type": "boolean",
+     "description": "Whether the structure is thinned."
     },
-    "xAxis": {
-     "$ref": "#/Coordinate2D",
-     "description": "Primary distortion (direction) vector."
+    "monolithThickness": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The thickness of the monolith. Archicad 26 and 28 were seen to keep 0 here for a Smooth structure, whose thickness is the structure's thickness; ModifyStairs then reports it as not applied."
     },
-    "yAxis": {
-     "$ref": "#/Coordinate2D",
-     "description": "Secondary distortion (direction) vector."
+    "bottomOversize": {
+     "type": "number",
+     "description": "The size of the horizontal bottom. Archicad 26 and 28 were seen to keep 0 here for a Smooth structure; ModifyStairs then reports it as not applied."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The building material of the structure."
+    },
+    "sideFillId": {
+     "$ref": "#/AttributeId",
+     "description": "The fill of the building material."
+    },
+    "materialsChained": {
+     "type": "boolean",
+     "description": "Whether the surfaces of the structure are chained. While they are, Archicad was seen to give the top the surface of another side, so give false with a surface of one side."
+    },
+    "topMaterial": {
+     "$ref": "#/OverriddenMaterial",
+     "description": "The top surface of the structure."
+    },
+    "leftMaterial": {
+     "$ref": "#/OverriddenMaterial",
+     "description": "The left side surface of the structure."
+    },
+    "rightMaterial": {
+     "$ref": "#/OverriddenMaterial",
+     "description": "The right side surface of the structure."
+    },
+    "bottomMaterial": {
+     "$ref": "#/OverriddenMaterial",
+     "description": "The bottom surface of the structure."
+    },
+    "surfaceMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface material of the structure."
+    },
+    "cutLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the cut parts' 2D representation."
+    },
+    "cutLinePen": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255,
+     "description": "The pen of the cut parts' 2D representation."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the 2D representation."
+    },
+    "pen": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255,
+     "description": "The pen of the 2D representation."
+    },
+    "cutFillPen": {
+     "$ref": "#/OverriddenPen",
+     "description": "The cut fill pen of the structure."
+    },
+    "cutFillBackgroundPen": {
+     "$ref": "#/OverriddenPen",
+     "description": "The cut fill background pen of the structure."
+    },
+    "uniformDrainings": {
+     "type": "boolean",
+     "description": "Whether the drainings on the left and the right side are the same."
+    },
+    "drainings": {
+     "type": "array",
+     "description": "The drainings of the structure to change, each named by its side. Only the given fields of the given sides are changed.",
+     "items": {
+      "$ref": "#/StairStructureDrainingSettings"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "StairStructureDrainingSettings": {
+   "type": "object",
+   "description": "The draining of one side of a monolithic stair structure that CreateStairs and ModifyStairs write (API_StairStructureDrainingData). Only the given fields are changed.",
+   "properties": {
+    "side": {
+     "$ref": "#/StairDrainingSide",
+     "description": "The side of the draining."
+    },
+    "enabled": {
+     "type": "boolean",
+     "description": "Whether the draining is modeled."
+    },
+    "width": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The width of the draining."
+    },
+    "offset": {
+     "type": "number",
+     "description": "The offset of the draining from the boundary."
+    },
+    "horizontalDepth": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The horizontal depth of the draining."
+    },
+    "verticalDepth": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The vertical depth of the draining."
+    },
+    "material": {
+     "$ref": "#/OverriddenMaterial",
+     "description": "The surface of the draining."
+    },
+    "surfaceType": {
+     "$ref": "#/StairDrainingSurfaceType"
     }
    },
    "additionalProperties": false,
    "required": [
-    "origin",
-    "xAxis",
-    "yAxis"
+    "side"
    ]
+  },
+  "StairSideStructureSettings": {
+   "type": "object",
+   "description": "The data of a side (stringer) stair structure that CreateStairs and ModifyStairs write (API_SideStairStructData), with the keys GetDetailsOfElements reads in StairSideStructure. Only the given fields are changed.",
+   "properties": {
+    "width": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The width of the stringer."
+    },
+    "heightAboveTread": {
+     "type": "number",
+     "description": "The height of the stringer above its tread."
+    },
+    "heightMeasure": {
+     "$ref": "#/StairSideStructureHeightMeasure"
+    }
+   },
+   "additionalProperties": false
+  },
+  "StairSymbolView": {
+   "type": "string",
+   "description": "The view a stair structure symbol setting belongs to (API_StairStructSymbViewID).",
+   "enum": [
+    "FloorPlan",
+    "CeilingPlan",
+    "Unknown"
+   ]
+  },
+  "StairSymbolPart": {
+   "type": "string",
+   "description": "Whether a stair structure symbol setting is for the visible or the hidden part of the structure (API_StairStructSymbPartID).",
+   "enum": [
+    "Visible",
+    "Hidden",
+    "Unknown"
+   ]
+  },
+  "StairRules": {
+   "type": "object",
+   "description": "The Rules and Standards of a Stair (API_StairRulesData): each limit as a value and whether it is applied (the check box of the rule). Archicad lays the steps out within the applied limits, so a stair can get another riser count and going than the ones given. GetDetailsOfElements and SolveStairBaseline return every field; CreateStairs and ModifyStairs write only the given ones.",
+   "properties": {
+    "riserHeightMinValue": {
+     "type": "number",
+     "description": "Minimum riser height."
+    },
+    "riserHeightMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum riser height is applied."
+    },
+    "riserHeightMaxValue": {
+     "type": "number",
+     "description": "Maximum riser height."
+    },
+    "riserHeightMaxApplied": {
+     "type": "boolean",
+     "description": "Whether the maximum riser height is applied."
+    },
+    "treadDepthMinValue": {
+     "type": "number",
+     "description": "Minimum going length."
+    },
+    "treadDepthMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum going length is applied."
+    },
+    "treadDepthMaxValue": {
+     "type": "number",
+     "description": "Maximum going length."
+    },
+    "treadDepthMaxApplied": {
+     "type": "boolean",
+     "description": "Whether the maximum going length is applied."
+    },
+    "ruleMinValue": {
+     "type": "number",
+     "description": "Minimum of 2 risers + going (2R+G)."
+    },
+    "ruleMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum 2R+G is applied."
+    },
+    "ruleMaxValue": {
+     "type": "number",
+     "description": "Maximum of 2 risers + going (2R+G)."
+    },
+    "ruleMaxApplied": {
+     "type": "boolean",
+     "description": "Whether the maximum 2R+G is applied."
+    },
+    "riserPlusGoingMinValue": {
+     "type": "number",
+     "description": "Minimum of riser height + going (R+G)."
+    },
+    "riserPlusGoingMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum R+G is applied."
+    },
+    "riserPlusGoingMaxValue": {
+     "type": "number",
+     "description": "Maximum of riser height + going (R+G)."
+    },
+    "riserPlusGoingMaxApplied": {
+     "type": "boolean",
+     "description": "Whether the maximum R+G is applied."
+    },
+    "riserGoingRatioMinValue": {
+     "type": "number",
+     "description": "Minimum ratio of riser height to going (R/G)."
+    },
+    "riserGoingRatioMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum R/G is applied."
+    },
+    "riserGoingRatioMaxValue": {
+     "type": "number",
+     "description": "Maximum ratio of riser height to going (R/G)."
+    },
+    "riserGoingRatioMaxApplied": {
+     "type": "boolean",
+     "description": "Whether the maximum R/G is applied."
+    },
+    "stairPitchMinValue": {
+     "type": "number",
+     "description": "Minimum stair pitch, as Archicad stores it."
+    },
+    "stairPitchMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum stair pitch is applied."
+    },
+    "stairPitchMaxValue": {
+     "type": "number",
+     "description": "Maximum stair pitch, as Archicad stores it."
+    },
+    "stairPitchMaxApplied": {
+     "type": "boolean",
+     "description": "Whether the maximum stair pitch is applied."
+    },
+    "landingLengthMinValue": {
+     "type": "number",
+     "description": "Minimum length of an automatic landing."
+    },
+    "landingLengthMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum automatic landing length is applied."
+    },
+    "walkingLineOffsetMinValue": {
+     "type": "number",
+     "description": "Minimum offset of an automatic landing (API_StairRulesData::walkingLineOffsetMinValue)."
+    },
+    "walkingLineOffsetMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum automatic landing offset is applied."
+    },
+    "winderTurnOffsetMinValue": {
+     "type": "number",
+     "description": "Minimum winder width."
+    },
+    "winderTurnOffsetMinApplied": {
+     "type": "boolean",
+     "description": "Whether the minimum winder width is applied."
+    }
+   },
+   "additionalProperties": false
+  },
+  "StairHeadroom": {
+   "type": "object",
+   "description": "The headroom of a Stair (API_StairHeadroomData, Stair Settings > Headroom): the clear space above the flights that Archicad checks against the elements above the stair. GetDetailsOfElements returns every field; CreateStairs and ModifyStairs write only the given ones.",
+   "properties": {
+    "method": {
+     "$ref": "#/StairHeadroomMethod"
+    },
+    "height": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     },
+     "description": "The height of the headroom."
+    },
+    "leftOffset": {
+     "type": "number",
+     "description": "The offset of the headroom from the left side of the stair."
+    },
+    "rightOffset": {
+     "type": "number",
+     "description": "The offset of the headroom from the right side of the stair."
+    }
+   },
+   "additionalProperties": false
+  },
+  "StairLayoutSettings": {
+   "type": "object",
+   "description": "The floor plan or reflected ceiling plan display settings of a Stair that CreateStairs and ModifyStairs write (API_StairLayoutData without its visibility and isAutoOnStoryVisibility, which storyVisibility sets): the shown stories and components, the symbol on each story, the break line and the line type, pen and fill overrides. Only the given fields are changed; GetDetailsOfElements reads them back in floorPlanLayout and reflectedCeilingPlanLayout, with the same keys.",
+   "properties": {
+    "storyVisibility": {
+     "$ref": "#/StairStoryVisibilityInput"
+    },
+    "showWalkingLine": {
+     "type": "boolean",
+     "description": "Whether the walking line is shown."
+    },
+    "showNumbering": {
+     "type": "boolean",
+     "description": "Whether the step numbering is shown."
+    },
+    "showUpDownText": {
+     "type": "boolean",
+     "description": "Whether the up/down text (walking direction label) is shown."
+    },
+    "showDescription": {
+     "type": "boolean",
+     "description": "Whether the stair description is shown."
+    },
+    "showStructure": {
+     "type": "boolean",
+     "description": "Whether the stair structures are shown."
+    },
+    "gridTypeAbove": {
+     "$ref": "#/StairGridType",
+     "description": "The symbol shown on the stories above the stair's relevant stories (Unknown is refused)."
+    },
+    "gridTypeTop": {
+     "$ref": "#/StairGridType",
+     "description": "The symbol shown on the top relevant story (Unknown is refused)."
+    },
+    "gridTypeMiddle": {
+     "$ref": "#/StairGridType",
+     "description": "The symbol shown on the middle relevant stories (Unknown is refused)."
+    },
+    "gridTypeBottom": {
+     "$ref": "#/StairGridType",
+     "description": "The symbol shown on the bottom relevant story (Unknown is refused)."
+    },
+    "gridTypeBelow": {
+     "$ref": "#/StairGridType",
+     "description": "The symbol shown on the stories below the stair's relevant stories (Unknown is refused)."
+    },
+    "breakLineAngleType": {
+     "$ref": "#/StairBreakLineAngleTypeInput"
+    },
+    "breakLineAngle": {
+     "type": "number",
+     "description": "The angle of the break line, used when breakLineAngleType is AngleToVertical or AngleToHorizontal."
+    },
+    "breakLineAngleNumberOfGoings": {
+     "type": "integer",
+     "description": "The number of goings the break line crosses, used when breakLineAngleType is NumberOfGoings.",
+     "minimum": 1
+    },
+    "breakLineDistance": {
+     "type": "number",
+     "description": "The gap of the break line."
+    },
+    "breakLinePositionType": {
+     "$ref": "#/StairBreakLinePositionTypeInput"
+    },
+    "upperBreakLineCustomPosition": {
+     "type": "number",
+     "description": "The height of the upper break line, used when breakLinePositionType is CustomHeight."
+    },
+    "lowerBreakLineCustomPosition": {
+     "type": "number",
+     "description": "The height of the lower break line, used when breakLinePositionType is CustomHeight."
+    },
+    "upperBreakLineNthRiserPosition": {
+     "type": "integer",
+     "description": "The riser of the upper break line, used when breakLinePositionType is AtNthRiser.",
+     "minimum": 0
+    },
+    "lowerBreakLineNthRiserPosition": {
+     "type": "integer",
+     "description": "The riser of the lower break line, used when breakLinePositionType is AtNthRiser.",
+     "minimum": 0
+    },
+    "overrideLineType": {
+     "type": "boolean",
+     "description": "Whether lineTypeId overrides the line types of the stair's components."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The override line type: a line type of the project."
+    },
+    "overridePen": {
+     "type": "boolean",
+     "description": "Whether pen overrides the line pens of the stair's components."
+    },
+    "pen": {
+     "type": "integer",
+     "description": "The override line pen.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "overrideSymbolFill": {
+     "type": "boolean",
+     "description": "Whether symbolFillId and its pens override the symbol fills of the stair's components."
+    },
+    "symbolFillId": {
+     "$ref": "#/AttributeId",
+     "description": "The override symbol fill: a fill type of the project."
+    },
+    "symbolFillPen": {
+     "type": "integer",
+     "description": "The foreground pen of the override symbol fill.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "symbolFillBackgroundPen": {
+     "type": "integer",
+     "description": "The background pen of the override symbol fill.",
+     "minimum": -1,
+     "maximum": 255
+    }
+   },
+   "additionalProperties": false
+  },
+  "StairStructureSymbolSettings": {
+   "type": "object",
+   "description": "The line types, pens and fills of one structure symbol of a Stair that CreateStairs and ModifyStairs write (API_StairStructureSymbolData of API_StairType::structSymbData), for one structure type and view. Only the given fields are changed; GetDetailsOfElements reads them back in structureSymbols, with the same keys.",
+   "properties": {
+    "structureType": {
+     "$ref": "#/StairSymbolStructureType"
+    },
+    "view": {
+     "$ref": "#/StairSymbolView",
+     "description": "The view the symbol is for (Unknown is refused)."
+    },
+    "visibleLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the visible structure lines: a line type of the project."
+    },
+    "visibleLinePen": {
+     "type": "integer",
+     "description": "Pen of the visible structure lines.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "hiddenLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the hidden structure lines: a line type of the project."
+    },
+    "hiddenLinePen": {
+     "type": "integer",
+     "description": "Pen of the hidden structure lines.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "visibleFillId": {
+     "$ref": "#/AttributeId",
+     "description": "Fill type of the visible structure: a fill type of the project."
+    },
+    "visibleFillPen": {
+     "type": "integer",
+     "description": "Foreground pen of the visible structure fill.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "visibleFillBackgroundPen": {
+     "type": "integer",
+     "description": "Background pen of the visible structure fill.",
+     "minimum": -1,
+     "maximum": 255
+    },
+    "hiddenFillId": {
+     "$ref": "#/AttributeId",
+     "description": "Fill type of the hidden structure: a fill type of the project."
+    },
+    "hiddenFillPen": {
+     "type": "integer",
+     "description": "Foreground pen of the hidden structure fill.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "hiddenFillBackgroundPen": {
+     "type": "integer",
+     "description": "Background pen of the hidden structure fill.",
+     "minimum": -1,
+     "maximum": 255
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "structureType",
+    "view"
+   ]
+  },
+  "StairMonolithStructureSymbolSettings": {
+   "type": "object",
+   "description": "The line types, pens and fills of one symbol of a Stair's monolithic structure that CreateStairs and ModifyStairs write (API_StairMonolithStructureSymbolData of API_StairType::monolithStructureSymbolData), for one view and visible or hidden part. Only the given fields are changed; GetDetailsOfElements reads them back in monolithStructureSymbols, with the same keys.",
+   "properties": {
+    "view": {
+     "$ref": "#/StairSymbolView",
+     "description": "The view the symbol is for (Unknown is refused)."
+    },
+    "part": {
+     "$ref": "#/StairSymbolPart",
+     "description": "The visible or the hidden part of the structure (Unknown is refused)."
+    },
+    "goingLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the going lines: a line type of the project."
+    },
+    "goingLinePen": {
+     "type": "integer",
+     "description": "Pen of the going lines.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "goingNosingLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the nosing lines: a line type of the project."
+    },
+    "goingNosingLinePen": {
+     "type": "integer",
+     "description": "Pen of the nosing lines.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "connectionLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the connection lines: a line type of the project."
+    },
+    "connectionLinePen": {
+     "type": "integer",
+     "description": "Pen of the connection lines. Archicad keeps it equal to connectionDetailLinePen: when the two are given different, both are read back as connectionDetailLinePen, and the difference is reported as an error, so give them the same pen.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "connectionDetailLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the connection lines on detail views: a line type of the project."
+    },
+    "connectionDetailLinePen": {
+     "type": "integer",
+     "description": "Pen of the connection lines on detail views. Archicad also uses it as connectionLinePen (see there).",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "drainingFillId": {
+     "$ref": "#/AttributeId",
+     "description": "Fill type of the draining: a fill type of the project."
+    },
+    "drainingFillPen": {
+     "type": "integer",
+     "description": "Foreground pen of the draining fill.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "drainingFillBackgroundPen": {
+     "type": "integer",
+     "description": "Background pen of the draining fill.",
+     "minimum": -1,
+     "maximum": 255
+    },
+    "contourLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the contour lines: a line type of the project."
+    },
+    "contourLinePen": {
+     "type": "integer",
+     "description": "Pen of the contour lines.",
+     "minimum": 1,
+     "maximum": 255
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "view",
+    "part"
+   ]
+  },
+  "StairStructureVisibilitySettings": {
+   "type": "object",
+   "description": "Which structure symbols of a Stair are shown on which of its relevant stories, for one view, that CreateStairs and ModifyStairs write (API_StairStructureComponentSettingsVisibility of API_StairType::structureVisibilityOnStories). Only the given fields of the given items are changed; GetDetailsOfElements reads them back in structureVisibilityOnStories, with the same keys.",
+   "properties": {
+    "view": {
+     "$ref": "#/StairSymbolView",
+     "description": "The view the visibility is for (Unknown is refused)."
+    },
+    "uniformSymbolRepresentationEnabled": {
+     "type": "boolean",
+     "description": "Whether one structure symbol representation is used on every story (Archicad's uniform symbol representation) instead of the settings per story range."
+    },
+    "stories": {
+     "type": "array",
+     "description": "The visibility per story range relative to the stair's relevant stories (API_StairStructSymbRelevantStoriesID). Only the given story ranges are changed.",
+     "items": {
+      "$ref": "#/StairStoryVisibilitySettings"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "view"
+   ]
+  },
+  "StairGridType": {
+   "type": "string",
+   "description": "How a stair's symbol is drawn on a story (API_StairGridTypeID).",
+   "enum": [
+    "NotRelevant",
+    "WithSingleBreaklineFull",
+    "NoBreaklineFull",
+    "BelowBreakline",
+    "AboveBreakline",
+    "MiddleBreakline",
+    "MiddleBreaklineFull",
+    "NoBreakMarkHidden",
+    "AboveBreakMarkHidden",
+    "BelowBreakMarkHidden",
+    "Multistory2DAllVisible",
+    "Multistory2DHiddenVisible",
+    "Multistory2DNoneVisibleHidden",
+    "WithBreakMarkAllVisible",
+    "WithBreakMarkHiddenVisible",
+    "Unknown"
+   ]
+  },
+  "FloorFill": {
+   "type": "object",
+   "description": "Floor plan cover fill settings of a Slab. When modifying an element, omitted properties keep their current values.",
+   "properties": {
+    "use": {
+     "type": "boolean",
+     "description": "Whether the cover fill is shown on the floor plan."
+    },
+    "foregroundPen": {
+     "type": "integer"
+    },
+    "backgroundPen": {
+     "type": "integer"
+    },
+    "fillId": {
+     "$ref": "#/AttributeId"
+    },
+    "use3DHatching": {
+     "type": "boolean",
+     "description": "Use Vectorial 3D Hatch patterns in Floor Plan view, taken from the top side material."
+    },
+    "orientation": {
+     "$ref": "#/HatchOrientation",
+     "description": "Orientation of the cover fill. On a Slab, Archicad applies only the type through the API: it resets the origin and the distortion matrix, so ModifySlabs reports a given origin or matrix that did not stick as a failure."
+    }
+   },
+   "additionalProperties": false
   },
   "HatchOrientationType": {
    "type": "string",
@@ -2609,6 +1753,566 @@
     "Rotated",
     "Distorted",
     "Centered"
+   ]
+  },
+  "HatchOrientation": {
+   "type": "object",
+   "description": "Orientation and distortion parameters of a fill. When modifying an element, omitted properties keep their current values.",
+   "properties": {
+    "type": {
+     "$ref": "#/HatchOrientationType"
+    },
+    "origin": {
+     "$ref": "#/Coordinate2D",
+     "description": "The origin of the fill relative to the project origin."
+    },
+    "matrix00": {
+     "type": "number",
+     "description": "X component of the primary distortion (direction) vector."
+    },
+    "matrix10": {
+     "type": "number",
+     "description": "Y component of the primary distortion (direction) vector."
+    },
+    "matrix01": {
+     "type": "number",
+     "description": "X component of the secondary distortion vector."
+    },
+    "matrix11": {
+     "type": "number",
+     "description": "Y component of the secondary distortion vector."
+    },
+    "innerRadius": {
+     "type": "number",
+     "description": "Radius for circular fill distortion, used when type is Centered."
+    }
+   },
+   "additionalProperties": false
+  },
+  "OverriddenMaterial": {
+   "type": "object",
+   "description": "A surface material that may override the one inherited from the element's structure (building material, composite or profile).",
+   "properties": {
+    "overridden": {
+     "type": "boolean",
+     "description": "True if the material is overridden on the element level."
+    },
+    "attributeId": {
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "overridden"
+   ]
+  },
+  "OverriddenPen": {
+   "type": "object",
+   "description": "A pen index that may override the one inherited from the element's structure. On Archicad versions where the underlying element does not support this override, 'overridden' is always false.",
+   "properties": {
+    "overridden": {
+     "type": "boolean",
+     "description": "True if the pen is overridden on the element level."
+    },
+    "penIndex": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "overridden"
+   ]
+  },
+  "StairBaselineData": {
+   "type": "object",
+   "description": "The parameters of the Stair to check. Fields that are not given come from the current Stair tool defaults, as in CreateStairs.",
+   "properties": {
+    "baseLinePoints": {
+     "type": "array",
+     "description": "2D coordinates of the stair baseline polyline. Whether the baseline runs along the left edge, the right edge or the center of the flight is the Stair tool's baseline position, taken from the Stair tool defaults: with the baseline on the left edge, the flight lies to the right of it, looking from the first point to the last. The first point is kept; the length of the flight comes from the riser count and going, so the flight does not necessarily end at the last point given. Minimum 2 points for a straight stair, 3+ for L-shaped or U-shaped stairs.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 2
+    },
+    "baseLineArcs": {
+     "type": "array",
+     "description": "Optional. The curved edges of the baseline, as in CreateStairs and as GetDetailsOfElements returns them: begIndex and endIndex are 0-based indices of baseLinePoints, an arc bends one edge (endIndex = begIndex + 1), and arcAngle is not 0 and less than a full turn. Edges without an arc are straight.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "zCoordinate": {
+     "type": "number",
+     "description": "The Z coordinate (absolute elevation) of the stair base."
+    },
+    "floorIndex": {
+     "type": "integer",
+     "description": "Optional floor index. If omitted, derived from zCoordinate."
+    },
+    "totalHeight": {
+     "type": "number",
+     "description": "Total height of the stair.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "flightWidth": {
+     "type": "number",
+     "description": "Width of the stair flight.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "stepNum": {
+     "type": "integer",
+     "description": "Number of risers (steps).",
+     "minimum": 1
+    },
+    "riserHeight": {
+     "type": "number",
+     "description": "Height of each riser.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "treadDepth": {
+     "type": "number",
+     "description": "Depth (going) of each tread.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "finishVisible": {
+     "type": "boolean",
+     "description": "Optional. If false, the tread/riser finishes are hidden and only the stair structure (e.g. a monolith) is modeled."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "baseLinePoints",
+    "zCoordinate"
+   ]
+  },
+  "StairBaselineSolution": {
+   "type": "object",
+   "properties": {
+    "solution": {
+     "$ref": "#/StairBaselineSolutionState"
+    },
+    "baseLinePoints": {
+     "type": "array",
+     "description": "The baseline polyline after the solver ran.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "baseLineArcs": {
+     "type": "array",
+     "description": "The arcs of the baseline after the solver ran, indexing baseLinePoints. Present only when the baseline has arcs.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "totalHeight": {
+     "type": "number",
+     "description": "Total height of the stair after the solver ran."
+    },
+    "flightWidth": {
+     "type": "number",
+     "description": "Width of the stair flight after the solver ran."
+    },
+    "stepNum": {
+     "type": "integer",
+     "description": "The number of risers as given, else the Stair tool default's. Not laid out: the solver checks the baseline only, and CreateStairs picks the riser count for totalHeight within rules (#2526)."
+    },
+    "riserHeight": {
+     "type": "number",
+     "description": "The riser height as given, else the Stair tool default's. Not laid out, like stepNum: CreateStairs picks it within rules."
+    },
+    "treadDepth": {
+     "type": "number",
+     "description": "The going as given, else the Stair tool default's stored going (which can read 0 or 1, #2525). Not laid out: the solver does not lay out the steps."
+    },
+    "rules": {
+     "$ref": "#/StairRules",
+     "description": "The Rules and Standards CreateStairs would create this stair with: the Stair tool defaults' rules, with the going pinned (treadDepthMinValue = treadDepthMaxValue = treadDepth, both applied, and the 2R+G, R+G and R/G rules released) when treadDepth is given, as CreateStairs pins it. Archicad lays the steps out within the applied limits when it creates the stair, so the riser count and riser height it picks for totalHeight must be within riserHeightMinValue..riserHeightMaxValue and the going within treadDepthMinValue..treadDepthMaxValue (each when applied); the stepNum, riserHeight and treadDepth above are only the given values or the tool defaults (#2526)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "solution",
+    "baseLinePoints",
+    "totalHeight",
+    "flightWidth",
+    "stepNum",
+    "riserHeight",
+    "treadDepth",
+    "rules"
+   ]
+  },
+  "StairBaselineSolutionState": {
+   "type": "string",
+   "enum": [
+    "Correct",
+    "Solved",
+    "NotSolved"
+   ],
+   "description": "Correct: the baseline was already valid, nothing changed. Solved: the solver turned it into a valid baseline, returned in baseLinePoints. NotSolved: no valid baseline was found; CreateStairs is likely to fail or create an invalid stair with this input. It is about the baseline only: Correct does not mean that the riser count, riser height and going given fit totalHeight and the rules (#2526)."
+  },
+  "StairBaseLineEdge": {
+   "type": "object",
+   "properties": {
+    "segmentType": {
+     "$ref": "#/StairBaselineSegmentType"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "segmentType"
+   ]
+  },
+  "StairBaseLineVertex": {
+   "type": "object",
+   "properties": {
+    "turnType": {
+     "type": "string",
+     "enum": [
+      "None",
+      "Landing",
+      "Winder",
+      "DividedLanding"
+     ],
+     "description": "The turn at this point. The first and last points take None."
+    },
+    "minLandingStartEdgeOffset": {
+     "type": "number",
+     "description": "Optional, 0 by default. The minimal lead edge offset of a landing turn: makes the landing longer before the turn. Archicad calculates the actual offset, at least this much, to fit the steps (GetDetailsOfElements returns it as landingStartEdgeOffset)."
+    },
+    "minLandingEndEdgeOffset": {
+     "type": "number",
+     "description": "Optional, 0 by default. The minimal trail edge offset of a landing turn: makes the landing longer after the turn. Archicad calculates the actual offset, at least this much (GetDetailsOfElements returns it as landingEndEdgeOffset)."
+    },
+    "winderStepNumBackward": {
+     "type": "integer",
+     "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
+     "minimum": 0
+    },
+    "winderStepNumForward": {
+     "type": "integer",
+     "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
+     "minimum": 0
+    },
+    "numOfWindersType": {
+     "$ref": "#/StairWinderNumType",
+     "description": "Optional, Minimum by default. Whether the number of winders of a Winder turn is the minimum Archicad needs or fixed at winderStepNumBackward and winderStepNumForward."
+    },
+    "winderType": {
+     "$ref": "#/StairWinderType",
+     "description": "Optional, SinglePoint by default. How the winders of a Winder turn are laid out."
+    },
+    "innerWidthOffsetType": {
+     "$ref": "#/StairInnerWidthOffsetType",
+     "description": "Optional, Minimum by default. The type of the riser offsets from the inner corner of a Winder turn: minimum or fixed."
+    },
+    "dividedLandingNumOfWindersType": {
+     "$ref": "#/StairDividedLandingWinderNumType",
+     "description": "Optional, Optimal by default. The winder division method of a DividedLanding turn. Fixed takes dividedLandingFixedNumOfSteps."
+    },
+    "dividedLandingFixedNumOfSteps": {
+     "type": "integer",
+     "description": "Optional, 2 by default. The number of steps on a DividedLanding turn when dividedLandingNumOfWindersType is Fixed (Fixed Number of Goings).",
+     "minimum": 0
+    },
+    "symmetricalLandingOffset": {
+     "type": "boolean",
+     "description": "Optional, false by default. Whether the lead edge offset and the trail edge offset of the landing of this turn are linked (Lead Edge Offset and Trail Edge Offset are linked)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "turnType"
+   ]
+  },
+  "StairWinderNumType": {
+   "type": "string",
+   "description": "The Number of Winders of a winder turn: Minimum (APIWN_Min) or Fixed (APIWN_Fix).",
+   "enum": [
+    "Minimum",
+    "Fixed"
+   ]
+  },
+  "StairWinderType": {
+   "type": "string",
+   "description": "The type of the winders of a winder turn: AuxiliaryWalkingLine (APIWT_DINTurn), TwoPoints (APIWT_NZETurn), SinglePoint (APIWT_SIPTurn) or PrincipalLines (APIWT_AGNTurn).",
+   "enum": [
+    "AuxiliaryWalkingLine",
+    "TwoPoints",
+    "SinglePoint",
+    "PrincipalLines"
+   ]
+  },
+  "StairInnerWidthOffsetType": {
+   "type": "string",
+   "description": "The Riser Offsets from Corner of a winder turn: Minimum (APIIWO_Min) or Fixed (APIIWO_Fix).",
+   "enum": [
+    "Minimum",
+    "Fixed"
+   ]
+  },
+  "StairDividedLandingWinderNumType": {
+   "type": "string",
+   "description": "The winder division method of a divided landing turn: Maximum (APIDWN_Max), Optimal (APIDWN_Optimal), Fixed number of goings (APIDWN_Fix) or Uniform (APIDWN_Uniform).",
+   "enum": [
+    "Maximum",
+    "Optimal",
+    "Fixed",
+    "Uniform"
+   ]
+  },
+  "StairStoryVisibilitySettings": {
+   "type": "object",
+   "properties": {
+    "relevantStories": {
+     "$ref": "#/StairVisibilityStoryRange"
+    },
+    "structures": {
+     "type": "array",
+     "description": "Whether the lines of each structure are shown, per visible or hidden part. Only the given items are changed.",
+     "items": {
+      "$ref": "#/StairStructureLineVisibility"
+     }
+    },
+    "fills": {
+     "type": "array",
+     "description": "Whether the fills of each structure type are shown, per visible or hidden part. Only the given items are changed.",
+     "items": {
+      "$ref": "#/StairStructureFillVisibility"
+     }
+    },
+    "monolithParts": {
+     "type": "array",
+     "description": "Which parts of a monolithic structure are shown, per visible or hidden part. Only the given fields are changed.",
+     "items": {
+      "$ref": "#/StairMonolithPartVisibility"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "relevantStories"
+   ]
+  },
+  "StairStructureLineVisibility": {
+   "type": "object",
+   "properties": {
+    "part": {
+     "$ref": "#/StairSymbolPart",
+     "description": "The visible or the hidden part of the structure (Unknown is refused)."
+    },
+    "structure": {
+     "$ref": "#/StairLineStructureType"
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether its lines are shown."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "part",
+    "structure",
+    "visible"
+   ]
+  },
+  "StairStructureFillVisibility": {
+   "type": "object",
+   "properties": {
+    "part": {
+     "$ref": "#/StairSymbolPart",
+     "description": "The visible or the hidden part of the structure (Unknown is refused)."
+    },
+    "structureType": {
+     "$ref": "#/StairSymbolStructureType"
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether its fill is shown."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "part",
+    "structureType",
+    "visible"
+   ]
+  },
+  "StairMonolithPartVisibility": {
+   "type": "object",
+   "properties": {
+    "part": {
+     "$ref": "#/StairSymbolPart",
+     "description": "The visible or the hidden part of the structure (Unknown is refused)."
+    },
+    "connectionVisible": {
+     "type": "boolean",
+     "description": "Whether the connection lines are shown."
+    },
+    "drainingVisible": {
+     "type": "boolean",
+     "description": "Whether the draining is shown."
+    },
+    "landingLineVisible": {
+     "type": "boolean",
+     "description": "Whether the landing lines are shown."
+    },
+    "structureGoingVisible": {
+     "type": "boolean",
+     "description": "Whether the going lines of the structure are shown."
+    },
+    "structureGoingNosingVisible": {
+     "type": "boolean",
+     "description": "Whether the nosing lines of the structure are shown."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "part"
+   ]
+  },
+  "StairBaselineSegmentType": {
+   "type": "string",
+   "enum": [
+    "Flight",
+    "Landing",
+    "DividedLanding"
+   ],
+   "description": "Flight: steps. Landing: a landing segment, the edge between two landing turns of a U-shaped stair. DividedLanding: a divided landing segment."
+  },
+  "StairHeadroomMethod": {
+   "type": "string",
+   "enum": [
+    "RightAngleToSlope",
+    "VerticallyToSlope",
+    "Unknown"
+   ],
+   "description": "How the headroom is generated: at right angle to the slope of the stair (APIHM_RightAngleToSlope) or vertically to it (APIHM_VerticallyToSlope). GetDetailsOfElements returns Unknown for a value it does not know; CreateStairs and ModifyStairs refuse Unknown."
+  },
+  "StairRiserPosition": {
+   "type": "string",
+   "enum": [
+    "OnTread",
+    "BehindTread"
+   ],
+   "description": "Whether the risers stand on the treads or behind them."
+  },
+  "StairDrainingSide": {
+   "type": "string",
+   "enum": [
+    "Left",
+    "Right"
+   ]
+  },
+  "StairSymbolStructureType": {
+   "type": "string",
+   "description": "The structure the symbol is for: the structure under the stair or the stringers.",
+   "enum": [
+    "UnderStructure",
+    "Stringer"
+   ]
+  },
+  "StairWalkingLineSymbolPosition": {
+   "type": "string",
+   "enum": [
+    "Auto",
+    "Center",
+    "Custom"
+   ],
+   "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos), as CreateStairs and ModifyStairs take it."
+  },
+  "StairSideStructureHeightMeasure": {
+   "type": "string",
+   "description": "How the height above the tread is measured: perpendicular to the stair or vertically.",
+   "enum": [
+    "Perpendicular",
+    "Vertical"
+   ]
+  },
+  "StairVisibilityStoryRange": {
+   "type": "string",
+   "description": "The story range: every story, the stories below the relevant stories, the bottom, middle and top relevant story, or the stories above them.",
+   "enum": [
+    "AllStories",
+    "BelowRelevant",
+    "BottomRelevant",
+    "MiddleRelevant",
+    "TopRelevant",
+    "AboveRelevant"
+   ]
+  },
+  "StairLineStructureType": {
+   "type": "string",
+   "description": "The structure: beam, cantilevered, stringer or monolithic.",
+   "enum": [
+    "Beam",
+    "Cantilevered",
+    "Stringer",
+    "Monolith"
+   ]
+  },
+  "StairStoryVisibilityInput": {
+   "type": "string",
+   "description": "The stories the stair is shown on. The AllRelevant... values let Archicad work out the relevant stories from the stair's height (isAutoOnStoryVisibility true); the others set the shown stories (visibility) to match and isAutoOnStoryVisibility false.",
+   "enum": [
+    "HomeStoryOnly",
+    "HomeAndOneStoryUp",
+    "HomeAndOneStoryDown",
+    "HomeAndOneStoryUpAndDown",
+    "OneStoryUp",
+    "OneStoryDown",
+    "AllStories",
+    "AllRelevantStories",
+    "AllRelevantAndOneStoryUp",
+    "AllRelevantAndOneStoryDown"
+   ]
+  },
+  "StairBreakLineAngleTypeInput": {
+   "type": "string",
+   "description": "How the angle of the break line is given: by breakLineAngle to the vertical or to the horizontal, or worked out from breakLineAngleNumberOfGoings.",
+   "enum": [
+    "AngleToVertical",
+    "AngleToHorizontal",
+    "NumberOfGoings"
+   ]
+  },
+  "StairBreakLinePositionTypeInput": {
+   "type": "string",
+   "description": "Where the break line is: at the floor plan cut plane height, at a custom height or at a given riser.",
+   "enum": [
+    "FloorPlanCutPlaneHeight",
+    "CustomHeight",
+    "AtNthRiser"
+   ]
+  },
+  "StairDrainingSurfaceType": {
+   "type": "string",
+   "description": "Whether the draining is stepped or smooth.",
+   "enum": [
+    "Stepped",
+    "Smooth"
    ]
   }
  }

@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it",
+    "de": "Ein Issue der Revision (Transmittal Set) anlegen, ausgeben oder wieder öffnen, oder Layouts hinzufügen",
+    "es": "Crear un Issue de revisión (transmittal set), emitirlo o reabrirlo, o añadirle layouts",
+    "fr": "Créer un Issue de révision (transmittal set), l’émettre ou le rouvrir, ou y ajouter des layouts",
+    "hi": "Revision Issue (transmittal set) बनाना, उसे issue करना या फिर से खोलना, या उसमें layouts जोड़ना",
+    "it": "Creare un Issue di revisione (transmittal set), emetterlo o riaprirlo, o aggiungervi layout",
+    "ja": "リビジョンの Issue（transmittal set）を作成する、発行または再オープンする、またはレイアウトを追加する",
+    "zh": "创建修订 Issue（transmittal set），发布或重新打开它，或向其中添加布图"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Create, issue and reopen Issues in Archicad&rsquo;s Issue Manager. <a href=\"../archicad-addon/#ModifyRevisionIssues\">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> with &ldquo;Add to Current Transmittal Set&rdquo; adds the layout of the current window to the open Issue.",
+    "de": "Legen Sie Issues im Issue Manager von Archicad an, geben Sie sie dort aus und öffnen Sie sie dort wieder. <a href=\"../archicad-addon/#ModifyRevisionIssues\">ModifyRevisionIssues</a> ändert die ID, die Beschreibung und die benutzerdefinierten Felder eines offenen Issue, und <a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> mit „Add to Current Transmittal Set“ fügt das Layout des aktuellen Fensters dem offenen Issue hinzu.",
+    "es": "Cree, emita y reabra los Issues en el Issue Manager de Archicad. <a href=\"../archicad-addon/#ModifyRevisionIssues\">ModifyRevisionIssues</a> cambia el ID, la descripción y los campos personalizados de un Issue abierto, y <a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> con «Add to Current Transmittal Set» añade el layout de la ventana actual al Issue abierto.",
+    "fr": "Créez, émettez et rouvrez les Issues dans l’Issue Manager d’Archicad. <a href=\"../archicad-addon/#ModifyRevisionIssues\">ModifyRevisionIssues</a> modifie l’ID, la description et les champs personnalisés d’un Issue ouvert, et <a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> avec « Add to Current Transmittal Set » ajoute le layout de la fenêtre active à l’Issue ouvert.",
+    "hi": "Issues को Archicad के Issue Manager में बनाएँ, issue करें और फिर से खोलें। <a href=\"../archicad-addon/#ModifyRevisionIssues\">ModifyRevisionIssues</a> किसी खुले Issue का ID, description और custom fields बदलता है, और “Add to Current Transmittal Set” के साथ <a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> मौजूदा window का layout खुले Issue में जोड़ता है।",
+    "it": "Create, emettete e riaprite gli Issue nell’Issue Manager di Archicad. <a href=\"../archicad-addon/#ModifyRevisionIssues\">ModifyRevisionIssues</a> cambia l’ID, la descrizione e i campi personalizzati di un Issue aperto, e <a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> con «Add to Current Transmittal Set» aggiunge il layout della finestra attuale all’Issue aperto.",
+    "ja": "Issue の作成、発行、再オープンは Archicad の Issue Manager で行ってください。<a href=\"../archicad-addon/#ModifyRevisionIssues\">ModifyRevisionIssues</a> は開いている Issue の ID、説明、カスタムフィールドを変更し、<a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> に「Add to Current Transmittal Set」を指定すると、現在のウィンドウのレイアウトが開いている Issue に追加されます。",
+    "zh": "请在 Archicad 的 Issue Manager 中创建、发布和重新打开 Issue。<a href=\"../archicad-addon/#ModifyRevisionIssues\">ModifyRevisionIssues</a> 可以更改打开的 Issue 的 ID、说明和自定义字段，<a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> 配合“Add to Current Transmittal Set”可以把当前窗口的布图添加到打开的 Issue 中。"
+  },
+  "evidence": "The <code>ACAPI_Revision_*</code> functions (<code>ACAPI_Database.h</code>, AC27&ndash;AC30; <code>APIDb_*RVM*ID</code> in AC25&ndash;AC26) only read Issues, Changes and document revisions, except <code>ACAPI_Revision_ChangeRVMIssue</code>, which &ldquo;modifies the short description, the ID, or the custom data of the given issue&rdquo; and returns <code>APIERR_NOACCESSRIGHT</code> for one that has already been issued. No function creates an Issue, changes its status (<code>API_RVMIssue::issued</code>) or adds a layout to it (AC25&ndash;AC30).",
+  "issues": [
+    4475
+  ]
+}

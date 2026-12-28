@@ -3,12 +3,16 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "ModelActivity.hpp"
 #include "TapirPalette.hpp"
 #include "MissingIndices.hpp"
+#include "GSUnID.hpp"
+#include "BuiltInLibrary.hpp"
 
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <utility>
 
 constexpr double EPS = 0.001;
 constexpr const char* CommandNamespace = "TapirCommand";
@@ -147,7 +151,10 @@ GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameter
         explicit Spinner (const GS::String& name) { ++depth; TapirPalette::BeginCommandSpinner (GS::UniString (name.ToCStr ())); }
         ~Spinner () { TapirPalette::EndCommandSpinner (); --depth; }
     } spinner (mCommand->GetName ());
-    return mCommand->Execute (parameters, processControl);
+    ModelActivity::CommandWatch watch (mCommand->GetName (), parameters);
+    const GS::ObjectState response = mCommand->Execute (parameters, processControl);
+    watch.Finish (response);
+    return response;
 }
 
 void ArchicadSchemaCommand::OnResponseValidationFailed (const GS::ObjectState& response) const
@@ -2889,13 +2896,11 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     if (!resolved) {
         return false;
     }
-#if defined (ServerMainVers_2700)
     const GS::Optional<API_Guid> projectMapItem = FindProjectMapItemOfWorksheetOrDetail (database);
     if (projectMapItem.HasValue ()) {
         const GS::UniString guidStr = APIGuidToString (projectMapItem.Get ());
         return ACAPI_View_GoToView (guidStr.ToCStr ().Get ()) == NoError;
     }
-#endif
     // #3159: any other database whose window was never opened (a section or an elevation just
     // made by CreateSections or by hand) gets one when its window is opened, as ChangeWindow does.
     if (database.typeID == APIWind_SectionID || database.typeID == APIWind_ElevationID || database.typeID == APIWind_InteriorElevationID) {
@@ -3247,4 +3252,52 @@ const char* RenovationStatusToString (API_RenovationStatusType status)
         case API_DemolishedStatus: return "Demolished";
         default:                   return "Undefined";
     }
+}
+
+// Maps an arc of a CreateProfiles newSkins contour (begIndex/endIndex 0-based within the contour's own
+// polygonCoordinates, nVertices of them) onto the contour's closed vertex list, in which the closing edge
+// ends at the repeated first vertex, index nVertices (see BuildHatchPolygonGeometry). The arc must lie on
+// one edge of the contour, in either direction; the closing edge may be given as nVertices-1 -> 0 (as
+// CreateSlabs takes it) or nVertices-1 -> nVertices. The edge is always returned forward (i -> i+1), as
+// Archicad's polygons store their arcs; outReversed is true when the arc was given backwards, and its
+// arcAngle must then be negated to describe the same arc. Returns false for an arc that is not on an
+// edge of the contour.
+bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed)
+{
+    if (nVertices < 3 || begIndex < 0 || endIndex < 0 || begIndex > nVertices || endIndex > nVertices) {
+        return false;
+    }
+    const Int32 beg = begIndex % nVertices;
+    const Int32 end = endIndex % nVertices;
+    if ((beg + 1) % nVertices == end) {
+        outBegIndex = beg;
+        outEndIndex = beg + 1;
+        outReversed = false;
+        return true;
+    }
+    if ((end + 1) % nVertices == beg) {
+        outBegIndex = end;
+        outEndIndex = end + 1;
+        outReversed = true;
+        return true;
+    }
+    return false;
+}
+
+// The main GUID of the built-in railing component subtype with the international name subtypeName, the same in
+// every language's library while its name is not: German Archicad's library has no part named "Railing Post
+// Component". Null when subtypeName is none of these subtypes or Archicad gives no id for it.
+GS::Guid GetBuiltInRailingSubtypeMainGuid (const GS::UniString& subtypeName)
+{
+    static const std::pair<const char*, BL::BuiltInLibPartID> subtypes[] = {
+        { "Railing Rail Component", BL::BuiltInLibPartID::RailingRailComponentLibPartID },
+        { "Railing Post Component", BL::BuiltInLibPartID::RailingPostComponentLibPartID },
+        { "Railing End Component", BL::BuiltInLibPartID::RailingEndComponentLibPartID }
+    };
+    for (const auto& subtype : subtypes) {
+        if (GS::UniString (subtype.first) == subtypeName) {
+            return BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (subtype.second).GetMainGuid ();
+        }
+    }
+    return GS::Guid ();
 }

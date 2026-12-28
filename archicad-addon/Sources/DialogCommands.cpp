@@ -5,6 +5,7 @@
 #include "ResourceIds.hpp"
 
 #include "DGModule.hpp"
+#include "DGLowLevelKeyboardHandling.hpp"
 #include "HashTable.hpp"
 
 namespace {
@@ -1164,7 +1165,8 @@ class QuickPickDialog :
     public DG::PanelObserver,
     public DG::ButtonItemObserver,
     public DG::TextEditBaseObserver,
-    public DG::ListBoxObserver
+    public DG::ListBoxObserver,
+    public DG::LowLevelKeyboardHandler
 {
 public:
     QuickPickDialog (const GS::UniString& title, const GS::UniString& prompt, const GS::Array<QuickPickItem>& quickPickItems,
@@ -1180,9 +1182,7 @@ public:
         items (quickPickItems),
         multiSelect (isMultiSelect),
         allowCustomText (isCustomTextAllowed),
-        chosen (preselected),
-        upKeyId (0),
-        downKeyId (0)
+        chosen (preselected)
     {
         SetTitle (title);
         promptText.SetText (prompt);
@@ -1201,8 +1201,7 @@ public:
 
         Refilter ();
 
-        upKeyId = RegisterHotKey (DG::Key::Up);
-        downKeyId = RegisterHotKey (DG::Key::Down);
+        DG::LowLevelKeyboardHandler::InstallHandler (*this);
         Attach (*this);
         okButton.Attach (*this);
         cancelButton.Attach (*this);
@@ -1212,6 +1211,7 @@ public:
 
     virtual ~QuickPickDialog ()
     {
+        DG::LowLevelKeyboardHandler::RemoveHandler (*this);
         Detach (*this);
         okButton.Detach (*this);
         cancelButton.Detach (*this);
@@ -1272,7 +1272,8 @@ private:
     // it is still listed, else the first row is; a multiple selection list shows the items chosen as selected.
     void Refilter ()
     {
-        const GS::UniString filter = GetLowerCasedString (searchEdit.GetText ());
+        filteredText = searchEdit.GetText ();
+        const GS::UniString filter = GetLowerCasedString (filteredText);
         GS::Array<GS::UniString> words;
         filter.Split (" \t", GS::UniString::SkipEmptyParts, &words);
 
@@ -1317,6 +1318,15 @@ private:
 
         countText.SetText (GS::UniString::Printf ("%u of %u", shownItems.GetSize (), items.GetSize ()));
         UpdateOkButton ();
+    }
+
+    // Archicad reports a typed text only about a second later (TextEditChanged, seen in 30), so a key or OK pressed
+    // right after typing would still act on the list of the text before.
+    void RefilterIfTyped ()
+    {
+        if (searchEdit.GetText () != filteredText) {
+            Refilter ();
+        }
     }
 
     // Reads the rows selected in the list into chosen; in a multiple selection list the items the filter hides keep
@@ -1379,15 +1389,27 @@ private:
         ReadSelection ();
     }
 
-    virtual void PanelHotkeyPressed (const DG::PanelHotKeyEvent& ev, bool* processed) override
+    // Up and Down while the search field has the focus. The field takes these keys before a hot key of the dialog
+    // sees them (tried in Archicad 30), so they are taken before the field, as Archicad's own searchable lists do. In
+    // the list itself they work as in every list.
+    using DG::LowLevelKeyboardHandler::KeyPressed;
+    virtual DG::EventHandlerResultType KeyPressed (const DG::Key::Code& code, DG::Item** /*item*/) override
     {
-        if (ev.GetKeyId () == upKeyId) {
-            MoveSelection (-1);
-            *processed = true;
-        } else if (ev.GetKeyId () == downKeyId) {
-            MoveSelection (1);
-            *processed = true;
+        short focusDialog = 0;
+        short focusItem = 0;
+        DGGetFocus (GetId (), &focusDialog, &focusItem);
+        if (!code.IsSpecial () || focusDialog != GetId () || focusItem != ID_QUICK_PICK_DIALOG_SEARCH) {
+            return DG::NotProcessedEvent;
         }
+        RefilterIfTyped ();
+        if (code.GetSpecialKey () == DG::Key::Up) {
+            MoveSelection (-1);
+        } else if (code.GetSpecialKey () == DG::Key::Down) {
+            MoveSelection (1);
+        } else {
+            return DG::NotProcessedEvent;
+        }
+        return DG::ProcessedEvent;
     }
 
     virtual void PanelOpened (const DG::PanelOpenEvent&) override
@@ -1398,7 +1420,10 @@ private:
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override
     {
         if (ev.GetSource () == &okButton) {
-            PostCloseRequest (DG::ModalDialog::Accept);
+            RefilterIfTyped ();
+            if (okButton.IsEnabled ()) {
+                PostCloseRequest (DG::ModalDialog::Accept);
+            }
         } else if (ev.GetSource () == &cancelButton) {
             PostCloseRequest (DG::ModalDialog::Cancel);
         }
@@ -1406,7 +1431,7 @@ private:
 
     virtual void TextEditChanged (const DG::TextEditChangeEvent&) override
     {
-        Refilter ();
+        RefilterIfTyped ();
     }
 
     virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent&) override
@@ -1435,8 +1460,7 @@ private:
     const bool                      allowCustomText;
     GS::Array<bool>                 chosen;       // per item
     GS::Array<UIndex>               shownItems;   // the item of each row
-    short                           upKeyId;
-    short                           downKeyId;
+    GS::UniString                   filteredText; // the text the list was filtered by last
 };
 
 }

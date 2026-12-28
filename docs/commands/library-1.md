@@ -2,7 +2,7 @@
 
 # Tapir commands: Library Commands, part 1 of 3
 
-26 commands of this group (GetLibraries to SetGDLDate), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/library.md](https://archicad-api.com/commands/library.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+25 commands of this group (GetLibraries to GetGDLDate), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/library.md](https://archicad-api.com/commands/library.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Library Commands
 
@@ -131,12 +131,12 @@ Group: Library Commands. Added in Tapir 1.5.9. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `libraries` (array of LibraryLocation, required): Local library folders or container files, by absolute path.
+- `libraries` (array of LibraryLocation or Library, required): The local library folders or container files to load, by absolute path; the local libraries loaded now that are not in the list are unloaded. The libraries GetLibraries returns can be given as they are, so its answer sets the list back: an item whose type is not LocalLibrary is skipped, as built-in, embedded, server and web libraries stay loaded as they are.
 
 
 Grasshopper: `SetLibrariesComponent`
 
-Example: [archicad-addon/Examples/Library/SetLibraries.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraries.py): Sets the project's local libraries with SetLibraries: the current ones plus an empty temporary folder. The original list of local libraries is set back at the end. Built-in, embedded, server and web libraries are not touched.
+Example: [archicad-addon/Examples/Library/SetLibraries.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraries.py): Sets the project's local libraries with SetLibraries: the current ones plus an empty temporary folder. The list GetLibraries returned is set back at the end as it is: SetLibraries skips the libraries in it that are not local, as built-in, embedded, server and web libraries are not touched.
 
 ### AddLibraries
 
@@ -378,7 +378,7 @@ Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 Parameters:
 
 - `add` (array of LibraryLocation): Library folders or container files to add, by absolute path.
-- `remove` (array of LibraryToRemove): Loaded libraries to remove, each by its name or by its path.
+- `remove` (array of LibraryToRemove): Loaded libraries to remove, each by its name or by its path. Only the library on the given path is removed, also when another loaded library has the same name; a name that several loaded libraries have is refused, as it does not say which one to remove. The list is read back after the change: an item fails when its library is still loaded, or when Archicad removed another library in its place, which is then loaded again.
 
 Returns:
 
@@ -458,21 +458,6 @@ Returns:
 Grasshopper: `GetGDLDateComponent`
 
 Example: [archicad-addon/Examples/Library/GetGDLDate.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/GetGDLDate.py): Gets the date GDL scripts see with GetGDLDate, as year, month, day, hour, minute and second.
-
-### SetGDLDate
-
-Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them. Useful to test date-dependent library parts; set the value read with GetGDLDate back to restore it.
-
-Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#SetGDLDate
-
-Parameters:
-
-- `date` (GDLDate, required): The date GDL scripts should see, in the format GetGDLDate returns.
-
-
-Grasshopper: `SetGDLDateComponent`
-
-Example: [archicad-addon/Examples/Library/SetGDLDate.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetGDLDate.py): Sets the date GDL scripts see with SetGDLDate. Sets the value read with GetGDLDate, so the date stays unchanged; give another date (year, month, day, hour, minute and second) to test date-dependent library parts, then set the original back.
 
 ## Shared schema definitions
 
@@ -602,7 +587,7 @@ object
 - `name` (string, required): The name of the new library part, as shown in the library and used by CreateObjects as libraryPartName.
 - `parentId` (string): The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required. The General GDL Object (the root subtype) cannot be the parent: use the Model Element or one of its subtypes. The parent must be a subtype template (isSubtype): a part below another part is saved without a unique ID, so it is refused.
 - `isSubtype` (boolean): Optional, false by default. When true, the new library part is a subtype template, so other library parts can be made below it (parentId or parentName) (a parent must be one).
-- `parentName` (string): The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given.
+- `parentName` (string): The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given. The built-in railing component subtypes are also found by their international names ('Railing Post Component', 'Railing Rail Component', 'Railing End Component') in an Archicad of another language, whose library names them differently.
 - `type` (LibraryPartType): Optional. The type of the new library part. By default the type of the parent found by parentName or by a parentId GUID, and Object otherwise.
 - `path` (string): Optional. The relative path of the .gsm file inside the embedded library, the same kind of path AddFilesToEmbeddedLibrary takes as outputPath. By default '<name>.gsm'.
 - `a` (number): Optional. The default value of the A (X size) parameter. 1.0 by default.

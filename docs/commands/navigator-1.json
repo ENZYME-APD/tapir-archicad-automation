@@ -146,7 +146,7 @@
    "name": "UpdateDrawings",
    "group": "Navigator Commands",
    "version": "1.1.4",
-   "description": "Performs a drawing update on the given elements.",
+   "description": "Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true only when all were updated. Available from Archicad 27.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -160,7 +160,23 @@
     ]
    },
    "outputSchema": {
-    "$ref": "#/ExecutionResult"
+    "type": "object",
+    "description": "success is true only when every given Drawing was updated; otherwise error says how many were not, and executionResults which.",
+    "properties": {
+     "success": {
+      "type": "boolean"
+     },
+     "error": {
+      "$ref": "#/Error"
+     },
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "success"
+    ]
    },
    "grasshopperComponents": [
     "UpdateDrawingsComponent"
@@ -245,7 +261,8 @@
     "type": "object",
     "properties": {
      "databases": {
-      "$ref": "#/Databases"
+      "$ref": "#/DatabaseIdsOrErrors",
+      "description": "The database of each navigator item of the input, in the same order; an error for an item that is not found or has no database."
      }
     },
     "additionalProperties": false,
@@ -321,22 +338,7 @@
      "detailsData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "minLength": 1
-        },
-        "referenceId": {
-         "type": "string",
-         "minLength": 1
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name",
-        "referenceId"
-       ]
+       "$ref": "#/DetailWorksheetCreationData"
       }
      }
     },
@@ -390,22 +392,7 @@
      "worksheetsData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "minLength": 1
-        },
-        "referenceId": {
-         "type": "string",
-         "minLength": 1
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name",
-        "referenceId"
-       ]
+       "$ref": "#/DetailWorksheetCreationData"
       }
      }
     },
@@ -460,24 +447,7 @@
       "type": "array",
       "description": "One item per new 3D Document.",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "minLength": 1,
-         "description": "The name of the new 3D Document."
-        },
-        "referenceId": {
-         "type": "string",
-         "minLength": 1,
-         "description": "The reference ID of the new 3D Document."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name",
-        "referenceId"
-       ]
+       "$ref": "#/Document3DCreationData"
       }
      }
     },
@@ -531,52 +501,7 @@
      "detailMarkersData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "clipPolygon": {
-         "type": "array",
-         "description": "The boundary of the cut out area, at least 3 points, without repeating the first one.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 3
-        },
-        "polygonArcs": {
-         "type": "array",
-         "description": "Optional arcs of the boundary, with indices into clipPolygon.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        },
-        "markerCoordinate": {
-         "$ref": "#/Coordinate2D",
-         "description": "Where the marker symbol is placed. Default is the first point of clipPolygon."
-        },
-        "angle": {
-         "type": "number",
-         "description": "Rotation of the marker symbol in radians. Default is that of the tool defaults."
-        },
-        "name": {
-         "type": "string",
-         "description": "Name of the new viewpoint. Default is that of the tool defaults."
-        },
-        "id": {
-         "type": "string",
-         "description": "Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults."
-        },
-        "floorIndex": {
-         "type": "integer",
-         "description": "Story of the marker when it is placed on a floor plan. Default is the current story."
-        },
-        "constructionElementsOnly": {
-         "type": "boolean",
-         "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "clipPolygon"
-       ]
+       "$ref": "#/DetailWorksheetMarkerCreationData"
       }
      }
     },
@@ -619,52 +544,7 @@
      "worksheetMarkersData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "clipPolygon": {
-         "type": "array",
-         "description": "The boundary of the cut out area, at least 3 points, without repeating the first one.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 3
-        },
-        "polygonArcs": {
-         "type": "array",
-         "description": "Optional arcs of the boundary, with indices into clipPolygon.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        },
-        "markerCoordinate": {
-         "$ref": "#/Coordinate2D",
-         "description": "Where the marker symbol is placed. Default is the first point of clipPolygon."
-        },
-        "angle": {
-         "type": "number",
-         "description": "Rotation of the marker symbol in radians. Default is that of the tool defaults."
-        },
-        "name": {
-         "type": "string",
-         "description": "Name of the new viewpoint. Default is that of the tool defaults."
-        },
-        "id": {
-         "type": "string",
-         "description": "Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults."
-        },
-        "floorIndex": {
-         "type": "integer",
-         "description": "Story of the marker when it is placed on a floor plan. Default is the current story."
-        },
-        "constructionElementsOnly": {
-         "type": "boolean",
-         "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "clipPolygon"
-       ]
+       "$ref": "#/DetailWorksheetMarkerCreationData"
       }
      }
     },
@@ -764,6 +644,10 @@
          "minimum": 1,
          "maximum": 255,
          "description": "The new pen of the marker symbol, the library part placed as the marker (its markerId in GetDetailsOfElements)."
+        },
+        "markerReference": {
+         "$ref": "#/SectionMarkerReference",
+         "description": "The new Marker Reference of the marker (API_DetailType::linkData), as for a Section: markerType Unlinked makes it an unlinked marker, Linked links an unlinked or a linked marker to a viewpoint or a view, referToDrawing whether it refers to the drawing; a source marker cannot be made again. GetDetailsOfElements reads it back as linkData. Everything is read back: what Archicad does not keep fails the item, and the marker is put back."
         }
        },
        "additionalProperties": false,
@@ -812,82 +696,7 @@
      "layoutsData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "masterLayoutName": {
-         "type": "string",
-         "minLength": 1
-        },
-        "masterNavigatorItemId": {
-         "$ref": "#/NavigatorItemId"
-        },
-        "layoutName": {
-         "type": "string",
-         "minLength": 1
-        },
-        "parentNavigatorItemId": {
-         "$ref": "#/NavigatorItemId"
-        },
-        "previousNavigatorItemId": {
-         "$ref": "#/NavigatorItemId",
-         "description": "The sibling after which the new layout is placed, as in MoveNavigatorItem. It must be a child of parentNavigatorItemId (or of the Layout Book root when that is omitted). Cannot be combined with position."
-        },
-        "position": {
-         "$ref": "#/LayoutInsertionPosition",
-         "description": "Archicad inserts new layouts at the first place, which renumbers the sheets after them; \"last\" appends it after the existing children instead. Cannot be combined with previousNavigatorItemId."
-        },
-        "paperWidth": {
-         "type": "number",
-         "description": "Optional paper width in mm, used together with paperHeight. Sets the size of the new layout, and of the master layout when this command creates it from masterLayoutName: a new master starts with the template's default size, which layoutParameters cannot change. An existing master keeps its size. Wins over layoutParameters.horizontalSize."
-        },
-        "paperHeight": {
-         "type": "number",
-         "description": "Optional paper height in mm, used together with paperWidth. See paperWidth. Wins over layoutParameters.verticalSize."
-        },
-        "layoutParameters": {
-         "type": "object",
-         "properties": {
-          "horizontalSize": {
-           "type": "number"
-          },
-          "verticalSize": {
-           "type": "number"
-          },
-          "leftMargin": {
-           "type": "number"
-          },
-          "topMargin": {
-           "type": "number"
-          },
-          "rightMargin": {
-           "type": "number"
-          },
-          "bottomMargin": {
-           "type": "number"
-          },
-          "customLayoutNumber": {
-           "type": "string",
-           "description": "The layout's own number, used when customLayoutNumbering is true. It only replaces this layout's displayed number: the layout still counts in its subset's numbering, so the sheets after it are renumbered. Use doNotIncludeInNumbering to leave it out."
-          },
-          "customLayoutNumbering": {
-           "type": "boolean",
-           "description": "Use customLayoutNumber instead of the automatic number. Does not leave the layout out of the subset's numbering; see doNotIncludeInNumbering."
-          },
-          "doNotIncludeInNumbering": {
-           "type": "boolean",
-           "description": "Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change."
-          },
-          "displayMasterLayoutBelow": {
-           "type": "boolean"
-          }
-         },
-         "additionalProperties": false
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "layoutName"
-       ]
+       "$ref": "#/LayoutCreationData"
       }
      }
     },
@@ -943,47 +752,7 @@
      "subsetsData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "minLength": 1
-        },
-        "parentNavigatorItemId": {
-         "$ref": "#/NavigatorItemId"
-        },
-        "ownPrefix": {
-         "type": "string"
-        },
-        "customNumber": {
-         "type": "string"
-        },
-        "numberingStyle": {
-         "$ref": "#/NumberingStyle"
-        },
-        "startAt": {
-         "type": "integer"
-        },
-        "continueNumbering": {
-         "type": "boolean"
-        },
-        "useUpperPrefix": {
-         "type": "boolean"
-        },
-        "includeToIDSequence": {
-         "type": "boolean"
-        },
-        "customNumbering": {
-         "type": "boolean"
-        },
-        "addOwnPrefix": {
-         "type": "boolean"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name"
-       ]
+       "$ref": "#/LayoutSubsetCreationData"
       }
      }
     },
@@ -1013,8 +782,8 @@
    "example": {
     "path": "archicad-addon/Examples/Navigator/CreateLayoutSubset.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateLayoutSubset.py",
-    "description": "Creates a Layout Book subset with its own ID prefix and numbering, using CreateLayoutSubset. The new subset stays in the Layout Book: subsets cannot be deleted through the Archicad API.",
-    "code": "\"\"\"Creates a Layout Book subset with its own ID prefix and numbering, using CreateLayoutSubset.\n\nThe new subset stays in the Layout Book: subsets cannot be deleted through the Archicad API.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateLayoutSubset', {\n    'subsetsData': [{\n        'name': 'Tapir Example Subset',\n        'addOwnPrefix': True,\n        'ownPrefix': 'TX',\n        'numberingStyle': '01',\n        'startAt': 1\n    }]\n}))\n"
+    "description": "Creates a Layout Book subset with its own ID prefix and numbering, using CreateLayoutSubset. The new, empty subset is deleted again at the end (from Archicad 29 on, before that it stays in the Layout Book).",
+    "code": "\"\"\"Creates a Layout Book subset with its own ID prefix and numbering, using CreateLayoutSubset.\n\nThe new, empty subset is deleted again at the end (from Archicad 29 on, before that it stays in the Layout Book).\n\"\"\"\nimport aclib\n\nsubset = aclib.RunTapirCommand ('CreateLayoutSubset', {\n    'subsetsData': [{\n        'name': 'Tapir Example Subset',\n        'addOwnPrefix': True,\n        'ownPrefix': 'TX',\n        'numberingStyle': '01',\n        'startAt': 1\n    }]\n})['navigatorItems'][0]\naclib.PrintJson (subset)\naclib.RunTapirCommand ('DeleteNavigatorItems', {'navigatorItemIds': [{'navigatorItemId': subset['navigatorItemId']}]})\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLayoutSubset"
   },
@@ -1073,7 +842,7 @@
    "name": "ChangeLayoutSubsetSettings",
    "group": "Navigator Commands",
    "version": "2.0.1",
-   "description": "Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API can neither change the settings of a subset nor delete one, so a new subset is created with the changed settings right after the old one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete it in Archicad. These navigator functions are not undoable.",
+   "description": "Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API cannot change the settings of a subset, so a new subset is created with the changed settings right after the old one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad. These navigator functions are not undoable.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1119,8 +888,8 @@
    "example": {
     "path": "archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py",
-    "description": "Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings. Creates a subset with one layout first. The command moves the layout into a new subset with the new settings and leaves the old subset empty; the layout and its master are deleted at the end, the two subsets stay in the Layout Book: subsets cannot be deleted through the Archicad API.",
-    "code": "\"\"\"Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings.\n\nCreates a subset with one layout first. The command moves the layout into a new subset with the new\nsettings and leaves the old subset empty; the layout and its master are deleted at the end, the two\nsubsets stay in the Layout Book: subsets cannot be deleted through the Archicad API.\n\"\"\"\nimport aclib\n\nsubset = aclib.RunTapirCommand ('CreateLayoutSubset', {\n    'subsetsData': [{'name': 'Tapir Example Subset', 'addOwnPrefix': True, 'ownPrefix': 'TA', 'numberingStyle': '001', 'startAt': 1}]\n})['navigatorItems'][0]\nlayout = aclib.RunTapirCommand ('CreateLayout', {\n    'layoutsData': [{'layoutName': 'Tapir Example Layout', 'masterLayoutName': 'Tapir Example Master', 'parentNavigatorItemId': subset['navigatorItemId']}]\n})['databases'][0]\n\nchanged = aclib.RunTapirCommand ('ChangeLayoutSubsetSettings', {\n    'subsets': [{'navigatorItemId': subset['navigatorItemId'], 'settings': {'ownPrefix': 'TB', 'numberingStyle': '01', 'startAt': 10}}]\n})['subsets'][0]\naclib.PrintJson (changed)\naclib.PrintJson (aclib.RunTapirCommand ('GetLayoutSubsetSettings', {'navigatorItemIds': [{'navigatorItemId': changed['navigatorItemId']}]}))\n\n# The layout and its master, created above, are deleted again.\nlayoutBook = aclib.RunTapirCommand ('GetNavigatorItemTree', {'navigatorMapId': 'LayoutBook'})['navigatorItemTree']\nmaster = aclib.RunTapirCommand ('GetLayoutSettings', {'layoutDatabaseIds': [{'databaseId': layout['databaseId']}]})['layoutSettings'][0]['masterNavigatorItemId']\nnewSubsetGuid = changed['navigatorItemId']['guid'].lower ()\nnewSubsetItems = [child['navigatorItem'] for child in layoutBook.get ('children', [])\n                  if child['navigatorItem']['navigatorItemId']['guid'].lower () == newSubsetGuid]\nlayouts = newSubsetItems[0].get ('children', []) if newSubsetItems else []\naclib.RunTapirCommand ('DeleteNavigatorItems', {\n    'navigatorItemIds': [{'navigatorItemId': child['navigatorItem']['navigatorItemId']} for child in layouts] + [{'navigatorItemId': master}]\n})\n"
+    "description": "Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings. Creates a subset with one layout first. The command moves the layout into a new subset with the new settings and leaves the old subset empty; at the end the two subsets, the layout and its master are deleted (from Archicad 29 on, before that they stay in the Layout Book).",
+    "code": "\"\"\"Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings.\n\nCreates a subset with one layout first. The command moves the layout into a new subset with the new\nsettings and leaves the old subset empty; at the end the two subsets, the layout and its master are\ndeleted (from Archicad 29 on, before that they stay in the Layout Book).\n\"\"\"\nimport aclib\n\nsubset = aclib.RunTapirCommand ('CreateLayoutSubset', {\n    'subsetsData': [{'name': 'Tapir Example Subset', 'addOwnPrefix': True, 'ownPrefix': 'TA', 'numberingStyle': '001', 'startAt': 1}]\n})['navigatorItems'][0]\nlayout = aclib.RunTapirCommand ('CreateLayout', {\n    'layoutsData': [{'layoutName': 'Tapir Example Layout', 'masterLayoutName': 'Tapir Example Master', 'parentNavigatorItemId': subset['navigatorItemId']}]\n})['databases'][0]\n\nchanged = aclib.RunTapirCommand ('ChangeLayoutSubsetSettings', {\n    'subsets': [{'navigatorItemId': subset['navigatorItemId'], 'settings': {'ownPrefix': 'TB', 'numberingStyle': '01', 'startAt': 10}}]\n})['subsets'][0]\naclib.PrintJson (changed)\naclib.PrintJson (aclib.RunTapirCommand ('GetLayoutSubsetSettings', {'navigatorItemIds': [{'navigatorItemId': changed['navigatorItemId']}]}))\n\n# The two subsets, the layout and its master, created above, are deleted again.\nmaster = aclib.RunTapirCommand ('GetLayoutSettings', {'layoutDatabaseIds': [{'databaseId': layout['databaseId']}]})['layoutSettings'][0]['masterNavigatorItemId']\naclib.RunTapirCommand ('DeleteNavigatorItems', {\n    'navigatorItemIds': [{'navigatorItemId': changed['navigatorItemId']}, {'navigatorItemId': changed['oldNavigatorItemId']}, {'navigatorItemId': master}],\n    'deleteSubsetContents': True\n})\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeLayoutSubsetSettings"
   },
@@ -1128,78 +897,14 @@
    "name": "CreateDrawings",
    "group": "Navigator Commands",
    "version": "1.4.0",
-   "description": "Creates Drawing elements on the specified or active layout from navigator items.",
+   "description": "Creates Drawing elements on the specified or active layout from navigator items. A layout given by layoutDatabaseId need not be opened first, and the front window stays as it was. The Drawings of each layout are one undo step.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "drawingsData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "navigatorItemId": {
-         "$ref": "#/NavigatorItemId"
-        },
-        "layoutDatabaseId": {
-         "$ref": "#/DatabaseId"
-        },
-        "name": {
-         "type": "string",
-         "minLength": 1,
-         "description": "Custom title name of the new Drawing. Giving a name implies nameType CustomName unless nameType is set explicitly."
-        },
-        "nameType": {
-         "$ref": "#/DrawingNameType",
-         "description": "Defaults to CustomName when name is given, otherwise to the Drawing tool's current default."
-        },
-        "position": {
-         "$ref": "#/Coordinate2D",
-         "description": "Where the Drawing is placed on the layout, in meters; this becomes its pos. Without clipPolygon it is the lower left corner of the Drawing (before rotation). With clipPolygon it is the point where the origin of the source view lands (on a floor plan the project origin), also when the source view stores its zoom: a model point (x, y) appears at position + scale * drawing scale * (x, y), rotated by angle, and the clipPolygon chooses which part is shown."
-        },
-        "scale": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0."
-        },
-        "angle": {
-         "type": "number",
-         "description": "Rotation angle of the drawing in radians. Defaults to the Drawing tool's current default."
-        },
-        "drawingScale": {
-         "type": "number",
-         "description": "Ignored: Archicad takes the scale from the source view (API_DrawingType::drawingScale is output only). GetDetailsOfElements returns the scale the Drawing got."
-        },
-        "modelOffset": {
-         "$ref": "#/Coordinate2D",
-         "description": "Offset of the model origin within the drawing, in model meters. Archicad uses it only with clipPolygon and then adds modelOffset * drawing scale (times scale, rotated by angle) to the new Drawing's pos; without clipPolygon it is ignored. Defaults to the Drawing tool's current default."
-        },
-        "anchorPoint": {
-         "$ref": "#/DrawingAnchorPoint",
-         "description": "The node of the drawing's bounding box the drawing is placed by. Used only when useOwnOriginAsAnchor is false; giving anchorPoint makes useOwnOriginAsAnchor default to false. Defaults to Center."
-        },
-        "useOwnOriginAsAnchor": {
-         "type": "boolean",
-         "description": "Whether the drawing is placed by its own origin instead of anchorPoint. Defaults to false when anchorPoint is given, otherwise to the Drawing tool's current default."
-        },
-        "clipPolygon": {
-         "type": "array",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 3,
-         "description": "Optional polygon to clip the drawing with, in layout coordinates (meters on the layout, the same coordinate system as position) - not the coordinates of the source view's model. Stored as given: position, angle, scale and modelOffset are not applied to it, and it does not move the content (see position)."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "navigatorItemId",
-        "position"
-       ]
+       "$ref": "#/DrawingCreationData"
       }
      }
     },
@@ -1332,61 +1037,7 @@
      "layoutSettings": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "layoutName": {
-         "type": "string"
-        },
-        "horizontalSize": {
-         "type": "number"
-        },
-        "verticalSize": {
-         "type": "number"
-        },
-        "leftMargin": {
-         "type": "number"
-        },
-        "topMargin": {
-         "type": "number"
-        },
-        "rightMargin": {
-         "type": "number"
-        },
-        "bottomMargin": {
-         "type": "number"
-        },
-        "customLayoutNumber": {
-         "type": "string"
-        },
-        "customLayoutNumbering": {
-         "type": "boolean"
-        },
-        "doNotIncludeInNumbering": {
-         "type": "boolean"
-        },
-        "displayMasterLayoutBelow": {
-         "type": "boolean"
-        },
-        "masterLayoutDatabaseId": {
-         "$ref": "#/DatabaseId",
-         "description": "The database of the master layout of the layout. Not present for master layouts."
-        },
-        "masterNavigatorItemId": {
-         "$ref": "#/NavigatorItemId",
-         "description": "The Layout Book navigator item of the master layout of the layout. Not present for master layouts."
-        },
-        "masterLayoutName": {
-         "type": "string",
-         "description": "The name of the master layout of the layout. Not present for master layouts."
-        },
-        "customData": {
-         "type": "array",
-         "items": {
-          "$ref": "#/LayoutCustomData"
-         }
-        }
-       },
-       "additionalProperties": false
+       "$ref": "#/LayoutSettingsOrError"
       }
      }
     },
@@ -1417,69 +1068,7 @@
      "layoutsData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "layoutDatabaseId": {
-         "$ref": "#/DatabaseId"
-        },
-        "layoutNavigatorItemId": {
-         "$ref": "#/NavigatorItemId"
-        },
-        "layoutName": {
-         "type": "string",
-         "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead."
-        },
-        "horizontalSize": {
-         "type": "number"
-        },
-        "verticalSize": {
-         "type": "number"
-        },
-        "leftMargin": {
-         "type": "number"
-        },
-        "topMargin": {
-         "type": "number"
-        },
-        "rightMargin": {
-         "type": "number"
-        },
-        "bottomMargin": {
-         "type": "number"
-        },
-        "customLayoutNumber": {
-         "type": "string"
-        },
-        "customLayoutNumbering": {
-         "type": "boolean"
-        },
-        "doNotIncludeInNumbering": {
-         "type": "boolean"
-        },
-        "showMasterBelow": {
-         "type": "boolean"
-        },
-        "masterNavigatorItemId": {
-         "$ref": "#/NavigatorItemId",
-         "description": "The master layout to assign to the layout, as its Layout Book navigator item. Only layouts can be given a master layout, master layouts cannot."
-        },
-        "masterLayoutDatabaseId": {
-         "$ref": "#/DatabaseId",
-         "description": "The master layout to assign to the layout, as its database. Used when masterNavigatorItemId is not given."
-        },
-        "masterLayoutName": {
-         "type": "string",
-         "minLength": 1,
-         "description": "The master layout to assign to the layout, by name. Used when neither masterNavigatorItemId nor masterLayoutDatabaseId is given."
-        },
-        "customData": {
-         "type": "array",
-         "items": {
-          "$ref": "#/LayoutCustomDataToSet"
-         }
-        }
-       },
-       "additionalProperties": false
+       "$ref": "#/LayoutSettingsModificationData"
       }
      }
     },
@@ -1641,7 +1230,8 @@
     "description": "The model view option combination to find, given by id or by name.",
     "properties": {
      "modelViewOptionId": {
-      "$ref": "#/ModelViewOptionId"
+      "$ref": "#/ModelViewOptionId",
+      "description": "The id an earlier answer gave, when Archicad gives the combination one; give the name otherwise."
      },
      "name": {
       "type": "string",
@@ -1696,8 +1286,8 @@
    "example": {
     "path": "archicad-addon/Examples/Navigator/FindModelViewOption.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/FindModelViewOption.py",
-    "description": "Finds the first named model view option combination by its name with FindModelViewOption, then by its id. Requires Archicad 27 or later.",
-    "code": "\"\"\"Finds the first named model view option combination by its name with FindModelViewOption, then by its id.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\n# Archicad may list a combination without a name once the view options of a window changed.\nnames = [modelViewOption['name'] for modelViewOption in aclib.RunTapirCommand ('GetModelViewOptions')['modelViewOptions'] if modelViewOption['name']]\nif not names:\n    raise SystemExit ('No model view option combination in the project.')\n\nfound = aclib.RunTapirCommand ('FindModelViewOption', {'name': names[0]})\naclib.PrintJson (found)\naclib.PrintJson (aclib.RunTapirCommand ('FindModelViewOption', {'modelViewOptionId': found['modelViewOptionId']}))\n"
+    "description": "Finds the first named model view option combination by its name with FindModelViewOption, and by its id when it has one. Requires Archicad 27 or later. Archicad gives a combination no id of its own, so modelViewOptionId is usually missing: find a combination by its name.",
+    "code": "\"\"\"Finds the first named model view option combination by its name with FindModelViewOption, and by its id when it has one.\n\nRequires Archicad 27 or later. Archicad gives a combination no id of its own, so modelViewOptionId is usually missing:\nfind a combination by its name.\n\"\"\"\nimport aclib\n\n# Archicad may list a combination without a name once the view options of a window changed.\nnames = [modelViewOption['name'] for modelViewOption in aclib.RunTapirCommand ('GetModelViewOptions')['modelViewOptions'] if modelViewOption['name']]\nif not names:\n    raise SystemExit ('No model view option combination in the project.')\n\nfound = aclib.RunTapirCommand ('FindModelViewOption', {'name': names[0]})\naclib.PrintJson (found)\nif 'modelViewOptionId' in found:\n    aclib.PrintJson (aclib.RunTapirCommand ('FindModelViewOption', {'modelViewOptionId': found['modelViewOptionId']}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#FindModelViewOption"
   }
@@ -1734,6 +1324,77 @@
     }
    ]
   },
+  "LayoutSettings": {
+   "type": "object",
+   "description": "The settings of a layout or master layout.",
+   "properties": {
+    "layoutName": {
+     "type": "string",
+     "description": "The name of the layout or master layout: its database name, as CreateLayout and SetLayoutSettings take it, without the layout number the Layout Book shows in front of it."
+    },
+    "horizontalSize": {
+     "type": "number"
+    },
+    "verticalSize": {
+     "type": "number"
+    },
+    "leftMargin": {
+     "type": "number"
+    },
+    "topMargin": {
+     "type": "number"
+    },
+    "rightMargin": {
+     "type": "number"
+    },
+    "bottomMargin": {
+     "type": "number"
+    },
+    "customLayoutNumber": {
+     "type": "string"
+    },
+    "customLayoutNumbering": {
+     "type": "boolean"
+    },
+    "doNotIncludeInNumbering": {
+     "type": "boolean"
+    },
+    "displayMasterLayoutBelow": {
+     "type": "boolean"
+    },
+    "masterLayoutDatabaseId": {
+     "$ref": "#/DatabaseId",
+     "description": "The database of the master layout of the layout. Not present for master layouts."
+    },
+    "masterNavigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "The Layout Book navigator item of the master layout of the layout. Not present for master layouts."
+    },
+    "masterLayoutName": {
+     "type": "string",
+     "description": "The name of the master layout of the layout. Not present for master layouts."
+    },
+    "customData": {
+     "type": "array",
+     "items": {
+      "$ref": "#/LayoutCustomData"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "LayoutSettingsOrError": {
+   "type": "object",
+   "description": "The settings of a layout, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/LayoutSettings"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
   "ElementIdsOrErrors": {
    "type": "array",
    "description": "A list of element identifiers or errors.",
@@ -1753,6 +1414,25 @@
    "required": [
     "guid"
    ]
+  },
+  "DatabaseIdOrError": {
+   "type": "object",
+   "description": "An Archicad database identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/DatabaseIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "DatabaseIdsOrErrors": {
+   "type": "array",
+   "description": "A list of Archicad database identifiers or errors.",
+   "items": {
+    "$ref": "#/DatabaseIdOrError"
+   }
   },
   "ModelViewOptionId": {
    "type": "object",
@@ -1812,7 +1492,7 @@
     },
     "oldNavigatorItemId": {
      "$ref": "#/NavigatorItemId",
-     "description": "The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad."
+     "description": "The old subset, now empty. Delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad."
     }
    },
    "additionalProperties": false,
@@ -2038,13 +1718,6 @@
     "guid"
    ]
   },
-  "Databases": {
-   "type": "array",
-   "description": "A list of Archicad databases.",
-   "items": {
-    "$ref": "#/DatabaseIdArrayItem"
-   }
-  },
   "DatabaseIdArrayItem": {
    "type": "object",
    "properties": {
@@ -2068,6 +1741,73 @@
    "additionalProperties": false,
    "required": [
     "guid"
+   ]
+  },
+  "DrawingCreationData": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    },
+    "layoutDatabaseId": {
+     "$ref": "#/DatabaseId"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Custom title name of the new Drawing. Giving a name implies nameType CustomName unless nameType is set explicitly."
+    },
+    "nameType": {
+     "$ref": "#/DrawingNameType",
+     "description": "Defaults to CustomName when name is given, otherwise to the Drawing tool's current default."
+    },
+    "position": {
+     "$ref": "#/Coordinate2D",
+     "description": "Where the Drawing is placed on the layout, in meters; this becomes its pos. Without clipPolygon it is the lower left corner of the Drawing (before rotation). With clipPolygon it is the point where the origin of the source view lands (on a floor plan the project origin), also when the source view stores its zoom: a model point (x, y) appears at position + scale * drawing scale * (x, y), rotated by angle, and the clipPolygon chooses which part is shown."
+    },
+    "scale": {
+     "type": "number",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     },
+     "description": "Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation angle of the drawing in radians. Defaults to the Drawing tool's current default."
+    },
+    "drawingScale": {
+     "type": "number",
+     "description": "Ignored: Archicad takes the scale from the source view (API_DrawingType::drawingScale is output only). GetDetailsOfElements returns the scale the Drawing got."
+    },
+    "modelOffset": {
+     "$ref": "#/Coordinate2D",
+     "description": "Offset of the model origin within the drawing, in model meters. Archicad uses it only with clipPolygon and then adds modelOffset * drawing scale (times scale, rotated by angle) to the new Drawing's pos; without clipPolygon it is ignored. Defaults to the Drawing tool's current default."
+    },
+    "anchorPoint": {
+     "$ref": "#/DrawingAnchorPoint",
+     "description": "The node of the drawing's bounding box the drawing is placed by. Used only when useOwnOriginAsAnchor is false; giving anchorPoint makes useOwnOriginAsAnchor default to false. Defaults to Center."
+    },
+    "useOwnOriginAsAnchor": {
+     "type": "boolean",
+     "description": "Whether the drawing is placed by its own origin instead of anchorPoint. Defaults to false when anchorPoint is given, otherwise to the Drawing tool's current default."
+    },
+    "clipPolygon": {
+     "type": "array",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3,
+     "description": "Optional polygon to clip the drawing with, in layout coordinates (meters on the layout, the same coordinate system as position) - not the coordinates of the source view's model. Stored as given: position, angle, scale and modelOffset are not applied to it, and it does not move the content (see position)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId",
+    "position"
    ]
   },
   "LayoutCustomData": {
@@ -2329,6 +2069,323 @@
     "endC",
     "penIndex",
     "lineTypeIndex"
+   ]
+  },
+  "SectionMarkerType": {
+   "type": "string",
+   "enum": [
+    "Source",
+    "Linked",
+    "Unlinked"
+   ],
+   "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+  },
+  "SectionMarkerReferringLevel": {
+   "type": "string",
+   "enum": [
+    "NotReferred",
+    "Viewpoint",
+    "View",
+    "Drawing"
+   ],
+   "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
+  },
+  "SectionMarkerReference": {
+   "type": "object",
+   "description": "The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.",
+   "properties": {
+    "markerType": {
+     "$ref": "#/SectionMarkerType"
+    },
+    "referToDrawing": {
+     "type": "boolean",
+     "description": "The marker shows the reference of the drawing placed from the viewpoint (true) instead of the viewpoint's own (false). Meaningful for a source and a linked marker."
+    },
+    "referringLevel": {
+     "$ref": "#/SectionMarkerReferringLevel"
+    },
+    "referredId": {
+     "$ref": "#/ElementId",
+     "description": "The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Written with markerType Linked; a guid that is not a viewpoint (referringLevel Viewpoint) or a view (View) is refused before anything is written."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LayoutCreationData": {
+   "type": "object",
+   "properties": {
+    "masterLayoutName": {
+     "type": "string",
+     "minLength": 1
+    },
+    "masterNavigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    },
+    "layoutName": {
+     "type": "string",
+     "minLength": 1
+    },
+    "parentNavigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    },
+    "previousNavigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "The sibling after which the new layout is placed, as in MoveNavigatorItem. It must be a child of parentNavigatorItemId (or of the Layout Book root when that is omitted). Cannot be combined with position."
+    },
+    "position": {
+     "$ref": "#/LayoutInsertionPosition",
+     "description": "Archicad inserts new layouts at the first place, which renumbers the sheets after them; \"last\" appends it after the existing children instead. Cannot be combined with previousNavigatorItemId."
+    },
+    "paperWidth": {
+     "type": "number",
+     "description": "Optional paper width in mm, used together with paperHeight. Sets the size of the new layout, and of the master layout when this command creates it from masterLayoutName: a new master starts with the template's default size, which layoutParameters cannot change. An existing master keeps its size. Wins over layoutParameters.horizontalSize."
+    },
+    "paperHeight": {
+     "type": "number",
+     "description": "Optional paper height in mm, used together with paperWidth. See paperWidth. Wins over layoutParameters.verticalSize."
+    },
+    "layoutParameters": {
+     "type": "object",
+     "properties": {
+      "horizontalSize": {
+       "type": "number"
+      },
+      "verticalSize": {
+       "type": "number"
+      },
+      "leftMargin": {
+       "type": "number"
+      },
+      "topMargin": {
+       "type": "number"
+      },
+      "rightMargin": {
+       "type": "number"
+      },
+      "bottomMargin": {
+       "type": "number"
+      },
+      "customLayoutNumber": {
+       "type": "string",
+       "description": "The layout's own number, used when customLayoutNumbering is true. It only replaces this layout's displayed number: the layout still counts in its subset's numbering, so the sheets after it are renumbered. Use doNotIncludeInNumbering to leave it out."
+      },
+      "customLayoutNumbering": {
+       "type": "boolean",
+       "description": "Use customLayoutNumber instead of the automatic number. Does not leave the layout out of the subset's numbering; see doNotIncludeInNumbering."
+      },
+      "doNotIncludeInNumbering": {
+       "type": "boolean",
+       "description": "Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change."
+      },
+      "displayMasterLayoutBelow": {
+       "type": "boolean"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "layoutName"
+   ]
+  },
+  "LayoutSettingsModificationData": {
+   "type": "object",
+   "properties": {
+    "layoutDatabaseId": {
+     "$ref": "#/DatabaseId"
+    },
+    "layoutNavigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    },
+    "layoutName": {
+     "type": "string",
+     "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead. Archicad 28 and later refuse a new name for a master layout: the item then fails, and the master layout keeps its name."
+    },
+    "horizontalSize": {
+     "type": "number"
+    },
+    "verticalSize": {
+     "type": "number"
+    },
+    "leftMargin": {
+     "type": "number"
+    },
+    "topMargin": {
+     "type": "number"
+    },
+    "rightMargin": {
+     "type": "number"
+    },
+    "bottomMargin": {
+     "type": "number"
+    },
+    "customLayoutNumber": {
+     "type": "string"
+    },
+    "customLayoutNumbering": {
+     "type": "boolean"
+    },
+    "doNotIncludeInNumbering": {
+     "type": "boolean"
+    },
+    "showMasterBelow": {
+     "type": "boolean"
+    },
+    "masterNavigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "The master layout to assign to the layout, as its Layout Book navigator item. Only layouts can be given a master layout, master layouts cannot."
+    },
+    "masterLayoutDatabaseId": {
+     "$ref": "#/DatabaseId",
+     "description": "The master layout to assign to the layout, as its database. Used when masterNavigatorItemId is not given."
+    },
+    "masterLayoutName": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The master layout to assign to the layout, by name. Used when neither masterNavigatorItemId nor masterLayoutDatabaseId is given."
+    },
+    "customData": {
+     "type": "array",
+     "items": {
+      "$ref": "#/LayoutCustomDataToSet"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "LayoutSubsetCreationData": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "parentNavigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    },
+    "ownPrefix": {
+     "type": "string"
+    },
+    "customNumber": {
+     "type": "string"
+    },
+    "numberingStyle": {
+     "$ref": "#/NumberingStyle"
+    },
+    "startAt": {
+     "type": "integer"
+    },
+    "continueNumbering": {
+     "type": "boolean"
+    },
+    "useUpperPrefix": {
+     "type": "boolean"
+    },
+    "includeToIDSequence": {
+     "type": "boolean"
+    },
+    "customNumbering": {
+     "type": "boolean"
+    },
+    "addOwnPrefix": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "DetailWorksheetCreationData": {
+   "type": "object",
+   "description": "The name and reference ID of a new Detail or Worksheet.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The name of the new viewpoint."
+    },
+    "referenceId": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The reference ID of the new viewpoint."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "referenceId"
+   ]
+  },
+  "Document3DCreationData": {
+   "type": "object",
+   "description": "The name and reference ID of a new 3D Document.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The name of the new 3D Document."
+    },
+    "referenceId": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The reference ID of the new 3D Document."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "referenceId"
+   ]
+  },
+  "DetailWorksheetMarkerCreationData": {
+   "type": "object",
+   "description": "A new Detail or Worksheet marker and the viewpoint it makes.",
+   "properties": {
+    "clipPolygon": {
+     "type": "array",
+     "description": "The boundary of the cut out area, at least 3 points, without repeating the first one.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Optional arcs of the boundary, with indices into clipPolygon.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "markerCoordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "Where the marker symbol is placed. Default is the first point of clipPolygon."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation of the marker symbol in radians. Default is that of the tool defaults."
+    },
+    "name": {
+     "type": "string",
+     "description": "Name of the new viewpoint. Default is that of the tool defaults."
+    },
+    "id": {
+     "type": "string",
+     "description": "Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults."
+    },
+    "floorIndex": {
+     "type": "integer",
+     "description": "Story of the marker when it is placed on a floor plan. Default is the current story."
+    },
+    "constructionElementsOnly": {
+     "type": "boolean",
+     "description": "Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "clipPolygon"
    ]
   }
  }

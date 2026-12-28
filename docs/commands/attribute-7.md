@@ -14,12 +14,7 @@ Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `graphicOverrideRules` (array of object, required): The graphic override rules to modify.
-  - `graphicOverrideRuleId` (GraphicOverrideRuleId, required)
-  - `name` (string): The new name of the rule.
-  - `criterionXML` (string): The new criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements.
-  - `criterion` (GraphicOverrideCriterion): The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it.
-  - `style` (GraphicOverrideStyle)
+- `graphicOverrideRules` (array of GraphicOverrideRuleModificationData, required): The graphic override rules to modify.
 
 Returns:
 
@@ -870,6 +865,15 @@ object: What a graphic override rule overrides and how. A field that is left out
 - `overridePenColorAndThickness` (boolean): Override the pen color and thickness.
 - `hiddenContours` (GraphicOverrideSurfaceTypes): The contours to hide when overrideContours is true.
 - `overrideContours` (boolean): Override the contour visibility.
+
+### GraphicOverrideRuleModificationData
+
+object
+- `graphicOverrideRuleId` (GraphicOverrideRuleId, required)
+- `name` (string): The new name of the rule.
+- `criterionXML` (string): The new criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements.
+- `criterion` (GraphicOverrideCriterion): The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it.
+- `style` (GraphicOverrideStyle)
 
 ### GraphicOverrideStructureType
 

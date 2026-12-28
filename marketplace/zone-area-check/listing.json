@@ -9,6 +9,12 @@
     "entry": "ZoneAreaCheck.py",
     "versions": [
         {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "2.0.1",
+            "changelog": "Fixes wrong targets. In a project whose areas have no decimals, a target of 1,500 ft² was read as 1.5, so every zone was listed as Over; such a target is now read as 1500, also from a text property when the target unit is ft². A target from a property of the type Area is now compared with its exact value and its own unit, not with the rounded value on the screen. The check also no longer stops when a zone number or name has a character such as ² or ①."
+        },
+        {
             "version": "1.1.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "2.0.1",

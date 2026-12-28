@@ -9,6 +9,12 @@
     "entry": "StorySetup.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Moving the top story higher than its own upper edge, or all the stories up by more than that, failed and left the stories where they were: it works now (with Tapir 2.0.1 or later). The top story kept neither its own height nor the one in the table (in a test 0.9 m came out instead of 4 m): it now gets the height the table gives, and keeps its height without one. A list without a header row such as Floor 1,3 was read as one story name Floor at level 1.3: the comma now separates the columns there. Names in quotes are read as Excel writes them, also with a comma inside, and Copy current stories no longer shows a rename for names with quotes or spaces at their ends."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

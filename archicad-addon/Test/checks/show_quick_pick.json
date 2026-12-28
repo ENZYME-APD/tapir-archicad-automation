@@ -1,6 +1,6 @@
 {
   "title": "ShowQuickPick refuses duplicate ids and unknown selectedIds, and with the dialog auto close on (OK pressed at once) answers the item its filter and selection leave selected: the first item, the one a typed text leaves (every word, any case, label or detail), the selectedIds one, the ids of a multiSelect including those the filter hides, and the typed text with allowCustomText when nothing matches",
-  "minTapir": "3.0.1",
+  "minTapir": "3.2.0",
   "steps": [
     {
       "id": "refuses two items with the same id",

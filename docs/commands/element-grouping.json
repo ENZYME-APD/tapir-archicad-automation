@@ -574,19 +574,9 @@
     "properties": {
      "elementSets": {
       "type": "array",
-      "description": "The element sets to create.",
+      "description": "The element sets to create. Each item lists the elements to put into one set.",
       "items": {
-       "type": "object",
-       "properties": {
-        "elements": {
-         "$ref": "#/Elements",
-         "description": "The elements to put into the element set."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elements"
-       ]
+       "$ref": "#/ElementsWrapper"
       }
      }
     },

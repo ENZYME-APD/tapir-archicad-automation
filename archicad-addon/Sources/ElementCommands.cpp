@@ -273,6 +273,24 @@ static GS::UniString ShellBaseCutBodyTypeToString (API_ShellBaseCutBodyTypeID cu
     }
 }
 
+#ifndef ServerMainVers_2700
+// The cut fill pens of an element before Archicad 27, an API_PenOverrideType, under the keys
+// cutFillPen and cutFillBackgroundPen in the shape CreateOverriddenPenObjectState gives from 27.
+static void AddPenOverrideCutFillPens (const API_PenOverrideType& penOverride, GS::ObjectState& os)
+{
+    GS::ObjectState cutFillPenOs ("overridden", penOverride.overrideCutFillPen);
+    if (penOverride.overrideCutFillPen) {
+        cutFillPenOs.Add ("penIndex", (Int32) penOverride.cutFillPen);
+    }
+    os.Add ("cutFillPen", cutFillPenOs);
+    GS::ObjectState cutFillBackgroundPenOs ("overridden", penOverride.overrideCutFillBackgroundPen);
+    if (penOverride.overrideCutFillBackgroundPen) {
+        cutFillBackgroundPenOs.Add ("penIndex", (Int32) penOverride.cutFillBackgroundPen);
+    }
+    os.Add ("cutFillBackgroundPen", cutFillBackgroundPenOs);
+}
+#endif
+
 // The floor plan and section settings of a Roof or Shell, kept in its API_ShellBaseType
 // (#1787), with the Wall's key names. Before Archicad 27 the cut fill pens are an
 // API_PenOverrideType instead of two API_OverriddenPen, read into the same shape.
@@ -288,16 +306,7 @@ static void AddShellBaseFloorPlanAndSection (const API_ShellBaseType& base, GS::
     os.Add ("cutFillPen", CreateOverriddenPenObjectState (base.cutFillPen));
     os.Add ("cutFillBackgroundPen", CreateOverriddenPenObjectState (base.cutFillBackgroundPen));
 #else
-    GS::ObjectState cutFillPenOs ("overridden", base.penOverride.overrideCutFillPen);
-    if (base.penOverride.overrideCutFillPen) {
-        cutFillPenOs.Add ("penIndex", (Int32) base.penOverride.cutFillPen);
-    }
-    os.Add ("cutFillPen", cutFillPenOs);
-    GS::ObjectState cutFillBackgroundPenOs ("overridden", base.penOverride.overrideCutFillBackgroundPen);
-    if (base.penOverride.overrideCutFillBackgroundPen) {
-        cutFillBackgroundPenOs.Add ("penIndex", (Int32) base.penOverride.cutFillBackgroundPen);
-    }
-    os.Add ("cutFillBackgroundPen", cutFillBackgroundPenOs);
+    AddPenOverrideCutFillPens (base.penOverride, os);
 #endif
     os.Add ("sectionContourPen", (Int32) base.sectContPen);
     if (base.sectContLtype != APIInvalidAttributeIndex) {
@@ -1870,59 +1879,29 @@ static GS::UniString StructureTypeToString (API_ModelElemStructureType structure
     }
 }
 
-// Tells whether an object belongs to another element, such as a zone stamp or a part of a stair or
-// railing. The listing commands leave these out unless the IncludeSubElemObjects filter asks for them.
-// Reading a whole object (ACAPI_Element_Get) takes milliseconds, which on a large project blocked
-// Archicad for minutes (#1839), so two cheap checks come first: the zone stamps, read once per
-// listing from the zones of the current database (ReadZoneStamps, before the listing starts), and
-// the hierarchical element owner (the parts of stairs, railings and curtain walls). Only an object
-// neither of them recognizes is read in full, so the result is the same as reading every object.
-class SubElemObjectChecker {
-public:
-    void ReadZoneStamps ()
-    {
-        zoneStampGuids.Clear ();
-        GS::Array<API_Guid> zoneGuids;
-        if (ACAPI_Element_GetElemList (API_ZoneID, &zoneGuids) != NoError) {
-            return;
-        }
-        for (const API_Guid& zoneGuid : zoneGuids) {
-            API_Element zone = {};
-            zone.header.guid = zoneGuid;
-            if (ACAPI_Element_Get (&zone) == NoError && zone.zone.stampGuid != APINULLGuid) {
-                zoneStampGuids.Add (zone.zone.stampGuid);
-            }
+// The API filter flags of the filters of a listing (#/ElementFilter). IncludeSubElemObjects is no API flag:
+// without it the objects that belong to another element (zone stamps, the parts of stairs, railings and
+// curtain walls) are left out by Archicad's own IsIndependent filter. Reading every object to see whether it
+// has an owner gives the same list, but takes milliseconds per object, which on a large project blocked
+// Archicad for minutes (#1839). canListObjects: only a listing of Objects or of every type can contain them.
+static API_ElemFilterFlags GetListingFilterFlags (const GS::ObjectState& parameters, bool canListObjects)
+{
+    API_ElemFilterFlags filterFlags = APIFilt_None;
+    bool includeSubElemObjects = false;
+    GS::Array<GS::UniString> filters;
+    parameters.Get ("filters", filters);
+    for (const GS::UniString& filter : filters) {
+        if (filter == "IncludeSubElemObjects") {
+            includeSubElemObjects = true;
+        } else {
+            filterFlags |= ConvertFilterStringToFlag (filter);
         }
     }
-
-    bool IsSubElemObject (const API_Guid& elemGuid) const
-    {
-        API_Elem_Head header = {};
-        header.guid = elemGuid;
-        if (ACAPI_Element_GetHeader (&header) != NoError || GetElemTypeId (header) != API_ObjectID) {
-            return false;
-        }
-
-        if (zoneStampGuids.Contains (elemGuid)) {
-            return true;
-        }
-
-        const API_HierarchicalOwnerType ownerType = API_ParentHierarchicalOwner;
-        API_HierarchicalElemType hierarchicalElemType = API_UnknownElemType;
-        API_Guid ownerGuid = APINULLGuid;
-        if (ACAPI_HierarchicalEditing_GetHierarchicalElementOwner (&elemGuid, &ownerType, &hierarchicalElemType, &ownerGuid) == NoError &&
-            hierarchicalElemType == API_ChildElemInMultipleElem) {
-            return true;
-        }
-
-        API_Element elem = {};
-        elem.header = header;
-        return ACAPI_Element_Get (&elem) != NoError || elem.object.owner != APINULLGuid;
+    if (canListObjects && !includeSubElemObjects) {
+        filterFlags |= APIFilt_IsIndependent;
     }
-
-private:
-    GS::HashSet<API_Guid> zoneStampGuids;
-};
+    return filterFlags;
+}
 
 // The owners of elemType of the section elements of the current database. A section, elevation or
 // interior elevation database holds no model elements, only the section elements drawn from them, so
@@ -1978,18 +1957,7 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         elemType = GetElementTypeFromNonLocalizedName (elementTypeStr);
     }
 
-    bool includeSubElemObjects = false;
-    API_ElemFilterFlags filterFlags = APIFilt_None;
-    GS::Array<GS::UniString> filters;
-    if (parameters.Get ("filters", filters)) {
-        for (const GS::UniString& filter : filters) {
-            if (filter == "IncludeSubElemObjects") {
-                includeSubElemObjects = true;
-            } else {
-                filterFlags |= ConvertFilterStringToFlag (filter);
-            }
-        }
-    }
+    const API_ElemFilterFlags filterFlags = GetListingFilterFlags (parameters, elemType == API_ObjectID || elemType == API_ZombieElemID);
 
     GS::Array<API_Guid> elemList;
     GSErrCode err = ACAPI_Element_GetElemList (elemType, &elemList, filterFlags);
@@ -1997,12 +1965,6 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         return err;
     }
 
-    // Only a listing of Objects or of every type (GetAllElements) can contain sub-element objects.
-    const bool skipSubElemObjects = !includeSubElemObjects && (elemType == API_ObjectID || elemType == API_ZombieElemID);
-    SubElemObjectChecker subElemObjectChecker;
-    if (skipSubElemObjects) {
-        subElemObjectChecker.ReadZoneStamps ();
-    }
     GS::HashSet<API_Guid> listedGuids;
     CommandProgress progress ("Listing elements", elemList.GetSize (), cancelled != nullptr);
     UInt32 done = 0;
@@ -2012,9 +1974,6 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
             return NoError;
         }
         const API_Guid parentGuid = GetParentElemOfSectElem (elemGuid);
-        if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (parentGuid)) {
-            continue;
-        }
         // Archicad can list the circles among the arcs as well (GetElemTypeIdOfElement): they are Circles.
         if (elemType == API_ArcID) {
             API_Element arc = {};
@@ -2031,7 +1990,7 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
 
     // In a section or elevation database the elements of the type are found through their section elements.
     for (const API_Guid& ownerGuid : GetOwnersOfSectionElementsOfType (elemType, filterFlags)) {
-        if (listedGuids.Contains (ownerGuid) || (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (ownerGuid))) {
+        if (listedGuids.Contains (ownerGuid)) {
             continue;
         }
         listedGuids.Add (ownerGuid);
@@ -2865,37 +2824,11 @@ GS::Optional<GS::UniString> GetElementTableCommand::GetInputParametersSchema () 
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "field": {
-                                    "type": "string",
-                                    "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it; for an MEP element its MEP type, as GetMEPElements gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
-                                    "enum": [
-                                        "ElementID",
-                                        "ElementType",
-                                        "Layer",
-                                        "Story",
-                                        "RenovationStatus"
-                                    ]
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "field"
-                            ]
+                            "$ref": "#/ElementTableFieldColumn"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "propertyId": {
-                                    "$ref": "#/PropertyId",
-                                    "description": "A property, its value as Archicad displays it (GetPropertyIds finds the id)."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "propertyId"
-                            ]
+                            "$ref": "#/PropertyIdArrayItem",
+                            "description": "A property, its value as Archicad displays it (GetPropertyIds finds the id)."
                         }
                     ]
                 },
@@ -3237,24 +3170,7 @@ static GSErrCode GetElementsInDrawOrderFromCurrentDatabase (const GS::ObjectStat
         elemType = GetElementTypeFromNonLocalizedName (elementTypeStr);
     }
 
-    bool includeSubElemObjects = false;
-    API_ElemFilterFlags filterFlags = APIFilt_None;
-    GS::Array<GS::UniString> filters;
-    if (parameters.Get ("filters", filters)) {
-        for (const GS::UniString& filter : filters) {
-            if (filter == "IncludeSubElemObjects") {
-                includeSubElemObjects = true;
-            } else {
-                filterFlags |= ConvertFilterStringToFlag (filter);
-            }
-        }
-    }
-
-    // Read before the draw order walk starts, so nothing but the walk itself lists the database.
-    SubElemObjectChecker subElemObjectChecker;
-    if (!includeSubElemObjects && (elemType == API_ObjectID || elemType == API_ZombieElemID)) {
-        subElemObjectChecker.ReadZoneStamps ();
-    }
+    const API_ElemFilterFlags filterFlags = GetListingFilterFlags (parameters, elemType == API_ObjectID || elemType == API_ZombieElemID);
 
     const DrawOrderWalk walk;
     if (walk.error != NoError) {
@@ -3285,9 +3201,6 @@ static GSErrCode GetElementsInDrawOrderFromCurrentDatabase (const GS::ObjectStat
         }
         const API_ElemTypeID reportedType = GetElemTypeId (reportedHead);
         if (elemType != API_ZombieElemID && reportedType != elemType) {
-            continue;
-        }
-        if (!includeSubElemObjects && reportedType == API_ObjectID && subElemObjectChecker.IsSubElemObject (elemGuid)) {
             continue;
         }
         if (reportedGuids.Contains (elemGuid)) {
@@ -3712,7 +3625,7 @@ GS::Optional<GS::UniString> GetDetailsOfElementsCommand::GetInputParametersSchem
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "Optional list of elements to get details for. When omitted, all elements in the current database (optionally filtered by the filter parameter) are used; an empty list returns no details."
+                "description": "Optional list of elements to get details for. When omitted, all elements in the current database (optionally filtered by the filter and filters parameters) are used, without the objects that belong to another element (see filters); an empty list returns no details. A listed element is always returned, also a zone stamp."
             },
             "fields": {
                 "type": "array",
@@ -3725,6 +3638,13 @@ GS::Optional<GS::UniString> GetDetailsOfElementsCommand::GetInputParametersSchem
             "filter": {
                 "$ref": "#/ElementTypeFloorLayerFilter",
                 "description": "Optional server-side filter. Without elements, only the elements matching it are returned. A listed element that does not match it gets an error entry in its place."
+            },
+            "filters": {
+                "type": "array",
+                "description": "Optional Archicad API element filter flags for the query of a call without elements; an error together with elements. Objects that belong to another element (zone stamps, the parts of stairs, railings and curtain walls) are left out unless IncludeSubElemObjects is given, as in GetElementsByType and GetAllElements.",
+                "items": {
+                    "$ref": "#/ElementFilter"
+                }
             },
             "additionalFields": {
                 "type": "array",
@@ -4131,6 +4051,13 @@ static const API_CWFrameType* FindNextFrameOfPanel (std::vector<const API_CWFram
 // segment's grid mesh or the panel's grid cells cannot be read.
 static void GetCurtainWallPanelPolygonAndFrames (const API_Element& elem, std::vector<API_Coord3D>& polygonCoords, std::vector<API_Guid>& frameGuids)
 {
+    // The default panel of a curtain wall, which holds the settings of its panels and which
+    // GetElementsByClassification lists as well, has no edges and is in no cell of the grid.
+    // Reading its polygon from the memo crashes Archicad (30, VBElem::CWPanel::GetOwnerCWSegmentID).
+    if (elem.cwPanel.defaultSubElem || elem.cwPanel.edgesNum == 0) {
+        return;
+    }
+
     API_Element ownerCW = {};
     ownerCW.header.guid = elem.cwPanel.owner;
     if (ACAPI_Element_Get (&ownerCW) != NoError) {
@@ -4227,6 +4154,7 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
     const auto& referenceLine = typeSpecificDetails.AddList<GS::ObjectState> ("referenceLine");
+    const auto& referenceLineArcs = typeSpecificDetails.AddList<GS::ObjectState> ("referenceLineArcs");
     if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_Polygon) != NoError || memo.coords == nullptr) {
         return;
     }
@@ -4234,6 +4162,10 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     const Int32 nVertices = std::min<Int32> (nCoords, static_cast<Int32> (elem.curtainWall.nSegments) + 1);
     for (Int32 i = 1; i <= nVertices; ++i) {
         referenceLine (Create2DCoordinateObjectState (CurtainWallMemoToFloorPlan (elem.curtainWall, (*memo.coords)[i])));
+    }
+    // The curved segments, in the form CreateCurtainWalls and RecreateCurtainWalls take them as arcs.
+    for (const API_PolyArc& arc : GetCurtainWallReferenceLineArcs (elem.curtainWall, memo, nVertices)) {
+        referenceLineArcs (GS::ObjectState ("begIndex", arc.begIndex, "endIndex", arc.endIndex, "arcAngle", arc.arcAngle));
     }
 }
 
@@ -4268,6 +4200,15 @@ static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typ
                 "thickness", panelClass.thickness,
                 "isDefault", panelClass.defaultSubElem,
                 "hasLibraryPart", panelClass.objectType == APICWPaObjectType_GDL);
+            if (panelClass.objectType == APICWPaObjectType_GDL && panelClass.libInd > 0) {
+                panelClassOS.Add ("libraryPartIndex", static_cast<Int32> (panelClass.libInd));
+                API_LibPart libPart = {};
+                libPart.index = panelClass.libInd;
+                if (ACAPI_LibraryPart_Get (&libPart) == NoError) {
+                    panelClassOS.Add ("libraryPartName", GS::UniString (libPart.docu_UName));
+                    delete libPart.location;
+                }
+            }
             const auto addSurface = [&panelClassOS] (const char* key, const API_OverriddenAttribute& surface) {
                 API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
                 if (GetOverriddenAttribute (surface, index)) {
@@ -5148,6 +5089,25 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         return filterObj == nullptr || filter.Matches (header);
     };
 
+    API_ElemFilterFlags queryFlags = APIFilt_None;
+    bool includeSubElemObjects = false;
+    GS::Array<GS::UniString> queryFilters;
+    if (parameters.Get ("filters", queryFilters)) {
+        if (hasElementsParam) {
+            return CreateErrorResponse (APIERR_BADPARS, "filters is only used without elements: it chooses the elements of the query.");
+        }
+        for (const GS::UniString& queryFilter : queryFilters) {
+            if (queryFilter == "IncludeSubElemObjects") {
+                includeSubElemObjects = true;
+            } else {
+                queryFlags |= ConvertFilterStringToFlag (queryFilter);
+            }
+        }
+    }
+    // Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out
+    // of the query by Archicad's own filter, as the listing commands leave them out.
+    const API_ElemFilterFlags objectQueryFlags = includeSubElemObjects ? queryFlags : (queryFlags | APIFilt_IsIndependent);
+
     GS::Array<API_Guid> elementGuids;
     if (hasElementsParam) {
         elementGuids.SetCapacity (elements.GetSize ());
@@ -5162,12 +5122,12 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     } else if (!filter.types.IsEmpty ()) {
         for (const API_ElemTypeID typeId : filter.types) {
             GS::Array<API_Guid> typeGuids;
-            if (ACAPI_Element_GetElemList (typeId, &typeGuids, APIFilt_None) == NoError) {
+            if (ACAPI_Element_GetElemList (typeId, &typeGuids, typeId == API_ObjectID ? objectQueryFlags : queryFlags) == NoError) {
                 elementGuids.Append (typeGuids);
             }
         }
     } else {
-        ACAPI_Element_GetElemList (API_ZombieElemID, &elementGuids, APIFilt_None);
+        ACAPI_Element_GetElemList (API_ZombieElemID, &elementGuids, objectQueryFlags);
     }
 
     GS::Array<GS::UniString> additionalFields;
@@ -5235,7 +5195,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
                 GS::ObjectState detailsOfElement;
                 if (addElementId) {
-                    detailsOfElement.Add ("elementId", CreateElementIdObjectState (header.guid));
+                    detailsOfElement.Add ("elementId", CreateGuidObjectState (header.guid));
                 }
                 if (isFieldRequested ("type")) {
                     detailsOfElement.Add ("type", GetElementTypeNonLocalizedName (header, GetElemTypeId (header)));
@@ -5278,7 +5238,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         GS::ObjectState detailsOfElement;
 
         if (addElementId) {
-            detailsOfElement.Add ("elementId", CreateElementIdObjectState (elem.header.guid));
+            detailsOfElement.Add ("elementId", CreateGuidObjectState (elem.header.guid));
         }
         if (isFieldRequested ("type")) {
             detailsOfElement.Add ("type", GetElementTypeNonLocalizedName (elem.header, typeID));
@@ -6253,8 +6213,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("cutFillPen", CreateOverriddenPenObjectState (elem.curtainWall.cutFillPen));
                 typeSpecificDetails.Add ("cutFillBackgroundPen", CreateOverriddenPenObjectState (elem.curtainWall.cutFillBackgroundPen));
 #else
-                typeSpecificDetails.Add ("cutFillPen", GS::ObjectState ("overridden", false));
-                typeSpecificDetails.Add ("cutFillBackgroundPen", GS::ObjectState ("overridden", false));
+                AddPenOverrideCutFillPens (elem.curtainWall.penOverride, typeSpecificDetails);
 #endif
                 typeSpecificDetails.Add ("frameCutLinePen", (Int32) elem.curtainWall.frameCutLinePen);
                 if (elem.curtainWall.frameCutLineType != APIInvalidAttributeIndex) {
@@ -6321,6 +6280,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("segmentIndex", elem.cwPanel.segmentID);
                 typeSpecificDetails.Add ("className", GS::UniString (elem.cwPanel.className));
                 typeSpecificDetails.Add ("classIndex", elem.cwPanel.classID == APICWPanelClass_Customized ? -1 : static_cast<Int32> (elem.cwPanel.classID));
+                typeSpecificDetails.Add ("hasLibraryPart", elem.cwPanel.objectType == APICWPaObjectType_GDL);
+                if (elem.cwPanel.objectType == APICWPaObjectType_GDL && elem.cwPanel.libInd > 0) {
+                    typeSpecificDetails.Add ("libraryPartIndex", static_cast<Int32> (elem.cwPanel.libInd));
+                }
                 AddCurtainWallHomeStoryLevel (elem.cwPanel.owner, stories, typeSpecificDetails);
             } break;
 
@@ -6395,18 +6358,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("cutFillPen", CreateOverriddenPenObjectState (elem.mesh.cutFillPen));
                 typeSpecificDetails.Add ("cutFillBackgroundPen", CreateOverriddenPenObjectState (elem.mesh.cutFillBackgroundPen));
 #else
-                {
-                    GS::ObjectState cutFillPenOs ("overridden", elem.mesh.penOverride.overrideCutFillPen);
-                    if (elem.mesh.penOverride.overrideCutFillPen) {
-                        cutFillPenOs.Add ("penIndex", (Int32) elem.mesh.penOverride.cutFillPen);
-                    }
-                    typeSpecificDetails.Add ("cutFillPen", cutFillPenOs);
-                    GS::ObjectState cutFillBackgroundPenOs ("overridden", elem.mesh.penOverride.overrideCutFillBackgroundPen);
-                    if (elem.mesh.penOverride.overrideCutFillBackgroundPen) {
-                        cutFillBackgroundPenOs.Add ("penIndex", (Int32) elem.mesh.penOverride.cutFillBackgroundPen);
-                    }
-                    typeSpecificDetails.Add ("cutFillBackgroundPen", cutFillBackgroundPenOs);
-                }
+                AddPenOverrideCutFillPens (elem.mesh.penOverride, typeSpecificDetails);
 #endif
                 typeSpecificDetails.Add ("sectionContourPen", (Int32) elem.mesh.sectContPen);
                 {
@@ -6882,7 +6834,7 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                                 },
                                 "keepPosition": {
                                     "type": "boolean",
-                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it."
+                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it. A Railing is read back on its new home story after the change, and when Archicad did not keep it there at that height, the item fails and the railing is put back on its old story."
                                 },
                                 "layerIndex": {
                                     "type": "number"
@@ -7374,13 +7326,66 @@ static GS::UniString DescribeDrawIndexNotApplied (const API_Element& elem, short
     return message;
 }
 
+// A value of a wall that was asked for. Archicad can keep another one with NoError: a trapezoid wall of a
+// composite gets no thinner than the composite, whatever begThickness and endThickness say.
+struct RequestedWallValue {
+    const char* name;
+    double API_WallType::* field;
+    double value;
+};
+
+// The requested values the wall does not have after the change, such as "begThickness (it is 0.3, not 0.2)".
+static GS::UniString DescribeWallValuesNotApplied (const API_Guid& wallGuid, const std::vector<RequestedWallValue>& requestedValues)
+{
+    GS::UniString notApplied;
+    API_Element wall = {};
+    wall.header.guid = wallGuid;
+    if (requestedValues.empty () || ACAPI_Element_Get (&wall) != NoError) {
+        return notApplied;
+    }
+    for (const RequestedWallValue& requested : requestedValues) {
+        const double current = wall.wall.*(requested.field);
+        if (GS::Abs (current - requested.value) > EPS) {
+            notApplied += (notApplied.IsEmpty () ? "" : ", ") + GS::UniString::Printf ("%s (it is %g, not %g)", requested.name, current, requested.value);
+        }
+    }
+    return notApplied;
+}
+
+// begThickness and endThickness set the two ends of a trapezoid wall. Any other wall has one thickness (a
+// polygonal wall none), so another value than the one GetDetailsOfElements returns for it is an error; the
+// same value is accepted, so what was read can be written back. Empty when there is nothing to report.
+static GS::UniString GetNotTrapezoidThicknessError (const GS::ObjectState& details, const API_WallType& wall)
+{
+    const bool isPolygonal = wall.type == APIWtyp_Poly;
+    const GS::Pair<const char*, double> currentValues[] = {
+        { "begThickness", isPolygonal ? 0.0 : wall.thickness },
+        { "endThickness", isPolygonal ? 0.0 : wall.thickness1 }
+    };
+    for (const GS::Pair<const char*, double>& current : currentValues) {
+        double requested = 0.0;
+        if (details.Get (current.first, requested) && GS::Abs (requested - current.second) > EPS) {
+            return GS::UniString::Printf ("%s sets one end of a trapezoid wall, and this wall is not one: it is %g, not %g. Nothing of the wall was changed.",
+                current.first, current.second, requested);
+        }
+    }
+    return GS::EmptyUniString;
+}
+
 GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithDetails;
     parameters.Get ("elementsWithDetails", elementsWithDetails);
 
-    GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    struct RailingStoryCheck {
+        UIndex      resultIndex;
+        API_Guid    guid;
+        short       floorInd;
+        double      bottom;
+        short       oldFloorInd;
+        double      oldBottom;
+    };
+    GS::Array<RailingStoryCheck> railingStoryChecks;
 
     // Pre-scan: identify openings (Door/Window/Skylight) that need host manipulation:
     //   - target > 7  : elevate via host (step up, step back)
@@ -7402,18 +7407,28 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     const GS::HashTable<API_Guid, API_Guid> openingToHost = BuildOpeningToHostMap (openingsNeedingHost);
 
     // Process openings first so host manipulation starts from the host's natural position,
-    // not a position already shifted by another element in the same batch.
-    GS::Array<GS::ObjectState> sortedElements;
-    for (const GS::ObjectState& ewd : elementsWithDetails) {
-        const GS::ObjectState* eid = ewd.Get ("elementId");
-        if (eid != nullptr && openingsNeedingHost.Contains (GetGuidFromObjectState (*eid)))
-            sortedElements.Push (ewd);
+    // not a position already shifted by another element in the same batch. The items are
+    // kept by their index in the input, as their results are returned in that order.
+    GS::Array<UIndex> sortedIndices;
+    GS::Array<UIndex> otherIndices;
+    for (UIndex i = 0; i < elementsWithDetails.GetSize (); ++i) {
+        const GS::ObjectState* eid = elementsWithDetails[i].Get ("elementId");
+        if (eid != nullptr && openingsNeedingHost.Contains (GetGuidFromObjectState (*eid))) {
+            sortedIndices.Push (i);
+        } else {
+            otherIndices.Push (i);
+        }
     }
-    for (const GS::ObjectState& ewd : elementsWithDetails) {
-        const GS::ObjectState* eid = ewd.Get ("elementId");
-        if (eid == nullptr || !openingsNeedingHost.Contains (GetGuidFromObjectState (*eid)))
-            sortedElements.Push (ewd);
-    }
+    sortedIndices.Append (otherIndices);
+
+    // The results, added to the response at the end, so a railing that Archicad did not keep on its
+    // new home story at its height can still fail its item after the undo step (#4518).
+    GS::Array<GS::ObjectState> results;
+    results.SetSize (elementsWithDetails.GetSize ());
+    UIndex currentIndex = 0;
+    const auto executionResults = [&results, &currentIndex] (const GS::ObjectState& result) {
+        results[currentIndex] = result;
+    };
 
     ElementChangeReporter changeReporter;
     for (const GS::ObjectState& ewd : elementsWithDetails) {
@@ -7426,7 +7441,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     // The story levels, for keepPosition.
     const Stories stories = GetStories ();
 
-    CommandProgress progress ("Setting element details", static_cast<UInt32> (sortedElements.GetSize ()));
+    CommandProgress progress ("Setting element details", static_cast<UInt32> (sortedIndices.GetSize ()));
     UInt32 done = 0;
     CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() -> GSErrCode {
         // Archicad finds an element of another 2D database (a 3D Document, a worksheet, a detail,
@@ -7446,10 +7461,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
         });
 
-        for (const GS::ObjectState& elementWithDetails : sortedElements) {
+        for (const UIndex index : sortedIndices) {
             if (!progress.Step (done++)) {
                 return APIERR_CANCEL;
             }
+            currentIndex = index;
+            const GS::ObjectState& elementWithDetails = elementsWithDetails[index];
             const GS::ObjectState* elementId = elementWithDetails.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
@@ -7513,8 +7530,20 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "keepPosition is only used together with floorIndex; nothing of the element was changed."));
                 continue;
             }
+            // A railing on a new home story (#4518): Archicad kept its bottomOffset relative to the old story
+            // (moved from a story at +89.4 to one at +65.1 its bottom came 24.3 below its height above the old
+            // one). So its bottomOffset is written with the story: the same height above the new story, or
+            // with keepPosition its old position, and it is read back after the undo step.
+            const bool isRailingStoryChange = GetElemTypeId (currentHead) == API_RailingID &&
+                requestedFloorIndex.HasValue () && *requestedFloorIndex != currentHead.floorInd;
+            double railingBottom = 0.0;
+            if (isRailingStoryChange) {
+                railingBottom = GetZPos (keepPosition ? currentHead.floorInd : *requestedFloorIndex, originalElem.railing.bottomOffset, stories);
+                elem.railing.bottomOffset = railingBottom - GetZPos (*requestedFloorIndex, 0.0, stories);
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, bottomOffset);
+            }
             // keepPosition (#3161): the element is moved back by this after its home story changed.
-            const bool moveBackToPosition = keepPosition && *requestedFloorIndex != currentHead.floorInd;
+            const bool moveBackToPosition = keepPosition && *requestedFloorIndex != currentHead.floorInd && !isRailingStoryChange;
             Int32 layerIndex;
             if (GetIndexValue (*details, "layerIndex", layerIndex)) {
                 elem.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
@@ -7529,6 +7558,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 continue;
             }
             GS::Optional<double> requestedDrawingScale;
+            std::vector<RequestedWallValue> requestedWallValues;
             GS::Optional<bool> requestedSubelementVisible;
             RequestedDrawingSettings requestedDrawingSettings;
             GS::Optional<short> requestedLineCategory;
@@ -7554,6 +7584,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (typeSpecificDetails->Get ("height", elem.wall.height)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_WallType, height);
                         }
+                        double wallBottomOffset = 0.0;
+                        if (typeSpecificDetails->Get ("bottomOffset", wallBottomOffset)) {
+                            elem.wall.bottomOffset = wallBottomOffset;
+                            ACAPI_ELEMENT_MASK_SET (mask, API_WallType, bottomOffset);
+                            requestedWallValues.push_back ({ "bottomOffset", &API_WallType::bottomOffset, wallBottomOffset });
+                        }
                         if (typeSpecificDetails->Get ("offset", elem.wall.offset)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_WallType, offset);
                         }
@@ -7562,13 +7598,21 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             case APIWtyp_Trapez: {
                                 if (typeSpecificDetails->Get ("begThickness", elem.wall.thickness)) {
                                     ACAPI_ELEMENT_MASK_SET (mask, API_WallType, thickness);
+                                    requestedWallValues.push_back ({ "begThickness", &API_WallType::thickness, elem.wall.thickness });
                                 }
                                 if (typeSpecificDetails->Get ("endThickness", elem.wall.thickness1)) {
                                     ACAPI_ELEMENT_MASK_SET (mask, API_WallType, thickness1);
+                                    requestedWallValues.push_back ({ "endThickness", &API_WallType::thickness1, elem.wall.thickness1 });
                                 }
                             } break;
-                            default:
-                            break;
+                            default: {
+                                const GS::UniString thicknessError = GetNotTrapezoidThicknessError (*typeSpecificDetails, elem.wall);
+                                if (!thicknessError.IsEmpty ()) {
+                                    ACAPI_DisposeElemMemoHdls (&clipMemo);
+                                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, thicknessError));
+                                    continue;
+                                }
+                            } break;
                         }
                     } break;
                     case API_ZoneID: {
@@ -7639,6 +7683,13 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             }
                             if (typeSpecificDetails->Get ("endAngle", elem.arc.endAng)) {
                                 ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endAng);
+                            }
+                            const bool anglesGiven = typeSpecificDetails->Contains ("begAngle") || typeSpecificDetails->Contains ("endAngle");
+                            const GS::UniString sweepError = anglesGiven ? GetDegenerateArcSweepReason (elem.arc.begAng, elem.arc.endAng) : GS::UniString ();
+                            if (!sweepError.IsEmpty ()) {
+                                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "The arc was not changed: " + sweepError));
+                                continue;
                             }
                         }
                         if (typeSpecificDetails->Get ("reflected", elem.arc.reflected)) {
@@ -8489,6 +8540,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     continue;
                 }
             }
+            const GS::UniString wallValuesNotApplied = DescribeWallValuesNotApplied (elem.header.guid, requestedWallValues);
+            if (!wallValuesNotApplied.IsEmpty ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                    "Archicad did not apply " + wallValuesNotApplied + ". The other details given were applied."));
+                continue;
+            }
             if (requestedLineCategory.HasValue ()) {
                 API_Element changedElem = {};
                 changedElem.header.guid = elem.header.guid;
@@ -8561,6 +8618,10 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
 
             changeReporter.MarkChanged (elem.header.guid);
+            if (isRailingStoryChange) {
+                railingStoryChecks.Push ({ currentIndex, elem.header.guid, *requestedFloorIndex, railingBottom,
+                    currentHead.floorInd, GetZPos (currentHead.floorInd, originalElem.railing.bottomOffset, stories) });
+            }
             executionResults (CreateSuccessfulExecutionResult ());
         }
 
@@ -8570,7 +8631,30 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         return CreateCancelledErrorResponse (progress);
     }
 
+    // The railings on a new home story, read back after the undo step (inside it a railing's bottomOffset
+    // still reads as before); one that is not where it was asked to be is moved there, and one that cannot
+    // be is put back on its old story (#4518). Inside a batch the undo step is the batch's, so they are not.
+    if (!UndoableBatchScope::IsOpen ()) {
+        for (const RailingStoryCheck& check : railingStoryChecks) {
+            const GS::UniString notPlaced = PlaceRailingOnStory (check.guid, check.floorInd, check.bottom, stories);
+            if (notPlaced.IsEmpty ()) {
+                continue;
+            }
+            const GS::UniString notPutBack = PlaceRailingOnStory (check.guid, check.oldFloorInd, check.oldBottom, stories);
+            results[check.resultIndex] = CreateFailedExecutionResult (APIERR_GENERAL,
+                "Archicad did not keep the railing on its new home story at its height: " + notPlaced +
+                (notPutBack.IsEmpty () ? GS::UniString (". It was put back on its old story at its old height; its other details were applied.")
+                                       : ". It could not be put back on its old story either: " + notPutBack + "."));
+        }
+    }
+
     changeReporter.Report ();
+
+    GS::ObjectState response;
+    const auto& responseResults = response.AddList<GS::ObjectState> ("executionResults");
+    for (const GS::ObjectState& result : results) {
+        responseResults (result);
+    }
 
     return response;
 }
@@ -8651,10 +8735,13 @@ GS::ObjectState SetElementInfoStringsCommand::Execute (const GS::ObjectState& pa
             }
 
             const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
-            // Before Archicad 27 MigrationHelper.hpp calls APIDb_ChangeElementInfoStringID.
-            const GSErrCode err = ACAPI_Element_ChangeElementInfoString (&elemGuid, &infoString);
+            // ChangeElementId reads the ID back: Archicad answers NoError for some elements and
+            // keeps the old ID, e.g. for an Electrical Device in Archicad 30.
+            const GSErrCode err = ChangeElementId (elemGuid, infoString);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to change the info string of the element"));
+                executionResults (CreateFailedExecutionResult (err, err == APIERR_REFUSEDPAR
+                    ? "Archicad did not keep the new info string (Element ID) of the element"
+                    : "Failed to change the info string of the element"));
                 continue;
             }
 
@@ -8787,6 +8874,22 @@ static GS::HashSet<API_Guid> GetSelectedGuids ()
     return guids;
 }
 
+// Whether the current window is the 3D window showing a chosen set of elements instead of every element
+// its element type and story filter lets through.
+static bool Does3DWindowShowChosenElements ()
+{
+    API_WindowInfo currentWindow = {};
+    if (ACAPI_Window_GetCurrentWindow (&currentWindow) != NoError || currentWindow.typeID != APIWind_3DModelID) {
+        return false;
+    }
+#ifdef ServerMainVers_2600
+    API_3DFilterAndCutSettings filter {};
+#else
+    API_3DImageInfo filter {};
+#endif
+    return ACAPI_View_Get3DImageSets (&filter) == NoError && filter.filterMode == API_FilterBySelection;
+}
+
 // Adds a list of elements to the selection, or removes it, and returns one execution
 // result per element of the list.
 //
@@ -8825,6 +8928,11 @@ static GS::Array<GS::ObjectState> ChangeSelectionOfElements (const GS::Array<GS:
     // layer, or one the current window does not show (a 2D element while the 3D window is
     // active). The selection is read back, so such an element is reported instead of a success.
     const GS::HashSet<API_Guid> selected = GetSelectedGuids ();
+    // When the 3D window shows a chosen set of elements (ShowElementsIn3D, Show Selection in 3D), the
+    // selection read back here still holds an element outside that set, and Archicad drops it once the
+    // command has ended, so there the visibility in 3D is asked for as well. An element hidden by the
+    // element type filter of the 3D window stays selected.
+    const bool windowShowsChosenElements = Does3DWindowShowChosenElements ();
     GS::Array<GS::ObjectState> results;
     for (UIndex i = 0; i < elements.GetSize (); ++i) {
         const GS::ObjectState* elementId = elements[i].Get ("elementId");
@@ -8832,14 +8940,15 @@ static GS::Array<GS::ObjectState> ChangeSelectionOfElements (const GS::Array<GS:
             results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
         } else if (errors[i] != NoError) {
             results.Push (CreateFailedExecutionResult (errors[i], failure));
-        } else if (selected.Contains (GetGuidFromObjectState (*elementId)) != add) {
+        } else if (selected.Contains (GetGuidFromObjectState (*elementId)) != add ||
+                   (add && windowShowsChosenElements && !ACAPI_Element_Filter (GetGuidFromObjectState (*elementId), APIFilt_In3D))) {
             API_Elem_Head header = {};
             header.guid = GetGuidFromObjectState (*elementId);
             if (ACAPI_Element_GetHeader (&header) != NoError) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADID, "The element does not exist."));
             } else {
                 results.Push (CreateFailedExecutionResult (APIERR_GENERAL, add
-                    ? "Archicad did not select the element: it is on a hidden layer, hidden by the renovation filter, or the current window does not show it (for example a 2D element in the 3D window)."
+                    ? "Archicad did not select the element: it is on a hidden layer, hidden by the renovation filter, or the current window does not show it (for example a 2D element in the 3D window, or an element that ShowElementsIn3D left out)."
                     : "Archicad did not remove the element from the selection."));
             }
         } else {
@@ -9205,97 +9314,7 @@ GS::Optional<GS::UniString> GetSubelementsOfHierarchicalElementsCommand::GetRawR
             "subelements": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "description": "Subelements grouped by type.",
-                    "properties": {
-                        "cWallSegments": {
-                            "$ref": "#/Elements"
-                        },
-                        "cWallFrames": {
-                            "$ref": "#/Elements"
-                        },
-                        "cWallPanels": {
-                            "$ref": "#/Elements"
-                        },
-                        "cWallJunctions": {
-                            "$ref": "#/Elements"
-                        },
-                        "cWallAccessories": {
-                            "$ref": "#/Elements"
-                        },
-                        "stairRisers": {
-                            "$ref": "#/Elements"
-                        },
-                        "stairTreads": {
-                            "$ref": "#/Elements"
-                        },
-                        "stairStructures": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingNodes": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingSegments": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingPosts": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingRailEnds": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingRailConnections": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingHandrailEnds": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingHandrailConnections": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingToprailEnds": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingToprailConnections": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingRails": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingToprails": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingHandrails": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingPatterns": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingInnerPosts": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingPanels": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingBalusterSets": {
-                            "$ref": "#/Elements"
-                        },
-                        "railingBalusters": {
-                            "$ref": "#/Elements"
-                        },
-                        "beamSegments": {
-                            "$ref": "#/Elements"
-                        },
-                        "columnSegments": {
-                            "$ref": "#/Elements"
-                        },
-                        "externalSubelements": {
-                            "$ref": "#/Elements",
-                            "description": "The subelements of an external hierarchical element (for example an MEP element or an element of another add-on). Available from Archicad 28."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": []
+                    "$ref": "#/SubelementsOrError"
                 }
             }
         },
@@ -11415,10 +11434,12 @@ GS::Optional<GS::UniString> GetCollisionsCommand::GetRawResponseSchema () const
                             "$ref": "#/ElementId"
                         },
                         "hasBodyCollision": {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "description": "True when the bodies of the two elements collide."
                         },
                         "hasClearenceCollision": {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "description": "True when Archicad reports a clearance collision: one element is in the free space required around the other. The name is spelled as in the Archicad API."
                         }
                     },
                     "additionalProperties": false,
@@ -13579,7 +13600,7 @@ GS::Optional<GS::UniString> ScaleElementsCommand::GetInputParametersSchema () co
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch or Hotspot, in the current database."
+                "description": "The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch, Hotspot or Morph, in the current database."
             },
             "center": {
                 "$ref": "#/Coordinate2D",
@@ -13594,6 +13615,15 @@ GS::Optional<GS::UniString> ScaleElementsCommand::GetInputParametersSchema () co
                 "type": "number",
                 "minimum": 0, "not": {"enum": [0]},
                 "description": "Optional scale factor in Y. Archicad's Resize scales X and Y by one ratio, so it must be the same as factor (or left out); a different value is refused."
+            },
+            "factorZ": {
+                "type": "number",
+                "minimum": 0, "not": {"enum": [0]},
+                "description": "Optional scale factor in Z, default 1 (heights kept). Only a Morph is scaled in Z: its vertical distances from centerZ are multiplied by factorZ, so factor 1 with factorZ 0.9 makes a morph 10% lower and keeps its plan. An element of another type gets a failed execution result when factorZ is not 1."
+            },
+            "centerZ": {
+                "type": "number",
+                "description": "Optional height of the fixed point of factorZ, from the project zero. Default: the bottom of each morph's 3D bounding box, so a morph keeps its base and its top moves."
             }
         },
         "additionalProperties": false,
@@ -13625,8 +13655,9 @@ GS::Optional<GS::UniString> ScaleElementsCommand::GetRawResponseSchema () const
 // the Resize edit scales around its center. Library parts (Object, Lamp, doors, windows, ...)
 // keep their size in parameters that the Resize dialog's options decide about, and those options
 // cannot be set through the API; Stair, Railing and CurtainWall are built by rules from their
-// settings, Shell and Morph are 3D bodies, Text keeps its font size, and subelements, dimensions
-// and labels follow what they belong to. So these are refused rather than scaled unpredictably.
+// settings, Shell is a 3D body built from its own profiles, Text keeps its font size, and
+// subelements, dimensions and labels follow what they belong to. So these are refused rather
+// than scaled unpredictably. A Morph is scaled by its transformation (ScaleMorph), not by Resize.
 static bool IsScalableType (API_ElemTypeID typeId)
 {
     switch (typeId) {
@@ -13648,6 +13679,65 @@ static bool IsScalableType (API_ElemTypeID typeId)
         default:
             return false;
     }
+}
+
+// A morph's body is placed by its tranmat (x' = tmx[0] x + tmx[1] y + tmx[2] z + tmx[3], and the
+// same for y' with tmx[4..7] and z' with tmx[8..11]), so scaling the morph around (center, centerZ)
+// by (factor, factor, factorZ) multiplies each row by its factor and moves the translation the same
+// way, without touching the body's vertices (#4522). The transformation is read back: when Archicad
+// did not keep it, the morph gets its old one back and the item fails.
+static GS::Optional<GS::UniString> ScaleMorph (const API_Guid& elemGuid, const API_Coord& center, double factor, double factorZ, const GS::Optional<double>& requestedCenterZ)
+{
+    API_Element element = {};
+    element.header.guid = elemGuid;
+    if (ACAPI_Element_Get (&element) != NoError) {
+        return GS::UniString ("Failed to read the morph before scaling it.");
+    }
+
+    double centerZ = 0.0;
+    if (requestedCenterZ.HasValue ()) {
+        centerZ = requestedCenterZ.Get ();
+    } else if (std::abs (factorZ - 1.0) > 1e-9) {
+        API_Box3D box3D = {};
+        if (ACAPI_Element_CalcBounds (&element.header, &box3D) != NoError) {
+            return GS::UniString ("The morph was not scaled, because its bottom could not be read; give centerZ.");
+        }
+        centerZ = box3D.zMin;
+    }
+
+    const API_Tranmat original = element.morph.tranmat;
+    const double factors[3] = { factor, factor, factorZ };
+    const double centers[3] = { center.x, center.y, centerZ };
+    for (UIndex row = 0; row < 3; ++row) {
+        double* tmxRow = element.morph.tranmat.tmx + 4 * row;
+        for (UIndex column = 0; column < 3; ++column) {
+            tmxRow[column] *= factors[row];
+        }
+        tmxRow[3] = centers[row] + factors[row] * (tmxRow[3] - centers[row]);
+    }
+    const API_Tranmat wanted = element.morph.tranmat;
+
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_MorphType, tranmat);
+    const GSErrCode err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return GS::UniString::Printf ("Failed to scale the morph (error %d).", (int) err);
+    }
+
+    API_Element changed = {};
+    changed.header.guid = elemGuid;
+    if (ACAPI_Element_Get (&changed) != NoError) {
+        return GS::UniString ("Failed to read the morph back after scaling it.");
+    }
+    for (UIndex i = 0; i < 12; ++i) {
+        if (std::abs (changed.morph.tranmat.tmx[i] - wanted.tmx[i]) > 1e-6) {
+            changed.morph.tranmat = original;
+            ACAPI_Element_Change (&changed, &mask, nullptr, 0, true);
+            return GS::UniString ("The morph was not scaled, because Archicad did not keep its scaled transformation; it was put back as it was.");
+        }
+    }
+    return GS::Optional<GS::UniString> ();
 }
 
 GS::ObjectState ScaleElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -13675,6 +13765,22 @@ GS::ObjectState ScaleElementsCommand::Execute (const GS::ObjectState& parameters
         if (std::abs (factorY - factor) > 1e-9) {
             return CreateErrorResponse (APIERR_BADPARS, "Archicad's Resize scales X and Y by one ratio, so factorY must be the same as factor. Scaling by different factors in X and Y is not supported.");
         }
+    }
+
+    double factorZ = 1.0;
+    if (parameters.Contains ("factorZ")) {
+        parameters.Get ("factorZ", factorZ);
+        if (factorZ <= 0.0) {
+            return CreateErrorResponse (APIERR_BADPARS, "factorZ must be a number greater than 0.");
+        }
+    }
+    const bool scalesZ = std::abs (factorZ - 1.0) > 1e-9;
+
+    GS::Optional<double> centerZ;
+    if (parameters.Contains ("centerZ")) {
+        double value = 0.0;
+        parameters.Get ("centerZ", value);
+        centerZ = value;
     }
 
     // Resize scales around begC by a ratio given as a reference vector (endC - begC) and its
@@ -13724,9 +13830,31 @@ GS::ObjectState ScaleElementsCommand::Execute (const GS::ObjectState& parameters
             }
 
             const API_ElemTypeID typeId = GetElemTypeId (elemHead);
+            if (typeId == API_MorphID) {
+                if (isIdentity && !scalesZ) {
+                    executionResults (CreateSuccessfulExecutionResult ());
+                    continue;
+                }
+                changeReporter.Add (elemGuid);
+                const GS::Optional<GS::UniString> morphError = ScaleMorph (elemGuid, center, factor, factorZ, centerZ);
+                if (morphError.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, morphError.Get ()));
+                } else {
+                    changeReporter.MarkChanged (elemGuid);
+                    executionResults (CreateSuccessfulExecutionResult ());
+                }
+                continue;
+            }
+
             if (!IsScalableType (typeId)) {
                 executionResults (CreateFailedExecutionResult (APIERR_NOTSUPPORTED,
                     GS::UniString::Printf ("The element was not scaled, because elements of type %T are not supported.", GetElementTypeNonLocalizedName (typeId).ToPrintf ())));
+                continue;
+            }
+
+            if (scalesZ) {
+                executionResults (CreateFailedExecutionResult (APIERR_NOTSUPPORTED,
+                    GS::UniString::Printf ("The element was not scaled, because only morphs are scaled in Z (factorZ), not elements of type %T.", GetElementTypeNonLocalizedName (typeId).ToPrintf ())));
                 continue;
             }
 
@@ -17542,16 +17670,22 @@ static bool HasTriangulablePolygon (API_ElemTypeID typeId)
 // face ACAPI_ModelAccess_DecomposePgon gives nothing for. A face without holes that is convex
 // already is added as it is; any other face is laid onto its plane, triangulated like the plan
 // polygons of TriangulatePolygonsOfElements (TAPIR_Polygon_TriangulatePoly), and its triangles
-// are lifted back onto the plane. False when the face gives no convex polygon.
-static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& contours, const GS::Array<API_Coord3D>& vertices, GS::Array<GS::ObjectState>& convexPolygons)
+// are lifted back onto the plane; a face without holes that Archicad does not triangulate is cut
+// into triangles here (ear clipping), so a face of a curved surface is not left out (#4254).
+// False when the face gives no convex polygon, with `failure` saying why.
+static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& contours, const GS::Array<API_Coord3D>& vertices, GS::Array<GS::ObjectState>& convexPolygons, GS::UniString& failure)
 {
     const auto samePoint = [] (const API_Coord3D& a, const API_Coord3D& b) {
         return std::fabs (a.x - b.x) < 1e-9 && std::fabs (a.y - b.y) < 1e-9 && std::fabs (a.z - b.z) < 1e-9;
     };
 
-    // The loops without unknown or repeated vertices; a hole of fewer than 3 vertices is left out.
+    // The loops without unknown or repeated vertices; a hole of fewer than 3 vertices is left out,
+    // and so are empty loops before the outer one (an edge list that starts with a separator).
     GS::Array<GS::Array<API_Coord3D>> loops;
     for (UIndex c = 0; c < contours.GetSize (); ++c) {
+        if (loops.IsEmpty () && contours[c].IsEmpty ()) {
+            continue;
+        }
         GS::Array<API_Coord3D> loop;
         for (Int32 vertexIndex : contours[c]) {
             if (vertexIndex < 0 || vertexIndex >= static_cast<Int32> (vertices.GetSize ())) {
@@ -17565,7 +17699,8 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
             loop.Pop ();
         }
         if (loop.GetSize () < 3) {
-            if (c == 0) {
+            if (loops.IsEmpty ()) {
+                failure = GS::UniString::Printf ("Its outer contour has %d distinct vertices, fewer than 3.", static_cast<Int32> (loop.GetSize ()));
                 return false;
             }
             continue;
@@ -17573,6 +17708,7 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
         loops.Push (loop);
     }
     if (loops.IsEmpty ()) {
+        failure = "It has no edges in the 3D model.";
         return false;
     }
     const GS::Array<API_Coord3D>& outer = loops[0];
@@ -17589,6 +17725,7 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
     }
     const double nLength = std::sqrt (nx * nx + ny * ny + nz * nz);
     if (nLength < 1e-12) {
+        failure = "Its outer contour encloses no area.";
         return false;
     }
     nx /= nLength; ny /= nLength; nz /= nLength;
@@ -17650,6 +17787,7 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
         memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
         memo.pends = reinterpret_cast<Int32**> (BMAllocateHandle ((static_cast<Int32> (loops.GetSize ()) + 1) * sizeof (Int32), ALLOCATE_CLEAR, 0));
         if (memo.coords == nullptr || memo.pends == nullptr) {
+            failure = "Out of memory.";
             return false;
         }
         Int32 k = 0;
@@ -17689,7 +17827,84 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
             return true;
         }
     }
-    return false;
+
+    if (loops.GetSize () > 1) {
+        failure = GS::UniString::Printf ("Archicad did not triangulate it (an outer contour of %d vertices with %d holes).", static_cast<Int32> (outer.GetSize ()), static_cast<Int32> (loops.GetSize ()) - 1);
+        return false;
+    }
+
+    // Archicad did not triangulate this face without holes (a non-convex face of a curved surface,
+    // whose vertices are not quite on one plane, #4254): cut ears off its outline in the plane.
+    // The outer loop turns counterclockwise in (u, v), so an ear turns left; when no proper ear is
+    // left, a vertex where the outline goes straight on (or doubles back) is dropped instead.
+    GS::Array<API_Coord> plane;
+    for (const API_Coord3D& p : outer) {
+        plane.Push (toPlane (p, 1.0));
+    }
+    const auto turn = [] (const API_Coord& a, const API_Coord& b, const API_Coord& c) {
+        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    };
+    GS::Array<UIndex> remaining;
+    for (UIndex i = 0; i < outer.GetSize (); ++i) {
+        remaining.Push (i);
+    }
+    GS::Array<GS::ObjectState> triangles;
+    const auto addTriangle = [&] (UIndex a, UIndex b, UIndex c) {
+        GS::ObjectState polygonOS;
+        const auto& polygonVertices = polygonOS.AddList<GS::ObjectState> ("vertices");
+        polygonVertices (Create3DCoordinateObjectState (outer[a]));
+        polygonVertices (Create3DCoordinateObjectState (outer[b]));
+        polygonVertices (Create3DCoordinateObjectState (outer[c]));
+        triangles.Push (polygonOS);
+    };
+    while (remaining.GetSize () > 3) {
+        const UIndex n = remaining.GetSize ();
+        bool clipped = false;
+        for (UIndex i = 0; i < n && !clipped; ++i) {
+            const UIndex ia = remaining[(i + n - 1) % n], ib = remaining[i], ic = remaining[(i + 1) % n];
+            if (turn (plane[ia], plane[ib], plane[ic]) <= 1e-12) {
+                continue;
+            }
+            bool isEar = true;
+            for (UIndex j = 0; j < n && isEar; ++j) {
+                const UIndex ip = remaining[j];
+                if (ip == ia || ip == ib || ip == ic) {
+                    continue;
+                }
+                const API_Coord& p = plane[ip];
+                if (turn (plane[ia], plane[ib], p) >= -1e-12 && turn (plane[ib], plane[ic], p) >= -1e-12 && turn (plane[ic], plane[ia], p) >= -1e-12) {
+                    isEar = false;
+                }
+            }
+            if (isEar) {
+                addTriangle (ia, ib, ic);
+                remaining.Delete (i);
+                clipped = true;
+            }
+        }
+        for (UIndex i = 0; i < n && !clipped; ++i) {
+            const UIndex ia = remaining[(i + n - 1) % n], ib = remaining[i], ic = remaining[(i + 1) % n];
+            if (std::fabs (turn (plane[ia], plane[ib], plane[ic])) <= 1e-12) {
+                remaining.Delete (i);
+                clipped = true;
+            }
+        }
+        if (!clipped) {
+            failure = GS::UniString::Printf ("Archicad did not triangulate it, and its outline of %d vertices crosses itself on its plane.", static_cast<Int32> (outer.GetSize ()));
+            return false;
+        }
+    }
+    if (remaining.GetSize () == 3 && turn (plane[remaining[0]], plane[remaining[1]], plane[remaining[2]]) > 1e-12) {
+        addTriangle (remaining[0], remaining[1], remaining[2]);
+    }
+    if (triangles.IsEmpty ()) {
+        failure = GS::UniString::Printf ("Archicad did not triangulate it, and its outline of %d vertices encloses no area on its plane.", static_cast<Int32> (outer.GetSize ()));
+        return false;
+    }
+    for (const GS::ObjectState& triangle : triangles) {
+        convexPolygons.Push (triangle);
+    }
+    return true;
 }
 
 // The convex polygons of the faces of the element's own 3D model. The bodies are walked like
@@ -17702,9 +17917,23 @@ static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& 
 // own vertex loops by DecomposeFaceIntoConvexPolygons.
 // When no convex polygon comes out, errorMessage says why (no 3D model, or which call failed for
 // every face) and the returned code is not NoError, so the command never answers an empty list as
-// a success (#3921).
-static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array<GS::ObjectState>& convexPolygons, GS::UniString& errorMessage)
+// a success (#3921). When some came out, every face and body left out is added to `leftOutFaces`
+// (the "LeftOutFace" schema definition), so a partial answer never passes for a whole one (#4254).
+static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array<GS::ObjectState>& convexPolygons, GS::Array<GS::ObjectState>& leftOutFaces, GS::UniString& errorMessage)
 {
+    const auto leaveOut = [&leftOutFaces] (Int32 bodyIndex, Int32 faceIndex, const API_PgonType* pgon, Int32 nVertices, const GS::UniString& reason) {
+        GS::ObjectState faceOS ("bodyIndex", bodyIndex);
+        if (faceIndex >= 0) {
+            faceOS.Add ("faceIndex", faceIndex);
+        }
+        if (pgon != nullptr) {
+            faceOS.Add ("curved", (pgon->status & APIPgon_Curved) != 0);
+            faceOS.Add ("vertexCount", nVertices);
+        }
+        faceOS.Add ("reason", reason);
+        leftOutFaces.Push (faceOS);
+    };
+
     API_ElemInfo3D info3D = {};
     GSErrCode err = ACAPI_ModelAccess_Get3DInfo (elemHead, &info3D);
     if (err != NoError) {
@@ -17725,6 +17954,7 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
         err = ACAPI_ModelAccess_GetComponent (&component);
         if (err != NoError) {
             bodyErr = err;
+            leaveOut (iBody - info3D.fbody, -1, nullptr, 0, "Archicad could not read the body.");
             continue;
         }
         if (component.body.nPgon == 0) { // Skip non-solid bodies
@@ -17751,6 +17981,7 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
         err = ACAPI_ModelAccess_GetComponent (&component);
         if (err != NoError) {
             bodyErr = err;
+            leaveOut (iBody - info3D.fbody, -1, nullptr, 0, "Archicad could not read the body again after its vertices.");
             continue;
         }
 
@@ -17803,8 +18034,15 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
             // face, #3921): decompose it from its own vertex loops instead.
             API_PgonType pgon = {};
             GS::Array<GS::Array<Int32>> contours;
-            if (!ReadBodyPolygonContours (iPgon, pgon, contours) || !DecomposeFaceIntoConvexPolygons (contours, vertices, convexPolygons)) {
+            if (!ReadBodyPolygonContours (iPgon, pgon, contours)) {
                 ++nUndecomposedFaces;
+                leaveOut (iBody - info3D.fbody, iPgon - 1, nullptr, 0, "Archicad could not read the face.");
+                continue;
+            }
+            GS::UniString failure;
+            if (!DecomposeFaceIntoConvexPolygons (contours, vertices, convexPolygons, failure)) {
+                ++nUndecomposedFaces;
+                leaveOut (iBody - info3D.fbody, iPgon - 1, &pgon, contours.IsEmpty () ? 0 : static_cast<Int32> (contours[0].GetSize ()), failure);
             }
         }
     }
@@ -17842,7 +18080,7 @@ GS::Optional<GS::UniString> TriangulatePolygonsOfElementsCommand::GetInputParame
             },
             "convex": {
                 "type": "boolean",
-                "description": "Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. An element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item that says why. Default value is false."
+                "description": "Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. An element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item that says why; when only some faces could not be decomposed, the answer lists them in leftOutFaces. Default value is false."
             }
         },
         "additionalProperties": false,
@@ -17917,8 +18155,9 @@ GS::ObjectState TriangulatePolygonsOfElementsCommand::Execute (const GS::ObjectS
 
         if (convex) {
             GS::Array<GS::ObjectState> convexPolygons;
+            GS::Array<GS::ObjectState> leftOutFaces;
             GS::UniString errorMessage;
-            err = CollectConvexPolygons (elemHead, convexPolygons, errorMessage);
+            err = CollectConvexPolygons (elemHead, convexPolygons, leftOutFaces, errorMessage);
             if (err != NoError) {
                 triangulations (CreateErrorResponse (err, errorMessage));
                 continue;
@@ -17927,6 +18166,12 @@ GS::ObjectState TriangulatePolygonsOfElementsCommand::Execute (const GS::ObjectS
             const auto& convexPolygonsList = decomposition.AddList<GS::ObjectState> ("convexPolygons");
             for (const GS::ObjectState& convexPolygon : convexPolygons) {
                 convexPolygonsList (convexPolygon);
+            }
+            if (!leftOutFaces.IsEmpty ()) {
+                const auto& leftOutFacesList = decomposition.AddList<GS::ObjectState> ("leftOutFaces");
+                for (const GS::ObjectState& leftOutFace : leftOutFaces) {
+                    leftOutFacesList (leftOutFace);
+                }
             }
             triangulations (decomposition);
             continue;
@@ -18090,6 +18335,308 @@ GS::ObjectState Get3DModelCountsCommand::Execute (const GS::ObjectState& /*param
 #else
     return CreateErrorResponse (APIERR_GENERAL, "Get3DModelCounts is available from Archicad 27.");
 #endif
+}
+
+// Get3DModelBodiesOfElements
+
+Get3DModelBodiesOfElementsCommand::Get3DModelBodiesOfElementsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String Get3DModelBodiesOfElementsCommand::GetName () const
+{
+    return "Get3DModelBodiesOfElements";
+}
+
+GS::Optional<GS::UniString> Get3DModelBodiesOfElementsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements to report, e.g. the ones an export expects. The output is then aligned with this list, and an element without a body in the model is reported as absent. Left out, every element that has a body in the model and is not on a hidden layer is reported, in the order of its first body."
+            },
+            "includeSurfaces": {
+                "type": "boolean",
+                "description": "Also list the surface attributes the faces of each element's bodies use, which reads every face of those bodies. False by default."
+            }
+        },
+        "additionalProperties": false
+    })";
+}
+
+GS::Optional<GS::UniString> Get3DModelBodiesOfElementsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "type": "array",
+                "description": "The bodies of each element in the 3D model, or an error for an element that does not exist.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/Model3DElementBodies"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            },
+            "bodyCount": {
+                "type": "integer",
+                "description": "The number of bodies in the 3D model, the bodies of every element included (the Body count of Get3DModelCounts, without the bodies removed from the model)."
+            },
+            "unassignedBodyCount": {
+                "type": "integer",
+                "description": "The number of bodies of the 3D model that belong to no element."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements",
+            "bodyCount",
+            "unassignedBodyCount"
+        ]
+    })";
+}
+
+namespace {
+
+struct Model3DBodyStats {
+    Int32 bodyCount = 0;
+    Int64 polygonCount = 0;
+    Int64 edgeCount = 0;
+    Int64 vertexCount = 0;
+    GS::Array<API_Guid> surfaces;
+};
+
+}
+
+// Adds the surface attributes the polygons of the body last fetched with
+// ACAPI_ModelAccess_GetComponent use to `surfaces`, each once, as CollectSolidBodies reads a
+// polygon's surface. `surfaceOfUmat` caches the surface of each entry of the model's material
+// table; a material a GDL script defines is no project attribute and is left out.
+static void AddSurfacesOfBody (Int32 polygonCount, GS::HashTable<Int32, API_Guid>& surfaceOfUmat, GS::Array<API_Guid>& surfaces)
+{
+    for (Int32 iPgon = 1; iPgon <= polygonCount; ++iPgon) {
+        API_Component3D component = {};
+        component.header.typeID = API_PgonID;
+        component.header.index = iPgon;
+        if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
+            continue;
+        }
+        const Int32 iumat = component.pgon.iumat;
+        if (iumat <= 0) {
+            continue;
+        }
+        API_Guid surfaceGuid = APINULLGuid;
+        if (!surfaceOfUmat.Get (iumat, &surfaceGuid)) {
+            component = {};
+            component.header.typeID = API_UmatID;
+            component.header.index = iumat;
+            if (ACAPI_ModelAccess_GetComponent (&component) == NoError) {
+                // The material comes with its texture's file location allocated, which the
+                // caller deletes (3D_Test.c, after ACAPI_ModelAccess_GetComponent of API_UmatID).
+                delete component.umat.mater.texture.fileLoc;
+                component.umat.mater.texture.fileLoc = nullptr;
+                surfaceGuid = GetAttributeGuidFromIndex (API_MaterialID, component.umat.mater.head.index);
+            }
+            surfaceOfUmat.Add (iumat, surfaceGuid);
+        }
+        if (surfaceGuid != APINULLGuid && !surfaces.Contains (surfaceGuid)) {
+            surfaces.Push (surfaceGuid);
+        }
+    }
+}
+
+GS::ObjectState Get3DModelBodiesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> elements;
+    const bool elementsGiven = parameters.Get ("elements", elements);
+    bool includeSurfaces = false;
+    parameters.Get ("includeSurfaces", includeSurfaces);
+
+    GS::Array<API_Guid> requestedGuids;
+    GS::HashSet<API_Guid> requested;
+    for (const GS::ObjectState& elementOS : elements) {
+        const GS::ObjectState* elementId = elementOS.Get ("elementId");
+        const API_Guid guid = elementId != nullptr ? GetGuidFromObjectState (*elementId) : APINULLGuid;
+        requestedGuids.Push (guid);
+        if (guid != APINULLGuid) {
+            requested.Add (guid);
+        }
+    }
+
+    // Only reads the 3D model Archicad holds (the one of the 3D window): nothing is generated,
+    // and the camera, the selection and the filters are left as they are. The model is read in
+    // the 3D window's sight, selected with a null sight as the DevKit's 3D_Test example
+    // (Do_Dump3DModel) does: the add-on's own sight holds only what Get3DInfo built, and was
+    // empty when a tester read it after opening and rebuilding the 3D window. The previous sight
+    // is selected again on every exit path.
+    void* previousSight = nullptr;
+#ifdef ServerMainVers_2700
+    GSErrCode err = ACAPI_Sight_SelectSight (nullptr, &previousSight);
+#else
+    GSErrCode err = ACAPI_3D_SelectSight (nullptr, &previousSight);
+#endif
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to select the sight of the 3D window.");
+    }
+    const GS::OnExit restoreSight ([&] () {
+        void* replacedSight = nullptr;
+#ifdef ServerMainVers_2700
+        ACAPI_Sight_SelectSight (previousSight, &replacedSight);
+#else
+        ACAPI_3D_SelectSight (previousSight, &replacedSight);
+#endif
+    });
+
+    Int32 modelBodyCount = 0;
+#ifdef ServerMainVers_2700
+    err = ACAPI_ModelAccess_GetNum (API_BodyID, &modelBodyCount);
+#else
+    err = ACAPI_3D_GetNum (API_BodyID, &modelBodyCount);
+#endif
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to count the bodies of the 3D model.");
+    }
+
+    GS::HashTable<API_Guid, Model3DBodyStats> bodiesOfElement;
+    GS::Array<API_Guid> elementOrder;
+    GS::HashTable<Int32, API_Guid> surfaceOfUmat;
+    Int32 bodyCount = 0;
+    Int32 unassignedBodyCount = 0;
+    for (Int32 iBody = 1; iBody <= modelBodyCount; ++iBody) {
+        API_Component3D component = {};
+        component.header.typeID = API_BodyID;
+        component.header.index = iBody;
+        err = ACAPI_ModelAccess_GetComponent (&component);
+        if (err == APIERR_DELETED) {
+            // A body of a deleted element, a shadow body or one eliminated while the model was built.
+            continue;
+        }
+        if (err != NoError) {
+            return CreateErrorResponse (err, GS::UniString::Printf ("Failed to read body %d of the 3D model.", iBody));
+        }
+        ++bodyCount;
+
+        const API_BodyType body = component.body;
+        const API_Guid elemGuid = body.parent.guid;
+        if (elemGuid == APINULLGuid) {
+            ++unassignedBodyCount;
+            continue;
+        }
+        if (elementsGiven && !requested.Contains (elemGuid)) {
+            continue;
+        }
+
+        if (!bodiesOfElement.ContainsKey (elemGuid)) {
+            bodiesOfElement.Add (elemGuid, Model3DBodyStats ());
+            elementOrder.Push (elemGuid);
+        }
+        Model3DBodyStats& stats = bodiesOfElement[elemGuid];
+        ++stats.bodyCount;
+        stats.polygonCount += body.nPgon;
+        stats.edgeCount += body.nEdge;
+        stats.vertexCount += body.nVert;
+        if (includeSurfaces) {
+            AddSurfacesOfBody (body.nPgon, surfaceOfUmat, stats.surfaces);
+        }
+    }
+
+    GS::ObjectState response;
+    const auto& elementsOutput = response.AddList<GS::ObjectState> ("elements");
+    response.Add ("bodyCount", bodyCount);
+    response.Add ("unassignedBodyCount", unassignedBodyCount);
+
+    const GS::Array<API_Guid>& reported = elementsGiven ? requestedGuids : elementOrder;
+    for (const API_Guid& elemGuid : reported) {
+        if (elemGuid == APINULLGuid) {
+            elementsOutput (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
+            continue;
+        }
+        API_Elem_Head header = {};
+        if (!LoadElementHeaderByGuid (elemGuid, header)) {
+            elementsOutput (CreateErrorResponse (APIERR_BADID, "The element does not exist."));
+            continue;
+        }
+
+        GS::ObjectState elementOS;
+        elementOS.Add ("elementId", CreateGuidObjectState (elemGuid));
+
+        API_HierarchicalOwnerType ownerType = API_RootHierarchicalOwner;
+        API_HierarchicalElemType hierarchicalElemType = API_UnknownElemType;
+        API_Guid ownerGuid = APINULLGuid;
+        if (ACAPI_HierarchicalEditing_GetHierarchicalElementOwner (&elemGuid, &ownerType, &hierarchicalElemType, &ownerGuid) == NoError &&
+            ownerGuid != APINULLGuid && ownerGuid != elemGuid) {
+            elementOS.Add ("ownerElementId", CreateGuidObjectState (ownerGuid));
+        }
+
+        // The layer's own Hidden flag, as DeleteElements reads it: ACAPI_Element_Filter with
+        // APIFilt_OnVisLayer called a wall on a hidden layer visible in a tester's Archicad 30.
+        // The 3D window does not show an element of a hidden layer, but Archicad 30 kept its
+        // bodies in the model after Rebuild & Regenerate, where Archicad 26 and 28 had none, so
+        // such bodies are not counted as the element's on any version.
+        API_Attribute layerAttr = {};
+        layerAttr.header.typeID = API_LayerID;
+        layerAttr.header.index = header.layer;
+        const bool onHiddenLayer = ACAPI_Attribute_Get (&layerAttr) == NoError && (layerAttr.header.flags & APILay_Hidden) != 0;
+        if (onHiddenLayer && !elementsGiven) {
+            continue;
+        }
+
+        const Model3DBodyStats* stats = onHiddenLayer ? nullptr : bodiesOfElement.GetPtr (elemGuid);
+        if (stats != nullptr) {
+            elementOS.Add ("status", GS::UniString ("present"));
+            elementOS.Add ("bodyCount", stats->bodyCount);
+            elementOS.Add ("polygonCount", stats->polygonCount);
+            elementOS.Add ("edgeCount", stats->edgeCount);
+            elementOS.Add ("vertexCount", stats->vertexCount);
+            if (includeSurfaces) {
+                const auto& surfaces = elementOS.AddList<GS::ObjectState> ("surfaces");
+                for (const API_Guid& surfaceGuid : stats->surfaces) {
+                    surfaces (GS::ObjectState ("attributeId", CreateGuidObjectState (surfaceGuid)));
+                }
+            }
+        } else {
+            elementOS.Add ("status", GS::UniString ("absent"));
+            elementOS.Add ("bodyCount", 0);
+            elementOS.Add ("polygonCount", 0);
+            elementOS.Add ("edgeCount", 0);
+            elementOS.Add ("vertexCount", 0);
+            if (includeSurfaces) {
+                elementOS.AddList<GS::ObjectState> ("surfaces");
+            }
+            // The reasons Archicad's element filters give; none of them when the element passes
+            // every filter, e.g. a library part whose script makes no body, an element outside
+            // the 3D window's marquee, selection or cutaway, or a model not yet rebuilt.
+            const auto& reasons = elementOS.AddList<GS::UniString> ("absenceReasons");
+            bool explained = false;
+            const auto AddReason = [&] (API_ElemFilterFlags flag, const char* reason) {
+                if (!ACAPI_Element_Filter (elemGuid, flag)) {
+                    reasons (GS::UniString (reason));
+                    explained = true;
+                }
+            };
+            if (onHiddenLayer) {
+                reasons (GS::UniString ("hiddenLayer"));
+                explained = true;
+            }
+            AddReason (APIFilt_IsVisibleByRenovation, "hiddenByRenovationFilter");
+            AddReason (APIFilt_IsInStructureDisplay, "hiddenByStructureDisplay");
+            AddReason (APIFilt_In3D, "notShownIn3D");
+            if (!explained) {
+                reasons (GS::UniString ("unknown"));
+            }
+        }
+        elementsOutput (elementOS);
+    }
+
+    return response;
 }
 
 // GetModelExtent
@@ -18971,11 +19518,11 @@ GS::Optional<GS::UniString> GetSurfaceQuantitiesOfElementsCommand::GetInputParam
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to get the surface quantities of."
+                "description": "The elements to get the surface quantities of. An element without a 3D model (a Text, Label, Line, Dimension or other 2D element) gets an error item."
             },
             "coverElements": {
                 "$ref": "#/Elements",
-                "description": "Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself."
+                "description": "Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself, and a covering element without a 3D model (a Text, Label, Line or other 2D element) covers nothing."
             }
         },
         "additionalProperties": false,
@@ -19035,6 +19582,59 @@ static GS::Array<API_Guid> GetDefaultCoverElements ()
     return coverElemGuids;
 }
 
+// The element types Archicad builds a 3D model of, so they have surfaces. Archicad closes when
+// ACAPI_Element_GetSurfaceQuantities is given a Text or a Label (#4479), so every other type is
+// refused before the call.
+static bool HasSurfaceQuantities (API_ElemTypeID typeID)
+{
+    switch (typeID) {
+        case API_WallID:
+        case API_ColumnID:
+        case API_ColumnSegmentID:
+        case API_BeamID:
+        case API_BeamSegmentID:
+        case API_WindowID:
+        case API_DoorID:
+        case API_SkylightID:
+        case API_ObjectID:
+        case API_LampID:
+        case API_SlabID:
+        case API_RoofID:
+        case API_ShellID:
+        case API_MorphID:
+        case API_MeshID:
+        case API_ZoneID:
+        case API_CurtainWallID:
+        case API_CurtainWallSegmentID:
+        case API_CurtainWallFrameID:
+        case API_CurtainWallPanelID:
+        case API_CurtainWallJunctionID:
+        case API_CurtainWallAccessoryID:
+        case API_StairID:
+        case API_RiserID:
+        case API_TreadID:
+        case API_StairStructureID:
+        case API_RailingID:
+        case API_RailingToprailID:
+        case API_RailingHandrailID:
+        case API_RailingRailID:
+        case API_RailingPostID:
+        case API_RailingInnerPostID:
+        case API_RailingBalusterID:
+        case API_RailingPanelID:
+        case API_RailingToprailEndID:
+        case API_RailingHandrailEndID:
+        case API_RailingRailEndID:
+        case API_RailingToprailConnectionID:
+        case API_RailingHandrailConnectionID:
+        case API_RailingRailConnectionID:
+        case API_RailingEndFinishID:
+            return true;
+        default:
+            return false;
+    }
+}
+
 GS::ObjectState GetSurfaceQuantitiesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elements;
@@ -19045,9 +19645,17 @@ GS::ObjectState GetSurfaceQuantitiesOfElementsCommand::Execute (const GS::Object
     if (parameters.Get ("coverElements", coverElements)) {
         for (const GS::ObjectState& coverElement : coverElements) {
             const GS::ObjectState* coverElementId = coverElement.Get ("elementId");
-            if (coverElementId != nullptr) {
-                coverElemGuids.Push (GetGuidFromObjectState (*coverElementId));
+            if (coverElementId == nullptr) {
+                continue;
             }
+            // A covering element without a 3D model (a Text, a Label, a Line) covers no surface,
+            // and is not handed to Archicad, which may close on it as it does on such an element.
+            API_Elem_Head coverElemHead = {};
+            coverElemHead.guid = GetGuidFromObjectState (*coverElementId);
+            if (ACAPI_Element_GetHeader (&coverElemHead) == NoError && !HasSurfaceQuantities (GetElemTypeId (coverElemHead))) {
+                continue;
+            }
+            coverElemGuids.Push (coverElemHead.guid);
         }
     } else {
         coverElemGuids = GetDefaultCoverElements ();
@@ -19068,6 +19676,13 @@ GS::ObjectState GetSurfaceQuantitiesOfElementsCommand::Execute (const GS::Object
         GSErrCode err = ACAPI_Element_GetHeader (&elemHead);
         if (err != NoError) {
             surfaceQuantitiesOfElements (CreateErrorResponse (err, "Failed to find element in Archicad"));
+            continue;
+        }
+
+        const API_ElemTypeID typeID = GetElemTypeId (elemHead);
+        if (!HasSurfaceQuantities (typeID)) {
+            surfaceQuantitiesOfElements (CreateErrorResponse (APIERR_BADELEMENTTYPE,
+                GS::UniString ("Surface quantities are not supported for this element type, as it has no 3D model: ") + GetElementTypeNonLocalizedName (typeID)));
             continue;
         }
 
@@ -19573,28 +20188,14 @@ bool PropertyCriteria::Matches (const API_Guid& elemGuid) const
 
 GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
-    // IncludeSubElemObjects is no API filter flag: as in GetElementsByType and GetAllElements,
-    // objects that belong to another element (zone stamps, parts of stairs, railings and curtain
-    // walls) are left out unless it is given.
-    bool includeSubElemObjects = false;
-    API_ElemFilterFlags filterFlags = APIFilt_None;
-    GS::Array<GS::UniString> filterStrings;
-    if (parameters.Get ("filters", filterStrings)) {
-        for (const GS::UniString& fs : filterStrings) {
-            if (fs == "IncludeSubElemObjects") {
-                includeSubElemObjects = true;
-            } else {
-                filterFlags = filterFlags | ConvertFilterStringToFlag (fs);
-            }
-        }
-    }
-
     // types, floorIndices and layerIndices are the fields of #/ElementTypeFloorLayerFilter.
     ElementTypeFloorLayerFilter elementFilter;
     const auto filterError = elementFilter.Read (parameters);
     if (filterError.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, filterError.Get ());
     }
+
+    const API_ElemFilterFlags filterFlags = GetListingFilterFlags (parameters, elementFilter.types.IsEmpty () || elementFilter.types.Contains (API_ObjectID));
 
     bool countOnly = false;
     parameters.Get ("countOnly", countOnly);
@@ -19607,10 +20208,6 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
     if (criteriaError.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, criteriaError.Get ());
     }
-
-    // Only a listing that can contain Objects can contain sub-element objects.
-    const bool skipSubElemObjects = !includeSubElemObjects &&
-        (elementFilter.types.IsEmpty () || elementFilter.types.Contains (API_ObjectID));
 
     GS::ObjectState response;
     auto elementsAdder = response.AddList<GS::ObjectState> ("elements");
@@ -19633,11 +20230,6 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
             }
         }
 
-        SubElemObjectChecker subElemObjectChecker;
-        if (skipSubElemObjects) {
-            subElemObjectChecker.ReadZoneStamps ();
-        }
-
         for (const API_Guid& elemGuid : candidateGuids) {
             if (evaluatedGuids.Contains (elemGuid)) {
                 continue;
@@ -19651,10 +20243,6 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
             }
 
             if (!elementFilter.Matches (head)) {
-                continue;
-            }
-
-            if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (elemGuid)) {
                 continue;
             }
 

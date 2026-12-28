@@ -14,7 +14,7 @@
 
 # /// tapir
 # category = "import-export"
-# archicad-versions = [28]
+# archicad-versions = [25, 26, 27, 28, 29, 30]
 # min-tapir-version = "1.6.0"
 # changes = "files"
 # ///

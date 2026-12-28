@@ -1,0 +1,838 @@
+{
+  "title": "MoveClassificationItems moves classification items before or after others, into other parents and to the top level, with the items below them, keeps guids, texts and classifications, refuses impossible places, and takes everything back when an import fails",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "a system with a tree, and another system",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": {
+              "name": "Tapir check move & <items>",
+              "description": "Müller & <Söhne> \"改\" 'x'",
+              "source": "https://example.com/?a=1&b=2",
+              "version": "v 1",
+              "date": "2026-02-03"
+            },
+            "classificationItems": [
+              {
+                "id": "P",
+                "name": "Tapir check P",
+                "description": "",
+                "children": [
+                  {"id": "P1", "name": "Tapir check P1", "description": ""},
+                  {"id": "P9", "name": "Müller & <Söhne> \"改\" 'x'", "description": "Müller & <Söhne> \"改\" 'x'\nsecond line"},
+                  {
+                    "id": "P5",
+                    "name": "Tapir check P5",
+                    "description": "",
+                    "children": [
+                      {"id": "P5.2", "name": "Tapir check P5.2", "description": ""},
+                      {"id": "P5.1", "name": "Tapir check P5.1", "description": ""}
+                    ]
+                  },
+                  {"id": "P3", "name": "Tapir check P3", "description": ""}
+                ]
+              },
+              {
+                "id": "A",
+                "name": "Tapir check A",
+                "description": "",
+                "children": [
+                  {"id": "A & <1>", "name": "Tapir check A & <1>", "description": ""},
+                  {"id": "A2", "name": "Tapir check A2", "description": ""}
+                ]
+              },
+              {"id": "Z", "name": "Tapir check Z", "description": ""},
+              {"id": "M", "name": "Tapir check M", "description": ""}
+            ]
+          },
+          {
+            "classificationSystem": {
+              "name": "Tapir check move, other",
+              "description": "Müller & <Söhne> \"改\" 'x'",
+              "source": "https://example.com/?a=1&b=2",
+              "version": "v 1",
+              "date": "2026-02-03"
+            },
+            "classificationItems": [
+              {
+                "id": "P",
+                "name": "Tapir check P",
+                "description": "",
+                "children": [{"id": "P1", "name": "Tapir check P1", "description": ""}]
+              },
+              {"id": "B", "name": "Tapir check B", "description": ""}
+            ]
+          }
+        ]
+      },
+      "save": {
+        "sys": "classificationSystemIds[0].classificationSystemId.guid",
+        "other": "classificationSystemIds[1].classificationSystemId.guid"
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true}, {"path": "executionResults[1].success", "eq": true}]
+    },
+    {
+      "id": "its items",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"classificationSystemId": {"guid": "${sys}"}},
+      "save": {
+        "P": "classificationItems[0].classificationItem.classificationItemId.guid",
+        "P1": "classificationItems[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+        "P9": "classificationItems[0].classificationItem.children[1].classificationItem.classificationItemId.guid",
+        "P5": "classificationItems[0].classificationItem.children[2].classificationItem.classificationItemId.guid",
+        "P52": "classificationItems[0].classificationItem.children[2].classificationItem.children[0].classificationItem.classificationItemId.guid",
+        "P51": "classificationItems[0].classificationItem.children[2].classificationItem.children[1].classificationItem.classificationItemId.guid",
+        "P3": "classificationItems[0].classificationItem.children[3].classificationItem.classificationItemId.guid",
+        "A": "classificationItems[1].classificationItem.classificationItemId.guid",
+        "A1": "classificationItems[1].classificationItem.children[0].classificationItem.classificationItemId.guid",
+        "A2": "classificationItems[1].classificationItem.children[1].classificationItem.classificationItemId.guid",
+        "Z": "classificationItems[2].classificationItem.classificationItemId.guid",
+        "M": "classificationItems[3].classificationItem.classificationItemId.guid"
+      },
+      "expect": [{"path": "classificationItems", "len": 4}]
+    },
+    {
+      "id": "an item of the other system",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"classificationSystemId": {"guid": "${other}"}},
+      "save": {"foreign": "classificationItems[0].classificationItem.classificationItemId.guid"}
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 0, "y": 0},
+            "endCoordinate": {"x": 3, "y": 0},
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {"wall": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "classified in both systems",
+      "command": "SetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elementClassifications": [
+          {
+            "elementId": {"guid": "${wall}"},
+            "classificationId": {"classificationSystemId": {"guid": "${sys}"}, "classificationItemId": {"guid": "${P51}"}}
+          },
+          {
+            "elementId": {"guid": "${wall}"},
+            "classificationId": {"classificationSystemId": {"guid": "${other}"}, "classificationItemId": {"guid": "${foreign}"}}
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true}, {"path": "executionResults[1].success", "eq": true}]
+    },
+    {
+      "id": "a property group",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"propertyGroups": [{"propertyGroup": {"name": "Tapir check move classification items", "description": ""}}]},
+      "save": {"group": "propertyGroupIds[0].propertyGroupId.guid"}
+    },
+    {
+      "id": "a property available for the item of the wall",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check note",
+              "description": "",
+              "type": "string",
+              "isEditable": true,
+              "group": {"propertyGroupId": {"guid": "${group}"}},
+              "availability": [{"classificationItemId": {"guid": "${P51}"}}]
+            }
+          }
+        ]
+      },
+      "save": {"prop": "propertyIds[0].propertyId.guid"},
+      "expect": [{"path": "propertyIds[0].propertyId.guid", "exists": true}]
+    },
+    {
+      "id": "its value of the wall",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementPropertyValues": [{"elementId": {"guid": "${wall}"}, "propertyId": {"guid": "${prop}"}, "propertyValue": {"value": "kept"}}]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true}]
+    },
+    {
+      "id": "the order before",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": {"classificationSystemId": {"guid": "${sys}"}},
+      "expect": [
+        {"path": "classificationItems", "len": 4, "name": "top level items"},
+        {"path": "classificationItems[0].classificationItem.classificationItemId.guid", "eq": "${P}", "name": "P at its place"},
+        {"path": "classificationItems[0].classificationItem.children", "len": 4, "name": "children of P"},
+        {
+          "path": "classificationItems[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P1}",
+          "name": "P1 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P9}",
+          "name": "P9 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[2].classificationItem.classificationItemId.guid",
+          "eq": "${P5}",
+          "name": "P5 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[2].classificationItem.children",
+          "len": 2,
+          "name": "children of P5"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[2].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P52}",
+          "name": "P52 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[2].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P51}",
+          "name": "P51 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[3].classificationItem.classificationItemId.guid",
+          "eq": "${P3}",
+          "name": "P3 at its place"
+        },
+        {"path": "classificationItems[1].classificationItem.classificationItemId.guid", "eq": "${A}", "name": "A at its place"},
+        {"path": "classificationItems[1].classificationItem.children", "len": 2, "name": "children of A"},
+        {
+          "path": "classificationItems[1].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${A1}",
+          "name": "A1 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${A2}",
+          "name": "A2 at its place"
+        },
+        {"path": "classificationItems[2].classificationItem.classificationItemId.guid", "eq": "${Z}", "name": "Z at its place"},
+        {"path": "classificationItems[3].classificationItem.classificationItemId.guid", "eq": "${M}", "name": "M at its place"}
+      ]
+    },
+    {
+      "id": "P1 right after P5",
+      "command": "MoveClassificationItems",
+      "creates": false,
+      "params": {
+        "classificationItemsToMove": [{"classificationItemId": {"guid": "${P1}"}, "previousClassificationItemId": {"guid": "${P5}"}}]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true}]
+    },
+    {
+      "id": "P1 is after P5",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": {"classificationSystemId": {"guid": "${sys}"}},
+      "expect": [
+        {"path": "classificationItems", "len": 4, "name": "top level items"},
+        {"path": "classificationItems[0].classificationItem.classificationItemId.guid", "eq": "${P}", "name": "P at its place"},
+        {"path": "classificationItems[0].classificationItem.children", "len": 4, "name": "children of P"},
+        {
+          "path": "classificationItems[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P9}",
+          "name": "P9 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P5}",
+          "name": "P5 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[1].classificationItem.children",
+          "len": 2,
+          "name": "children of P5"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[1].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P52}",
+          "name": "P52 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[1].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P51}",
+          "name": "P51 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[2].classificationItem.classificationItemId.guid",
+          "eq": "${P1}",
+          "name": "P1 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[3].classificationItem.classificationItemId.guid",
+          "eq": "${P3}",
+          "name": "P3 at its place"
+        },
+        {"path": "classificationItems[1].classificationItem.classificationItemId.guid", "eq": "${A}", "name": "A at its place"},
+        {"path": "classificationItems[1].classificationItem.children", "len": 2, "name": "children of A"},
+        {
+          "path": "classificationItems[1].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${A1}",
+          "name": "A1 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${A2}",
+          "name": "A2 at its place"
+        },
+        {"path": "classificationItems[2].classificationItem.classificationItemId.guid", "eq": "${Z}", "name": "Z at its place"},
+        {"path": "classificationItems[3].classificationItem.classificationItemId.guid", "eq": "${M}", "name": "M at its place"}
+      ]
+    },
+    {
+      "id": "[P3 right before P9, P5 first in its parent, A last on the top level]",
+      "command": "MoveClassificationItems",
+      "creates": false,
+      "params": {
+        "classificationItemsToMove": [
+          {"classificationItemId": {"guid": "${P3}"}, "nextClassificationItemId": {"guid": "${P9}"}},
+          {"classificationItemId": {"guid": "${P5}"}, "position": "first"},
+          {"classificationItemId": {"guid": "${A}"}, "position": "last"}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true},
+        {"path": "executionResults[1].success", "eq": true},
+        {"path": "executionResults[2].success", "eq": true}
+      ]
+    },
+    {
+      "id": "three moves in one call",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": {"classificationSystemId": {"guid": "${sys}"}},
+      "expect": [
+        {"path": "classificationItems", "len": 4, "name": "top level items"},
+        {"path": "classificationItems[0].classificationItem.classificationItemId.guid", "eq": "${P}", "name": "P at its place"},
+        {"path": "classificationItems[0].classificationItem.children", "len": 4, "name": "children of P"},
+        {
+          "path": "classificationItems[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P5}",
+          "name": "P5 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[0].classificationItem.children",
+          "len": 2,
+          "name": "children of P5"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P52}",
+          "name": "P52 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[0].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P51}",
+          "name": "P51 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P3}",
+          "name": "P3 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[2].classificationItem.classificationItemId.guid",
+          "eq": "${P9}",
+          "name": "P9 at its place"
+        },
+        {
+          "path": "classificationItems[0].classificationItem.children[3].classificationItem.classificationItemId.guid",
+          "eq": "${P1}",
+          "name": "P1 at its place"
+        },
+        {"path": "classificationItems[1].classificationItem.classificationItemId.guid", "eq": "${Z}", "name": "Z at its place"},
+        {"path": "classificationItems[2].classificationItem.classificationItemId.guid", "eq": "${M}", "name": "M at its place"},
+        {"path": "classificationItems[3].classificationItem.classificationItemId.guid", "eq": "${A}", "name": "A at its place"},
+        {"path": "classificationItems[3].classificationItem.children", "len": 2, "name": "children of A"},
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${A1}",
+          "name": "A1 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${A2}",
+          "name": "A2 at its place"
+        }
+      ]
+    },
+    {
+      "id": "[P5 with its children before A2, P51 into Z, M below P52, A1 to the top level first]",
+      "command": "MoveClassificationItems",
+      "creates": false,
+      "params": {
+        "classificationItemsToMove": [
+          {"classificationItemId": {"guid": "${P5}"}, "nextClassificationItemId": {"guid": "${A2}"}},
+          {"classificationItemId": {"guid": "${P51}"}, "parentClassificationItemId": {"guid": "${Z}"}},
+          {"classificationItemId": {"guid": "${M}"}, "parentClassificationItemId": {"guid": "${P52}"}, "position": "first"},
+          {"classificationItemId": {"guid": "${A1}"}, "topLevel": true, "position": "first"}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true},
+        {"path": "executionResults[1].success", "eq": true},
+        {"path": "executionResults[2].success", "eq": true},
+        {"path": "executionResults[3].success", "eq": true}
+      ]
+    },
+    {
+      "id": "moved to other parents, with the items below",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": {"classificationSystemId": {"guid": "${sys}"}},
+      "expect": [
+        {"path": "classificationItems", "len": 4, "name": "top level items"},
+        {"path": "classificationItems[0].classificationItem.classificationItemId.guid", "eq": "${A1}", "name": "A1 at its place"},
+        {"path": "classificationItems[1].classificationItem.classificationItemId.guid", "eq": "${P}", "name": "P at its place"},
+        {"path": "classificationItems[1].classificationItem.children", "len": 3, "name": "children of P"},
+        {
+          "path": "classificationItems[1].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P3}",
+          "name": "P3 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P9}",
+          "name": "P9 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[2].classificationItem.classificationItemId.guid",
+          "eq": "${P1}",
+          "name": "P1 at its place"
+        },
+        {"path": "classificationItems[2].classificationItem.classificationItemId.guid", "eq": "${Z}", "name": "Z at its place"},
+        {"path": "classificationItems[2].classificationItem.children", "len": 1, "name": "children of Z"},
+        {
+          "path": "classificationItems[2].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P51}",
+          "name": "P51 at its place"
+        },
+        {"path": "classificationItems[3].classificationItem.classificationItemId.guid", "eq": "${A}", "name": "A at its place"},
+        {"path": "classificationItems[3].classificationItem.children", "len": 2, "name": "children of A"},
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P5}",
+          "name": "P5 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children",
+          "len": 1,
+          "name": "children of P5"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P52}",
+          "name": "P52 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.children",
+          "len": 1,
+          "name": "children of P52"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${M}",
+          "name": "M at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${A2}",
+          "name": "A2 at its place"
+        }
+      ]
+    },
+    {
+      "id": "kept: texts",
+      "command": "API.GetDetailsOfClassificationItems",
+      "creates": false,
+      "params": {"classificationItemIds": [{"classificationItemId": {"guid": "${P9}"}}, {"classificationItemId": {"guid": "${A1}"}}]},
+      "expect": [
+        {"path": "classificationItems[0].classificationItem.id", "eq": "P9"},
+        {"path": "classificationItems[0].classificationItem.name", "eq": "Müller & <Söhne> \"改\" 'x'"},
+        {"path": "classificationItems[0].classificationItem.description", "eq": "Müller & <Söhne> \"改\" 'x'\nsecond line"},
+        {"path": "classificationItems[1].classificationItem.id", "eq": "A & <1>"}
+      ]
+    },
+    {
+      "id": "kept: classifications of the wall",
+      "command": "GetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${wall}"}}],
+        "classificationSystemIds": [{"classificationSystemId": {"guid": "${sys}"}}, {"classificationSystemId": {"guid": "${other}"}}]
+      },
+      "expect": [
+        {"path": "elementClassifications[0].classificationIds[0].classificationItemId.guid", "eq": "${P51}"},
+        {"path": "elementClassifications[0].classificationIds[1].classificationItemId.guid", "eq": "${foreign}"}
+      ]
+    },
+    {
+      "id": "kept: property value of the wall",
+      "command": "GetPropertyValuesOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${wall}"}}], "properties": [{"propertyId": {"guid": "${prop}"}}]},
+      "expect": [{"path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "eq": "kept"}]
+    },
+    {
+      "id": "[below itself, below its own child, beside itself, into another system, a parent and a neighbour, a position and a neighbour, parent that does not exist]",
+      "command": "MoveClassificationItems",
+      "creates": false,
+      "params": {
+        "classificationItemsToMove": [
+          {"classificationItemId": {"guid": "${A}"}, "parentClassificationItemId": {"guid": "${A}"}},
+          {"classificationItemId": {"guid": "${A}"}, "parentClassificationItemId": {"guid": "${P5}"}},
+          {"classificationItemId": {"guid": "${A}"}, "previousClassificationItemId": {"guid": "${A}"}},
+          {"classificationItemId": {"guid": "${P1}"}, "parentClassificationItemId": {"guid": "${foreign}"}},
+          {
+            "classificationItemId": {"guid": "${P1}"},
+            "parentClassificationItemId": {"guid": "${A}"},
+            "previousClassificationItemId": {"guid": "${A2}"}
+          },
+          {"classificationItemId": {"guid": "${P1}"}, "previousClassificationItemId": {"guid": "${A2}"}, "position": "first"},
+          {
+            "classificationItemId": {"guid": "${P1}"},
+            "parentClassificationItemId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}
+          }
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false},
+        {"path": "executionResults[0].error.message", "contains": "itself"},
+        {"path": "executionResults[1].success", "eq": false},
+        {"path": "executionResults[1].error.message", "contains": "below itself"},
+        {"path": "executionResults[2].success", "eq": false},
+        {"path": "executionResults[2].error.message", "contains": "itself"},
+        {"path": "executionResults[3].success", "eq": false},
+        {"path": "executionResults[3].error.message", "contains": "not an item of the classification system"},
+        {"path": "executionResults[4].success", "eq": false},
+        {"path": "executionResults[4].error.message", "contains": "only one of"},
+        {"path": "executionResults[5].success", "eq": false},
+        {"path": "executionResults[5].error.message", "contains": "position"},
+        {"path": "executionResults[6].success", "eq": false},
+        {"path": "executionResults[6].error.message", "contains": "not an item of the classification system"}
+      ]
+    },
+    {
+      "id": "an item that does not exist",
+      "command": "MoveClassificationItems",
+      "creates": false,
+      "params": {"classificationItemsToMove": [{"classificationItemId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false},
+        {"path": "executionResults[0].error.message", "contains": "not found"}
+      ]
+    },
+    {
+      "id": "nothing moved by the refused moves",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": {"classificationSystemId": {"guid": "${sys}"}},
+      "expect": [
+        {"path": "classificationItems", "len": 4, "name": "top level items"},
+        {"path": "classificationItems[0].classificationItem.classificationItemId.guid", "eq": "${A1}", "name": "A1 at its place"},
+        {"path": "classificationItems[1].classificationItem.classificationItemId.guid", "eq": "${P}", "name": "P at its place"},
+        {"path": "classificationItems[1].classificationItem.children", "len": 3, "name": "children of P"},
+        {
+          "path": "classificationItems[1].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P3}",
+          "name": "P3 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P9}",
+          "name": "P9 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[2].classificationItem.classificationItemId.guid",
+          "eq": "${P1}",
+          "name": "P1 at its place"
+        },
+        {"path": "classificationItems[2].classificationItem.classificationItemId.guid", "eq": "${Z}", "name": "Z at its place"},
+        {"path": "classificationItems[2].classificationItem.children", "len": 1, "name": "children of Z"},
+        {
+          "path": "classificationItems[2].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P51}",
+          "name": "P51 at its place"
+        },
+        {"path": "classificationItems[3].classificationItem.classificationItemId.guid", "eq": "${A}", "name": "A at its place"},
+        {"path": "classificationItems[3].classificationItem.children", "len": 2, "name": "children of A"},
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P5}",
+          "name": "P5 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children",
+          "len": 1,
+          "name": "children of P5"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P52}",
+          "name": "P52 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.children",
+          "len": 1,
+          "name": "children of P52"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${M}",
+          "name": "M at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${A2}",
+          "name": "A2 at its place"
+        }
+      ]
+    },
+    {
+      "id": "a control character, which XML cannot hold, in an item of the other system",
+      "command": "UpdateClassificationItems",
+      "creates": false,
+      "params": {"classificationItems": [{"classificationItemId": {"guid": "${foreign}"}, "description": "a\u0001b"}]},
+      "expect": [{"path": "executionResults[0].success", "eq": true}]
+    },
+    {
+      "id": "a move in the first system, imported first, and one in the other, whose import fails",
+      "command": "MoveClassificationItems",
+      "creates": false,
+      "params": {
+        "classificationItemsToMove": [
+          {"classificationItemId": {"guid": "${P1}"}, "topLevel": true},
+          {"classificationItemId": {"guid": "${foreign}"}, "position": "last"}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false},
+        {"path": "executionResults[0].error.message", "contains": "nothing was moved"},
+        {"path": "executionResults[1].success", "eq": false},
+        {"path": "executionResults[1].error.message", "contains": "nothing was moved"}
+      ]
+    },
+    {
+      "id": "the move in the first system is taken back",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": {"classificationSystemId": {"guid": "${sys}"}},
+      "expect": [
+        {"path": "classificationItems", "len": 4, "name": "top level items"},
+        {"path": "classificationItems[0].classificationItem.classificationItemId.guid", "eq": "${A1}", "name": "A1 at its place"},
+        {"path": "classificationItems[1].classificationItem.classificationItemId.guid", "eq": "${P}", "name": "P at its place"},
+        {"path": "classificationItems[1].classificationItem.children", "len": 3, "name": "children of P"},
+        {
+          "path": "classificationItems[1].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P3}",
+          "name": "P3 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P9}",
+          "name": "P9 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[2].classificationItem.classificationItemId.guid",
+          "eq": "${P1}",
+          "name": "P1 at its place"
+        },
+        {"path": "classificationItems[2].classificationItem.classificationItemId.guid", "eq": "${Z}", "name": "Z at its place"},
+        {"path": "classificationItems[2].classificationItem.children", "len": 1, "name": "children of Z"},
+        {
+          "path": "classificationItems[2].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P51}",
+          "name": "P51 at its place"
+        },
+        {"path": "classificationItems[3].classificationItem.classificationItemId.guid", "eq": "${A}", "name": "A at its place"},
+        {"path": "classificationItems[3].classificationItem.children", "len": 2, "name": "children of A"},
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P5}",
+          "name": "P5 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children",
+          "len": 1,
+          "name": "children of P5"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P52}",
+          "name": "P52 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.children",
+          "len": 1,
+          "name": "children of P52"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${M}",
+          "name": "M at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${A2}",
+          "name": "A2 at its place"
+        }
+      ]
+    },
+    {
+      "id": "the other system is as before",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": {"classificationSystemId": {"guid": "${other}"}},
+      "expect": [
+        {"path": "classificationItems", "len": 2},
+        {"path": "classificationItems[0].classificationItem.classificationItemId.guid", "eq": "${foreign}"},
+        {"path": "classificationItems[0].classificationItem.description", "eq": "a\u0001b"},
+        {"path": "classificationItems[0].classificationItem.children", "len": 1}
+      ]
+    },
+    {
+      "id": "after the move that was taken back: texts",
+      "command": "API.GetDetailsOfClassificationItems",
+      "creates": false,
+      "params": {"classificationItemIds": [{"classificationItemId": {"guid": "${P9}"}}, {"classificationItemId": {"guid": "${A1}"}}]},
+      "expect": [
+        {"path": "classificationItems[0].classificationItem.id", "eq": "P9"},
+        {"path": "classificationItems[0].classificationItem.name", "eq": "Müller & <Söhne> \"改\" 'x'"},
+        {"path": "classificationItems[0].classificationItem.description", "eq": "Müller & <Söhne> \"改\" 'x'\nsecond line"},
+        {"path": "classificationItems[1].classificationItem.id", "eq": "A & <1>"}
+      ]
+    },
+    {
+      "id": "after the move that was taken back: classifications of the wall",
+      "command": "GetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${wall}"}}],
+        "classificationSystemIds": [{"classificationSystemId": {"guid": "${sys}"}}, {"classificationSystemId": {"guid": "${other}"}}]
+      },
+      "expect": [
+        {"path": "elementClassifications[0].classificationIds[0].classificationItemId.guid", "eq": "${P51}"},
+        {"path": "elementClassifications[0].classificationIds[1].classificationItemId.guid", "eq": "${foreign}"}
+      ]
+    },
+    {
+      "id": "after the move that was taken back: property value of the wall",
+      "command": "GetPropertyValuesOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${wall}"}}], "properties": [{"propertyId": {"guid": "${prop}"}}]},
+      "expect": [{"path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "eq": "kept"}]
+    },
+    {
+      "id": "the same move without the other system",
+      "command": "MoveClassificationItems",
+      "creates": false,
+      "params": {"classificationItemsToMove": [{"classificationItemId": {"guid": "${P1}"}, "topLevel": true}]},
+      "expect": [{"path": "executionResults[0].success", "eq": true}]
+    },
+    {
+      "id": "P1 is last on the top level",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": {"classificationSystemId": {"guid": "${sys}"}},
+      "expect": [
+        {"path": "classificationItems", "len": 5, "name": "top level items"},
+        {"path": "classificationItems[0].classificationItem.classificationItemId.guid", "eq": "${A1}", "name": "A1 at its place"},
+        {"path": "classificationItems[1].classificationItem.classificationItemId.guid", "eq": "${P}", "name": "P at its place"},
+        {"path": "classificationItems[1].classificationItem.children", "len": 2, "name": "children of P"},
+        {
+          "path": "classificationItems[1].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P3}",
+          "name": "P3 at its place"
+        },
+        {
+          "path": "classificationItems[1].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${P9}",
+          "name": "P9 at its place"
+        },
+        {"path": "classificationItems[2].classificationItem.classificationItemId.guid", "eq": "${Z}", "name": "Z at its place"},
+        {"path": "classificationItems[2].classificationItem.children", "len": 1, "name": "children of Z"},
+        {
+          "path": "classificationItems[2].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P51}",
+          "name": "P51 at its place"
+        },
+        {"path": "classificationItems[3].classificationItem.classificationItemId.guid", "eq": "${A}", "name": "A at its place"},
+        {"path": "classificationItems[3].classificationItem.children", "len": 2, "name": "children of A"},
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P5}",
+          "name": "P5 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children",
+          "len": 1,
+          "name": "children of P5"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${P52}",
+          "name": "P52 at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.children",
+          "len": 1,
+          "name": "children of P52"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[0].classificationItem.children[0].classificationItem.children[0].classificationItem.classificationItemId.guid",
+          "eq": "${M}",
+          "name": "M at its place"
+        },
+        {
+          "path": "classificationItems[3].classificationItem.children[1].classificationItem.classificationItemId.guid",
+          "eq": "${A2}",
+          "name": "A2 at its place"
+        },
+        {"path": "classificationItems[4].classificationItem.classificationItemId.guid", "eq": "${P1}", "name": "P1 at its place"}
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeletePropertyGroups",
+      "params": {"propertyGroupIds": [{"propertyGroupId": {"guid": "${group}"}}]}
+    },
+    {
+      "command": "DeleteClassificationSystems",
+      "params": {
+        "classificationSystemIds": [{"classificationSystemId": {"guid": "${sys}"}}, {"classificationSystemId": {"guid": "${other}"}}]
+      }
+    }
+  ]
+}

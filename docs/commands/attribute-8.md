@@ -48,9 +48,7 @@ Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `graphicOverrideCombinations` (array of object, required): The graphic override combinations to create.
-  - `name` (string, required): The name of the combination, unique within the project.
-  - `graphicOverrideRuleIds` (array of GraphicOverrideRuleIdArrayItem, required): The rules of the combination, in priority order.
+- `graphicOverrideCombinations` (array of GraphicOverrideCombinationCreationData, required): The graphic override combinations to create.
 
 Returns:
 
@@ -68,10 +66,7 @@ Group: Attribute Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `graphicOverrideCombinations` (array of object, required): The graphic override combinations to modify.
-  - `graphicOverrideCombinationId` (GraphicOverrideCombinationId, required)
-  - `name` (string): The new name of the combination, unique within the project. The current name is kept when omitted.
-  - `graphicOverrideRuleIds` (array of GraphicOverrideRuleIdArrayItem): The new rules of the combination, in priority order. They replace the current rules. The current rules are kept when omitted.
+- `graphicOverrideCombinations` (array of GraphicOverrideCombinationModificationData, required): The graphic override combinations to modify.
 
 Returns:
 
@@ -300,6 +295,12 @@ object
 object: The identifier of an attribute.
 - `guid` (Guid, required)
 
+### GraphicOverrideCombinationCreationData
+
+object
+- `name` (string, required): The name of the combination, unique within the project.
+- `graphicOverrideRuleIds` (array of GraphicOverrideRuleIdArrayItem, required): The rules of the combination, in priority order.
+
 ### GraphicOverrideCombinationDetails
 
 object: The identifier and name of a graphic override combination.
@@ -415,6 +416,13 @@ object
 ### GraphicOverrideCombinationIdOrError
 
 GraphicOverrideCombinationIdArrayItem or ErrorItem: A graphic override combination identifier or an error.
+
+### GraphicOverrideCombinationModificationData
+
+object
+- `graphicOverrideCombinationId` (GraphicOverrideCombinationId, required)
+- `name` (string): The new name of the combination, unique within the project. The current name is kept when omitted.
+- `graphicOverrideRuleIds` (array of GraphicOverrideRuleIdArrayItem): The new rules of the combination, in priority order. They replace the current rules. The current rules are kept when omitted.
 
 ### GraphicOverrideRuleMove
 

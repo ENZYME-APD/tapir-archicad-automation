@@ -237,19 +237,7 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetInputParametersSchema () const
         "cameraSets": {
             "type": "array",
             "description": "The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraSetElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraSetElementId"
-                ]
-            },
+            "items": { "$ref": "#/CameraSetIdArrayItem" },
             "minItems": 1
         }
     },
@@ -656,24 +644,7 @@ GS::Optional<GS::UniString> CreateCameraSetsCommand::GetInputParametersSchema ()
         "cameraSets": {
             "type": "array",
             "description": "The Camera Sets (camera paths) to create, each empty: cameras are added to them later.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the new Camera Set, as the navigator shows it.",
-                        "minLength": 1
-                    },
-                    "isActive": {
-                        "type": "boolean",
-                        "description": "If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name"
-                ]
-            },
+            "items": { "$ref": "#/CameraSetCreationData" },
             "minItems": 1
         }
     },
@@ -777,28 +748,7 @@ GS::Optional<GS::UniString> ModifyCameraSetsCommand::GetInputParametersSchema ()
         "cameraSets": {
             "type": "array",
             "description": "The Camera Sets to change, each with the values to change; the values not given are kept.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraSetElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "The new name of the Camera Set, as the navigator shows it. Archicad refuses it through the API (APIERR_BADID from ACAPI_Element_ChangeParameters and ACAPI_Element_Change in Archicad 26, 29 and 30), and the item then fails.",
-                        "minLength": 1
-                    },
-                    "isActive": {
-                        "type": "boolean",
-                        "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). Archicad 26, 29 and 30 keep neither (the flag answers APIERR_BADID, and the 3D projection reads no active Camera Set back), so the item fails, and the active flags and the 3D projection are put back as they were. false is refused: one set is always the active one, so make another set active instead."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraSetElementId"
-                ]
-            },
+            "items": { "$ref": "#/CameraSetModificationData" },
             "minItems": 1
         }
     },
@@ -1028,57 +978,7 @@ GS::Optional<GS::UniString> CreateCamerasCommand::GetInputParametersSchema () co
         "cameras": {
             "type": "array",
             "description": "The perspective cameras to create. Each is added at the end of the path of its Camera Set, in the order of this list. The values not given come from the Camera tool defaults.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraSetElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it."
-                    },
-                    "cameraPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The position of the camera; z is its height."
-                    },
-                    "targetPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions."
-                    },
-                    "viewCone": {
-                        "type": "number",
-                        "description": "The view cone angle of the camera, in the units GetCameras returns it."
-                    },
-                    "rollAngle": {
-                        "type": "number",
-                        "description": "The roll angle of the camera, in the units GetCameras returns it."
-                    },
-                    "isTwoPointPersp": {
-                        "type": "boolean",
-                        "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 create the camera without it and keep none written again, so true fails the item and the camera is not created."
-                    },
-                    "sun": {
-                        "$ref": "#/ProjectionSunSettings",
-                        "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others come from the Camera tool defaults."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "description": "The pen index of the camera's symbol on the floor plan.",
-                        "minimum": 1,
-                        "maximum": 255
-                    },
-                    "waitFrames": {
-                        "type": "integer",
-                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
-                        "minimum": 0,
-                        "maximum": 32767
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraSetElementId",
-                    "cameraPosition",
-                    "targetPosition"
-                ]
-            },
+            "items": { "$ref": "#/CameraCreationData" },
             "minItems": 1
         }
     },
@@ -1209,55 +1109,7 @@ GS::Optional<GS::UniString> ModifyCamerasCommand::GetInputParametersSchema () co
         "cameras": {
             "type": "array",
             "description": "The perspective cameras to change, each with the values to change; the values not given are kept. A camera keeps its element id, its Camera Set and its place in the path.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "cameraElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The camera, as GetCameras or CreateCameras returns it."
-                    },
-                    "cameraPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The new position of the camera; z is its height. Archicad 26, 29 and 30 keep the camera's x and y (ACAPI_Element_ChangeParameters, with the azimuth and distance worked out from the positions; ACAPI_Element_Change answers APIERR_BADID for cameras), so a new x or y fails the item, and the camera is put back as it was."
-                    },
-                    "targetPosition": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions. Archicad 26, 29 and 30 keep the target's x and y, as for cameraPosition."
-                    },
-                    "viewCone": {
-                        "type": "number",
-                        "description": "The view cone angle of the camera, in the units GetCameras returns it."
-                    },
-                    "rollAngle": {
-                        "type": "number",
-                        "description": "The roll angle of the camera, in the units GetCameras returns it."
-                    },
-                    "isTwoPointPersp": {
-                        "type": "boolean",
-                        "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 do not change it, so the item fails and the camera is put back as it was."
-                    },
-                    "sun": {
-                        "$ref": "#/ProjectionSunSettings",
-                        "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others are kept."
-                    },
-                    "pen": {
-                        "type": "integer",
-                        "description": "The pen index of the camera's symbol on the floor plan.",
-                        "minimum": 1,
-                        "maximum": 255
-                    },
-                    "waitFrames": {
-                        "type": "integer",
-                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
-                        "minimum": 0,
-                        "maximum": 32767
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraElementId"
-                ]
-            },
+            "items": { "$ref": "#/CameraModificationData" },
             "minItems": 1
         }
     },

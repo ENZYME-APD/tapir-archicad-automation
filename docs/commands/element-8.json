@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 8,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,
@@ -21,6 +21,219 @@
   "commandNamespace": "TapirCommand"
  },
  "commands": [
+  {
+   "name": "SetGDLParametersOfElements",
+   "group": "Element Commands",
+   "version": "1.5.7",
+   "description": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithGDLParameters": {
+      "type": "array",
+      "description": "The elements with GDL parameters dictionary pairs.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "gdlParameters": {
+         "$ref": "#/SetGDLParameterArray"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId",
+        "gdlParameters"
+       ]
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     },
+     "readBack": {
+      "type": "boolean",
+      "description": "Optional. When true, the result of every element that was changed lists each given parameter in readBack: the value requested, the value read back after the change and whether it was kept, also for A, B and single array items, which the default comparison leaves out. It does not change which results succeed. Not given on a dry run, whose wouldChange is a prediction, nor for railing components. Default is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithGDLParameters"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "type": "array",
+      "description": "One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them. With readBack true, the result of an element that was changed, successful or not, carries readBack.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "description": "The element was changed and every given value was kept, as compared by default.",
+         "properties": {
+          "success": {
+           "type": "boolean",
+           "enum": [
+            true
+           ]
+          },
+          "readBack": {
+           "$ref": "#/GDLParameterReadBackList"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "success"
+         ]
+        },
+        {
+         "$ref": "#/WouldChangeExecutionResult"
+        },
+        {
+         "type": "object",
+         "description": "The element was not changed, or a given value was not kept.",
+         "properties": {
+          "success": {
+           "type": "boolean",
+           "enum": [
+            false
+           ]
+          },
+          "error": {
+           "$ref": "#/Error"
+          },
+          "readBack": {
+           "$ref": "#/GDLParameterReadBackList"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "success",
+          "error"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetGDLParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetGDLParametersOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetGDLParametersOfElements.py",
+    "description": "Widens a placed object by 0.1 m through its GDL parameter A with SetGDLParametersOfElements, reads it back, then restores it. Needs at least one editable Object.",
+    "code": "\"\"\"Widens a placed object by 0.1 m through its GDL parameter A with SetGDLParametersOfElements, reads it back, then restores it.\n\nNeeds at least one editable Object.\n\"\"\"\nimport aclib\n\nobjects = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Object', 'filters': ['IsEditable']})['elements'][:1]\nif not objects:\n    raise SystemExit ('No editable object in the project.')\nobjectId = objects[0]['elementId']\n\ndef GetWidth ():\n    parameters = aclib.RunTapirCommand ('GetGDLParametersOfElements', {'elements': objects})['gdlParametersOfElements'][0]['parameters']\n    return next (parameter['value'] for parameter in parameters if parameter['name'] == 'A')\n\noriginalWidth = GetWidth ()\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGDLParametersOfElements', {\n    'elementsWithGDLParameters': [{'elementId': objectId, 'gdlParameters': [{'name': 'A', 'value': originalWidth + 0.1}]}]\n}))\nprint ('A: {:.3f} m -> {:.3f} m'.format (originalWidth, GetWidth ()))\n\naclib.RunTapirCommand ('SetGDLParametersOfElements', {\n    'elementsWithGDLParameters': [{'elementId': objectId, 'gdlParameters': [{'name': 'A', 'value': originalWidth}]}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGDLParametersOfElements"
+  },
+  {
+   "name": "GetMarkerParametersOfElements",
+   "group": "Element Commands",
+   "version": "1.7.1",
+   "description": "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, Skylight and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "markerParametersOfElements": {
+      "type": "array",
+      "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window, a door, a skylight or a change marker, or has no marker (a change marker with only a cloud).",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/MarkerParametersOfElement"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "markerParametersOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetMarkerParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetMarkerParametersOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetMarkerParametersOfElements.py",
+    "description": "Reads the marker library part and parameters of the first windows, doors and change markers with GetMarkerParametersOfElements. The marker of a window or a door is the stamp next to the opening on the floor plan, the marker of a change marker is its marker head (with the texts typed into it). Needs at least one Window, Door or Change Marker.",
+    "code": "\"\"\"Reads the marker library part and parameters of the first windows, doors and change markers with GetMarkerParametersOfElements.\n\nThe marker of a window or a door is the stamp next to the opening on the floor plan, the marker of a change marker is its marker head (with the texts typed into it).\nNeeds at least one Window, Door or Change Marker.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Window', 'Door', 'ChangeMarker']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements'][:3]\nif not elements:\n    raise SystemExit ('No window, door or change marker in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': elements}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMarkerParametersOfElements"
+  },
+  {
+   "name": "SetMarkerParametersOfElements",
+   "group": "Element Commands",
+   "version": "1.7.1",
+   "description": "Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are. The marker of a Skylight is read back, and a value Archicad does not keep gives a failed execution result naming it. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithMarkerParameters": {
+      "type": "array",
+      "description": "The elements with the marker parameters to change.",
+      "items": {
+       "$ref": "#/ElementWithMarkerParameters"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithMarkerParameters"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetMarkerParametersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetMarkerParametersOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetMarkerParametersOfElements.py",
+    "description": "Changes one marker parameter of a window or door with SetMarkerParametersOfElements, then restores it. Needs at least one Window or Door whose marker has a String parameter.",
+    "code": "\"\"\"Changes one marker parameter of a window or door with SetMarkerParametersOfElements, then restores it.\n\nNeeds at least one Window or Door whose marker has a String parameter.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Window'})['elements']\nopenings += aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Door'})['elements']\nif not openings:\n    raise SystemExit ('No window or door in the project.')\n\nopening = openings[0]\nmarker = aclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': [opening]})['markerParametersOfElements'][0]\nstringParameters = [p for p in marker.get ('parameters', []) if p['type'] == 'String' and 'value' in p and 'dimension1' not in p]\nif not stringParameters:\n    raise SystemExit ('The marker of the first opening has no String parameter.')\n\nparameter = stringParameters[0]\naclib.PrintJson (aclib.RunTapirCommand ('SetMarkerParametersOfElements', {'elementsWithMarkerParameters': [{\n    'elementId': opening['elementId'],\n    'markerParameters': [{'name': parameter['name'], 'value': 'Tapir'}]\n}]}))\naclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': [opening]})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetMarkerParametersOfElements', {'elementsWithMarkerParameters': [{\n    'elementId': opening['elementId'],\n    'markerParameters': [{'name': parameter['name'], 'value': parameter['value']}]\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetMarkerParametersOfElements"
+  },
   {
    "name": "GetURLReferencesOfElements",
    "group": "Element Commands",
@@ -432,7 +645,7 @@
    "name": "SetMarkerLibraryPartOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window, Door or Skylight without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
+   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; Archicad adds none to a placed Skylight without a marker, which is an error (create it with markerLibraryPartName of CreateSkylights). An error is also returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -490,7 +703,7 @@
    "name": "RunParameterScriptOfElements",
    "group": "Element Commands",
    "version": "1.7.3",
-   "description": "Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements.",
+   "description": "Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements. An element that is not placed from a library part (a wall, a slab) has no parameter script and gets an error item.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -538,159 +751,7 @@
       "type": "array",
       "description": "Array of data to create Columns.",
       "items": {
-       "type": "object",
-       "description": "The parameters of the new Column.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-        },
-        "coordinates": {
-         "type": "object",
-         "description": "3D coordinate.",
-         "properties": {
-          "x": {
-           "type": "number",
-           "description": "X value of the coordinate."
-          },
-          "y": {
-           "type": "number",
-           "description": "Y value of the coordinate."
-          },
-          "z": {
-           "type": "number",
-           "description": "Z value of the coordinate."
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "x",
-          "y",
-          "z"
-         ]
-        },
-        "height": {
-         "type": "number",
-         "description": "Optional explicit column height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or of the tool defaults. Cannot be combined with a non-zero relativeTopStory.",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "relativeTopStory": {
-         "type": "integer",
-         "description": "Optional link of the column's top to another story, relative to its home story (1 is the story above); 0 means an explicit height. With a non-zero value Archicad computes the height from the story levels and topOffset. The linked story must exist. Cannot be combined with height. When omitted, the top link of the favorite or of the tool defaults is kept."
-        },
-        "topOffset": {
-         "type": "number",
-         "description": "Optional offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when the top is linked (relativeTopStory non-zero, given here or kept from the favorite or the tool defaults)."
-        },
-        "axisRotationAngle": {
-         "type": "number",
-         "description": "Optional column rotation angle in radians."
-        },
-        "slantAngle": {
-         "type": "number",
-         "description": "Optional slant angle in radians. A non-zero value also makes the column slanted, unless isSlanted is given explicitly."
-        },
-        "isSlanted": {
-         "type": "boolean",
-         "description": "Optional explicit slanted state. By default it is derived from slantAngle."
-        },
-        "slantDirectionAngle": {
-         "type": "number",
-         "description": "Optional rotation angle of the slanted column on the horizontal plane in radians."
-        },
-        "width": {
-         "type": "number",
-         "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the width; give buildingMaterialId to make a basic cross section of this size.",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "depth": {
-         "type": "number",
-         "description": "Cross section depth (height) of the column. Applied to all segments. Only effective for rectangular columns. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the depth; give buildingMaterialId to make a basic cross section of this size.",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "coreAnchor": {
-         "$ref": "#/ColumnCoreAnchor"
-        },
-        "circleBased": {
-         "type": "boolean",
-         "description": "True for a round column cross section, false for rectangular. Ignored if profileId is also given. Applied to all segments."
-        },
-        "isWidthAndHeightLinked": {
-         "type": "boolean",
-         "description": "When true, width and depth are kept equal (a round cross section too): a width, or else a depth, given alone sets both. A width and a depth given together with different values make them independent, unless this is given too. When omitted, the tool default (or favoriteName) is used. Applied to all segments."
-        },
-        "buildingMaterialId": {
-         "$ref": "#/AttributeId",
-         "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments."
-        },
-        "profileId": {
-         "$ref": "#/AttributeId",
-         "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments."
-        },
-        "veneer": {
-         "$ref": "#/ColumnVeneer",
-         "description": "Veneer of the column (type, thickness, building material); the fields not given come from the tool defaults or favoriteName, thickness 0 creates the column without veneer. Applied to all segments."
-        },
-        "begCut": {
-         "$ref": "#/BeamEndCut",
-         "description": "Optional cut at the bottom of the new column. When omitted, the column has the bottom cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item."
-        },
-        "endCut": {
-         "$ref": "#/BeamEndCut",
-         "description": "Optional cut at the top of the new column, for example a Custom cut under a sloped beam. When omitted, the column has the top cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item."
-        },
-        "floorIndex": {
-         "type": "integer",
-         "description": "Optional floor index. If omitted, derived from the coordinate's z value."
-        },
-        "cutFillPen": {
-         "$ref": "#/OverriddenPen",
-         "description": "Overrides the pen of the cut fill. Written from Archicad 27."
-        },
-        "cutFillBackgroundPen": {
-         "$ref": "#/OverriddenPen",
-         "description": "Overrides the background pen of the cut fill. Written from Archicad 27."
-        },
-        "zoneRel": {
-         "$ref": "#/WallZoneRelation",
-         "description": "The column's Relation to Zones: Boundary (zone boundary), ReduceArea (reduces the zone area), SubtractFromZone (subtracted from the zone; Archicad 27 and later) or None (no effect). Read back; the item fails when Archicad does not keep it."
-        },
-        "coverFill": {
-         "$ref": "#/CoverFill",
-         "description": "The cover fill of the column in the floor plan, as GetDetailsOfElements returns it."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "coordinates"
-       ]
+       "$ref": "#/ColumnCreationData"
       }
      }
     },
@@ -722,479 +783,6 @@
     "code": "\"\"\"Creates three columns with CreateColumns: one with the Column tool defaults, one round, 3 m high column with its own\ncut fill pens, and one whose top is linked to the story above, 15 cm below its level.\n\nCoordinates are in meters; z is the elevation of the column base. CreateColumns takes the same cut fill pens\n(written from Archicad 27), cover fill and top link (relativeTopStory, topOffset) as ModifyColumns. A linked column\ngets its height from the story levels, so it is not given a height; the story above must exist.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateColumns', {'columnsData': [\n    {\n        'coordinates': {'x': 0.0, 'y': 0.0, 'z': 0.0}\n    },\n    {\n        'coordinates': {'x': 3.0, 'y': 0.0, 'z': 0.0},\n        'height': 3.0,\n        'width': 0.4,\n        'circleBased': True,\n        'cutFillPen': {'overridden': True, 'penIndex': 5},\n        'cutFillBackgroundPen': {'overridden': True, 'penIndex': 7}\n    },\n    {\n        'coordinates': {'x': 6.0, 'y': 0.0, 'z': 0.0},\n        'floorIndex': 0,\n        'relativeTopStory': 1,\n        'topOffset': -0.15\n    }\n]}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateColumns"
-  },
-  {
-   "name": "CreateWalls",
-   "group": "Element Commands",
-   "version": "1.4.0",
-   "description": "Creates Wall elements based on the given parameters. Takes the same wall settings as ModifyWalls, applied by the same code, including geometryType (Straight or Trapezoid, with begThickness and endThickness), profileType (Normal, Slanted or Trapez) and the slant angles, so a trapezoid or slanted wall is made in one call; only bottomOffset differs, which comes from zCoordinate. A slantAlpha or slantBeta that the wall's profileType cannot take fails the item instead of being dropped. Neither command can write a Polygonal outline (it needs an outline polygon, which these commands do not take), connectionPriority or junctionSequence (Archicad ignores writes to them; GetDetailsOfElements reads them), and on Archicad 29 any story visibility other than 'Home story only' and 'All relevant stories'.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "wallsData": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a Wall favorite to base the new element on. Its settings (structure, reference line location, top link, offsets, ...) are applied first, then the explicitly given fields override them. With a favorite only begCoordinate and endCoordinate are needed."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-        },
-        "begCoordinate": {
-         "$ref": "#/Coordinate2D"
-        },
-        "endCoordinate": {
-         "$ref": "#/Coordinate2D"
-        },
-        "floorIndex": {
-         "type": "integer",
-         "description": "Story index (as returned by GetStories). When provided, zCoordinate is interpreted as bottomOffset relative to the floor. Takes priority over zCoordinate for floor assignment."
-        },
-        "zCoordinate": {
-         "type": "number",
-         "description": "Absolute Z when floorIndex is absent; bottomOffset relative to the floor when floorIndex is provided."
-        },
-        "height": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "Optional explicit height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or the tool default. When omitted, the height and top link of the favorite (or of the Wall tool defaults) are kept."
-        },
-        "thickness": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "Optional thickness. When omitted, the favorite's or the Wall tool default's thickness is kept. Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Without structureType the new wall keeps the structure of the favorite (or the wall tool default), which may be a composite; send structureType 'Basic' for the thickness to apply."
-        },
-        "offset": {
-         "type": "number",
-         "description": "Optional reference line offset. When omitted, the favorite's or the Wall tool default's offset is kept. Unavailable when the wall's referenceLineLocation is Center or CoreCenter (Archicad keeps 0 there): a non-zero value on such a wall fails it instead of being dropped."
-        },
-        "arcAngle": {
-         "type": "number",
-         "description": "Arc angle in radians; non-zero creates a curved wall (begCoordinate/endCoordinate are the chord endpoints)."
-        },
-        "referenceLineLocation": {
-         "$ref": "#/WallReferenceLineLocation",
-         "description": "Optional. When omitted, the favorite's or the Wall tool default's reference line location is kept. The Core* values only have an effect on a Composite or Profile wall."
-        },
-        "flipped": {
-         "type": "boolean",
-         "description": "Optional. True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped). When omitted, the favorite's or the Wall tool default's side is kept, which for a Profile wall mirrors its whole cross section."
-        },
-        "geometryType": {
-         "$ref": "#/WallModificationGeometryType",
-         "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again) or, in ModifyWalls, did not take the new outline. ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted, and cannot switch an existing wall between Polygonal and Straight or Trapezoid, which the Archicad API does not allow: such an item fails and nothing is written; create the new wall with CreateWalls instead. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on."
-        },
-        "polygonOutline": {
-         "type": "array",
-         "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 3
-        },
-        "polygonArcs": {
-         "type": "array",
-         "description": "The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        },
-        "begThickness": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall."
-        },
-        "endThickness": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall."
-        },
-        "profileType": {
-         "$ref": "#/WallModificationProfileType",
-         "description": "Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own."
-        },
-        "slantAlpha": {
-         "type": "number",
-         "description": "Angle of the slanted face in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Slanted or Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped."
-        },
-        "slantBeta": {
-         "type": "number",
-         "description": "Angle of the second slanted face of a double slanted wall, in radians (pi/2 is vertical). Only takes effect when the wall's profileType is Trapez, after this item is applied: any other value than the wall's current one or pi/2 on another wall fails the item instead of being dropped."
-        },
-        "topOffset": {
-         "type": "number",
-         "description": "Only has an effect when relativeTopStory is non-zero."
-        },
-        "relativeTopStory": {
-         "type": "number",
-         "description": "Non-zero links the wall's top to another story instead of an explicit height - do not set together with 'height' for the same wall: whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero."
-        },
-        "zoneRel": {
-         "$ref": "#/WallZoneRelation"
-        },
-        "visibility": {
-         "$ref": "#/StoryVisibility",
-         "description": "The stories the wall is shown on. Archicad 29 keeps any combination written here (showRelAbove and showRelBelow 1 read back), although its Wall Settings offer only 'Home story only' and 'All relevant stories', with no Custom option to show the others (#852). 'All relevant stories' is isAutoOnStoryVisibility true."
-        },
-        "isAutoOnStoryVisibility": {
-         "type": "boolean",
-         "description": "When true (the default on a new wall), Archicad recomputes 'visibility' automatically from the wall's vertical extent and ignores any value set for it. Setting 'visibility' without also setting this field turns it off automatically. See the note on 'visibility' for which combinations a wall accepts."
-        },
-        "referenceMaterial": {
-         "$ref": "#/OverriddenMaterial"
-        },
-        "oppositeMaterial": {
-         "$ref": "#/OverriddenMaterial"
-        },
-        "sideMaterial": {
-         "$ref": "#/OverriddenMaterial"
-        },
-        "cutFillPen": {
-         "$ref": "#/OverriddenPen",
-         "description": "Pen of the cut fill. Archicad 27 and later; ignored on older versions."
-        },
-        "cutFillBackgroundPen": {
-         "$ref": "#/OverriddenPen",
-         "description": "Background pen of the cut fill. Archicad 27 and later; ignored on older versions."
-        },
-        "structureType": {
-         "$ref": "#/WallStructureType",
-         "description": "Optional. When neither this nor one of the attribute ids below is given, the favorite's or the Wall tool default's structure is kept."
-        },
-        "buildingMaterialId": {
-         "$ref": "#/AttributeId"
-        },
-        "compositeId": {
-         "$ref": "#/AttributeId"
-        },
-        "profileId": {
-         "$ref": "#/AttributeId"
-        },
-        "contourPen": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Pen of the wall's own contour/reference outline (API_WallType::contPen) - distinct from cutFillPen, which is the cut fill pattern's pen."
-        },
-        "contourPen3D": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Pen of the wall's contour in 3D views (API_WallType::contPen3D)."
-        },
-        "contourLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type of the wall's own contour (API_WallType::contLtype) - pairs with contourPen, which only sets the pen, not the line type."
-        },
-        "belowViewLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type used when \"OutLines Only\" is selected from the \"Floor Plan Display\" popup (API_WallType::belowViewLineType)."
-        },
-        "aboveViewLinePen": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Pen used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup."
-        },
-        "aboveViewLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Line type used when \"Overhead All\" is selected from the \"Floor Plan Display\" popup - pairs with aboveViewLinePen."
-        },
-        "displayOption": {
-         "$ref": "#/DisplayOption"
-        },
-        "viewDepthLimitation": {
-         "$ref": "#/ViewDepthLimitation",
-         "description": "Only has an effect on a multi-story wall (relativeTopStory/topOffset making it span more than one story)."
-        },
-        "useCompositePriority": {
-         "type": "boolean",
-         "description": "When true, the Composite's own priority is used at junctions instead of connectionPriority."
-        },
-        "linkToSettings": {
-         "$ref": "#/LinkToSettings",
-         "description": "When newCreationMode is true, homeStoryDifference overrides the home story selected by floorIndex or derived from zCoordinate."
-        },
-        "inheritEndSurface": {
-         "type": "boolean",
-         "description": "The end surface of the wall is inherited from the adjoining wall."
-        },
-        "alignTexture": {
-         "type": "boolean",
-         "description": "Align texture mapping to the wall's edges."
-        },
-        "polyCanChange": {
-         "type": "boolean",
-         "description": "The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType)."
-        },
-        "materialsChained": {
-         "type": "boolean",
-         "description": "Whether the surface materials are chained."
-        },
-        "logHeight": {
-         "type": "number",
-         "description": "Height of the log for log walls. 0 means a normal (non-log) wall."
-        },
-        "logDetails": {
-         "$ref": "#/WallLogDetails"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "begCoordinate",
-        "endCoordinate"
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "wallsData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "CreateWallsComponent",
-    "WallsApiComponent",
-    "WallsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateWalls.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateWalls.py",
-    "description": "Creates a straight and a curved wall with CreateWalls. Fields not given (structure, top link, ...) come from the Wall tool defaults, or from favoriteName. CreateWalls takes the same wall settings as ModifyWalls: the second wall also sets how it relates to zones and overrides the surface of its reference side.",
-    "code": "\"\"\"Creates a straight and a curved wall with CreateWalls.\n\nFields not given (structure, top link, ...) come from the Wall tool defaults, or from favoriteName.\nCreateWalls takes the same wall settings as ModifyWalls: the second wall also sets how it relates\nto zones and overrides the surface of its reference side.\n\"\"\"\nimport aclib\nimport math\n\nsurfaces = aclib.RunTapirCommand ('GetAttributesByType', {'attributeType': 'Surface'})['attributes']\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateWalls', {'wallsData': [\n    {\n        'begCoordinate': {'x': 0.0, 'y': 0.0},\n        'endCoordinate': {'x': 8.0, 'y': 0.0},\n        'height': 3.0,\n        'thickness': 0.3\n    },\n    {\n        'begCoordinate': {'x': 0.0, 'y': 4.0},\n        'endCoordinate': {'x': 8.0, 'y': 4.0},\n        'arcAngle': math.pi / 4,\n        'height': 3.0,\n        'zoneRel': 'ReduceArea',\n        'referenceMaterial': {'overridden': True, 'attributeId': surfaces[0]['attributeId']}\n    }\n]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWalls"
-  },
-  {
-   "name": "CreateBeams",
-   "group": "Element Commands",
-   "version": "1.4.0",
-   "description": "Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover fill and holes as ModifyBeams, besides the position, shape, slant and cross section; settings not given come from the Beam tool defaults or the favorite. Both commands take the same segments array, which sets the cross section, taper, length and surfaces of single segments, and the same begCut and endCut, the cut at each end of the beam (horizontal, vertical or at a custom angle), which are read back. Not written by either command: the cut fill pens before Archicad 27.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "beamsData": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-        },
-        "begCoordinate": {
-         "$ref": "#/Coordinate2D"
-        },
-        "endCoordinate": {
-         "$ref": "#/Coordinate2D"
-        },
-        "floorIndex": {
-         "type": "integer",
-         "description": "Optional floor index. If omitted, derived from zCoordinate."
-        },
-        "zCoordinate": {
-         "type": "number",
-         "description": "Absolute Z of the beam's reference line. Which point of the cross section lies on the reference line is set by anchorPoint: with a Top anchor the beam hangs below zCoordinate, so zCoordinate 10 and height 0.1 span 9.9 to 10; MiddleLeft, Center and MiddleRight center it on zCoordinate; Bottom anchors stand it on top. The home story is derived from it unless floorIndex is given."
-        },
-        "offset": {
-         "type": "number",
-         "description": "Horizontal distance of the beam from its reference line, in meters; positive moves the beam to the left of the line, looking from begCoordinate to endCoordinate."
-        },
-        "slantAngle": {
-         "type": "number",
-         "description": "Slant angle in radians. A non-zero value also switches the beam to slanted, unless isSlanted is given explicitly."
-        },
-        "isSlanted": {
-         "type": "boolean",
-         "description": "Optional explicit slanted state. By default it is derived from slantAngle."
-        },
-        "profileAngle": {
-         "type": "number",
-         "description": "Rotation angle of the profile around the beam's center line, in radians."
-        },
-        "arcAngle": {
-         "type": "number",
-         "description": "Optional arc angle in radians. A non-zero value makes a horizontally curved beam."
-        },
-        "verticalCurveHeight": {
-         "type": "number",
-         "description": "Optional rise of a vertically curved beam. A non-zero value makes a vertically curved beam; it wins over arcAngle."
-        },
-        "width": {
-         "type": "number",
-         "description": "Cross section width of the beam. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the width; give buildingMaterialId to make a basic cross section of this size.",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "height": {
-         "type": "number",
-         "description": "Cross section height of the beam. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the height; give buildingMaterialId to make a basic cross section of this size.",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         }
-        },
-        "anchorPoint": {
-         "$ref": "#/BeamAnchorPoint",
-         "description": "The point of the cross section that lies on the reference line (begCoordinate to endCoordinate at zCoordinate). Top anchors hang the beam below zCoordinate, Bottom anchors stand it on top, MiddleLeft, Center and MiddleRight center it. Left and Right anchors put the line on the beam's left or right edge, looking from begCoordinate to endCoordinate; TopCenter, Center and BottomCenter keep it on the beam's axis."
-        },
-        "circleBased": {
-         "type": "boolean",
-         "description": "True for a round beam cross section, false for rectangular. Ignored if profileId is also given. Applied to all segments."
-        },
-        "isWidthAndHeightLinked": {
-         "type": "boolean",
-         "description": "When true, width and height are kept equal (a round cross section too): a width, or else a height, given alone sets both. A width and a height given together with different values make them independent, unless this is given too. When omitted, the tool default (or favoriteName) is used. Applied to all segments."
-        },
-        "buildingMaterialId": {
-         "$ref": "#/AttributeId",
-         "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments."
-        },
-        "profileId": {
-         "$ref": "#/AttributeId",
-         "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments. A profileId that names no Profile attribute fails the item."
-        },
-        "segmentCount": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 100,
-         "description": "Optional number of segments of the new beam, e.g. one per beam when beams with different cross sections are merged into one (segments then gives each its cross section and length). Added segments copy the last segment of the Beam tool defaults or the favorite, with a Basic structure; the joints between segments are vertical cuts. When the number changes, every segment gets the same proportional length unless segments sets its length. The beam is read back, and when Archicad did not keep the number it is deleted again and the item fails. Not taken by ModifyBeams: an existing beam keeps its number of segments."
-        },
-        "segments": {
-         "type": "array",
-         "description": "Optional changes to single segments of the new beam, which has the segments of the Beam tool defaults or the favorite, or segmentCount segments: their cross section, taper, length and surfaces. Applied after segmentCount and the cross section given for all segments, so a segment given here keeps its own values. A segmentIndex the beam does not have is an error and the beam is not created.",
-         "items": {
-          "$ref": "#/BeamSegmentModification"
-         }
-        },
-        "begCut": {
-         "$ref": "#/BeamEndCut",
-         "description": "Optional cut at the start (begCoordinate) of the new beam. When omitted, the beam has the start cut of the Beam tool defaults or the favorite. Written right after the beam is created and read back; a cut Archicad does not keep deletes the beam again and fails the item."
-        },
-        "endCut": {
-         "$ref": "#/BeamEndCut",
-         "description": "Optional cut at the end (endCoordinate) of the new beam. When omitted, the beam has the end cut of the Beam tool defaults or the favorite. Written right after the beam is created and read back; a cut Archicad does not keep deletes the beam again and fails the item."
-        },
-        "holes": {
-         "type": "array",
-         "description": "Optional holes of the new beam, in the shape ModifyBeams takes and GetDetailsOfElements returns them (centerX along the beam from begCoordinate). They are written right after the beam is created; a hole Archicad refuses fails the item and the beam is not created. When omitted, no holes are written.",
-         "items": {
-          "$ref": "#/BeamHoleModification"
-         }
-        },
-        "holeDefaults": {
-         "$ref": "#/BeamHoleDefaults",
-         "description": "Optional settings a new hole of the beam starts from; only the given fields are written. The item fails, naming them, for those Archicad does not keep, and the new beam is deleted. Archicad keeps none of them on a new or an existing beam (see the limits page)."
-        },
-        "cutFillPen": {
-         "$ref": "#/OverriddenPen",
-         "description": "Overrides the pen of the cut fill. Written from Archicad 27."
-        },
-        "cutFillBackgroundPen": {
-         "$ref": "#/OverriddenPen",
-         "description": "Overrides the background pen of the cut fill. Written from Archicad 27."
-        },
-        "coverFill": {
-         "$ref": "#/CoverFill",
-         "description": "The cover fill of the beam in the floor plan, as GetDetailsOfElements returns it."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "begCoordinate",
-        "endCoordinate",
-        "zCoordinate"
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "beamsData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "BeamsComponent",
-    "CreateBeamsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateBeams.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateBeams.py",
-    "description": "Creates a 6 m long beam at 3 m height with its own cut fill pen and two holes with CreateBeams. With the TopCenter anchor the beam hangs below its reference line at zCoordinate. CreateBeams takes the same cut fill pens (written from Archicad 27), cover fill and holes as ModifyBeams; centerX of a hole is measured along the beam from begCoordinate.",
-    "code": "\"\"\"Creates a 6 m long beam at 3 m height with its own cut fill pen and two holes with CreateBeams.\n\nWith the TopCenter anchor the beam hangs below its reference line at zCoordinate. CreateBeams takes the same\ncut fill pens (written from Archicad 27), cover fill and holes as ModifyBeams; centerX of a hole is measured\nalong the beam from begCoordinate.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateBeams', {'beamsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'zCoordinate': 3.0,\n    'width': 0.3,\n    'height': 0.5,\n    'isWidthAndHeightLinked': False,\n    'anchorPoint': 'TopCenter',\n    'cutFillPen': {'overridden': True, 'penIndex': 5},\n    'holes': [\n        {'type': 'Rectangular', 'centerX': 2.0, 'centerZ': 0.0, 'width': 0.18, 'height': 0.12, 'showContour': True},\n        {'type': 'Circular', 'centerX': 4.0, 'centerZ': 0.0, 'width': 0.15, 'showContour': True}\n    ]\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateBeams"
   }
  ],
  "schemaDefinitions": {
@@ -1268,121 +856,127 @@
    "format": "uuid",
    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
   },
-  "BeamHoleType": {
-   "type": "string",
-   "enum": [
-    "Rectangular",
-    "Circular"
-   ]
+  "SetGDLParameterArray": {
+   "type": "array",
+   "description": "The list of GDL parameters.",
+   "items": {
+    "$ref": "#/SetGDLParameterDetails"
+   }
   },
-  "BeamHoleDefaults": {
+  "SetGDLParameterByNameDetails": {
    "type": "object",
-   "description": "The settings a new hole of the beam starts from (Beam Settings: the hole defaults, API_BeamType holeType, holeContureOn, holeWidth, holeHeight, holeLevel). CreateBeams and ModifyBeams write only the given fields, read them back and fail the item, naming them, for those Archicad does not keep (CreateBeams then deletes the new beam, ModifyBeams puts the beam back): Archicad keeps none of them on a new or an existing beam (see the limits page). GetDetailsOfElements returns every field.",
+   "description": "Details of a GDL parameter.",
    "properties": {
-    "type": {
-     "$ref": "#/BeamHoleType",
-     "description": "The shape of a new hole."
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
     },
-    "showContour": {
-     "type": "boolean",
-     "description": "Whether a new hole shows its contour on the floor plan."
+    "index1": {
+     "type": "integer",
+     "description": "Optional 1-based first index for changing a single item of an array parameter. Only valid for array parameters and only together with a single (non-list) value."
     },
-    "width": {
-     "type": "number",
-     "description": "The width (diameter of a circular hole) of a new hole, in meters."
+    "index2": {
+     "type": "integer",
+     "description": "Optional 1-based second index for changing a single item of a two-dimensional array parameter. Only valid together with index1. Defaults to 1."
     },
-    "height": {
-     "type": "number",
-     "description": "The height of a new rectangular hole, in meters."
-    },
-    "level": {
-     "type": "number",
-     "description": "The level of a new hole: the distance between its center and the top of the beam, in meters."
-    }
-   },
-   "additionalProperties": false
-  },
-  "BeamHoleModification": {
-   "type": "object",
-   "properties": {
-    "type": {
-     "$ref": "#/BeamHoleType"
-    },
-    "showContour": {
-     "type": "boolean"
-    },
-    "centerX": {
-     "type": "number"
-    },
-    "centerZ": {
-     "type": "number"
-    },
-    "width": {
-     "type": "number",
-     "minimum": 0.0,
-     "not": {
-      "enum": [
-       0.0
-      ]
-     }
-    },
-    "height": {
-     "type": "number",
-     "minimum": 0.0,
-     "not": {
-      "enum": [
-       0.0
-      ]
-     },
-     "description": "Only used for the Rectangular type."
+    "value": {
+     "description": "The new value of the parameter, in the unit GetGDLParametersOfElements reports it in (Angle parameters in radians). For array parameters provide a list of values for one-dimensional arrays (e.g. [1, 2, 3]) or a list of lists for two-dimensional arrays (e.g. [[11, 12], [21, 22]]); the list must contain exactly as many values as the parameter has items, resizing an array parameter is not supported. A two-dimensional array can also be given as a flat list of all its dimension1 x dimension2 items row by row, the layout GetGDLParametersOfElements returns. Alternatively provide index1 (and optionally index2) together with a single value to change one item of the array. Within one command call whole-array (list) values are applied after all single-value changes."
     }
    },
    "additionalProperties": false,
    "required": [
-    "type",
-    "centerX",
-    "centerZ",
-    "width"
+    "name",
+    "value"
    ]
   },
-  "LinkToSettings": {
+  "SetGDLParameterByIndexDetails": {
    "type": "object",
-   "description": "Mode of linking an element to its home story.",
+   "description": "Details of a GDL parameter.",
    "properties": {
-    "homeStoryDifference": {
+    "index": {
      "type": "integer",
-     "description": "Difference of the home story from the current story."
+     "description": "The index of the parameter."
     },
-    "newCreationMode": {
-     "type": "boolean",
-     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
-    }
-   },
-   "additionalProperties": false
-  },
-  "PolyArc": {
-   "type": "object",
-   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
-   "properties": {
-    "begIndex": {
+    "index1": {
      "type": "integer",
-     "description": "Node index of one end point of the arc."
+     "description": "Optional 1-based first index for changing a single item of an array parameter. Only valid for array parameters and only together with a single (non-list) value."
     },
-    "endIndex": {
+    "index2": {
      "type": "integer",
-     "description": "Node index of the other end point of the arc."
+     "description": "Optional 1-based second index for changing a single item of a two-dimensional array parameter. Only valid together with index1. Defaults to 1."
     },
-    "arcAngle": {
-     "type": "number",
-     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    "value": {
+     "description": "The new value of the parameter, in the unit GetGDLParametersOfElements reports it in (Angle parameters in radians). For array parameters provide a list of values for one-dimensional arrays (e.g. [1, 2, 3]) or a list of lists for two-dimensional arrays (e.g. [[11, 12], [21, 22]]); the list must contain exactly as many values as the parameter has items, resizing an array parameter is not supported. A two-dimensional array can also be given as a flat list of all its dimension1 x dimension2 items row by row, the layout GetGDLParametersOfElements returns. Alternatively provide index1 (and optionally index2) together with a single value to change one item of the array. Within one command call whole-array (list) values are applied after all single-value changes."
     }
    },
    "additionalProperties": false,
    "required": [
-    "begIndex",
-    "endIndex",
-    "arcAngle"
+    "index",
+    "value"
    ]
+  },
+  "SetGDLParameterDetails": {
+   "oneOf": [
+    {
+     "$ref": "#/SetGDLParameterByNameDetails"
+    },
+    {
+     "$ref": "#/SetGDLParameterByIndexDetails"
+    }
+   ]
+  },
+  "GDLParameterReadBack": {
+   "type": "object",
+   "description": "A given GDL parameter compared with what the element holds after the change: the value requested and the value read back, both in the format of the value of GetGDLParametersOfElements (A and B in metres, an Angle in radians, a whole array as a flat list of its items row by row).",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "index": {
+     "type": "integer",
+     "description": "The index of the parameter."
+    },
+    "index1": {
+     "type": "integer",
+     "description": "The 1-based first index of the array item, when a single item was given."
+    },
+    "index2": {
+     "type": "integer",
+     "description": "The 1-based second index of the array item, when a single item was given."
+    },
+    "requestedValue": {
+     "description": "The value given. Left out when it is not a value of the parameter's type."
+    },
+    "valueReadBack": {
+     "description": "The value the element holds after the change. Left out when the outcome is unverifiable."
+    },
+    "tolerance": {
+     "type": "number",
+     "description": "For a real number, length, angle, color or intensity parameter: the largest difference between requestedValue and valueReadBack that counts as kept, 1e-7 of the larger value and at least 1e-7, in the parameter's unit (metres for a length, radians for an angle)."
+    },
+    "outcome": {
+     "type": "string",
+     "description": "kept: the element holds the value given. changed: it holds another value, e.g. one the object's Parameter Script rounded or set back. unverifiable: the value read back cannot be compared with the one given (the parameters could not be read back, the parameter has no value, like a Title, or its type or array size is no longer the one written).",
+     "enum": [
+      "kept",
+      "changed",
+      "unverifiable"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "outcome"
+   ]
+  },
+  "GDLParameterReadBackList": {
+   "type": "array",
+   "description": "One item for each given GDL parameter of the element, in the order given.",
+   "items": {
+    "$ref": "#/GDLParameterReadBack"
+   }
   },
   "Coordinate2D": {
    "type": "object",
@@ -1489,48 +1083,48 @@
     "$ref": "#/ExecutionResult"
    }
   },
-  "WallStructureType": {
-   "type": "string",
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
    "enum": [
-    "Basic",
-    "Composite",
-    "Profile"
+    true
    ]
   },
-  "DisplayOption": {
-   "type": "string",
-   "description": "Floor plan display option.",
-   "enum": [
-    "Standard",
-    "StandardWithAbstract",
-    "CutOnly",
-    "OutLinesOnly",
-    "AbstractAll",
-    "CutAll"
-   ]
+  "WouldChange": {
+   "type": "object",
+   "description": "What a real run would change on a target. Each command says what its oldValue and newValue are; either is left out when it cannot be told cheaply.",
+   "properties": {
+    "oldValue": {
+     "description": "The target's value now, before the change."
+    },
+    "newValue": {
+     "description": "The value a real run would write."
+    }
+   },
+   "additionalProperties": false
   },
-  "ViewDepthLimitation": {
-   "type": "string",
-   "description": "Floor plan view depth limitation.",
-   "enum": [
-    "ToFloorPlanRange",
-    "ToAbsoluteLimit",
-    "EntireElement"
-   ]
-  },
-  "BeamAnchorPoint": {
-   "type": "string",
-   "description": "Anchor point of the beam cross section on a 3x3 grid.",
-   "enum": [
-    "TopLeft",
-    "TopCenter",
-    "TopRight",
-    "MiddleLeft",
-    "Center",
-    "MiddleRight",
-    "BottomLeft",
-    "BottomCenter",
-    "BottomRight"
+  "WouldChangeExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would change it as wouldChange says.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldChange": {
+     "$ref": "#/WouldChange"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldChange"
    ]
   },
   "ColumnCoreAnchor": {
@@ -1548,18 +1142,6 @@
     "BottomRight"
    ]
   },
-  "WallReferenceLineLocation": {
-   "type": "string",
-   "enum": [
-    "Outside",
-    "Center",
-    "Inside",
-    "CoreOutside",
-    "CoreCenter",
-    "CoreInside"
-   ],
-   "description": "The Core* values only have an effect on a Composite or Profile wall (structureType) - a Basic wall has no core skin, and Archicad falls back to the nearest non-core equivalent (e.g. CoreCenter becomes Center)."
-  },
   "WallZoneRelation": {
    "type": "string",
    "enum": [
@@ -1568,24 +1150,6 @@
     "None",
     "SubtractFromZone"
    ]
-  },
-  "WallModificationGeometryType": {
-   "type": "string",
-   "enum": [
-    "Straight",
-    "Trapezoid",
-    "Polygonal"
-   ],
-   "description": "The wall's plan outline shape, distinct from its cross section shape."
-  },
-  "WallModificationProfileType": {
-   "type": "string",
-   "enum": [
-    "Normal",
-    "Slanted",
-    "Trapez"
-   ],
-   "description": "Cross section shape of the wall, distinct from geometryType (which is the plan outline)."
   },
   "ElementHotspots": {
    "type": "object",
@@ -1644,40 +1208,193 @@
     "url"
    ]
   },
-  "WallLogDetails": {
+  "LibPartUnId": {
    "type": "object",
-   "description": "The settings of the Log Details dialog (Wall Settings > Model) other than the log height (logHeight), one boolean per flag of API_WallType::beamFlags. They only have an effect on a log wall (logHeight greater than 0). GetDetailsOfElements returns every field; CreateWalls and ModifyWalls change only the fields given and keep the others.",
    "properties": {
-    "startWithHalfLog": {
-     "type": "boolean",
-     "description": "The wall starts with a half log at the bottom (APIWBeam_HalfLog)."
-    },
-    "squareLogs": {
-     "type": "boolean",
-     "description": "The logs are square (rectangular) instead of rounded (APIWBeam_QuadricLog)."
-    },
-    "roundedOnRightSide": {
-     "type": "boolean",
-     "description": "The logs are curved on the right side of the wall, looking from its start point to its end point (APIWBeam_RightLog). Together with roundedOnLeftSide this is the log shape's outside/inside/both choice; which side is the outside depends on the wall's direction and 'flipped'."
-    },
-    "roundedOnLeftSide": {
-     "type": "boolean",
-     "description": "The logs are curved on the left side of the wall, looking from its start point to its end point (APIWBeam_LeftLog)."
-    },
-    "radiusFromOppositeSide": {
-     "type": "boolean",
-     "description": "The log radius is measured from the opposite side of the wall (APIWBeam_Stretched)."
-    },
-    "referenceSideSurfaceOnHorizontalEdges": {
-     "type": "boolean",
-     "description": "The horizontal edges of the logs get the reference side surface instead of the one of the Wall Settings (APIWBeam_RefMater). Set at most one of this and oppositeSideSurfaceOnHorizontalEdges; both false means the surface of the Wall Settings."
-    },
-    "oppositeSideSurfaceOnHorizontalEdges": {
-     "type": "boolean",
-     "description": "The horizontal edges of the logs get the opposite side surface instead of the one of the Wall Settings (APIWBeam_OppMater)."
+    "guid": {
+     "$ref": "#/Guid"
     }
    },
-   "additionalProperties": false
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "LibPartDetails": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "parentUnID": {
+     "$ref": "#/LibPartUnId"
+    },
+    "ownUnID": {
+     "$ref": "#/LibPartUnId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "parentUnID",
+    "ownUnID"
+   ]
+  },
+  "StoredGDLParameter": {
+   "type": "object",
+   "description": "A GDL parameter as it is stored with a marker or a Favorite, read without a parameter interface (so without isLocked and possibleValues).",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "displayName": {
+     "type": "string",
+     "description": "The display name of the parameter."
+    },
+    "index": {
+     "type": "integer",
+     "description": "The index of the parameter."
+    },
+    "type": {
+     "type": "string",
+     "description": "The type of the parameter."
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "The 1st dimension of array (in case of array value)."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "The 2nd dimension of array (in case of array value)."
+    },
+    "value": {
+     "description": "The value of the parameter."
+    },
+    "valueDescription": {
+     "type": "string",
+     "description": "The value description for numeric parameter."
+    },
+    "itemDescriptions": {
+     "type": "array",
+     "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "flags": {
+     "type": "array",
+     "description": "The flags of the parameter.",
+     "items": {
+      "type": "string",
+      "enum": [
+       "Hidden",
+       "HiddenFromScript",
+       "Disabled",
+       "Child",
+       "Unique",
+       "Fixed",
+       "BoldName",
+       "Open"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "displayName",
+    "index",
+    "type",
+    "flags"
+   ]
+  },
+  "MarkerParametersOfElement": {
+   "type": "object",
+   "properties": {
+    "libPart": {
+     "$ref": "#/LibPartDetails",
+     "description": "The library part of the marker. Absent when it could not be read."
+    },
+    "parameters": {
+     "type": "array",
+     "description": "The GDL parameters of the marker.",
+     "items": {
+      "$ref": "#/StoredGDLParameter"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "parameters"
+   ],
+   "description": "The marker parameters returned for one element."
+  },
+  "ElementWithMarkerParameters": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "markerParameters": {
+     "type": "array",
+     "description": "The marker parameters to change, each given by name or by index. The other marker parameters and the element's own settings are left as they are.",
+     "items": {
+      "$ref": "#/MarkerParameterUpdate"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "markerParameters"
+   ],
+   "description": "Marker parameter changes for one element."
+  },
+  "MarkerParameterUpdateByName": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the marker parameter."
+    },
+    "value": {
+     "description": "The new value of the marker parameter: a number for the numeric types (Integer, Length, Angle, RealNumber, PenColor, LineType, Material, FillPattern, BuildingMaterial, Profile, RGBColor, Intensity), a string for String and Title, true/false for Boolean and 'On'/'Off' for LightSwitch. Array parameters are not supported."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "value"
+   ]
+  },
+  "MarkerParameterUpdateByIndex": {
+   "type": "object",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "description": "The index of the marker parameter, as GetMarkerParametersOfElements reports it."
+    },
+    "value": {
+     "description": "The new value of the marker parameter, see the value given with a name."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "value"
+   ]
+  },
+  "MarkerParameterUpdate": {
+   "oneOf": [
+    {
+     "$ref": "#/MarkerParameterUpdateByName"
+    },
+    {
+     "$ref": "#/MarkerParameterUpdateByIndex"
+    }
+   ],
+   "description": "A marker parameter update selected by name or index."
   },
   "NewElementDrawIndex": {
    "type": "integer",
@@ -1693,13 +1410,160 @@
     "Other"
    ]
   },
-  "AssemblySegmentLengthTypeInput": {
-   "type": "string",
-   "enum": [
-    "Fixed",
-    "Proportional"
-   ],
-   "description": "Fixed: the segment is fixedLength long. Proportional: the segment takes lengthProportion of the length the fixed segments leave."
+  "ColumnCreationData": {
+   "type": "object",
+   "description": "The parameters of the new Column.",
+   "properties": {
+    "favoriteName": {
+     "type": "string",
+     "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+    },
+    "id": {
+     "type": "string",
+     "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+    },
+    "drawIndex": {
+     "$ref": "#/NewElementDrawIndex"
+    },
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+    },
+    "coordinates": {
+     "type": "object",
+     "description": "3D coordinate.",
+     "properties": {
+      "x": {
+       "type": "number",
+       "description": "X value of the coordinate."
+      },
+      "y": {
+       "type": "number",
+       "description": "Y value of the coordinate."
+      },
+      "z": {
+       "type": "number",
+       "description": "Z value of the coordinate."
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "x",
+      "y",
+      "z"
+     ]
+    },
+    "height": {
+     "type": "number",
+     "description": "Optional explicit column height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or of the tool defaults. Cannot be combined with a non-zero relativeTopStory.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "relativeTopStory": {
+     "type": "integer",
+     "description": "Optional link of the column's top to another story, relative to its home story (1 is the story above); 0 means an explicit height. With a non-zero value Archicad computes the height from the story levels and topOffset. The linked story must exist. Cannot be combined with height. When omitted, the top link of the favorite or of the tool defaults is kept."
+    },
+    "topOffset": {
+     "type": "number",
+     "description": "Optional offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when the top is linked (relativeTopStory non-zero, given here or kept from the favorite or the tool defaults)."
+    },
+    "axisRotationAngle": {
+     "type": "number",
+     "description": "Optional column rotation angle in radians."
+    },
+    "slantAngle": {
+     "type": "number",
+     "description": "Optional slant angle in radians. A non-zero value also makes the column slanted, unless isSlanted is given explicitly."
+    },
+    "isSlanted": {
+     "type": "boolean",
+     "description": "Optional explicit slanted state. By default it is derived from slantAngle."
+    },
+    "slantDirectionAngle": {
+     "type": "number",
+     "description": "Optional rotation angle of the slanted column on the horizontal plane in radians."
+    },
+    "width": {
+     "type": "number",
+     "description": "Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the width; give buildingMaterialId to make a basic cross section of this size.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "depth": {
+     "type": "number",
+     "description": "Cross section depth (height) of the column. Applied to all segments. Only effective for rectangular columns. A custom profile (profileId, or a tool default or favorite that uses one) sets the size itself and Archicad ignores the depth; give buildingMaterialId to make a basic cross section of this size.",
+     "minimum": 0.0,
+     "not": {
+      "enum": [
+       0.0
+      ]
+     }
+    },
+    "coreAnchor": {
+     "$ref": "#/ColumnCoreAnchor"
+    },
+    "circleBased": {
+     "type": "boolean",
+     "description": "True for a round column cross section, false for rectangular. A round cross section has one size, its diameter: the width, or else the depth, sets both. Ignored if profileId is also given. Applied to all segments."
+    },
+    "isWidthAndHeightLinked": {
+     "type": "boolean",
+     "description": "When true, width and depth are kept equal (a round cross section too): a width, or else a depth, given alone sets both. A width and a depth given together with different values make them independent, unless this is given too. When omitted, the tool default (or favoriteName) is used. Applied to all segments."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "Cross section building material (round or rectangular, per circleBased). Applied to all segments."
+    },
+    "profileId": {
+     "$ref": "#/AttributeId",
+     "description": "Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments."
+    },
+    "veneer": {
+     "$ref": "#/ColumnVeneer",
+     "description": "Veneer of the column (type, thickness, building material); the fields not given come from the tool defaults or favoriteName, thickness 0 creates the column without veneer. Applied to all segments."
+    },
+    "begCut": {
+     "$ref": "#/BeamEndCut",
+     "description": "Optional cut at the bottom of the new column. When omitted, the column has the bottom cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item."
+    },
+    "endCut": {
+     "$ref": "#/BeamEndCut",
+     "description": "Optional cut at the top of the new column, for example a Custom cut under a sloped beam. When omitted, the column has the top cut of the Column tool defaults or the favorite. Written right after the column is created and read back; a cut Archicad does not keep deletes the column again and fails the item."
+    },
+    "floorIndex": {
+     "type": "integer",
+     "description": "Optional floor index. If omitted, derived from the coordinate's z value."
+    },
+    "cutFillPen": {
+     "$ref": "#/OverriddenPen",
+     "description": "Overrides the pen of the cut fill. Written from Archicad 27."
+    },
+    "cutFillBackgroundPen": {
+     "$ref": "#/OverriddenPen",
+     "description": "Overrides the background pen of the cut fill. Written from Archicad 27."
+    },
+    "zoneRel": {
+     "$ref": "#/WallZoneRelation",
+     "description": "The column's Relation to Zones: Boundary (zone boundary), ReduceArea (reduces the zone area), SubtractFromZone (subtracted from the zone; Archicad 27 and later) or None (no effect). Read back; the item fails when Archicad does not keep it."
+    },
+    "coverFill": {
+     "$ref": "#/CoverFill",
+     "description": "The cover fill of the column in the floor plan, as GetDetailsOfElements returns it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates"
+   ]
   },
   "BeamEndCutType": {
    "type": "string",
@@ -1742,174 +1606,6 @@
     "buildingMaterialId": {
      "$ref": "#/AttributeId",
      "description": "Building material of the veneer. Archicad uses it only for a segment whose cross section is a building material, not a profile; read back only for such segments."
-    }
-   },
-   "additionalProperties": false
-  },
-  "AssemblySegmentLengthModification": {
-   "type": "object",
-   "description": "The length scheme to write to a segment of a beam or column, in the shape of AssemblySegmentLength. Only the given fields change; Archicad uses the value of the lengthType.",
-   "properties": {
-    "lengthType": {
-     "$ref": "#/AssemblySegmentLengthTypeInput"
-    },
-    "fixedLength": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The length of the segment, used when lengthType is Fixed; it must then be greater than 0."
-    },
-    "lengthProportion": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The proportion of the segment, used when lengthType is Proportional, as Archicad stores it and GetDetailsOfElements returns it; it must then be greater than 0."
-    }
-   },
-   "additionalProperties": false
-  },
-  "BeamSegmentGeometryModification": {
-   "type": "object",
-   "description": "The cross section, taper and length of a segment of a beam, in the shape GetDetailsOfElements returns them (BeamSegmentGeometry). Only the keys given are written; the other values of the segment stay as they are.",
-   "properties": {
-    "structureType": {
-     "$ref": "#/SegmentStructureType",
-     "description": "Basic: a round or rectangular cross section of a building material (buildingMaterialId, or the segment's current one). Profile: a custom extruded profile, which needs profileId."
-    },
-    "width": {
-     "type": "number",
-     "minimum": 0.0,
-     "not": {
-      "enum": [
-       0.0
-      ]
-     },
-     "description": "Cross section width of the segment (at its start, for a tapered segment)."
-    },
-    "height": {
-     "type": "number",
-     "minimum": 0.0,
-     "not": {
-      "enum": [
-       0.0
-      ]
-     },
-     "description": "Cross section height of the segment (at its start, for a tapered segment)."
-    },
-    "isWidthAndHeightLinked": {
-     "type": "boolean",
-     "description": "When true, Archicad keeps width and height equal - set to false to give them independent values."
-    },
-    "circleBased": {
-     "type": "boolean",
-     "description": "True for a round cross section, false for rectangular. Ignored when profileId is given."
-    },
-    "buildingMaterialId": {
-     "$ref": "#/AttributeId",
-     "description": "Switches the segment to a basic cross section of this building material. Not together with profileId."
-    },
-    "profileId": {
-     "$ref": "#/AttributeId",
-     "description": "Switches the segment to this custom extruded profile (circleBased becomes false). Not together with buildingMaterialId."
-    },
-    "isHomogeneous": {
-     "type": "boolean",
-     "description": "True for the same cross section at both ends of the segment; false for a tapered segment, which ends with endWidth and endHeight."
-    },
-    "endWidth": {
-     "type": "number",
-     "minimum": 0.0,
-     "not": {
-      "enum": [
-       0.0
-      ]
-     },
-     "description": "Cross section width at the end of a tapered segment. Archicad uses it only when isHomogeneous is false."
-    },
-    "endHeight": {
-     "type": "number",
-     "minimum": 0.0,
-     "not": {
-      "enum": [
-       0.0
-      ]
-     },
-     "description": "Cross section height at the end of a tapered segment. Archicad uses it only when isHomogeneous is false."
-    },
-    "isEndWidthAndHeightLinked": {
-     "type": "boolean",
-     "description": "Whether the end width and end height of a tapered segment are linked."
-    },
-    "length": {
-     "$ref": "#/AssemblySegmentLengthModification"
-    }
-   },
-   "additionalProperties": false
-  },
-  "BeamSegmentModification": {
-   "type": "object",
-   "description": "Changes one existing segment of a beam: its geometry and its surfaces, which take the shape of BeamSegmentSurfaces, so the segments GetDetailsOfElements returns can be sent back. Only the given fields change. Send overridden false to make a side take its surface from the cross section again.",
-   "properties": {
-    "segmentIndex": {
-     "type": "integer",
-     "minimum": 0,
-     "description": "The segment to change, 0-based, in the order GetDetailsOfElements lists the beam's segments. Without it, the item's position in the segments array is used, so an empty item {} leaves its segment as it is."
-    },
-    "geometry": {
-     "$ref": "#/BeamSegmentGeometryModification"
-    },
-    "leftMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "Overrides the surface of the left side of the segment."
-    },
-    "topMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "Overrides the surface of the top of the segment."
-    },
-    "rightMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "Overrides the surface of the right side of the segment."
-    },
-    "bottomMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "Overrides the surface of the bottom of the segment."
-    },
-    "endsMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "Overrides the surface of the beginning and end of the segment."
-    },
-    "extrusionMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "Overrides the surface of the extrusion of a profiled segment. Written from Archicad 28; before that it gets a failed execution result."
-    },
-    "materialsChained": {
-     "type": "boolean",
-     "description": "Whether the surface materials are chained. Send false with surfaces that should differ from each other."
-    }
-   },
-   "additionalProperties": false
-  },
-  "StoryVisibility": {
-   "type": "object",
-   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
-   "properties": {
-    "showOnHome": {
-     "type": "boolean",
-     "description": "Show on the home story."
-    },
-    "showAllAbove": {
-     "type": "boolean",
-     "description": "Show on all stories above the home story."
-    },
-    "showAllBelow": {
-     "type": "boolean",
-     "description": "Show on all stories below the home story."
-    },
-    "showRelAbove": {
-     "type": "integer",
-     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
-    },
-    "showRelBelow": {
-     "type": "integer",
-     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
     }
    },
    "additionalProperties": false
@@ -2029,23 +1725,6 @@
     "yAxis"
    ]
   },
-  "OverriddenMaterial": {
-   "type": "object",
-   "description": "A surface material that may override the one inherited from the element's structure (building material, composite or profile).",
-   "properties": {
-    "overridden": {
-     "type": "boolean",
-     "description": "True if the material is overridden on the element level."
-    },
-    "attributeId": {
-     "$ref": "#/AttributeId"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "overridden"
-   ]
-  },
   "OverriddenPen": {
    "type": "object",
    "description": "A pen index that may override the one inherited from the element's structure. On Archicad versions where the underlying element does not support this override, 'overridden' is always false.",
@@ -2128,13 +1807,6 @@
    "additionalProperties": false,
    "required": [
     "index"
-   ]
-  },
-  "SegmentStructureType": {
-   "type": "string",
-   "enum": [
-    "Basic",
-    "Profile"
    ]
   },
   "ZoneStampCategory": {

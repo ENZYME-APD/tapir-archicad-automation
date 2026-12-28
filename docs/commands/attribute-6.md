@@ -14,12 +14,7 @@ Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `graphicOverrideRules` (array of object, required): The graphic override rules to create.
-  - `name` (string, required): The name of the rule, unique within the project.
-  - `ruleGroupName` (string, required): The name of the rule group to put the rule in. Created when it does not exist.
-  - `criterionXML` (string): The criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements. Left out together with 'criterion': Archicad's default criterion for new rules.
-  - `criterion` (GraphicOverrideCriterion): The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it.
-  - `style` (GraphicOverrideStyle)
+- `graphicOverrideRules` (array of GraphicOverrideRuleCreationData, required): The graphic override rules to create.
 
 Returns:
 
@@ -37,6 +32,15 @@ Types that parameters and results refer to by name.
 
 object: The identifier of an attribute.
 - `guid` (Guid, required)
+
+### GraphicOverrideRuleCreationData
+
+object
+- `name` (string, required): The name of the rule, unique within the project.
+- `ruleGroupName` (string, required): The name of the rule group to put the rule in. Created when it does not exist.
+- `criterionXML` (string): The criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements. Left out together with 'criterion': Archicad's default criterion for new rules.
+- `criterion` (GraphicOverrideCriterion): The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it.
+- `style` (GraphicOverrideStyle)
 
 ### Guid
 

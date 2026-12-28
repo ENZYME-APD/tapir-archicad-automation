@@ -98,6 +98,10 @@
     'Maintainer since {month}.': '{month}からメンテナー。',
     'GitHub profile': 'GitHub プロフィール',
     'Their pull requests': 'この人のプルリクエスト',
+    'Support on GitHub Sponsors': 'GitHub Sponsors で支援する',
+    'Support the people behind Tapir': 'Tapir を支える人たちを支援する',
+    'Tapir is free and open source. These contributors and script authors take support on GitHub Sponsors: it goes to them directly, not to the project.':
+        'Tapir は無料のオープンソースです。ここに挙げたコントリビューターとスクリプトの作者は GitHub Sponsors で支援を受け付けています。支援はプロジェクトではなく、本人に直接届きます。',
     'shipped in {count} release': '{count} 回のリリースで公開',
     'shipped in {count} releases': '{count} 回のリリースで公開',
     'Added {count} Archicad automation command, covering {areas}.': '{areas}を扱う Archicad 自動化コマンドを {count} 個追加。',

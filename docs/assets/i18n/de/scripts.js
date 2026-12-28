@@ -68,6 +68,7 @@
     'Script': 'Skript',
     'Effect': 'Wirkung',
     'Author': 'Autor',
+    'Support on GitHub Sponsors': 'Auf GitHub Sponsors unterstützen',
     'Changes the model': 'Ändert das Modell',
     'In the palette:': 'In der Palette:',
     'How to run it': 'So führen Sie es aus',
@@ -148,11 +149,11 @@
     // Drawn before and after of the built-in scripts, the Script Manager and the folded code
     'Before': 'Vorher',
     'After': 'Nachher',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Get scripts</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'Wählen Sie in Archicad <em>Tapir &gt; Script Manager...</em>: Der Reiter <em>Get scripts</em> listet die Skripte dieser Seite, und <em>Install</em> legt eines in die Tapir-Palette. Die Website ist zum Stöbern da; Skripte laufen in Archicad.',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Marketplace</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'Wählen Sie in Archicad <em>Tapir &gt; Script Manager...</em>: Der Reiter <em>Marketplace</em> listet die Skripte dieser Seite, und <em>Install</em> legt eines in die Tapir-Palette. Die Website ist zum Stöbern da; Skripte laufen in Archicad.',
     'Show the code': 'Den Code zeigen',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
-        'Wählen Sie in Archicad <em>Tapir &gt; Script Manager...</em>, suchen Sie <strong class="detail-name-ref"></strong> im Reiter <em>Get scripts</em> und klicken Sie auf <em>Install</em>.',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Marketplace</em> tab and click <em>Install</em>.':
+        'Wählen Sie in Archicad <em>Tapir &gt; Script Manager...</em>, suchen Sie <strong class="detail-name-ref"></strong> im Reiter <em>Marketplace</em> und klicken Sie auf <em>Install</em>.',
     // What to do with each code box
     'install it with the Script Manager': 'mit dem Script Manager installieren',
     // links between the pages (website link map)
