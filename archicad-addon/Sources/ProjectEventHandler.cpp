@@ -2,6 +2,7 @@
 #include "ElementChangeTrackingCommands.hpp"
 #include "NotificationCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "ModelActivity.hpp"
 #include "NavigatorCommands.hpp"
 #include "TapirPalette.hpp"
 
@@ -50,6 +51,8 @@ static GSErrCode ProjectEventHandler (API_NotifyEventID notifID, Int32 param)
             ReleaseAllElementStates ();
             // So does SetMasterLayoutContext's layout context (NavigatorCommands.hpp).
             ReleaseMasterLayoutContext ();
+            // And what Tapir did in it.
+            ModelActivity::ProjectChanged ();
             break;
         default:
             break;
