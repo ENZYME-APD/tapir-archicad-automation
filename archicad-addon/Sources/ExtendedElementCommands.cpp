@@ -13274,25 +13274,37 @@ static void SetSkylightPlaneFromAnchor (API_SkylightType& skylight)
     }
 }
 
+// The marker the favorite of an opening (a window, door or skylight) carries, with its library part
+// and parameters; false when the favorite has none or cannot be read. `marker.memo` is the caller's to
+// dispose.
+static bool GetMarkerOfFavorite (const GS::UniString& favoriteName, API_SubElement& marker)
+{
+    if (favoriteName.IsEmpty ()) {
+        return false;
+    }
+    API_Favorite favorite (favoriteName);
+    favorite.elementMarker.New ();
+    favorite.memoMarker.New ();
+    const GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    if (err == NoError && favorite.elementMarker.HasValue () && favorite.memoMarker.HasValue () &&
+        favorite.elementMarker->object.libInd > 0 && favorite.memoMarker->params != nullptr) {
+        marker.subType = APISubElement_MainMarker;
+        marker.subElem = *favorite.elementMarker;
+        marker.memo = *favorite.memoMarker;
+        return true;
+    }
+    if (favorite.memoMarker.HasValue ()) {
+        ACAPI_DisposeElemMemoHdls (favorite.memoMarker.GetPtr ());
+    }
+    return false;
+}
+
 // The marker a new skylight gets (#3946): the favorite's when the item names a favorite that has
 // one, else the Skylight tool's. `marker.memo` is the caller's to dispose.
 static void GetMarkerOfNewSkylight (const GS::UniString& favoriteName, API_SubElement& marker)
 {
-    if (!favoriteName.IsEmpty ()) {
-        API_Favorite favorite (favoriteName);
-        favorite.elementMarker.New ();
-        favorite.memoMarker.New ();
-        const GSErrCode err = ACAPI_Favorite_Get (&favorite);
-        if (err == NoError && favorite.elementMarker.HasValue () && favorite.memoMarker.HasValue () &&
-            favorite.elementMarker->object.libInd > 0 && favorite.memoMarker->params != nullptr) {
-            marker.subType = APISubElement_MainMarker;
-            marker.subElem = *favorite.elementMarker;
-            marker.memo = *favorite.memoMarker;
-            return;
-        }
-        if (favorite.memoMarker.HasValue ()) {
-            ACAPI_DisposeElemMemoHdls (favorite.memoMarker.GetPtr ());
-        }
+    if (GetMarkerOfFavorite (favoriteName, marker)) {
+        return;
     }
 
     API_Element defaults = {};
@@ -17587,6 +17599,28 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 continue;
             }
 
+            // The marker of the favorite, which the new window or door must get. Archicad 28 and 30
+            // GER kept the template's "No Marker" in the tool defaults after the favorite with a marker
+            // was applied to them, so the defaults had no marker to read and the window or door came
+            // out without one (#4631). Then it is created with the favorite's marker instead.
+            GS::UniString favoriteName;
+            data.Get ("favoriteName", favoriteName);
+            API_SubElement favoriteMarker = {};
+            const GS::OnExit favoriteMarkerCleanup ([&]() {
+                ACAPI_DisposeElemMemoHdls (&favoriteMarker.memo);
+            });
+            API_SubElement* markerOfFavorite = nullptr;
+            if (GetMarkerOfFavorite (favoriteName, favoriteMarker)) {
+                markerOfFavorite = &favoriteMarker;
+                if (!withMarker) {
+                    // The defaults' empty marker goes to favoriteMarker, which disposes it.
+                    std::swap (marker, favoriteMarker);
+                    marker.subElem.header.guid = APINULLGuid;
+                    markerOfFavorite = &marker;
+                    withMarker = true;
+                }
+            }
+
             double centerOffset = 0.0;
             data.Get ("centerOffset", centerOffset);
             element.window.owner = wallGuid;
@@ -17632,6 +17666,33 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 }
                 elements.Push (CreateErrorResponse (err, errorMessage));
                 continue;
+            }
+
+            // A favorite with a marker gives a window or door with that marker. One Archicad placed
+            // without it gets it as SetMarkerLibraryPartOfElements adds a marker (#3236); when Archicad
+            // does not keep it either, the new window or door is deleted again rather than reported
+            // as created from the favorite.
+            if (markerOfFavorite != nullptr) {
+                API_Element created = {};
+                created.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&created) == NoError && created.window.openingBase.markGuid == APINULLGuid) {
+                    API_Element unchangedMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (unchangedMask);
+                    API_ElementMemo noMemo = {};
+                    markerOfFavorite->subType = APISubElement_MainMarker;
+                    markerOfFavorite->subElem.header.guid = APINULLGuid;
+                    markerOfFavorite->subElem.header.floorInd = created.header.floorInd;
+                    ACAPI_ELEMENT_MASK_SETFULL (markerOfFavorite->mask);
+                    ACAPI_Element_ChangeExt (&created, &unchangedMask, &noMemo, 0, 1UL, markerOfFavorite, true, 0);
+                    API_Element readBack = {};
+                    readBack.header.guid = element.header.guid;
+                    if (ACAPI_Element_Get (&readBack) != NoError || readBack.window.openingBase.markGuid == APINULLGuid) {
+                        ACAPI_Element_Delete ({ element.header.guid });
+                        elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, GS::UniString ("Archicad placed the ") + noun +
+                            " without the marker of the favorite '" + favoriteName + "' and did not add it afterwards, so the " + noun + " was not created."));
+                        continue;
+                    }
+                }
             }
 
             // Archicad (26, 29 and 30 seen) puts a new window or door on the layer of its wall, whatever layer it was
