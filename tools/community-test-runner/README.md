@@ -42,7 +42,7 @@ on main too in Archicad 30 GER: not this change*, and its first line says how ma
 (`... tapir 2.2.1 new 2 (1 of 2 versions)`). In another language's Archicad a failure with new rows counts
 like any failure; one with none is information only.
 
-The window lists the open pull requests with their checks, builds and last results (gray: in a
+The window lists the open pull requests with their labels, checks, builds and last results (gray: in a
 fork you don't trust). **Test selected**, **Test everything due**, **Pause automatic testing**
 (otherwise it tests what is labelled `needs-test` every 15 minutes), **Stop after this test**,
 **Put my add-on back**, and whether to post results on GitHub. Double-click a row to open it.
@@ -55,6 +55,28 @@ and nothing is posted. With a Tapir that has `ShowScriptProgress`, the Archicad 
 same progress in its Tapir Palette (when the palette is open): a ring with the share of check files done over the
 Run button, `Tapir check 2 of 6: <check>` in place of the script list, and a red Stop button that stops the test
 as **Stop now** does.
+
+**Finding a pull request.** The filters above the list combine, and the count next to them says how much of the
+list they show (*12 of 72 shown*); **Reset filters** shows everything again.
+- **Find** looks for its words in the number and the title. `#12` finds the numbers that start with 12.
+- **Label** has the labels that occur in the list.
+- **State** goes by the results for the newest commit (one for an older commit does not count):
+
+  | State | What it shows |
+  |---|---|
+  | Ready to test | marked `needs-test`, its build is there, and nobody has tested it yet |
+  | To try by hand | marked `needs-try`, its build is there, and nobody has tried it yet |
+  | Failed | the last test in one of the Archicads failed, or a try by hand found a problem |
+  | Passed | tested or tried, and nothing failed |
+  | Build missing | no build to test: it failed, still runs or was not made (the Builds column says which) |
+  | Held, no merge yet | labelled `needs-maintainer` or `do-not-merge`: it is not merged until a person takes the label off, also when its test passes |
+
+  A pull request can be in more than one of them, as *Passed* and *Held*, but one that is held is never under *Ready to
+  test* or *To try by hand*. The combined test build is labelled `do-not-merge`, so it is under *Held*.
+
+The filters only change what you see. Automatic testing and **Test everything due** test what they hide too, and **Test
+selected** tests only rows that are selected and in the list as you see it. A refresh keeps the filters and the
+selection, and the next start has the same filters (`"listFilter"` in the configuration).
 
 The runner only works while the Archicad it tests is closed, and never touches an open one: close
 Archicad and the next pass runs.

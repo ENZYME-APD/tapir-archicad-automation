@@ -589,6 +589,7 @@ details.reveal > :not(summary) + :not(summary) { margin-top: -4px }
 .ui-table.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .ui-table.c5 { grid-template-columns: minmax(0, 1.6fr) minmax(0, .5fr) minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, .6fr) }
 .ui-table.c6 { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .6fr) }
+.ui-table.c7 { grid-template-columns: auto minmax(0, 1.8fr) minmax(0, .9fr) minmax(0, .7fr) auto minmax(0, .8fr) minmax(0, 1.4fr) }
 /* A console the runner's setup asks its questions in: what the person types is in the accent colour. */
 .ui-console { display: grid; gap: 2px; padding: 8px 12px; background: var(--pre-bg); color: var(--pre-text); font: 400 .75rem/1.5 var(--mono); border-radius: 0 0 var(--radius-small) var(--radius-small); overflow-wrap: anywhere }
 .ui-console span { white-space: pre-wrap }
