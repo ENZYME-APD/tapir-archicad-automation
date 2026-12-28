@@ -1195,41 +1195,62 @@ GS::Optional<GS::ObjectState> GetElementOfType (const API_Guid& elemGuid, const 
     return GS::NoValue;
 }
 
-// Creates one element of the given type; setElement fills it from the support or link (SetElementFromSupport
-// and SetElementFromLink set the type and the external element data). It is built as in the DevKit's
-// StructuralAnalyticalModel_Test: a new element, no memo, renovation status Existing in no renovation filter;
-// of the tool defaults only the layer is taken. The memo of the defaults carries the default support or link,
-// which refers to no member (#3606), and even without it ACAPI_Element_Create threw on a plain point support in
-// Archicad 28 and 30 German with the rest of the defaults' header, such as a renovation filter the element
-// would appear only in (#3842).
+// Creates one element of the given type on layer; setElement fills it from the support or link
+// (SetElementFromSupport and SetElementFromLink set the type and the external element data). It is built as in the
+// DevKit's StructuralAnalyticalModel_Test, in its order: a new element filled first, then its header, no memo,
+// renovation status Existing in no renovation filter (see CreateAnalyticalLoadElement).
 template <typename SetElement>
-GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const SetElement& setElement)
+GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const API_AttributeIndex& layer, const SetElement& setElement)
 {
-    API_Element defaults = {};
-    defaults.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&defaults, nullptr);
-    if (err != NoError) {
-        return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
-    }
-    const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (defaults.header, nullptr, false);
-    if (missingLayer.HasValue ()) {
-        return missingLayer.Get ();
-    }
-
     API_Element element = {};
-    element.header.type = API_ElemType (classID);
-    element.header.layer = defaults.header.layer;
-    element.header.renovationStatus = API_ExistingStatus;
-    element.header.renovationFilterGuid = APINULLGuid;
-    err = setElement (element);
+    GSErrCode err = setElement (element);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
     }
+    element.header.type = API_ElemType (classID);
+    element.header.layer = layer;
+    element.header.renovationStatus = API_ExistingStatus;
+    element.header.renovationFilterGuid = APINULLGuid;
     err = ACAPI_Element_Create (&element, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to create the %s.", typeName));
     }
     return CreateElementIdObjectState (element.header.guid);
+}
+
+// Creates one support, on the layer of its supported member. The defaults of the Analytical Support tool are not
+// read, as ACAPI_Element_GetDefaults of the load classes makes Archicad exit (#3650) and is the likely cause here
+// too: the first support always failed with APIERR_COMMANDFAILED in Archicad 27 to 30, whatever its form and also
+// when only the layer of the defaults was used, while a link was created (#3842).
+GS::ObjectState CreateAnalyticalSupport (const API_AnalyticalSupportType& support)
+{
+    API_Elem_Head memberHead = {};
+    memberHead.guid = support.supportedMemberPartRef.elemGuid;
+    const GSErrCode err = ACAPI_Element_GetHeader (&memberHead);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the supported member of the analytical support.");
+    }
+    return CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", memberHead.layer, [&] (API_Element& element) {
+        return TAPIR_SetElementFromSupport (support, element);
+    });
+}
+
+// Creates one link, on the layer of the Analytical Link tool. Only the layer is taken from the tool defaults.
+GS::ObjectState CreateAnalyticalLink (const API_AnalyticalLinkType& link)
+{
+    API_Element defaults = {};
+    defaults.header.type = API_ElemType (API_AnalyticalLinkID);
+    const GSErrCode err = ACAPI_Element_GetDefaults (&defaults, nullptr);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the defaults of the analytical link.");
+    }
+    const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (defaults.header, nullptr, false);
+    if (missingLayer.HasValue ()) {
+        return missingLayer.Get ();
+    }
+    return CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", defaults.header.layer, [&] (API_Element& element) {
+        return TAPIR_SetElementFromLink (link, element);
+    });
 }
 
 // Creates the items of CreateAnalyticalSupports or CreateAnalyticalLinks in one undo step; createItem (i) creates
@@ -5378,7 +5399,7 @@ GS::Optional<GS::UniString> CreateAnalyticalSupportsCommand::GetInputParametersS
         "properties": {
             "supports": {
                 "type": "array",
-                "description": "The supports to create, as GetAnalyticalSupports returns them. Each is created from the defaults of the Analytical Support tool.",
+                "description": "The supports to create, as GetAnalyticalSupports returns them. Each is created on the layer of its supported member with the Existing renovation status, not from the defaults of the Analytical Support tool (#3842).",
                 "items": {
                     "$ref": "#/AnalyticalSupport"
                 }
@@ -5423,9 +5444,7 @@ GS::ObjectState CreateAnalyticalSupportsCommand::Execute (const GS::ObjectState&
         if (supportError.HasValue ()) {
             return *supportError;
         }
-        return CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", [&] (API_Element& element) {
-            return TAPIR_SetElementFromSupport (support, element);
-        });
+        return CreateAnalyticalSupport (support);
     }, results);
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to create the supports.");
@@ -5504,9 +5523,7 @@ GS::ObjectState CreateAnalyticalLinksCommand::Execute (const GS::ObjectState& pa
         if (linkError.HasValue ()) {
             return *linkError;
         }
-        return CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", [&] (API_Element& element) {
-            return TAPIR_SetElementFromLink (link, element);
-        });
+        return CreateAnalyticalLink (link);
     }, results);
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to create the links.");
