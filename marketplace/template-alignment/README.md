@@ -190,10 +190,10 @@ attributes, renames attributes and, with the template's indexes kept, moves attr
 indexes, after you confirm. *Move values...* writes property values and may delete the old property;
 *Move elements...* classifies elements and may delete the old system.
 
-Each command is one Undo step in Archicad: an *Apply* makes one per attribute type imported, one per
-type replaced, one for the deletions and one for the renames, and with the template's indexes kept up
-to four per type moved, so Undo several times to take it all back. Comparing, the preview, saving,
-exporting and reading from Excel change nothing in the project.
+Each command is one Undo step in Archicad: an *Apply* makes up to two per attribute type imported (the
+imports and the overwrites), one per type replaced, one for the deletions and one for the renames, and
+with the template's indexes kept up to four per type moved, so Undo several times to take it all back.
+Comparing, the preview, saving, exporting and reading from Excel change nothing in the project.
 
 Files it writes:
 - `Documents/Tapir/template-alignment/<project name>.json`: the saved decisions and options.
@@ -245,8 +245,9 @@ attributes of the one you pick. It contacts nothing else.
 - In a Teamwork project, reserve the attributes, properties and classifications first.
 - Moving the project to the new Global Library (libpacks) is not part of this script.
 
-It needs the `utilities/` and `aclib/` folders of [`builtin-scripts/`](../../builtin-scripts/) next to
-it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities-and-aclib)).
+It uses the `utilities/` and `aclib/` helpers of [`builtin-scripts/`](../../builtin-scripts/), which
+the Tapir palette provides; nothing needs to be copied next to it (see
+[The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities-and-aclib)).
 
 ## Credits
 

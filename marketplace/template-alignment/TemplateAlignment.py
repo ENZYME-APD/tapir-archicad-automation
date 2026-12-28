@@ -152,6 +152,43 @@ def tr(text: str, **values) -> str:
     return text.format(**values) if values else text
 
 
+class Text:
+    """ A text of the report, kept in English with its values and translated each time it is shown, so the report
+    follows a change of the window's language. A value may be a Text too; other values are shown as they are. """
+
+    def __init__(self, text: str, **values) -> None:
+        self.text, self.values = text, values
+
+    def __str__(self) -> str:
+        return tr(self.text, **{k: str(v) if isinstance(v, Text) else v for k, v in self.values.items()})
+
+    def __format__(self, spec: str) -> str:
+        return format(str(self), spec)
+
+    def __bool__(self) -> bool:
+        return bool(self.text)
+
+    def __add__(self, other) -> "Text":
+        return Text("{first}{second}", first=self, second=other)
+
+    def __radd__(self, other) -> "Text":
+        return Text("{first}{second}", first=other, second=self)
+
+
+def named(attribute_type: str, name: str) -> Text:
+    """ An attribute of the report: its type in the window's language and its name. """
+    return Text("{type} '{name}'", type=Text(TYPE_LABELS.get(attribute_type, attribute_type)), name=name)
+
+
+# The name kept for an untitled project, also the name of its saved decisions; shown in the window's language.
+UNTITLED = "Untitled"
+
+
+def project_label(name: str) -> str:
+    """ The name of a project as the window shows it, "Untitled" in the window's language. """
+    return tr(UNTITLED) if name == UNTITLED else name
+
+
 def both_languages(text: str) -> set[str]:
     """ The text in English and in German (also an earlier version's German), to read back what either wrote. """
     return {text, GERMAN.get(text, text), GERMAN_BEFORE.get(text, text)}
@@ -347,7 +384,7 @@ def other_archicads() -> list[tuple[int, str]]:
             info = run_tapir_at(port, "GetProjectInfo", timeout=0.5)
         except ArchicadError:
             continue
-        name = "Untitled" if info.get("isUntitled") else info.get("projectName") or "?"
+        name = UNTITLED if info.get("isUntitled") else info.get("projectName") or "?"
         found.append((port, name))
     return found
 
@@ -462,7 +499,7 @@ class TemplateAlignment:
         self.state = state
         self.switch_to: str | None = None
         self.saved_state: dict | None = None
-        self.project_name = "Untitled"
+        self.project_name = UNTITLED
         self.rows: list[dict] = []
         self.rows_by_key: dict[str, dict] = {}
         self.project_attributes: dict[str, list[dict]] = {}
@@ -745,7 +782,8 @@ class TemplateAlignment:
             setattr(self, name, value)
         for name, value in state.get("vars", {}).items():
             getattr(self, name).set(value)
-        self.other_box.configure(values=["(none)"] + [f"{name} (port {port})" for port, name in self.other_ports])
+        self.other_box.configure(values=[tr("(none)")] + [f"{project_label(name)} (port {port})"
+                                                          for port, name in self.other_ports])
         self.source_property_box.configure(values=[self._property_label(p) for p in self.properties])
         self.target_property_box.configure(values=[self._property_label(p) for p in self.properties])
         labels = [self._system_label(s) for s in self.systems]
@@ -771,7 +809,7 @@ class TemplateAlignment:
     def find_archicads(self) -> None:
         with self.window.busy(tr("Looking for other running Archicads...")):
             self.other_ports = other_archicads()
-        values = ["(none)"] + [f"{name} (port {port})" for port, name in self.other_ports]
+        values = [tr("(none)")] + [f"{project_label(name)} (port {port})" for port, name in self.other_ports]
         self.other_box.configure(values=values)
         self.other_box.current(1 if len(values) > 1 else 0)
         if self.other_ports:
@@ -846,7 +884,7 @@ class TemplateAlignment:
         compared_project = self.project_name if self.rows else None
         with self.window.busy(tr("Reading the project's attributes...")):
             info = run_tapir("GetProjectInfo")
-            self.project_name = "Untitled" if info.get("isUntitled") else info.get("projectName") or "Untitled"
+            self.project_name = UNTITLED if info.get("isUntitled") else info.get("projectName") or UNTITLED
             self._read_project_attributes()
             self.window.set_status(tr("Reading which attributes are used..."))
             unused = self._read_usage()
@@ -1245,50 +1283,52 @@ class TemplateAlignment:
         else:
             self.window.set_status(tr("{count} row(s) set to {decision}.", count=len(rows), decision=tr(decision)), "ok")
 
-    def _check_decision(self, row: dict, decision: str, target: str) -> str:
-        """ Why the decision cannot be set for the row, or "" when it can. For Rename, target is the new name. """
+    def _check_decision(self, row: dict, decision: str, target: str) -> Text | str:
+        """ Why the decision cannot be set for the row, or "" when it can. For Rename, target is the new name. A Text,
+        as the report keeps it. """
         attribute_type = row["type"]
-        label = tr(TYPE_LABELS[attribute_type])
+        label = Text(TYPE_LABELS[attribute_type])
         if decision not in PROJECT_ACTIONS + TEMPLATE_ACTIONS:
-            return tr("'{decision}' is no decision", decision=decision)
+            return Text("'{decision}' is no decision", decision=decision)
         if row["attributeId"] is None:
             if decision not in TEMPLATE_ACTIONS:
-                return tr("the attribute is only in the template; Import or Leave out")
+                return Text("the attribute is only in the template; Import or Leave out")
             if decision == IMPORT and attribute_type not in FROM_FILE:
-                return tr("Archicad cannot import {type} from a file", type=label)
+                return Text("Archicad cannot import {type} from a file", type=label)
             return ""
         if decision in TEMPLATE_ACTIONS:
-            return tr("the attribute is in the project; Import is for rows only the template has")
+            return Text("the attribute is in the project; Import is for rows only the template has")
         if decision == TAKE:
             if not row["template"]:
-                return tr("the template has no attribute to take")
+                return Text("the template has no attribute to take")
             if attribute_type not in FROM_FILE:
-                return tr("Archicad cannot import {type} from a file; use Replace with an attribute of the project",
-                          type=label)
+                return Text("Archicad cannot import {type} from a file; use Replace with an attribute of the project",
+                            type=label)
             if row["template"] != row["name"] and attribute_type not in REPLACEABLE:
-                return tr("Archicad cannot replace {type}; the names differ, so only Keep, Rename or Delete", type=label)
+                return Text("Archicad cannot replace {type}; the names differ, so only Keep, Rename or Delete",
+                            type=label)
             if not self.template_path.get().strip():
-                return tr("pick the template file to import from")
+                return Text("pick the template file to import from")
         if decision == REPLACE:
             if attribute_type not in REPLACEABLE:
-                return tr("Archicad cannot replace {type} when it deletes them", type=label)
+                return Text("Archicad cannot replace {type} when it deletes them", type=label)
             if not target or target == row["name"]:
-                return tr("pick another attribute as the replacement")
+                return Text("pick another attribute as the replacement")
             if not self._target_available(attribute_type, target):
                 return self._unavailable_target(attribute_type, target)
         if decision == DELETE:
             if self._needs_replacement(row):
                 if attribute_type not in REPLACEABLE:
-                    return tr("it is used (or its use is not known) and Archicad cannot replace it: delete it by hand")
+                    return Text("it is used (or its use is not known) and Archicad cannot replace it: delete it by hand")
                 if not target or target == row["name"]:
-                    return tr("it is used (or its use is not known): pick a replacement")
+                    return Text("it is used (or its use is not known): pick a replacement")
                 if not self._target_available(attribute_type, target):
                     return self._unavailable_target(attribute_type, target)
         if decision == RENAME:
             if not target.strip() or target == row["name"]:
-                return tr("type a prefix or a new name")
+                return Text("type a prefix or a new name")
             if any(a.get("name") == target for a in self.project_attributes.get(attribute_type, [])):
-                return tr("the project already has {type} named '{target}'", type=label, target=target)
+                return Text("the project already has {type} named '{target}'", type=label, target=target)
         return ""
 
     @staticmethod
@@ -1306,16 +1346,16 @@ class TemplateAlignment:
         return (attribute_type in FROM_FILE and bool(self.template_path.get().strip())
                 and name in self.template_names.get(attribute_type, []))
 
-    def _unavailable_target(self, attribute_type: str, name: str) -> str:
+    def _unavailable_target(self, attribute_type: str, name: str) -> Text:
         """ Why the name cannot be a replacement, with the names of the project and the template it is close to, so
         a name typed with a typo (in Excel) can be fixed without searching the list. """
-        problem = tr("'{target}' is neither in the project nor importable from the template", target=name)
+        problem = Text("'{target}' is neither in the project nor importable from the template", target=name)
         candidates = [a.get("name", "") for a in self.project_attributes.get(attribute_type, [])]
         if attribute_type in FROM_FILE and self.template_path.get().strip():
             candidates += [n for n in self.template_names.get(attribute_type, []) if n not in candidates]
         close = difflib.get_close_matches(name, candidates, n=3, cutoff=0.6)
         if close:
-            problem += "; " + tr("did you mean {names}?", names=", ".join(f"'{n}'" for n in close))
+            problem += "; " + Text("did you mean {names}?", names=", ".join(f"'{n}'" for n in close))
         return problem
 
     def suggest(self) -> None:
@@ -1347,7 +1387,7 @@ class TemplateAlignment:
     # ---- saving, loading, exporting, reading back ----
 
     def _decisions_file(self) -> Path:
-        safe = re.sub(r'[<>:"/\\|?*]+', "_", self.project_name).strip() or "Untitled"
+        safe = re.sub(r'[<>:"/\\|?*]+', "_", self.project_name).strip() or UNTITLED
         return DECISIONS_FOLDER / f"{safe}.json"
 
     def save_decisions(self) -> None:
@@ -1438,7 +1478,7 @@ class TemplateAlignment:
             return
         path = filedialog.asksaveasfilename(
             parent=self.window.root, title=tr("Export the comparison and the report"), defaultextension=".xlsx",
-            filetypes=[FILE_TYPES[0]], initialfile=f"Template Alignment {self.project_name} {_now()}.xlsx")
+            filetypes=[FILE_TYPES[0]], initialfile=f"Template Alignment {project_label(self.project_name)} {_now()}.xlsx")
         if not path:
             return
         sheets = [(tr("Attributes"), [tr(heading) for _key, heading in EXPORT_COLUMNS],
@@ -1447,7 +1487,8 @@ class TemplateAlignment:
                      self._decision_text(r), r["target"], (r["attributeId"] or {}).get("guid", "")] for r in self.rows])]
         if self.report:
             sheets.append((tr("Report"), [tr("What"), tr("Action"), tr("Result"), tr("Details")],
-                           [[what, action, tr(result), details] for what, action, result, details in self.report]))
+                           [[str(what), str(action), tr(result), str(details)]
+                            for what, action, result, details in self.report]))
         write_workbook(path, sheets)
         self.window.set_status(tr("Exported to {file}.", file=os.path.basename(path)), "ok")
 
@@ -1504,7 +1545,7 @@ class TemplateAlignment:
                 continue
             decision = decisions.get(text.casefold())
             if decision is None:
-                problems.append(tr("row {line}: '{decision}' is no decision", line=line, decision=text))
+                problems.append(Text("row {line}: '{decision}' is no decision", line=line, decision=text))
                 continue
             row = by_guid.get(cell(cells, "guid"))
             if row is None:
@@ -1515,8 +1556,8 @@ class TemplateAlignment:
                 elif attribute_type and template:
                     row = self.rows_by_key.get(f"{attribute_type}\t{template}\ttemplate")
             if row is None:
-                problems.append(tr("row {line}: not in the comparison (compare again, or the attribute is gone)",
-                                   line=line))
+                problems.append(Text("row {line}: not in the comparison (compare again, or the attribute is gone)",
+                                     line=line))
                 continue
             target = self._without_template_note(cell(cells, "target"))
             if decision == RENAME and not target:
@@ -1525,14 +1566,14 @@ class TemplateAlignment:
                 target = ""
             problem = self._check_decision(row, decision, target)
             if problem:
-                problems.append(tr("row {line} ({name}): {problem}", line=line, name=row["name"] or row["template"],
-                                   problem=problem))
+                problems.append(Text("row {line} ({name}): {problem}", line=line, name=row["name"] or row["template"],
+                                     problem=problem))
                 continue
             row["decision"], row["target"], row["suggested"] = decision, target, False
             applied += 1
         self._fill_tree()
         for problem in problems:
-            self._report(os.path.basename(path), tr("Read from Excel"), SKIPPED, problem)
+            self._report(os.path.basename(path), Text("Read from Excel"), SKIPPED, problem)
         message = tr("Read {count} decision(s) from {file}.", count=applied, file=os.path.basename(path))
         if problems:
             message += " " + tr("{count} row(s) not taken, see the Report tab: {first}", count=len(problems),
@@ -1541,7 +1582,9 @@ class TemplateAlignment:
 
     # ---- the report ----
 
-    def _report(self, what: str, action: str, result: str, details: str = "") -> None:
+    def _report(self, what: Text | str, action: Text | str, result: str, details: Text | str = "") -> None:
+        """ Adds a line to the report. Its texts are Text, translated when shown, or names and Archicad's messages,
+        shown as they are. """
         line = [what, action, result, details]
         self.report.append(line)
         self._show_report_line(line)
@@ -1550,7 +1593,7 @@ class TemplateAlignment:
 
     def _show_report_line(self, line: list) -> None:
         what, action, result, details = line
-        self.report_tree.insert("", "end", values=(what, action, tr(result), details), tags=(result,))
+        self.report_tree.insert("", "end", values=(str(what), str(action), tr(result), str(details)), tags=(result,))
 
     # ---- applying the attribute decisions ----
 
@@ -1585,16 +1628,16 @@ class TemplateAlignment:
             attribute_type = row["type"]
             key = (attribute_type, target)
             if key in deleted:
-                plan["problems"].append((row, tr("'{target}' is deleted in the same Apply; keep it, or pick another "
+                plan["problems"].append((row, Text("'{target}' is deleted in the same Apply; keep it, or pick another "
                                                  "replacement", target=target)))
                 continue
             if key in replaced_by:
                 further = replaced_by[key]
                 if further == row["name"]:
-                    problem = tr("'{name}' and '{target}' would replace each other; keep one of them",
+                    problem = Text("'{name}' and '{target}' would replace each other; keep one of them",
                                  name=row["name"], target=target)
                 else:
-                    problem = tr("'{target}' is itself replaced with '{further}' in the same Apply; pick '{further}' "
+                    problem = Text("'{target}' is itself replaced with '{further}' in the same Apply; pick '{further}' "
                                  "as the replacement, or keep '{target}'", target=target, further=further)
                 plan["problems"].append((row, problem))
                 continue
@@ -1651,16 +1694,16 @@ class TemplateAlignment:
                    {r["type"] for r in plan["delete"] + plan["rename"]})
         return [t for t in REINDEXABLE if t in decided] if decided else list(REINDEXABLE)
 
-    def _index_lines(self, plan: dict, start: int | None) -> tuple[list[str], list[str], int]:
+    def _index_lines(self, plan: dict, start: int | None) -> tuple[list[Text], list[Text], int]:
         """ What giving the template's indexes will about do, per type, from the attributes as they are now, and
         about how many attributes it moves: the lines, the warnings about a typed start among the template's
         indexes or far above the highest index in use, and the number of attributes. """
         lines, warnings, total = [], [], 0
         for attribute_type in self._types_to_reindex(plan):
-            label = tr(TYPE_LABELS[attribute_type])
+            label = Text(TYPE_LABELS[attribute_type])
             template = self.template_indexes.get(attribute_type)
             if not template:
-                lines.append(tr("{type}: the template's indexes were not read, so they keep their indexes", type=label))
+                lines.append(Text("{type}: the template's indexes were not read, so they keep their indexes", type=label))
                 continue
             attributes = self.project_attributes.get(attribute_type, [])
             moving, wanted = 0, set()
@@ -1674,14 +1717,14 @@ class TemplateAlignment:
             if moving or away or imported:
                 total += moving + away + imported
                 free = self._free_start(attributes, template, start)
-                lines.append(tr("{type}: about {moving} attribute(s) and {imported} imported one(s) to the template's "
+                lines.append(Text("{type}: about {moving} attribute(s) and {imported} imported one(s) to the template's "
                                 "index, {away} in the way to index {start} and up", type=label, moving=moving,
                                 imported=imported, away=away, start=free))
                 warnings += self._start_warnings(label, attributes, template, start)
         return lines, warnings, total
 
-    def _start_warnings(self, label: str, attributes: list[dict], template: dict[str, int],
-                        start: int | None) -> list[str]:
+    def _start_warnings(self, label: Text, attributes: list[dict], template: dict[str, int],
+                        start: int | None) -> list[Text]:
         """ A warning when a typed start lies among the template's indexes, or far above the highest index in use. """
         if start is None:
             return []
@@ -1689,11 +1732,11 @@ class TemplateAlignment:
         highest_template = max(template.values())
         highest_used = self._highest_index(attributes)
         if start <= highest_template:
-            return [tr("Warning: {type}: index {start} is not above the template's highest index {highest}; the "
+            return [Text("Warning: {type}: index {start} is not above the template's highest index {highest}; the "
                        "attributes in the way skip the template's indexes but fill the gaps among them. With 'auto' "
                        "they go to {auto} and up.", type=label, start=start, highest=highest_template, auto=auto)]
         if start > highest_used + FAR_ABOVE:
-            return [tr("Warning: {type}: index {start} is {gap} above the highest index in use ({highest}), so each "
+            return [Text("Warning: {type}: index {start} is {gap} above the highest index in use ({highest}), so each "
                        "move first fills about {gap} temporary attributes. With 'auto' they go to {auto} and up.",
                        type=label, start=start, gap=start - highest_used, highest=highest_used, auto=auto)]
         return []
@@ -1773,17 +1816,17 @@ class TemplateAlignment:
         if keep_indexes:
             message += tr("Moving attributes to other indexes rewrites every element, view and Favorite that uses them, "
                           "and can take long in a large project.") + "\n\n"
-        message += tr("Archicad gets one Undo step per attribute type imported, one per type replaced, one for the "
-                      "deletions, one for the renames and, when the template's indexes are kept, two or three per type "
-                      "moved to other indexes. Save the project first. Apply?")
+        message += tr("Archicad gets up to two Undo steps per attribute type imported (the imports and the "
+                      "overwrites), one per type replaced, one for the deletions, one for the renames and, when the "
+                      "template's indexes are kept, up to four per type moved to other indexes. Save the project "
+                      "first. Apply?")
         if not self.window.ask_ok_cancel(SCRIPT_NAME, message):
             self.window.set_status(tr("Nothing was changed. The Report tab keeps the preview; Export... writes it."), "ok")
             return
         self.save_decisions()
         self._clear_report()
         for row, problem in plan["problems"]:
-            self._report(f"{tr(TYPE_LABELS[row['type']])} '{row['name'] or row['template']}'", tr(row["decision"]),
-                         SKIPPED, problem)
+            self._report(named(row["type"], row["name"] or row["template"]), Text(row["decision"]), SKIPPED, problem)
         with self.window.busy(tr("Importing from the template...")):
             if keep_indexes:
                 self.window.set_status(tr("Moving the project's attributes to the template's indexes..."))
@@ -1841,8 +1884,8 @@ class TemplateAlignment:
                 wanted = names_by_type.get(attribute_type)
                 if not wanted:
                     continue
-                label = tr(TYPE_LABELS[attribute_type])
-                action = tr("Overwrite from the template") if overwrite else tr("Import from the template")
+                label = Text(TYPE_LABELS[attribute_type])
+                action = Text("Overwrite from the template") if overwrite else Text("Import from the template")
                 try:
                     result = run_tapir("ImportAttributesFromProject", {
                         "projectFilePath": path, "attributeTypes": [attribute_type], "attributeNames": sorted(wanted),
@@ -1864,27 +1907,28 @@ class TemplateAlignment:
                             details = _error_message(imported)
                             missing = self._unmapped_references(imported)
                             if missing:
-                                details += " " + tr("Missing in the project: {references}", references=missing)
-                            self._report(f"{label} '{imported['name']}'", action, FAILED, details)
+                                details += " " + Text("Missing in the project: {references}", references=missing)
+                            self._report(named(attribute_type, imported["name"]), action, FAILED, details)
                         elif outcome == "skipped":
-                            self._report(f"{label} '{imported['name']}'", action, DONE,
-                                         tr("already in the project, kept as it is"))
+                            self._report(named(attribute_type, imported["name"]), action, DONE,
+                                         Text("already in the project, kept as it is"))
                         else:
                             other = self._index_mismatches(imported, {})
+                            what = named(attribute_type, imported["name"])
                             if other:
-                                self._report(f"{label} '{imported['name']}'", action, CHECK, str(outcome or "") + "; " +
-                                             tr("refers by index to attributes of another name: {references}",
-                                                references=other))
+                                self._report(what, action, CHECK, Text(str(outcome or "")) + "; " + Text(
+                                    "refers by index to attributes of another name: {references}", references=other))
                             else:
-                                self._report(f"{label} '{imported['name']}'", action, DONE, str(outcome or ""))
+                                self._report(what, action, DONE, Text(str(outcome or "")))
                     for name in sorted(wanted - found):
-                        self._report(f"{label} '{name}'", action, FAILED, tr("not found in the template file"))
+                        self._report(named(attribute_type, name), action, FAILED,
+                                     Text("not found in the template file"))
 
-    def _unmapped_references(self, imported: dict) -> str:
+    def _unmapped_references(self, imported: dict) -> Text | str:
         """ The references of an attribute that was not imported that the open project has no attribute for, with
         the template's index and, where known, its name: the template file names lines and fills, the template open
         in a second Archicad the other types. """
-        texts = []
+        seen, text = set(), ""
         for reference in imported.get("references", []):
             if reference.get("mappedBy") != "none":
                 continue
@@ -1892,12 +1936,14 @@ class TemplateAlignment:
             name = reference.get("sourceName")
             if not name:
                 name = next((n for n, i in self.template_indexes.get(attribute_type, {}).items() if i == index), "")
-            text = f"{tr(TYPE_LABELS.get(attribute_type, attribute_type))} {index}"
+            if (attribute_type, index, name) in seen:
+                continue
+            seen.add((attribute_type, index, name))
+            one = Text("{type} {index}", type=Text(TYPE_LABELS.get(attribute_type, attribute_type)), index=index)
             if name:
-                text += f" '{name}'"
-            if text not in texts:
-                texts.append(text)
-        return ", ".join(texts)
+                one += f" '{name}'"
+            text = one if not text else text + ", " + one
+        return text
 
     def _template_name_at(self, attribute_type: str, index) -> str:
         """ The name of the template's attribute at the index, when the template's indexes of the type were read. """
@@ -1915,13 +1961,13 @@ class TemplateAlignment:
         """ Whether the project's attribute of this name will be at the template's index when the import runs. """
         return bool(name) and name in moved.get(attribute_type, set())
 
-    def _index_mismatches(self, imported: dict, moved: dict[str, set[str]]) -> str:
+    def _index_mismatches(self, imported: dict, moved: dict[str, set[str]]) -> Text | str:
         """ The references of an imported attribute that were mapped by index (Keep references by index) to a project
         attribute whose name is not the template's one at that index: the import puts the wrong Building Material,
         Surface or Layer in. Only where the template's name is known (the template open in a second Archicad).
         moved: the names the preview expects at the template's index once the template's indexes are given ({} for
         the attributes as they are). """
-        texts = []
+        seen, text = set(), ""
         for reference in imported.get("references", []):
             if reference.get("mappedBy") != "index":
                 continue
@@ -1937,12 +1983,15 @@ class TemplateAlignment:
                 (a for a in project if a.get("index") == index), None)
             if holder is None or holder.get("name", "") == template_name:
                 continue
-            text = tr("{type} {index}: '{template}' in the template, '{project}' in the project",
-                      type=tr(TYPE_LABELS.get(attribute_type, attribute_type)), index=index, template=template_name,
-                      project=holder.get("name", ""))
-            if text not in texts:
-                texts.append(text)
-        return ", ".join(texts)
+            seen_key = (attribute_type, index, holder.get("name", ""))
+            if seen_key in seen:
+                continue
+            seen.add(seen_key)
+            one = Text("{type} {index}: '{template}' in the template, '{project}' in the project",
+                       type=Text(TYPE_LABELS.get(attribute_type, attribute_type)), index=index, template=template_name,
+                       project=holder.get("name", ""))
+            text = one if not text else text + ", " + one
+        return text
 
     def _unmapped_after_move(self, imported: dict, moved: dict[str, set[str]]) -> bool:
         """ Whether every reference the dry run could not map is a Building Material, Surface or Layer reference that
@@ -1961,7 +2010,7 @@ class TemplateAlignment:
         self._clear_report()
         moved = self._moving_names(reindexed) if keep_indexes else {}
         for row, problem in plan["problems"]:
-            self._report(f"{tr(TYPE_LABELS[row['type']])} '{row['name'] or row['template']}'", tr(row["decision"]),
+            self._report(named(row["type"], row["name"] or row["template"]), Text(row["decision"]),
                          SKIPPED, problem)
         with self.window.busy(tr("Asking Archicad what Apply would do...")):
             importable = self._preview_imports(plan, moved)
@@ -1971,9 +2020,9 @@ class TemplateAlignment:
             if keep_indexes:
                 lines, warnings, _moving = self._index_lines(plan, start)
                 for line in lines:
-                    self._report(tr("Indexes"), tr("Move to the template's index"), WOULD, line)
+                    self._report(Text("Indexes"), Text("Move to the template's index"), WOULD, line)
                 for warning in warnings:
-                    self._report(tr("Indexes"), tr("Move to the template's index"), CHECK, warning)
+                    self._report(Text("Indexes"), Text("Move to the template's index"), CHECK, warning)
 
     def _preview_imports(self, plan: dict, moved: dict[str, set[str]]) -> dict[str, set[str]]:
         """ The import and overwrite rows of the preview, from one dry run of ImportAttributesFromProject for every
@@ -1987,7 +2036,7 @@ class TemplateAlignment:
         if not types:
             return importable
         answers: dict[str, dict] = {}
-        error = "" if path else tr("pick the template file to import from")
+        error = "" if path else Text("pick the template file to import from")
         if path:
             names = sorted({n for t in types for n in plan["import"].get(t, set()) | plan["overwrite"].get(t, set())})
             try:
@@ -1999,36 +2048,36 @@ class TemplateAlignment:
             except ArchicadError as e:
                 error = str(e)
         for attribute_type in types:
-            label = tr(TYPE_LABELS[attribute_type])
+            label = Text(TYPE_LABELS[attribute_type])
             existing = {a.get("name", "") for a in self.project_attributes.get(attribute_type, [])}
             importable[attribute_type] = set()
-            item = answers.get(attribute_type) or {"error": {"message": error or tr("Archicad gave no answer for it")}}
+            item = answers.get(attribute_type) or {"error": {"message": error or Text("Archicad gave no answer for it")}}
             by_name = {a.get("name"): a for a in item.get("attributes", [])}
             for overwrite, wanted in ((False, plan["import"].get(attribute_type, set())),
                                       (True, plan["overwrite"].get(attribute_type, set()))):
-                action = tr("Overwrite from the template") if overwrite else tr("Import from the template")
+                action = Text("Overwrite from the template") if overwrite else Text("Import from the template")
                 for name in sorted(wanted):
-                    what = f"{label} '{name}'"
+                    what = named(attribute_type, name)
                     if not overwrite and name in existing:
                         # Apply imports without overwriting: an attribute of this name stays as it is.
                         importable[attribute_type].add(name)
-                        self._report(what, action, WOULD, tr("already in the project, kept as it is"))
+                        self._report(what, action, WOULD, Text("already in the project, kept as it is"))
                         continue
                     if "error" in item:
                         self._report(what, action, WOULD_FAIL, _error_message(item))
                         continue
                     imported = by_name.get(name)
                     if imported is None:
-                        self._report(what, action, WOULD_FAIL, tr("not found in the template file"))
+                        self._report(what, action, WOULD_FAIL, Text("not found in the template file"))
                         continue
                     if imported.get("result") == "failed":
                         details = _error_message(imported)
                         missing = self._unmapped_references(imported)
                         if missing:
-                            details += " " + tr("Missing in the project: {references}", references=missing)
+                            details += " " + Text("Missing in the project: {references}", references=missing)
                         if self._unmapped_after_move(imported, moved):
                             importable[attribute_type].add(name)
-                            self._report(what, action, CHECK, tr(
+                            self._report(what, action, CHECK, Text(
                                 "would be imported once the template's indexes are given; the dry run checks the "
                                 "indexes as they are now") + "; " + details)
                         else:
@@ -2037,28 +2086,28 @@ class TemplateAlignment:
                     importable[attribute_type].add(name)
                     other = self._index_mismatches(imported, moved)
                     if other:
-                        self._report(what, action, CHECK, tr("refers by index to attributes of another name: "
+                        self._report(what, action, CHECK, Text("refers by index to attributes of another name: "
                                                              "{references}", references=other))
                     else:
-                        self._report(what, action, WOULD, tr(str(imported.get("result") or "")))
+                        self._report(what, action, WOULD, Text(str(imported.get("result") or "")))
         return importable
 
     def _preview_replacements(self, plan: dict, importable: dict[str, set[str]]) -> None:
         """ The Delete and Replace rows: a dry run of DeleteAndReplaceAttributes for the replacements already in the
         project; one to be imported first only says whether its import would work. """
         for attribute_type, pairs in plan["replace"].items():
-            label = tr(TYPE_LABELS[attribute_type])
+            label = Text(TYPE_LABELS[attribute_type])
             by_name = {a.get("name"): a["attributeId"] for a in self.project_attributes.get(attribute_type, [])}
             items, rows = [], []
             for row, target in pairs:
-                what, action = f"{label} '{row['name']}'", tr("Replace with '{target}'", target=target)
+                what, action = named(attribute_type, row["name"]), Text("Replace with '{target}'", target=target)
                 if target in by_name:
                     items.append({"attributeId": row["attributeId"], "replacementAttributeId": by_name[target]})
                     rows.append((row, target))
                 elif target in importable.get(attribute_type, set()):
-                    self._report(what, action, WOULD, tr("once '{target}' is imported from the template", target=target))
+                    self._report(what, action, WOULD, Text("once '{target}' is imported from the template", target=target))
                 else:
-                    self._report(what, action, WOULD_FAIL, tr("'{target}' would not be imported, see above",
+                    self._report(what, action, WOULD_FAIL, Text("'{target}' would not be imported, see above",
                                                               target=target))
             if not items:
                 continue
@@ -2068,15 +2117,15 @@ class TemplateAlignment:
             except ArchicadError as e:
                 answers = [{"error": {"message": str(e)}}] * len(rows)
             for number, (row, target) in enumerate(rows):
-                item = answers[number] if number < len(answers) else {"error": {"message": tr("Archicad gave no answer for it")}}
-                what, action = f"{label} '{row['name']}'", tr("Replace with '{target}'", target=target)
+                item = answers[number] if number < len(answers) else {"error": {"message": Text("Archicad gave no answer for it")}}
+                what, action = named(attribute_type, row["name"]), Text("Replace with '{target}'", target=target)
                 if "error" in item:
                     self._report(what, action, WOULD_FAIL, _error_message(item))
                     continue
-                details = tr("{count} element(s) would change", count=len(item.get("elements", [])))
+                details = Text("{count} element(s) would change", count=len(item.get("elements", [])))
                 hotlinked = [e.get("elementId", {}).get("guid", "") for e in item.get("hotlinkElements", [])]
                 if hotlinked:
-                    details += "; " + tr("{count} element(s) of hotlinked modules keep the old one, replace it in their "
+                    details += "; " + Text("{count} element(s) of hotlinked modules keep the old one, replace it in their "
                                          "module files: {guids}", count=len(hotlinked), guids=", ".join(hotlinked))
                 warnings = " ".join(item.get("warnings", []))
                 if warnings:
@@ -2094,13 +2143,13 @@ class TemplateAlignment:
         except ArchicadError as e:
             answers = [{"success": False, "error": {"message": str(e)}}] * len(rows)
         for number, row in enumerate(rows):
-            item = answers[number] if number < len(answers) else {"success": False, "error": {"message": tr(
+            item = answers[number] if number < len(answers) else {"success": False, "error": {"message": Text(
                 "Archicad gave no answer for it")}}
-            what = f"{tr(TYPE_LABELS[row['type']])} '{row['name']}'"
+            what = named(row["type"], row["name"])
             if item.get("success") is False or "error" in item:
-                self._report(what, tr("Delete"), WOULD_FAIL, _error_message(item))
+                self._report(what, Text("Delete"), WOULD_FAIL, _error_message(item))
             else:
-                self._report(what, tr("Delete"), WOULD, tr("unused") if row["used"] is False else "")
+                self._report(what, Text("Delete"), WOULD, Text("unused") if row["used"] is False else "")
 
     def _preview_renames(self, plan: dict, importable: dict[str, set[str]]) -> None:
         """ RenameAttributes has no dry run: a new name another attribute of the type keeps, or one the import brings,
@@ -2113,26 +2162,25 @@ class TemplateAlignment:
             key = (row["type"], row["target"])
             new_names[key] = new_names.get(key, 0) + 1
         for row in plan["rename"]:
-            what = f"{tr(TYPE_LABELS[row['type']])} '{row['name']}'"
-            action = tr("Rename to '{target}'", target=row["target"])
+            what = named(row["type"], row["name"])
+            action = Text("Rename to '{target}'", target=row["target"])
             kept = [a for a in self.project_attributes.get(row["type"], []) if a.get("name") == row["target"]
                     and a["attributeId"]["guid"] not in leaving | renamed]
             if kept or row["target"] in importable.get(row["type"], set()) or new_names[(row["type"], row["target"])] > 1:
-                self._report(what, action, WOULD_FAIL, tr("another {type} would already be called '{target}'",
-                                                          type=tr(TYPE_LABELS[row["type"]]), target=row["target"]))
+                self._report(what, action, WOULD_FAIL, Text("another {type} would already be called '{target}'",
+                                                          type=Text(TYPE_LABELS[row["type"]]), target=row["target"]))
             else:
                 self._report(what, action, WOULD)
 
     def _apply_replacements(self, plan: dict) -> None:
         for attribute_type, pairs in plan["replace"].items():
-            label = tr(TYPE_LABELS[attribute_type])
             by_name = {a.get("name"): a["attributeId"] for a in self.project_attributes.get(attribute_type, [])}
             items, rows = [], []
             for row, target in pairs:
-                what, action = f"{label} '{row['name']}'", tr("Replace with '{target}'", target=target)
+                what, action = named(attribute_type, row["name"]), Text("Replace with '{target}'", target=target)
                 if target not in by_name:
-                    self._report(what, action, FAILED, tr("'{target}' is not in the project: its import failed, see "
-                                                          "above", target=target))
+                    self._report(what, action, FAILED, Text("'{target}' is not in the project: its import failed, see "
+                                                            "above", target=target))
                     continue
                 items.append({"attributeId": row["attributeId"], "replacementAttributeId": by_name[target]})
                 rows.append((row, target))
@@ -2148,25 +2196,27 @@ class TemplateAlignment:
             after_guids = {a["attributeId"]["guid"]: a for a in after or []}
             after_names = {a.get("name", ""): a for a in after or []}
             for number, (row, target) in enumerate(rows):
-                item = answers[number] if number < len(answers) else {"error": {"message": tr("Archicad gave no answer for it")}}
-                what, action = f"{label} '{row['name']}'", tr("Replace with '{target}'", target=target)
+                item = answers[number] if number < len(answers) else {
+                    "error": {"message": Text("Archicad gave no answer for it")}}
+                what, action = named(attribute_type, row["name"]), Text("Replace with '{target}'", target=target)
                 warnings = " ".join(item.get("warnings", []))
                 if "error" in item:
                     self._report(what, action, FAILED, _error_message(item))
                     continue
-                details = tr("{count} element(s) changed", count=len(item.get("elements", [])))
+                details = Text("{count} element(s) changed", count=len(item.get("elements", [])))
                 hotlinked = [e.get("elementId", {}).get("guid", "") for e in item.get("hotlinkElements", [])]
                 if hotlinked:
-                    details += "; " + tr("{count} element(s) of hotlinked modules keep the old one, replace it in their "
-                                         "module files: {guids}", count=len(hotlinked), guids=", ".join(hotlinked))
+                    details += "; " + Text("{count} element(s) of hotlinked modules keep the old one, replace it in "
+                                           "their module files: {guids}", count=len(hotlinked),
+                                           guids=", ".join(hotlinked))
                 if warnings:
                     details += "; " + warnings
                 if after is not None and row["attributeId"]["guid"] in after_guids:
-                    self._report(what, action, FAILED, tr("Archicad did not delete it, it is still in the project") +
+                    self._report(what, action, FAILED, Text("Archicad did not delete it, it is still in the project") +
                                  "; " + details)
                 elif after is not None and row["name"] in after_names:
                     kept = after_names[row["name"]]
-                    self._report(what, action, PARTLY, tr(
+                    self._report(what, action, PARTLY, Text(
                         "Archicad kept a copy of '{name}' at index {index}, as it could not put '{target}' in every "
                         "place it was used (see the warnings); delete the copy by hand once those places use another "
                         "one", name=row["name"], index=kept.get("index", "?"), target=target) + "; " + details)
@@ -2187,9 +2237,9 @@ class TemplateAlignment:
             if used is False or (row["type"] in NOT_ON_ELEMENTS and used is None):
                 kept.append(row)
                 continue
-            what = f"{tr(TYPE_LABELS[row['type']])} '{row['name']}'"
-            self._report(what, tr("Delete"), SKIPPED, tr("it is used now") if used else
-                         tr("whether it is used now could not be read again, so it was not deleted"))
+            what = named(row["type"], row["name"])
+            self._report(what, Text("Delete"), SKIPPED, Text("it is used now") if used else
+                         Text("whether it is used now could not be read again, so it was not deleted"))
         return kept
 
     def _apply_deletions(self, plan: dict) -> None:
@@ -2207,16 +2257,16 @@ class TemplateAlignment:
             answers = [{"success": False, "error": {"message": str(e)}}] * len(rows)
         after = {t: self._attributes_now(t) for t in {r["type"] for r in rows}}
         for number, row in enumerate(rows):
-            item = answers[number] if number < len(answers) else {"success": False, "error": {"message": tr(
+            item = answers[number] if number < len(answers) else {"success": False, "error": {"message": Text(
                 "Archicad gave no answer for it")}}
-            what = f"{tr(TYPE_LABELS[row['type']])} '{row['name']}'"
+            what = named(row["type"], row["name"])
             if item.get("success") is False or "error" in item:
-                self._report(what, tr("Delete"), FAILED, _error_message(item))
+                self._report(what, Text("Delete"), FAILED, _error_message(item))
             elif after[row["type"]] is not None and any(
                     a["attributeId"]["guid"] == row["attributeId"]["guid"] for a in after[row["type"]]):
-                self._report(what, tr("Delete"), FAILED, tr("Archicad did not delete it, it is still in the project"))
+                self._report(what, Text("Delete"), FAILED, Text("Archicad did not delete it, it is still in the project"))
             else:
-                self._report(what, tr("Delete"), DONE)
+                self._report(what, Text("Delete"), DONE)
 
     def _apply_renames(self, plan: dict) -> None:
         rows = plan["rename"]
@@ -2230,14 +2280,14 @@ class TemplateAlignment:
             answers = [{"success": False, "error": {"message": str(e)}}] * len(rows)
         after = {t: self._attributes_now(t) for t in {r["type"] for r in rows}}
         for number, row in enumerate(rows):
-            item = answers[number] if number < len(answers) else {"success": False, "error": {"message": tr(
+            item = answers[number] if number < len(answers) else {"success": False, "error": {"message": Text(
                 "Archicad gave no answer for it")}}
-            what = f"{tr(TYPE_LABELS[row['type']])} '{row['name']}'"
-            action = tr("Rename to '{target}'", target=row["target"])
+            what = named(row["type"], row["name"])
+            action = Text("Rename to '{target}'", target=row["target"])
             if item.get("success") is False or "error" in item:
                 self._report(what, action, FAILED, _error_message(item))
             elif after[row["type"]] is not None and not any(a.get("name") == row["target"] for a in after[row["type"]]):
-                self._report(what, action, FAILED, tr("Archicad did not keep the new name"))
+                self._report(what, action, FAILED, Text("Archicad did not keep the new name"))
             else:
                 self._report(what, action, DONE)
 
@@ -2257,7 +2307,7 @@ class TemplateAlignment:
                 answers = run_tapir("ReindexAttributes", parameters).get("attributes", [])
         except ArchicadError as e:
             return [{"error": {"message": str(e)}}] * len(moves)
-        missing = {"error": {"message": tr("Archicad gave no answer for it")}}
+        missing = {"error": {"message": Text("Archicad gave no answer for it")}}
         return list(answers[:len(moves)]) + [missing] * (len(moves) - len(answers))
 
     def _apply_template_indexes(self, start: int | None, leaving: set[str], final: bool, types: list[str]) -> None:
@@ -2267,17 +2317,18 @@ class TemplateAlignment:
         Before the import (final False) the attributes that leave later are left alone, and an index one of them
         holds waits for the second pass, after the import. """
         for attribute_type in types:
-            label = tr(TYPE_LABELS[attribute_type])
+            label = Text(TYPE_LABELS[attribute_type])
             template = self.template_indexes.get(attribute_type)
             if not template:
                 if final:
-                    self._report(label, tr("Move to the template's index"), SKIPPED,
-                                 tr("the template's indexes of this type were not read (open the template in a second "
-                                    "Archicad for Layers, Surfaces and Building Materials)"))
+                    self._report(label, Text("Move to the template's index"), SKIPPED,
+                                 Text("the template's indexes of this type were not read (open the template in a "
+                                      "second Archicad for Layers, Surfaces and Building Materials)"))
                 continue
             attributes = self._attributes_now(attribute_type)
             if attributes is None:
-                self._report(label, tr("Move to the template's index"), FAILED, tr("the attributes could not be read"))
+                self._report(label, Text("Move to the template's index"), FAILED,
+                             Text("the attributes could not be read"))
                 continue
             targets: dict[str, tuple[dict, int]] = {}
             for attribute in attributes:
@@ -2287,8 +2338,8 @@ class TemplateAlignment:
                     continue
                 if index < LOWEST_INDEX_TO_MOVE:
                     if final:
-                        self._report(f"{label} '{attribute.get('name', '')}'", tr("Move to the template's index"), SKIPPED,
-                                     tr("index 1 is left alone"))
+                        self._report(named(attribute_type, attribute.get("name", "")),
+                                     Text("Move to the template's index"), SKIPPED, Text("index 1 is left alone"))
                     continue
                 targets[guid] = (attribute, index)
             held_by_leaving = {a.get("index") for a in attributes if a["attributeId"]["guid"] in leaving}
@@ -2313,20 +2364,22 @@ class TemplateAlignment:
                     name = attribute.get("name", "")
                     if "error" in answer:
                         stuck[attribute.get("index")] = name
-                        self._report(f"{label} '{name}'", tr("Move out of the way to index {index}", index=index), FAILED,
-                                     _error_message(answer))
+                        self._report(named(attribute_type, name), Text("Move out of the way to index {index}",
+                                                                       index=index), FAILED, _error_message(answer))
                         continue
                     new_ids[guid] = answer.get("attributeId", attribute["attributeId"])
                     if guid not in targets:
-                        self._report(f"{label} '{name}'", tr("Move out of the way to index {index}", index=index), DONE,
-                                     tr("from index {old}", old=attribute.get("index")))
+                        self._report(named(attribute_type, name), Text("Move out of the way to index {index}",
+                                                                       index=index), DONE,
+                                     Text("from index {old}", old=attribute.get("index")))
             moves_in = []
             for guid, (attribute, index) in sorted(targets.items(), key=lambda item: item[1][1]):
                 name = attribute.get("name", "")
                 if guid in new_ids or guid not in {a["attributeId"]["guid"] for a, _n in moves_out}:
                     if index in stuck:
-                        self._report(f"{label} '{name}'", tr("Move to the template's index {index}", index=index), FAILED,
-                                     tr("'{other}' holds that index and could not be moved", other=stuck[index]))
+                        self._report(named(attribute_type, name), Text("Move to the template's index {index}",
+                                                                       index=index), FAILED,
+                                     Text("'{other}' holds that index and could not be moved", other=stuck[index]))
                         continue
                     moves_in.append((attribute, new_ids.get(guid, attribute["attributeId"]), index))
             if not moves_in:
@@ -2336,16 +2389,17 @@ class TemplateAlignment:
             after = {a.get("name", ""): a.get("index") for a in self._attributes_now(attribute_type) or []}
             for (attribute, _attribute_id, index), answer in zip(moves_in, answers):
                 name = attribute.get("name", "")
-                action = tr("Move to the template's index {index}", index=index)
+                action = Text("Move to the template's index {index}", index=index)
                 if "error" in answer:
-                    self._report(f"{label} '{name}'", action, FAILED, _error_message(answer))
+                    self._report(named(attribute_type, name), action, FAILED, _error_message(answer))
                 elif after.get(name) != index:
-                    self._report(f"{label} '{name}'", action, FAILED, tr("Archicad has it at index {now}",
-                                                                         now=after.get(name, "?")))
+                    self._report(named(attribute_type, name), action, FAILED, Text("Archicad has it at index {now}",
+                                                                                   now=after.get(name, "?")))
                 else:
                     warnings = " ".join(answer.get("warnings", []))
-                    self._report(f"{label} '{name}'", action, DONE,
-                                 tr("from index {old}", old=attribute.get("index")) + (f"; {warnings}" if warnings else ""))
+                    self._report(named(attribute_type, name), action, DONE,
+                                 Text("from index {old}", old=attribute.get("index")) +
+                                 (f"; {warnings}" if warnings else ""))
 
     # ---- properties ----
 
@@ -2433,7 +2487,7 @@ class TemplateAlignment:
                                   "propertyValue": value})
         source_name, target_name = source.get("propertyName", ""), target.get("propertyName", "")
         what = f"{source_name} -> {target_name}"
-        options_note = tr("'{target}' has no option {options}, so the elements with it keep their value in the old "
+        options_note = Text("'{target}' has no option {options}, so the elements with it keep their value in the old "
                           "property.", target=target_name,
                           options=", ".join(f"'{o}' ({n})" for o, n in missing_options.items())) if missing_options else ""
         if not moves:
@@ -2443,7 +2497,7 @@ class TemplateAlignment:
             if unmovable:
                 message += " " + tr("{count} cannot take the new one.", count=len(unmovable))
             if options_note:
-                message += " " + options_note
+                message += f" {options_note}"
             self.window.set_status(message, "warning")
             if not self.delete_property.get() or kept or unmovable:
                 return
@@ -2456,7 +2510,7 @@ class TemplateAlignment:
                                  "property is not available for them or could not be read; they keep it, e.g. {guids}",
                                  count=len(unmovable), guids=", ".join(unmovable[:5]))
         if options_note:
-            message += "\n" + options_note
+            message += f"\n{options_note}"
         if self.delete_property.get():
             message += "\n\n" + (tr("Then '{name}' is deleted, if every value was moved.", name=source_name)
                                  if not unmovable and not kept else
@@ -2465,10 +2519,10 @@ class TemplateAlignment:
             return
         self.tabs.select(self.report_tab)
         if unmovable:
-            self._report(tr("Property {what}", what=what), tr("Move values"), SKIPPED,
-                         tr("{count} element(s) keep their value in the old property, as the new property is not "
-                            "available for them or could not be read: {guids}", count=len(unmovable),
-                            guids=", ".join(unmovable)) + (" " + options_note if options_note else ""))
+            self._report(Text("Property {what}", what=what), Text("Move values"), SKIPPED,
+                         Text("{count} element(s) keep their value in the old property, as the new property is not "
+                              "available for them or could not be read: {guids}", count=len(unmovable),
+                              guids=", ".join(unmovable)) + (" " + options_note if options_note else ""))
         failures = []
         with self.window.busy(tr("Writing the values...")):
             for chunk in batched(moves):
@@ -2476,18 +2530,18 @@ class TemplateAlignment:
                 results = run_command("SetPropertyValuesOfElements", {"elementPropertyValues": chunk}).get(
                     "executionResults", [])
                 failures += _errors_of(results)
-            details = tr("{moved} of {total} value(s) moved", moved=len(moves) - len(failures), total=len(moves))
+            details = Text("{moved} of {total} value(s) moved", moved=len(moves) - len(failures), total=len(moves))
             if failures:
-                details += "; " + tr("first error: {error}", error=failures[0])
-            self._report(tr("Property {what}", what=what), tr("Move values"), FAILED if failures else DONE, details)
+                details += "; " + Text("first error: {error}", error=failures[0])
+            self._report(Text("Property {what}", what=what), Text("Move values"), FAILED if failures else DONE, details)
             if self.delete_property.get() and not failures and not kept and not unmovable:
                 result = run_tapir("DeletePropertyDefinitions", {"propertyIds": [{"propertyId": source["propertyId"]}]})
                 errors = _errors_of(result.get("executionResults", []))
-                self._report(tr("Property {what}", what=source_name), tr("Delete"), FAILED if errors else DONE,
+                self._report(Text("Property {what}", what=source_name), Text("Delete"), FAILED if errors else DONE,
                              errors[0] if errors else "")
             elif self.delete_property.get():
-                self._report(tr("Property {what}", what=source_name), tr("Delete"), SKIPPED,
-                             tr("Not every value was moved, so the property is kept."))
+                self._report(Text("Property {what}", what=source_name), Text("Delete"), SKIPPED,
+                             Text("Not every value was moved, so the property is kept."))
         if self.delete_property.get():
             self.read_properties()
         self.window.set_status(tr("Done. See the Report tab."), "warning" if failures else "ok")
@@ -2599,37 +2653,37 @@ class TemplateAlignment:
             return
         self.tabs.select(self.report_tab)
         for item, count in unmatched:
-            self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
-                         tr("Move elements"), SKIPPED,
-                         tr("{count} element(s); no item of the same ID in {system}", count=count, system=target_name))
+            self._report(Text("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
+                         Text("Move elements"), SKIPPED,
+                         Text("{count} element(s); no item of the same ID in {system}", count=count, system=target_name))
         for item, count, candidates in ambiguous:
-            self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
-                         tr("Move elements"), SKIPPED,
-                         tr("{count} element(s); no item of the same ID in {system}, and several of the same name: "
-                            "{ids}", count=count, system=target_name, ids=", ".join(candidates)))
+            self._report(Text("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
+                         Text("Move elements"), SKIPPED,
+                         Text("{count} element(s); no item of the same ID in {system}, and several of the same name: "
+                              "{ids}", count=count, system=target_name, ids=", ".join(candidates)))
         for item in unread:
-            self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
-                         tr("Move elements"), FAILED, tr("its elements could not be read, so they keep it"))
+            self._report(Text("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
+                         Text("Move elements"), FAILED, Text("its elements could not be read, so they keep it"))
         failures = []
         with self.window.busy(tr("Classifying the elements...")):
             for chunk in batched(moves):
                 results = run_tapir("SetClassificationsOfElements", {"elementClassifications": chunk}).get(
                     "executionResults", [])
                 failures += _errors_of(results)
-            details = tr("{moved} of {total} element(s) moved", moved=len(moves) - len(failures), total=len(moves))
+            details = Text("{moved} of {total} element(s) moved", moved=len(moves) - len(failures), total=len(moves))
             if failures:
-                details += "; " + tr("first error: {error}", error=failures[0])
-            self._report(tr("Classification {item}", item=f"{source_name} -> {target_name}"), tr("Move elements"),
+                details += "; " + Text("first error: {error}", error=failures[0])
+            self._report(Text("Classification {item}", item=f"{source_name} -> {target_name}"), Text("Move elements"),
                          FAILED if failures else DONE, details)
             for item, match in by_name_matches:
-                self._report(tr("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
-                             tr("Move elements"), FAILED if failures else DONE,
-                             tr("matched by its name to {item}", item=f"{match.get('id', '')} {match.get('name', '')}"))
+                self._report(Text("Classification {item}", item=f"{item.get('id', '')} {item.get('name', '')}"),
+                             Text("Move elements"), FAILED if failures else DONE,
+                             Text("matched by its name to {item}", item=f"{match.get('id', '')} {match.get('name', '')}"))
             if self.delete_system.get() and not failures and not unmatched and not ambiguous and not unread:
                 result = run_tapir("DeleteClassificationSystems", {"classificationSystemIds": [
                     {"classificationSystemId": source["classificationSystemId"]}]})
                 errors = _errors_of(result.get("executionResults", []))
-                self._report(tr("Classification system {system}", system=source_name), tr("Delete"),
+                self._report(Text("Classification system {system}", system=source_name), Text("Delete"),
                              FAILED if errors else DONE, errors[0] if errors else "")
         if self.delete_system.get():
             self.read_systems()
@@ -2643,13 +2697,13 @@ class TemplateAlignment:
             self.state = None
             return
         info = run_tapir("GetProjectInfo")
-        self.project_name = "Untitled" if info.get("isUntitled") else info.get("projectName") or "Untitled"
+        self.project_name = UNTITLED if info.get("isUntitled") else info.get("projectName") or UNTITLED
         saved = self._saved()
         if saved:
             self._load_options(saved)
             self.window.set_status(tr("Decisions saved for this project were found; press Compare to go on with them."),
                                    "ok")
-        self.other_box.configure(values=["(none)"])
+        self.other_box.configure(values=[tr("(none)")])
         self.other_box.current(0)
         self.read_properties()
         self.read_systems()
@@ -2921,6 +2975,8 @@ GERMAN = {
         "Zeile {line}: nicht im Vergleich (neu vergleichen, oder das Attribut wurde inzwischen gelöscht)",
     "row {line} ({name}): {problem}": "Zeile {line} ({name}): {problem}",
     "Read from Excel": "Aus Excel lesen",
+    "(none)": "(keine)",
+    "Untitled": "Unbenannt",
     "Read {count} decision(s) from {file}.": "{count} Entscheidung(en) aus {file} gelesen.",
     "{count} row(s) not taken, see the Report tab: {first}":
         "{count} Zeile(n) nicht übernommen, siehe Registerkarte Bericht: {first}",
@@ -2984,12 +3040,12 @@ GERMAN = {
     "in a large project.":
         "Beim Umnummerieren passt Archicad alle Elemente, Ausschnitte und Favoriten an, die das Attribut verwenden. "
         "In großen Projekten kann das lange dauern.",
-    "Archicad gets one Undo step per attribute type imported, one per type replaced, one for the deletions, one for "
-    "the renames and, when the template's indexes are kept, two or three per type moved to other indexes. Save the "
-    "project first. Apply?":
-        "Archicad legt dabei mehrere Rückgängig-Schritte an: je importiertem und je ersetztem Attributtyp einen, je "
-        "einen für Löschen und Umbenennen, beim Umnummerieren zwei bis drei je Typ. Projekt vorher sichern. Jetzt "
-        "anwenden?",
+    "Archicad gets up to two Undo steps per attribute type imported (the imports and the overwrites), one per type "
+    "replaced, one for the deletions, one for the renames and, when the template's indexes are kept, up to four per "
+    "type moved to other indexes. Save the project first. Apply?":
+        "Archicad legt dabei mehrere Rückgängig-Schritte an: je importiertem Attributtyp bis zu zwei (Importieren und "
+        "Überschreiben), je ersetztem Attributtyp einen, je einen für Löschen und Umbenennen, beim Umnummerieren bis "
+        "zu vier je Typ. Projekt vorher sichern. Jetzt anwenden?",
     "Importing from the template...": "Import aus der Vorlage ...",
     "Moving the project's attributes to the template's indexes...":
         "Projektattribute werden auf die Indizes der Vorlage umnummeriert ...",
