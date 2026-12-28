@@ -89,6 +89,8 @@ public:
     // Tapir updates itself when Archicad closes ("Update Tapir Automatically" in the Tapir menu). Only when
     // the user turned it on: an update nobody asked for could replace a build they rely on, or spread a bug to everyone.
     bool AutoUpdateAddOn () const { return autoUpdateAddOn; }
+    // Lay Archicad's toolbars out again when its window changes size (ToolbarReflow.hpp).
+    bool ToolbarsFitWindow () const { return toolbarsFitWindow; }
     const GS::UniString& uvLocation() const { return uvLocationStr; }
     const GS::UniString& pythonLocation () const { return pythonLocationStr; }
     // Optional: the address the Script Manager reads the marketplace catalogue from instead of the site-data branch
@@ -128,6 +130,7 @@ private:
     bool askUpdatingAddOnBeforeEachExecution;
     bool askUpdatingAddOnAtStart = false;
     bool autoUpdateAddOn = false;
+    bool toolbarsFitWindow = true;
     GS::UniString uvLocationStr;
     GS::UniString pythonLocationStr;
     GS::UniString marketplaceCatalogueUrlStr;

@@ -596,6 +596,7 @@
 /* [  6] */ "click to show"
 /* [  7] */ "Tapir has done nothing in this project yet"
 /* [  8] */ "Light Up What Tapir Changes"
+/* [  9] */ "Fit Toolbars to the Window"
 }
 
 'STR#' ID_REPORT_STRINGS "Tapir Report Window Strings" {
