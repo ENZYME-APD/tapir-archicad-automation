@@ -1,0 +1,146 @@
+{
+  "title": "GetFavoriteSettings returns the text settings of Dimension, Label and Text favorites with the keys of GetDetailsOfElements (#4461)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "text to make the favorite from",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          { "coordinate": { "x": 1600.0, "y": 1600.0, "z": 0.0 }, "floorIndex": 0, "text": "Tapir favorite text",
+            "style": { "height": 3.3, "penIndex": 5, "bold": true } }
+        ]
+      },
+      "save": { "text": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text created" }
+      ]
+    },
+    {
+      "id": "text label to make the favorite from",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir favorite label",
+            "style": { "height": 2.7, "italic": true },
+            "leaderLine": { "penIndex": 4 },
+            "begCoordinate": { "x": 1610.0, "y": 1600.0 }, "midCoordinate": { "x": 1611.0, "y": 1601.0 }, "endCoordinate": { "x": 1613.0, "y": 1601.0 } }
+        ]
+      },
+      "save": { "label": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "linear dimension to make the favorite from",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 1620.0, "y": 1599.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 1620.0, "y": 1600.0 } },
+              { "coordinate": { "x": 1623.0, "y": 1600.0 } }
+            ],
+            "linePen": 6,
+            "marker": { "type": "CrossLine", "pen": 6 },
+            "textHeight": 3.1,
+            "textPen": 7,
+            "textFrame": true
+          }
+        ]
+      },
+      "save": { "dimension": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "read the three elements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${text}" } }, { "elementId": { "guid": "${label}" } }, { "elementId": { "guid": "${dimension}" } } ]
+      },
+      "save": {
+        "textFont": "detailsOfElements[0].details.style.fontIndex",
+        "labelFont": "detailsOfElements[1].details.style.fontIndex",
+        "labelTextWay": "detailsOfElements[1].details.textWay",
+        "dimensionPlacement": "detailsOfElements[2].details.textPlacement.method"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.height", "approx": 3.3, "tol": 0.001, "name": "text height as created" },
+        { "path": "detailsOfElements[0].details.style.penIndex", "eq": 5, "name": "text pen as created" },
+        { "path": "detailsOfElements[0].details.style.bold", "eq": true, "name": "text bold as created" },
+        { "path": "detailsOfElements[1].details.labelClass", "eq": "Text", "name": "a text label" },
+        { "path": "detailsOfElements[1].details.style.height", "approx": 2.7, "tol": 0.001, "name": "label height as created" },
+        { "path": "detailsOfElements[1].details.style.italic", "eq": true, "name": "label italic as created" },
+        { "path": "detailsOfElements[1].details.leaderLine.penIndex", "eq": 4, "name": "label leader line pen as created" },
+        { "path": "detailsOfElements[2].details.textHeight", "approx": 3.1, "tol": 0.001, "name": "dimension text height as created" },
+        { "path": "detailsOfElements[2].details.textPen", "eq": 7, "name": "dimension text pen as created" },
+        { "path": "detailsOfElements[2].details.textFrame", "eq": true, "name": "dimension text frame as created" },
+        { "path": "detailsOfElements[2].details.linePen", "eq": 6, "name": "dimension line pen as created" }
+      ]
+    },
+    {
+      "id": "favorites from the three elements",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${text}" }, "favorite": "Tapir check text settings text" },
+          { "elementId": { "guid": "${label}" }, "favorite": "Tapir check text settings label" },
+          { "elementId": { "guid": "${dimension}" }, "favorite": "Tapir check text settings dimension" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "text favorite created" },
+        { "path": "executionResults[1].success", "eq": true, "name": "label favorite created" },
+        { "path": "executionResults[2].success", "eq": true, "name": "dimension favorite created" }
+      ]
+    },
+    {
+      "id": "read the text settings of the favorites",
+      "command": "GetFavoriteSettings",
+      "creates": false,
+      "params": {
+        "favorites": [ "Tapir check text settings text", "Tapir check text settings label", "Tapir check text settings dimension" ]
+      },
+      "expect": [
+        { "path": "favoriteSettings", "len": 3, "name": "one result per favorite" },
+        { "path": "favoriteSettings[0].elementType", "eq": "Text", "name": "text favorite is a Text" },
+        { "path": "favoriteSettings[0].textSettings.style.height", "approx": 3.3, "tol": 0.001, "name": "text favorite: height of the text" },
+        { "path": "favoriteSettings[0].textSettings.style.penIndex", "eq": 5, "name": "text favorite: pen of the text" },
+        { "path": "favoriteSettings[0].textSettings.style.bold", "eq": true, "name": "text favorite: bold as the text" },
+        { "path": "favoriteSettings[0].textSettings.style.fontIndex", "eq": "${textFont}", "name": "text favorite: font of the text" },
+        { "path": "favoriteSettings[1].elementType", "eq": "Label", "name": "label favorite is a Label" },
+        { "path": "favoriteSettings[1].labelSettings.labelClass", "eq": "Text", "name": "label favorite: a text label" },
+        { "path": "favoriteSettings[1].labelSettings.style.height", "approx": 2.7, "tol": 0.001, "name": "label favorite: height of the label" },
+        { "path": "favoriteSettings[1].labelSettings.style.italic", "eq": true, "name": "label favorite: italic as the label" },
+        { "path": "favoriteSettings[1].labelSettings.style.fontIndex", "eq": "${labelFont}", "name": "label favorite: font of the label" },
+        { "path": "favoriteSettings[1].labelSettings.leaderLine.penIndex", "eq": 4, "name": "label favorite: leader line pen of the label" },
+        { "path": "favoriteSettings[1].labelSettings.textWay", "eq": "${labelTextWay}", "name": "label favorite: text direction of the label" },
+        { "path": "favoriteSettings[2].elementType", "eq": "Dimension", "name": "dimension favorite is a Dimension" },
+        { "path": "favoriteSettings[2].dimensionSettings.textHeight", "exists": false, "name": "dimension favorite: no text height, which the API gives only as a default (#4461)" },
+        { "path": "favoriteSettings[2].dimensionSettings.textPen", "exists": false, "name": "dimension favorite: no text pen, which the API gives only as a default" },
+        { "path": "favoriteSettings[2].dimensionSettings.textFrame", "exists": false, "name": "dimension favorite: no text frame, which the API gives only as a default" },
+        { "path": "favoriteSettings[2].dimensionSettings.textStyle", "exists": false, "name": "dimension favorite: no font, which the API gives only as a default" },
+        { "path": "favoriteSettings[2].dimensionSettings.linePen", "eq": 6, "name": "dimension favorite: line pen of the dimension" },
+        { "path": "favoriteSettings[2].dimensionSettings.marker.type", "eq": "CrossLine", "name": "dimension favorite: marker of the dimension" },
+        { "path": "favoriteSettings[2].dimensionSettings.marker.pen", "eq": 6, "name": "dimension favorite: marker pen of the dimension" },
+        { "path": "favoriteSettings[2].dimensionSettings.textPlacement.method", "eq": "${dimensionPlacement}", "name": "dimension favorite: text placement of the dimension" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [ "Tapir check text settings text", "Tapir check text settings label", "Tapir check text settings dimension" ]
+      }
+    }
+  ]
+}

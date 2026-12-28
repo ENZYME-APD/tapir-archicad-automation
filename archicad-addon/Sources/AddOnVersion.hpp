@@ -1,3 +1,3 @@
 #pragma once
 
-#define ADDON_VERSION "3.1.0"
+#define ADDON_VERSION "3.1.1"

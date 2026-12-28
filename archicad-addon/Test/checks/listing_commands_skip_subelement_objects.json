@@ -1,0 +1,190 @@
+{
+  "title": "GetElementsByType, GetAllElements, GetElementsInDrawOrder and GetElementsByCriteria leave out zone stamps and keep the texts and labels of the project",
+  "minTapir": "3.1.1",
+  "requiresEmpty": ["Wall", "Zone", "Object", "Text", "Label"],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 705, "y": 700},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {"w1": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "a label with a text",
+      "command": "CreateLabels",
+      "params": {"labelsData": [{"parentElementId": {"guid": "${w1}"}, "text": "TapirCheck label"}]},
+      "save": {"label": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "label created"}]
+    },
+    {
+      "id": "a text",
+      "command": "CreateTexts",
+      "params": {"textsData": [{"coordinate": {"x": 700, "y": 695, "z": 0}, "text": "TapirCheck text"}]},
+      "save": {"text": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "text created"}]
+    },
+    {
+      "id": "the elements before the zone",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {},
+      "save": {"before": "elements[*].elementId.guid"}
+    },
+    {
+      "id": "the objects of other elements before the zone",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object", "filters": ["IncludeSubElemObjects"]},
+      "save": {"subBefore": "elements[*].elementId.guid"}
+    },
+    {
+      "id": "a zone",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck listing",
+            "numberStr": "97",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [{"x": 700, "y": 702}, {"x": 704, "y": 702}, {"x": 704, "y": 705}, {"x": 700, "y": 705}]
+            }
+          }
+        ]
+      },
+      "save": {"zone": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "the stamp",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object", "filters": ["IncludeSubElemObjects"]},
+      "save": {"stamp": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements", "len": "count(${subBefore}) + 1", "name": "one more: the stamp of the zone"}]
+    },
+    {
+      "id": "objects",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {"elementType": "Object"},
+      "expect": [{"path": "elements", "len": 0, "name": "GetElementsByType: no stamp"}]
+    },
+    {
+      "id": "GetAllElements",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {},
+      "save": {"listedGetAllElements": "elements[*].elementId.guid"},
+      "expect": [
+        {"path": "elements[*].elementId.guid", "contains": "${zone}", "name": "GetAllElements: zone"},
+        {"path": "elements[*].elementId.guid", "contains": "${text}", "name": "GetAllElements: text"},
+        {"path": "elements[*].elementId.guid", "contains": "${label}", "name": "GetAllElements: label"},
+        {"path": "elements[*].elementId.guid", "contains": "${w1}", "name": "GetAllElements: w1"}
+      ]
+    },
+    {
+      "id": "GetAllElements with sub-elements",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {"filters": ["IncludeSubElemObjects"]},
+      "expect": [
+        {
+          "path": "elements",
+          "len": "count(${listedGetAllElements}) + count(${subBefore}) + 1",
+          "name": "GetAllElements: the stamp and the template's own as well"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${stamp}",
+          "name": "GetAllElements: with an object of another element"
+        }
+      ]
+    },
+    {
+      "id": "GetElementsInDrawOrder",
+      "command": "GetElementsInDrawOrder",
+      "creates": false,
+      "params": {},
+      "save": {"listedGetElementsInDrawOrder": "elements[*].elementId.guid"},
+      "expect": [
+        {"path": "elements[*].elementId.guid", "contains": "${zone}", "name": "GetElementsInDrawOrder: zone"},
+        {"path": "elements[*].elementId.guid", "contains": "${text}", "name": "GetElementsInDrawOrder: text"},
+        {"path": "elements[*].elementId.guid", "contains": "${label}", "name": "GetElementsInDrawOrder: label"},
+        {"path": "elements[*].elementId.guid", "contains": "${w1}", "name": "GetElementsInDrawOrder: w1"}
+      ]
+    },
+    {
+      "id": "GetElementsInDrawOrder with sub-elements",
+      "command": "GetElementsInDrawOrder",
+      "creates": false,
+      "params": {"filters": ["IncludeSubElemObjects"]},
+      "expect": [
+        {
+          "path": "elements",
+          "len": "count(${listedGetElementsInDrawOrder}) + count(${subBefore}) + 1",
+          "name": "GetElementsInDrawOrder: the stamp and the template's own as well"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${stamp}",
+          "name": "GetElementsInDrawOrder: with an object of another element"
+        }
+      ]
+    },
+    {
+      "id": "GetElementsByCriteria",
+      "command": "GetElementsByCriteria",
+      "creates": false,
+      "params": {},
+      "save": {"listedGetElementsByCriteria": "elements[*].elementId.guid"},
+      "expect": [
+        {"path": "elements[*].elementId.guid", "contains": "${zone}", "name": "GetElementsByCriteria: zone"},
+        {"path": "elements[*].elementId.guid", "contains": "${text}", "name": "GetElementsByCriteria: text"},
+        {"path": "elements[*].elementId.guid", "contains": "${label}", "name": "GetElementsByCriteria: label"},
+        {"path": "elements[*].elementId.guid", "contains": "${w1}", "name": "GetElementsByCriteria: w1"}
+      ]
+    },
+    {
+      "id": "GetElementsByCriteria with sub-elements",
+      "command": "GetElementsByCriteria",
+      "creates": false,
+      "params": {"filters": ["IncludeSubElemObjects"]},
+      "expect": [
+        {
+          "path": "elements",
+          "len": "count(${listedGetElementsByCriteria}) + count(${subBefore}) + 1",
+          "name": "GetElementsByCriteria: the stamp and the template's own as well"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${stamp}",
+          "name": "GetElementsByCriteria: with an object of another element"
+        }
+      ]
+    },
+    {
+      "id": "GetAllElements after the zone",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "elements", "len": "count(${before}) + 1", "name": "the zone is the only new one"}]
+    }
+  ]
+}

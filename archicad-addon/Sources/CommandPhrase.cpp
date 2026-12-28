@@ -5,6 +5,7 @@
 
 constexpr std::chrono::milliseconds CommandTextPacer::HoldTime;
 constexpr std::chrono::milliseconds CommandTextPacer::LongCommand;
+constexpr std::chrono::milliseconds CommandTextPacer::BusyCommand;
 
 namespace {
 
@@ -29,6 +30,7 @@ const Phrase Phrases[] = {
     { "CreateDoors", "Placing doors" },
     { "CreateLamps", "Placing lamps" },
     { "CreateObjects", "Placing objects" },
+    { "CreateWallEnds", "Placing wall ends" },
     { "CreateWindows", "Placing windows" },
     { "DeleteAndReplaceAttributes", "Replacing attributes" },
     { "DeleteFavoritesWithManager", "Deleting favorites" },
@@ -337,8 +339,8 @@ bool CommandTextPacer::Begin (const std::string& commandName, TimePoint now)
     running.changes = CommandChangesSomething (commandName);
     began = now;
 
-    const std::map<std::string, bool>::const_iterator last = tookLong.find (commandName);
-    const bool likelyLong = last != tookLong.end () ? last->second : running.changes;
+    const std::map<std::string, std::chrono::milliseconds>::const_iterator last = took.find (commandName);
+    const bool likelyLong = last != took.end () ? last->second >= LongCommand : running.changes;
     if (running.phrase == shown.phrase || MayReplace (now) || likelyLong) {
         return Show (running, now);
     }
@@ -353,9 +355,15 @@ bool CommandTextPacer::End (TimePoint now)
     if (running.name.empty ()) {
         return false;
     }
-    tookLong[running.name] = now - began >= LongCommand;
+    took[running.name] = std::chrono::duration_cast<std::chrono::milliseconds> (now - began);
     running = Entry ();
     return false;
+}
+
+std::chrono::milliseconds CommandTextPacer::BusyFor () const
+{
+    const std::map<std::string, std::chrono::milliseconds>::const_iterator last = took.find (running.name);
+    return last != took.end () && last->second >= BusyCommand ? last->second : std::chrono::milliseconds::zero ();
 }
 
 bool CommandTextPacer::Tick (TimePoint now)

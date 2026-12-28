@@ -61,22 +61,22 @@ namespace TapirGrasshopperPlugin.Types.Navigator
 
     public class ViewSettings : ViewSettingsOrError
     {
-        [JsonProperty("modelViewOptions")]
+        [JsonProperty("modelViewOptions", NullValueHandling = NullValueHandling.Ignore)]
         public string ModelViewOptions { get; set; }
 
-        [JsonProperty("layerCombination")]
+        [JsonProperty("layerCombination", NullValueHandling = NullValueHandling.Ignore)]
         public string LayerCombination { get; set; }
 
-        [JsonProperty("dimensionStyle")]
+        [JsonProperty("dimensionStyle", NullValueHandling = NullValueHandling.Ignore)]
         public string DimensionStyle { get; set; }
 
-        [JsonProperty("penSetName")]
+        [JsonProperty("penSetName", NullValueHandling = NullValueHandling.Ignore)]
         public string PenSetName { get; set; }
 
-        [JsonProperty("graphicOverrideCombination")]
+        [JsonProperty("graphicOverrideCombination", NullValueHandling = NullValueHandling.Ignore)]
         public string GraphicOverrideCombination { get; set; }
 
-        // The properties below are optional on the wire: older add-on
+        // The properties are optional on the wire: older add-on
         // versions do not send them, and SetViewSettings must not receive
         // nulls for the ones a component leaves unset - hence the nullable
         // types and NullValueHandling.Ignore.

@@ -718,10 +718,39 @@ static bool SetParameterDefinitionValue (API_AddParType& addPar, const GS::Objec
     }
 }
 
+// Fills parentUnID (and typeID, when the caller did not set it) from the loaded library part whose
+// main GUID is parentGuid. False when no loaded library part has it, or they could not be listed.
+static bool SetParentFromLoadedMainGuid (const GS::Guid& parentGuid, API_LibPart& newLibPart, bool& listingFailed)
+{
+    listingFailed = false;
+    Int32 partCount = 0;
+    if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        listingFailed = true;
+        return false;
+    }
+    for (Int32 i = 1; i <= partCount; ++i) {
+        API_LibPart libPart = {};
+        libPart.index = i;
+        if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+            continue;
+        }
+        delete libPart.location;
+        if (GS::UnID (libPart.ownUnID).GetMainGuid () == parentGuid) {
+            CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
+            if (newLibPart.typeID == API_ZombieLibID) {
+                newLibPart.typeID = libPart.typeID;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 // Fills parentUnID (and typeID, when the parent is found among the loaded library parts
 // and the caller did not set it) from "parentId" - the parent subtype's unique ID
 // ("{main}-{revision}") or main GUID (what GetAvailableLibraryParts reports) - or from
-// "parentName", the parent subtype's document name.
+// "parentName", the parent subtype's document name. A built-in railing component subtype is
+// also found by its international name in another language's library, which names it differently.
 static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectState& libraryPartData, API_LibPart& newLibPart)
 {
     GS::UniString parentId;
@@ -739,26 +768,12 @@ static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectS
         if (parentApiGuid == APINULLGuid) {
             return CreateErrorResponse (APIERR_BADPARS, "parentId is neither a unique ID ({main}-{revision}) nor a GUID.");
         }
-        const GS::Guid parentGuid = APIGuid2GSGuid (parentApiGuid);
-
-        Int32 partCount = 0;
-        if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
-            return CreateErrorResponse (APIERR_GENERAL, "Failed to enumerate library parts.");
+        bool listingFailed = false;
+        if (SetParentFromLoadedMainGuid (APIGuid2GSGuid (parentApiGuid), newLibPart, listingFailed)) {
+            return {};
         }
-        for (Int32 i = 1; i <= partCount; ++i) {
-            API_LibPart libPart = {};
-            libPart.index = i;
-            if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
-                continue;
-            }
-            delete libPart.location;
-            if (GS::UnID (libPart.ownUnID).GetMainGuid () == parentGuid) {
-                CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
-                if (newLibPart.typeID == API_ZombieLibID) {
-                    newLibPart.typeID = libPart.typeID;
-                }
-                return {};
-            }
+        if (listingFailed) {
+            return CreateErrorResponse (APIERR_GENERAL, "Failed to enumerate library parts.");
         }
         return CreateErrorResponse (APIERR_BADPARS, "No loaded library part has the GUID given as parentId.");
     }
@@ -769,6 +784,11 @@ static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectS
         const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
         delete libPart.location;
         if (err != NoError) {
+            const GS::Guid builtInGuid = GetBuiltInRailingSubtypeMainGuid (parentName);
+            bool listingFailed = false;
+            if (!builtInGuid.IsNull () && SetParentFromLoadedMainGuid (builtInGuid, newLibPart, listingFailed)) {
+                return {};
+            }
             return CreateErrorResponse (err, GS::UniString::Printf ("Not found library part with name '%T' for parentName.", parentName.ToPrintf ()));
         }
         CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
@@ -5131,8 +5151,6 @@ GS::String GetLibraryPartScriptsCommand::GetName () const
     return "GetLibraryPartScripts";
 }
 
-// The oneOf alternatives are written out, never a bare "$ref": Archicad's own schema validation
-// crashed on them (#1911, #3210).
 GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -5144,32 +5162,8 @@ GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSche
                 "items": {
                     "type": "object",
                     "oneOf": [
-                        {
-                            "type": "object",
-                            "properties": {
-                                "libraryPartName": {
-                                    "type": "string",
-                                    "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "libraryPartName"
-                            ]
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId",
-                                    "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId"
-                            ]
-                        }
+                        { "$ref": "#/LibraryPartScriptQueryByName" },
+                        { "$ref": "#/LibraryPartScriptQueryByElement" }
                     ]
                 }
             },

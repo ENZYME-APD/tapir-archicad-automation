@@ -24,6 +24,21 @@ function CreateTextElement(parentElement, elementType, className, text) {
     return elem;
 }
 
+// A definition explains the value. Each reference can add usage-specific notes.
+function CombinedDescription(schema, definitions) {
+    let texts = [];
+    let seen = new Set();
+    while (schema && !seen.has(schema)) {
+        seen.add(schema);
+        if (typeof schema.description === 'string' && schema.description.length > 0) {
+            texts.push(schema.description);
+        }
+        let name = RefName(schema);
+        schema = name && definitions && definitions[name];
+    }
+    return [...new Set(texts.reverse())].join('\n\n');
+}
+
 // ---- The raw schema tree (json-schema-view-js), shown under "Raw schema" ----
 
 function ResolveReferences(schemaDefinitions, parentNode, parentKey, resolvedKeys) {
@@ -50,10 +65,9 @@ function ResolveReferences(schemaDefinitions, parentNode, parentKey, resolvedKey
                 ResolveReferences(schemaDefinitions, parentNode, parentKey, resolvedKeys);
                 resolvedKeys.delete(refKey);
             }
-            let descriptions = [parentNode[parentKey].description, node.description]
-                .filter(description => typeof description === 'string' && description.length > 0);
-            if (descriptions.length > 0) {
-                parentNode[parentKey].description = [...new Set(descriptions)].join('\n\n');
+            let description = CombinedDescription(node, schemaDefinitions);
+            if (description) {
+                parentNode[parentKey].description = description;
             }
         }
     }
@@ -418,7 +432,7 @@ function DescriptionText(schema) {
     let resolved = Resolved(schema) || {};
     let item = Resolved(ArrayItem(schema)) || {};
     let parts = [];
-    let description = (schema && schema.description) || resolved.description;
+    let description = CombinedDescription(schema, typeof gSchemaDefinitions === 'undefined' ? null : gSchemaDefinitions);
     if (description) {
         parts.push(description);
     }
