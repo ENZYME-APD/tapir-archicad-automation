@@ -573,8 +573,9 @@ void TapirPalette::BeginCommandSpinner (const GS::UniString& commandName)
     const bool newText = progress.pacer.Begin (commandName.ToCStr (0, MaxUSize, CC_UTF8).Get (), progress.commandBegan);
     palette.TakeCommandText ();
     progress.busyFor = progress.pacer.BusyFor ();
-    if (!progress.displayed || (newText && !progress.scriptShown) || progress.busyFor.count () > 0) {
-        // A command that keeps the main thread long and never calls Step shows at least this, with the ring still.
+    if (!progress.displayed || progress.summaryShown || (newText && !progress.scriptShown) || progress.busyFor.count () > 0) {
+        // A command that keeps the main thread long and never calls Step shows at least this, with the ring still. The
+        // summary of the work before it goes at once: the same command again brings no new text, and it stayed until the end.
         palette.UpdateProgressDisplay (true);
     }
 }
