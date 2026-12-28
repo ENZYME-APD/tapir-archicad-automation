@@ -14204,12 +14204,8 @@ static GS::HashTable<GS::UniString, API_Property> GetProfileModifierProperties (
 {
     GS::HashTable<GS::UniString, API_Property> modifierProperties;
     GS::Array<API_PropertyDefinition> definitions;
-#ifdef ServerMainVers_2800
-    const API_PropertyDefinitionFilter filter = API_PropertyDefinitionFilter_BuiltIn;
-#else
-    const API_PropertyDefinitionFilter filter = API_PropertyDefinitionFilter_FundamentalBuiltIn;
-#endif
-    if (ACAPI_Element_GetPropertyDefinitions (profileOwner, filter, definitions) != NoError) {
+    // Before Archicad 28 the built-in properties are split into two filters, and nothing says which has these.
+    if (ACAPI_Element_GetPropertyDefinitions (profileOwner, API_PropertyDefinitionFilter_All, definitions) != NoError) {
         return modifierProperties;
     }
     for (const API_PropertyDefinition& definition : definitions) {
