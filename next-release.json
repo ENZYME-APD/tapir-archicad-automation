@@ -83,7 +83,7 @@
      "highlight": false
     },
     {
-     "text": "The Tapir palette shows what an AI assistant or a script does: new and changed elements light up in the model, the palette counts them and sums up the work, and the Tapir logo lists what was done.",
+     "text": "The Tapir palette shows what an AI assistant or a script does: new and changed elements light up in the model, the palette counts them and sums up the work, and its three-dot menu lists what was done.",
      "highlight": false
     }
    ],
@@ -199,6 +199,26 @@
     {
      "text": "CreateSkylights takes markerLibraryPartName, the marker the new skylight gets.",
      "highlight": false
+    },
+    {
+     "text": "Pen Standard 1.2.0 lets you reorder rules, select the elements of a change, give cut fill pens back to the building material and check the changes in Archicad before Apply, and checks only the changed elements afterwards.",
+     "highlight": false
+    },
+    {
+     "text": "Template Alignment's new Preview button lists every change Apply would make, and which would fail, in the Report tab before anything changes, and flags Composites and Profiles that would take a Building Material, Surface or Layer of another name by index.",
+     "highlight": false
+    },
+    {
+     "text": "Template Alignment finds attributes by typing part of a name, sorts by a click on a column heading, offers only the decisions that fit the selected rows, marks the imports it chose as suggested until you confirm them, and lets Rename take a new name you type.",
+     "highlight": false
+    },
+    {
+     "text": "The Template Alignment script moves the attributes in the way of the template's indexes just above the highest index in use instead of to 1000, so keeping the template's indexes runs faster and leaves fewer gaps.",
+     "highlight": false
+    },
+    {
+     "text": "Template Alignment's Preview lists every change Apply would make to the attributes, and what would fail, before anything changes.",
+     "highlight": false
     }
    ],
    "count": 4
@@ -249,7 +269,22 @@
   "GetProfileValuesOfElements gives the element's own profile size and modifier values, also for beams and columns.",
   "OpenProject opens an archive (.pla) without waiting for someone to answer Archicad's library dialog (tested in Archicad 30 on Windows).",
   "SetSectionsAndElevationsDetails shows and hides the beginning, the middle and the end of a segmented section or elevation line.",
-  "CreateSkylights and RecreateSkylights keep the skylight's marker, and SetMarkerLibraryPartOfElements and SetMarkerParametersOfElements change it instead of failing."
+  "CreateSkylights and RecreateSkylights keep the skylight's marker, and SetMarkerLibraryPartOfElements and SetMarkerParametersOfElements change it instead of failing.",
+  "CreatePropertyDefinitions no longer deletes a new expression-based property sent with isEditable false; it keeps the property and warns that Archicad left it editable.",
+  "ModifyCurtainWalls takes back the nominalWidth GetDetailsOfElements returned for a curtain wall, also the 0 of one made with the tool defaults, instead of refusing it.",
+  "Pen Standard sorts a wall's contour pen as a cut line in Archicad 25 to 28 too, as in Archicad 29 and later, and no longer calls objects and lamps you left out \"not reachable\".",
+  "Pen Standard no longer calls elements \"not editable\" or leaves them out of the preview after Esc or the palette's Stop button while it reads the model; the read stops with \"Cancelled\" instead.",
+  "Pen Standard's Apply always shows how many elements and Undo steps it changed and what failed, also when a command stops it halfway or the read after it fails.",
+  "The Pen Standard script locks its window while it reads the model or changes the pens, so a scope changed halfway no longer lets Apply change elements outside the chosen scope, and Esc cancels instead of closing the window mid-run.",
+  "Pen Standard counts each changed element once after Apply, calls an element of which Archicad kept only some pens partly changed, and suggests changing a pen in the pen set only when no other element or building material uses it.",
+  "The Pen Standard script no longer changes the lines, arcs, polylines and drafting fills you drew with a rule for the outline or cover fill of all types: they have Drafting purposes of their own, a fill's pens follow its fill category, and library part pens are sorted by their GDL name only when the name clearly says so.",
+  "The Pen Standard script no longer turns transparent or window background fill backgrounds into an opaque pen, and its rules can now set a fill background to transparent or to the window background on purpose.",
+  "Pen Standard's Import rules reads a rules file saved by Excel in any language again, names each rule it leaves out, and its Cancel button imports nothing instead of adding the rules.",
+  "Template Alignment no longer moves property values into a property of another kind or loses their decimals, and no longer classifies elements with an arbitrary item when several items of the new system share a name.",
+  "The Template Alignment script no longer deletes an attribute it has just put on elements in place of another, nor a Pen Set a view uses or an attribute drawn since Compare; contradicting decisions are listed as problems instead.",
+  "Template Alignment's Suggest decisions no longer replaces an attribute with a different one whose name only looks close (Beton 1 with Beton 2, WU-Beton with Beton); such rows stay on Keep for you to decide.",
+  "Template Alignment keeps the decisions you made when you press Compare again (or Enter in a field), instead of dropping every one not yet saved.",
+  "Template Alignment's report follows a change of the window's language, names the right number of Undo steps before Apply, and shows \"(none)\" and \"Untitled\" in German too."
  ],
  "newScripts": [
   "Pen Mapping"

@@ -1237,6 +1237,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.2.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "Rules: they move up and down, and the table says which of two equal rules wins; a cut fill rule can give the pen back to the building material; a fill background can be set to transparent or the window background, and such backgrounds are otherwise kept (new option, on by default); Import rules... reads files edited in Excel (.xlsx, CSV with commas or semicolons), names every rule it leaves out, and its Cancel imports nothing. Purposes: lines, arcs, polylines, splines and fill contours are drafting lines, a purpose of their own, and a fill's pens follow its fill category, so a saved rule for the outline or cover fill no longer reaches them: add a rule for drafting lines or drafting fills to set them; a library part pen is sorted by its GDL name only when every word of the name says so; in Archicad 25 to 28 the wall's contour pen is a cut line, as in later versions. Preview and Apply: Check in Archicad tries the changes as a dry run and lists what Archicad would refuse; Select these elements works on the Changes table; each command changes all its elements in one Undo step; only the changed elements are read again afterwards; the report always appears, counts each element once and lists partly changed ones; the hint to change the pen set instead is only given when nothing else uses that pen. While it reads or applies only Cancel works, and Esc or Stop ends a read as Cancelled, never as a partial preview. The rules are saved per project file; an untitled project asks before taking the last one's; the Selection scope follows Only the elements the current view shows.",
+          "commit": "cbc0be887421d108f8ea67422a61b4ea1e321dcd",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@cbc0be887421d108f8ea67422a61b4ea1e321dcd/marketplace/pen-standard/PenStandard.py",
+          "sha256": "80542d6c484d28bb5328063e94a1d10db3a733196c3cf182d0e4ce5e133ffd9b",
+          "date": "2026-12-17",
+          "time": "2026-12-17T23:29:54Z"
+        },
+        {
           "version": "1.1.0",
           "archicadVersions": [
             25,
@@ -2202,6 +2220,22 @@
       "entry": "TemplateAlignment.py",
       "changes": "model",
       "versions": [
+        {
+          "version": "1.3.0",
+          "archicadVersions": [
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "2.2.0",
+          "changelog": "Preview lists every change Apply would make in the Report tab, and what would fail, from Archicad's dry runs; Apply shows the same list before it asks. Suggest decisions replaces an attribute only by one whose name differs in case, spaces or separators; Beton 1 and Beton 2 are never similar. Apply leaves out decisions that contradict each other and reads again which attributes are used before it deletes any. Compare again keeps your decisions. Finds rows by name, sorts by a click on a column heading, offers only the decisions that fit, and marks the imports it chose as suggested. Attributes in the way of the template's indexes move just above the highest index in use instead of to 1000. Properties move only between the same kinds of value, exactly as stored; a classification item is matched by its name only when one item has it. The report follows a change of the window's language.",
+          "commit": "87c148b9ece7699457e518106a352d1322e4708c",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@87c148b9ece7699457e518106a352d1322e4708c/marketplace/template-alignment/TemplateAlignment.py",
+          "sha256": "502a7e2ab9e9d6b39c00a8b4a9cd2d07e96de982aed32fd61a96ec39081313d7",
+          "date": "2026-12-17",
+          "time": "2026-12-17T23:20:11Z"
+        },
         {
           "version": "1.2.0",
           "archicadVersions": [
