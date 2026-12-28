@@ -3,6 +3,7 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "ModelActivity.hpp"
 #include "TapirPalette.hpp"
 #include "MissingIndices.hpp"
 #include "GSUnID.hpp"
@@ -150,7 +151,10 @@ GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameter
         explicit Spinner (const GS::String& name) { ++depth; TapirPalette::BeginCommandSpinner (GS::UniString (name.ToCStr ())); }
         ~Spinner () { TapirPalette::EndCommandSpinner (); --depth; }
     } spinner (mCommand->GetName ());
-    return mCommand->Execute (parameters, processControl);
+    ModelActivity::CommandWatch watch (mCommand->GetName (), parameters);
+    const GS::ObjectState response = mCommand->Execute (parameters, processControl);
+    watch.Finish (response);
+    return response;
 }
 
 void ArchicadSchemaCommand::OnResponseValidationFailed (const GS::ObjectState& response) const
