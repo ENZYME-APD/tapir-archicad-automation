@@ -23,6 +23,8 @@
         '<b>项目</b><strong>文件的其余部分</strong><span>楼层、属性、导航器视图、布图、问题、收藏夹和库。</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         '哪些 Tapir 命令有对应的组件、每个组件覆盖哪些设置，请见 <a href="../gh-coverage/">Grasshopper 覆盖率</a>页面。',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        '需要楼层、图层、属性、收藏夹或少数固定词之一的输入可以获得一个下拉列表：右键单击组件并选择 <strong>Add options lists</strong>。项目中的列表从 Archicad 读取；右键单击列表可重新读取。',
 
     // Tool components
     'Tool components': '工具组件',
