@@ -94,7 +94,8 @@ export function issueBody(share, credit) {
   const fence = codeFence(content);
   const lines = content.split('\n').length;
   const name = plainLine(share.file.name);
-  const by = credit.kind === 'github' ? `by @${credit.login}`
+  // In backticks the login is no mention: anyone can type another person's, who must not be pinged for it.
+  const by = credit.kind === 'github' ? `by \`@${credit.login}\``
     : credit.kind === 'name' ? `by \`${credit.name}\``
     : 'anonymously';
   const creditRule = credit.kind === 'github'
