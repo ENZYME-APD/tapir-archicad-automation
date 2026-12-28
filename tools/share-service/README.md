@@ -67,7 +67,7 @@ account can run it; the add-on finds the service's address in
 [`docs/scripts/share/service.json`](../../docs/scripts/share/service.json) on archicad-api.com, so the
 address can change without a new add-on release.
 
-The add-ons already released, 2.0.1 to 2.2.0, never read that file: they have
+The add-ons released before this dialog, 2.0.1 to 3.1.0, never read that file: they have
 `https://share.archicad-api.com` built in. They reach the Worker only once that address points at it,
 which needs whoever controls the archicad-api.com domain's DNS (a custom domain on the Worker,
 *Workers & Pages > the Worker > Settings > Domains & Routes*). Until then they keep opening the
