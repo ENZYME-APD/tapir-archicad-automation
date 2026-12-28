@@ -16300,11 +16300,19 @@ GS::String RecreateStairsCommand::GetName () const
     return "RecreateStairs";
 }
 
+// The dryRun parameter of every Recreate command (#4391): a property of its input schema, with the
+// comma after it, put before the command's element array.
+static const char* RecreateDryRunSchemaProperty = R"(
+            "dryRun": {
+                "type": "boolean",
+                "description": "Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID."
+            },)";
+
 GS::Optional<GS::UniString> RecreateStairsCommand::GetInputParametersSchema () const
 {
-    return R"({
+    return GS::UniString (R"({
         "type": "object",
-        "properties": {
+        "properties": {)") + RecreateDryRunSchemaProperty + R"(
             "stairs": {
                 "type": "array",
                 "description": "The stairs to recreate on a new baseline.",
@@ -16676,6 +16684,61 @@ GS::ObjectState CreateRecreatedElementResult (const StairDataToCarry& data, cons
     return result;
 }
 
+// The result of a Recreate command run with dryRun (#4391), as RecreatePreview describes it: what
+// ReadElementDataToCarry read from the old element, which the command would carry over or list in
+// notCarriedOver. Nothing is changed. ownerGuid and newOwnerGuid are the old element's host and the
+// one asked for, given for windows, doors and skylights (APINULLGuid otherwise). railingHostUnknown:
+// a railing, whose link to the slab or stair it was placed on the Archicad API cannot read.
+GS::ObjectState CreateRecreatePreviewResult (const StairDataToCarry& data, const API_Guid& ownerGuid = APINULLGuid, const API_Guid& newOwnerGuid = APINULLGuid, bool railingHostUnknown = false)
+{
+    GS::ObjectState result;
+    result.Add ("oldElementId", CreateGuidObjectState (data.element.header.guid));
+    if (ownerGuid != APINULLGuid) {
+        result.Add ("ownerId", CreateGuidObjectState (ownerGuid));
+    }
+    if (newOwnerGuid != APINULLGuid) {
+        result.Add ("newOwnerId", CreateGuidObjectState (newOwnerGuid));
+    }
+
+    const auto& carriedOver = result.AddList<GS::ObjectState> ("carriedOver");
+    const auto addCarried = [&] (const char* relation, UIndex count) {
+        if (count > 0) {
+            GS::ObjectState carried ("relation", GS::UniString (relation));
+            carried.Add ("count", static_cast<Int32> (count));
+            carriedOver (carried);
+        }
+    };
+    addCarried ("ElementID", data.elementId.IsEmpty () ? 0 : 1);
+    addCarried ("Classification", data.classifications.GetSize ());
+    addCarried ("Property", data.properties.GetSize ());
+    addCarried ("Category", data.categoryValues.GetSize ());
+    addCarried ("SolidElementOperation", data.solidLinks.operators.GetSize () + data.solidLinks.targets.GetSize ());
+    addCarried ("Trim", data.trims.GetSize ());
+
+    const auto& notCarriedOver = result.AddList<GS::ObjectState> ("notCarriedOver");
+    for (const GS::Pair<GS::UniString, API_Guid>& lost : data.notCarriedOver) {
+        GS::ObjectState lostOs ("relation", lost.first);
+        if (lost.second != APINULLGuid) {
+            lostOs.Add ("elementId", CreateGuidObjectState (lost.second));
+        }
+        notCarriedOver (lostOs);
+    }
+
+    // ReadElementDataToCarry searched the dimensions of the current database.
+    API_DatabaseInfo currentDatabase = {};
+    if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError) {
+        result.Add ("dimensionsSearchedIn", CreateGuidObjectState (DatabaseIdResolver::Instance ().GetIdOfDatabase (currentDatabase)));
+    }
+
+    const auto& notChecked = result.AddList<GS::UniString> ("notChecked");
+    notChecked (GS::UniString ("DimensionsOfOtherDatabases"));
+    notChecked (GS::UniString ("NewElementAccepted"));
+    if (railingHostUnknown) {
+        notChecked (GS::UniString ("RailingHost"));
+    }
+    return result;
+}
+
 // The begin and end events of the element notification clients around a Recreate command.
 class RecreateNotificationEvents {
 public:
@@ -16699,6 +16762,8 @@ GS::ObjectState RecreateStairsCommand::Execute (const GS::ObjectState& parameter
 {
     GS::Array<GS::ObjectState> stairs;
     parameters.Get ("stairs", stairs);
+    bool dryRun = false;
+    parameters.Get ("dryRun", dryRun);
 
     GS::ObjectState response;
     const auto& results = response.AddList<GS::ObjectState> ("results");
@@ -16720,6 +16785,10 @@ GS::ObjectState RecreateStairsCommand::Execute (const GS::ObjectState& parameter
         const GS::Optional<GS::UniString> readError = ReadElementDataToCarry (oldGuid, API_StairID, "Stair", "stair", data, err);
         if (readError.HasValue ()) {
             results (CreateErrorResponse (err, *readError + " Nothing was changed."));
+            continue;
+        }
+        if (dryRun) {
+            results (CreateRecreatePreviewResult (data));
             continue;
         }
 
@@ -16768,9 +16837,9 @@ GS::String RecreateRailingsCommand::GetName () const
 
 GS::Optional<GS::UniString> RecreateRailingsCommand::GetInputParametersSchema () const
 {
-    return R"({
+    return GS::UniString (R"({
         "type": "object",
-        "properties": {
+        "properties": {)") + RecreateDryRunSchemaProperty + R"(
             "railings": {
                 "type": "array",
                 "description": "The railings to recreate on a new reference line.",
@@ -16791,6 +16860,8 @@ GS::ObjectState RecreateRailingsCommand::Execute (const GS::ObjectState& paramet
 {
     GS::Array<GS::ObjectState> railings;
     parameters.Get ("railings", railings);
+    bool dryRun = false;
+    parameters.Get ("dryRun", dryRun);
 
     GS::ObjectState response;
     const auto& results = response.AddList<GS::ObjectState> ("results");
@@ -16839,6 +16910,11 @@ GS::ObjectState RecreateRailingsCommand::Execute (const GS::ObjectState& paramet
         const GS::Optional<GS::UniString> readError = ReadElementDataToCarry (oldGuid, API_RailingID, "Railing", "railing", data, err);
         if (readError.HasValue ()) {
             results (CreateErrorResponse (err, *readError + " Nothing was changed."));
+            continue;
+        }
+        // Before the home story is activated, so a preview leaves the active story as it is.
+        if (dryRun) {
+            results (CreateRecreatePreviewResult (data, APINULLGuid, APINULLGuid, true));
             continue;
         }
 
@@ -16993,9 +17069,9 @@ GS::String RecreateCurtainWallsCommand::GetName () const
 
 GS::Optional<GS::UniString> RecreateCurtainWallsCommand::GetInputParametersSchema () const
 {
-    return R"({
+    return GS::UniString (R"({
         "type": "object",
-        "properties": {
+        "properties": {)") + RecreateDryRunSchemaProperty + R"(
             "curtainWalls": {
                 "type": "array",
                 "description": "The curtain walls to recreate on a new reference line, with a new height or with a new slant. Give at least one of coordinates, height and angle.",
@@ -17041,6 +17117,8 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
 {
     GS::Array<GS::ObjectState> curtainWalls;
     parameters.Get ("curtainWalls", curtainWalls);
+    bool dryRun = false;
+    parameters.Get ("dryRun", dryRun);
 
     GS::ObjectState response;
     const auto& results = response.AddList<GS::ObjectState> ("results");
@@ -17088,6 +17166,10 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
                 results (CreateErrorResponse (APIERR_GENERAL, *lineError + " Nothing was changed."));
                 continue;
             }
+        }
+        if (dryRun) {
+            results (CreateRecreatePreviewResult (data));
+            continue;
         }
 
         // The item of CreateCurtainWalls: the new (or the old) reference line, with the old curtain
@@ -17583,6 +17665,8 @@ static GS::ObjectState RecreateWindowsOrDoors (const GS::ObjectState& parameters
 {
     GS::Array<GS::ObjectState> items;
     parameters.Get (arrayKey, items);
+    bool dryRun = false;
+    parameters.Get ("dryRun", dryRun);
 
     GS::ObjectState response;
     const auto& results = response.AddList<GS::ObjectState> ("results");
@@ -17663,6 +17747,11 @@ static GS::ObjectState RecreateWindowsOrDoors (const GS::ObjectState& parameters
             hasOldMarker = ACAPI_Element_Get (&oldMarker) == NoError &&
                 ACAPI_Element_GetMemo (oldMarker.header.guid, &oldMarkerMemo, APIMemoMask_AddPars) == NoError &&
                 oldMarkerMemo.params != nullptr;
+        }
+
+        if (dryRun) {
+            results (CreateRecreatePreviewResult (data, data.element.window.owner, wallGuid));
+            continue;
         }
 
         API_Guid newGuid = APINULLGuid;
@@ -17784,9 +17873,9 @@ GS::String RecreateWindowsCommand::GetName () const
 
 GS::Optional<GS::UniString> RecreateWindowsCommand::GetInputParametersSchema () const
 {
-    return R"({
+    return GS::UniString (R"({
         "type": "object",
-        "properties": {
+        "properties": {)") + RecreateDryRunSchemaProperty + R"(
             "windows": {
                 "type": "array",
                 "description": "The windows to recreate in another wall.",
@@ -17822,9 +17911,9 @@ GS::String RecreateDoorsCommand::GetName () const
 
 GS::Optional<GS::UniString> RecreateDoorsCommand::GetInputParametersSchema () const
 {
-    return R"({
+    return GS::UniString (R"({
         "type": "object",
-        "properties": {
+        "properties": {)") + RecreateDryRunSchemaProperty + R"(
             "doors": {
                 "type": "array",
                 "description": "The doors to recreate in another wall.",
@@ -17871,9 +17960,9 @@ GS::String RecreateZonesCommand::GetName () const
 
 GS::Optional<GS::UniString> RecreateZonesCommand::GetInputParametersSchema () const
 {
-    return R"({
+    return GS::UniString (R"({
         "type": "object",
-        "properties": {
+        "properties": {)") + RecreateDryRunSchemaProperty + R"(
             "zones": {
                 "type": "array",
                 "description": "The zones to recreate as manual zones.",
@@ -17894,6 +17983,8 @@ GS::ObjectState RecreateZonesCommand::Execute (const GS::ObjectState& parameters
 {
     GS::Array<GS::ObjectState> zones;
     parameters.Get ("zones", zones);
+    bool dryRun = false;
+    parameters.Get ("dryRun", dryRun);
 
     GS::ObjectState response;
     const auto& results = response.AddList<GS::ObjectState> ("results");
@@ -17966,6 +18057,11 @@ GS::ObjectState RecreateZonesCommand::Execute (const GS::ObjectState& parameters
                 results (*overlapError);
                 continue;
             }
+        }
+
+        if (dryRun) {
+            results (CreateRecreatePreviewResult (data));
+            continue;
         }
 
         API_Guid newGuid = APINULLGuid;
@@ -18087,9 +18183,9 @@ GS::String RecreateAngleDimensionsCommand::GetName () const
 
 GS::Optional<GS::UniString> RecreateAngleDimensionsCommand::GetInputParametersSchema () const
 {
-    return R"({
+    return GS::UniString (R"({
         "type": "object",
-        "properties": {
+        "properties": {)") + RecreateDryRunSchemaProperty + R"(
             "angleDimensions": {
                 "type": "array",
                 "description": "The angle dimensions to recreate on new lines, with a new arc position.",
@@ -18151,6 +18247,8 @@ GS::ObjectState RecreateAngleDimensionsCommand::Execute (const GS::ObjectState& 
 {
     GS::Array<GS::ObjectState> angleDimensions;
     parameters.Get ("angleDimensions", angleDimensions);
+    bool dryRun = false;
+    parameters.Get ("dryRun", dryRun);
 
     GS::ObjectState response;
     const auto& results = response.AddList<GS::ObjectState> ("results");
@@ -18174,6 +18272,10 @@ GS::ObjectState RecreateAngleDimensionsCommand::Execute (const GS::ObjectState& 
         const GS::Optional<GS::UniString> readError = ReadElementDataToCarry (oldGuid, API_AngleDimensionID, "Angle Dimension", "angle dimension", data, err);
         if (readError.HasValue ()) {
             results (CreateErrorResponse (err, *readError + " Nothing was changed."));
+            continue;
+        }
+        if (dryRun) {
+            results (CreateRecreatePreviewResult (data));
             continue;
         }
         GS::UniString customText;
@@ -18308,9 +18410,9 @@ GS::String RecreateSkylightsCommand::GetName () const
 
 GS::Optional<GS::UniString> RecreateSkylightsCommand::GetInputParametersSchema () const
 {
-    return R"({
+    return GS::UniString (R"({
         "type": "object",
-        "properties": {
+        "properties": {)") + RecreateDryRunSchemaProperty + R"(
             "skylights": {
                 "type": "array",
                 "description": "The skylights to recreate on another roof or shell.",
@@ -18331,6 +18433,8 @@ GS::ObjectState RecreateSkylightsCommand::Execute (const GS::ObjectState& parame
 {
     GS::Array<GS::ObjectState> skylights;
     parameters.Get ("skylights", skylights);
+    bool dryRun = false;
+    parameters.Get ("dryRun", dryRun);
 
     GS::ObjectState response;
     const auto& results = response.AddList<GS::ObjectState> ("results");
@@ -18387,6 +18491,11 @@ GS::ObjectState RecreateSkylightsCommand::Execute (const GS::ObjectState& parame
         err = ACAPI_Element_GetMemo (oldGuid, &oldMemo, APIMemoMask_AddPars);
         if (err != NoError || oldMemo.params == nullptr) {
             results (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, "Failed to read the GDL parameters of the skylight. Nothing was changed."));
+            continue;
+        }
+
+        if (dryRun) {
+            results (CreateRecreatePreviewResult (data, data.element.skylight.owner, ownerGuid));
             continue;
         }
 
