@@ -3746,7 +3746,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
                 "testable": bool(trusted), "labels": ",".join(labels) or "-",
                 "try": cfg.get("tryLabel", DEFAULTS["tryLabel"]) in labels,
                 "every": False, "related": None,
-                "checks": None, "builds": None, "build": None, "last": None, "again": ""}
+                "checks": None, "builds": None, "build": None, "last": None, "results": None, "again": ""}
 
     def detail(pull: dict) -> dict:
         row = basic(pull)
@@ -3756,9 +3756,9 @@ def pull_rows(cfg: dict, every_open: bool = True,
             build = {"state": "unknown", "versions": []}
         reports = [c["body"] for c in gh.reports(pull["number"])]
         chosen = selection(gh, cfg, pull, cfg.get("checkFolder", DEFAULTS["checkFolder"]))
+        results = [last_result(body, pull["head"]["sha"]) for body in reports]
         row.update(checks=len(chosen["own"]), related=len(chosen["related"]), every=chosen["every"],
-                   builds=build["versions"], build=build["state"],
-                   last=[last_result(body, pull["head"]["sha"]) for body in reports][-2:],
+                   builds=build["versions"], build=build["state"], last=results[-2:], results=results,
                    again=again_text(reports, pull["head"]["sha"],
                                     cfg.get("label", DEFAULTS["label"]) in row["labels"].split(","), bool(row["try"])))
         return row

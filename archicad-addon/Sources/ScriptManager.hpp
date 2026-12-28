@@ -18,6 +18,10 @@
 #include <vector>
 #include <set>
 
+// Shows a menu at the mouse and returns the command chosen, 0 when none was. An item with the command 0 is a
+// separator; the commands in checked have a tick.
+ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked = {});
+
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
 // Installed lists every script of the Tapir Palette (built-in, marketplace, the user's own, and those of the folders

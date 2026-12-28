@@ -115,6 +115,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          command scaffolder (new_command.py),
                          Grasshopper component scaffolder (new_gh_component.py, its icon
                          renderer pinned in requirements-icons.txt),
+                         the fixed words of the commands' inputs the plugin's options lists
+                         offer (generate_gh_input_options.py),
                          one-example-per-command checker (check_examples.py),
                          the checks a pull request's change reaches, which the community
                          test runner runs besides its own (related_checks.py),
@@ -124,6 +126,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          next issue of its open items for the issue bot (api_coverage_issue.py),
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
+                         Grasshopper component inventory and the parity of old Create/Modify
+                         components with the tool components that replace them (gh_inventory.py),
                          element field coverage generator (generate_field_coverage.py,
                          field_coverage_rules/) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
@@ -541,6 +545,20 @@ python test_examples.py
   fails on a placeholder icon or a missing icon resource. `grasshopper_coverage_issues.yml` (see CI)
   hands the commands without one to the issue bot.
 
+- **Pass-through output:** a component whose name says it changes elements (`Set…`, `Modify…`, `Move…`,
+  `Rotate…`, `Apply…`, … in `Component.ChangesElements`) and that takes `ElementGuids`, `Elements` or
+  `ElementGuid` but gives none back gets a last output of the same name, which hands those elements on
+  unchanged (`Component.AddPassThroughOutput`, filled in `AfterSolveInstance`), so such components chain and run
+  in order. `Component.Read` reads a definition's outputs by their saved names, so one saved before an output
+  was added opens without Grasshopper's "Output parameter chunk is missing" message.
+- **Options lists:** a component's *Add options lists* menu (`Component.cs`) places a drop-down,
+  `UtilitiesComponents/ArchicadOptionsValueList`, on each input that takes fixed words or a project
+  item, found by `Components/InputOptions.cs` from the input's name: the fixed words from
+  `Resources/InputOptions.json`, which `python tools/generate_gh_input_options.py` writes from the
+  commands' schemas (the Grasshopper check warns when it is stale), and the stories, layers and other
+  attributes, favorites and classification systems read from Archicad. So name an input after its key
+  (`FloorIndex`, `BuildingMaterialGuids`, `ReferenceLineLocations`), and its list comes by itself.
+
 ### Naming from the Archicad GUI
 
 Every Grasshopper component uses the names a user sees in Archicad, not the API names.
@@ -602,6 +620,11 @@ twin); new work on an element tool follows these rules:
   the Grasshopper guide (`docs/grasshopper/index.html`, "One per Archicad tool"), with the
   translations of any new text. `tools/check_site_lists.py` fails the build check otherwise and
   names the row to add or change.
+- **Settings and Read Settings** (`ToolSettingsComponentBase`): one dialog panel of any tool as plain inputs
+  (Settings, out the panel's `_JSON`) or outputs (Read Settings, from it), one per setting of the table, named by
+  its label (else its API name); the tool and panel are picked in the menu. The kind of each value comes from the
+  "settings" of `Resources/InputOptions.json` (`generate_gh_input_options.py`), and `OptionsKey` gives the options
+  lists the API key behind each label. A label added to a table reaches them, and the tool components, at once.
 - A `<Tool>_API` twin with the raw API names may exist for testing.
 - The old per-command components stay until the tool component reaches parity, then get
   `Exposure` `GH_Exposure.hidden` for one release and are removed in the next. Keep a component's
@@ -1066,7 +1089,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks, except a
   failure in another language's Archicad (*Testing the Add-On*). Only a pass or try in the international
   Archicad counts (`PASS 5/5 INT, …`): one in another language's Archicad, or one that names no language,
-  neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
+  neither merges nor counts, and a failure there is listed in the log, informative only. The one exception is a
+  fix of an open `test-blocker` issue that fails only in another language's Archicad, as the runners test it only
+  there: a trusted pass in an Archicad the issue names (`archicad-test/AC26-GER`) merges it (`language_pass` in
+  `auto_merge.sh`, which reads the title and the body's first line of text). Not when the issue names INT or a version
+  without its language, and not when a result in an Archicad it names failed, "informative only" included, as that
+  cannot tell whether the fix works: a person merges those. A bot PR that
   changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
   such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
   the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*). It labels

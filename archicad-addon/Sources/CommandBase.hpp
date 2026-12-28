@@ -299,9 +299,11 @@ API_OverriddenAttribute GetOverriddenMaterialFromObjectState (const GS::ObjectSt
 GS::ObjectState CreateOverriddenPenObjectState (const API_OverriddenPen& pen);
 API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os);
 // The guid of a Model View Options combination read by index with ACAPI_Navigator_ModelViewOptions_Get
-// (name is the uniStringNamePtr it filled). Archicad 29 leaves head.guid empty there (#3482), so it is then
-// asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid that search gives
-// for another index is not taken. APINULLGuid when Archicad gives none.
+// (name is the uniStringNamePtr it filled). A combination has no guid of its own ("Model View Options do not
+// have own GUID", APIdefs_Attributes.h, AC27 to AC30): Archicad 28 to 30 leave head.guid empty there (#3482,
+// #4163), so it is then asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid
+// that search gives for another index is not taken. In Archicad 28 and 30 it gives none either, by index, by
+// name and by both (#4163). APINULLGuid when Archicad gives none.
 API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name);
 // Adds modelViewOptionId to os only when the combination has a guid, so no command returns an empty id
 // that it would then refuse as input.
@@ -448,6 +450,10 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// The main GUID of the built-in railing component subtype with the international name subtypeName
+// ("Railing Rail Component", "Railing Post Component", "Railing End Component"), the same in every
+// language's library while its name is not. Null when subtypeName is none of these or Archicad gives none.
+GS::Guid GetBuiltInRailingSubtypeMainGuid (const GS::UniString& subtypeName);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);

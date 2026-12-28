@@ -43,7 +43,9 @@ name: Archicad Test Status
 # language and is set as a success that is no pass ("...; informative only"). A failure in INT
 # stays a failure and says the count ("FAIL 3/5 INT new 0, ..."): with "new 0" the steward lets
 # the pull request wait for main's own failures instead of calling a person (#4443). Only
-# "PASS ... INT, ..., trusted tester" counts as a pass anywhere.
+# "PASS ... INT, ..., trusted tester" counts as a pass anywhere, except that
+# claude_auto_merge.yml takes a trusted pass in another language's Archicad for a
+# fix of a test-blocker issue that fails only there.
 #
 # Who counts: everyone (the maintainer's decision). Testers run the runner
 # under their own GitHub accounts, which need no access to this repository, and
