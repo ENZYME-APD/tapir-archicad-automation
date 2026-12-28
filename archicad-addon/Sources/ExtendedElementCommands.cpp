@@ -25018,27 +25018,21 @@ GS::ObjectState ModifyCurtainWallPanel (const GS::ObjectState& item)
     const API_CWPanelType& panelClass = memo.cWallPanelDefaults[classIndex - APICWPanelClass_FirstCustomClass];
     API_Element wanted = panelElement;
     wanted.cwPanel.classID = static_cast<UInt32> (classIndex);
+    wanted.cwPanel.libInd = panelClass.libInd;
+    wanted.cwPanel.thickness = panelClass.thickness;
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     ACAPI_ELEMENT_MASK_SET (mask, API_CWPanelType, classID);
-    err = ACAPI_Element_Change (&wanted, &mask, nullptr, 0, true);
-    if (err != NoError) {
-        return CreateFailedExecutionResult (err, "Failed to change the class of the panel.");
-    }
-
-    // Read it back: a change Archicad accepted but did not apply is a failure, not a success.
-    API_Element actual = {};
-    actual.header.guid = panelGuid;
-    if (ACAPI_Element_Get (&actual) != NoError) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The panel is no longer in the curtain wall after the change (its GUID may have changed).");
-    }
-    if (actual.cwPanel.classID != wanted.cwPanel.classID) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad accepted the change but did not apply the panel class.");
-    }
-    if (actual.cwPanel.libInd != panelClass.libInd || std::fabs (actual.cwPanel.thickness - panelClass.thickness) > 1e-6) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The panel is in the panel class, but it did not take the library part and thickness of the class.");
-    }
-    return CreateSuccessfulExecutionResult ();
+    const auto notKept = [] (const API_Element& w, const API_Element& g) {
+        GS::UniString differs;
+        if (w.cwPanel.classID != g.cwPanel.classID)                           differs += " classIndex";
+        if (w.cwPanel.libInd != g.cwPanel.libInd)                             differs += " libraryPartIndex";
+        if (std::fabs (w.cwPanel.thickness - g.cwPanel.thickness) > 1e-6)     differs += " thickness";
+        differs.Trim ();
+        return differs;
+    };
+    const GS::UniString text = ChangeFieldsAndReadBack (panelElement, wanted, mask, notKept, err);
+    return CurtainWallFieldsResult (text, err);
 }
 
 }
