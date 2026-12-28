@@ -10,7 +10,8 @@ confirmation of the adapted script.
 ## What it collects: nothing
 
 - **What the person gives:** the script and, if they want, the name it is credited under: a name,
-  or `@` and a GitHub username (credited as that user; a name without `@` is never looked up, so a
+  or `@` and a GitHub username (credited as that user, whom the issue does not ping, as anyone can type
+  another person's; a name without `@` is never looked up, so a
   stranger whose login happens to match is not pinged or credited). Left empty, the script is listed as shared
   anonymously, under Tapir. Both go into the public issue, as the dialog says.
 - **Confidential content:** the script is posted as it was sent, before it is adapted, so the

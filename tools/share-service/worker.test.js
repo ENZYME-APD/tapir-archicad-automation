@@ -87,7 +87,8 @@ test('only a name that starts with @ is credited as a GitHub user', async () => 
   assert.deepEqual(await readCredit('  ', async () => true), { kind: 'anonymous' });
   assert.deepEqual(await readCredit(undefined, async () => true), { kind: 'anonymous' });
   const body = issueBody(readShare(share()), { kind: 'github', login: 'octocat' });
-  assert.match(body, /by @octocat/);
+  assert.match(body, /by `@octocat`/);
+  assert.ok(!body.replace(/`[^`]*`/g, '').includes('@octocat'), 'the login is nowhere a mention: it would ping that person');
   assert.match(body, /`author\.github` `octocat`/);
 });
 
