@@ -219,6 +219,22 @@
     {
      "text": "Template Alignment's Preview lists every change Apply would make to the attributes, and what would fail, before anything changes.",
      "highlight": false
+    },
+    {
+     "text": "The Room Heat Load script reads nothing until you press Read model, uses German Archicad's terms, sorts its tables and selects rooms and elements from any of them, takes a temperature per zone category and a thermal conductivity per layer, and lists every model problem with a way to the element.",
+     "highlight": false
+    },
+    {
+     "text": "The Room Heat Load script can store each room's type and temperature in its zone so every computer reads them, picks the property for a result from those the zones can take or creates it, shows only the picked rooms and their neighbours, and follows the window's width.",
+     "highlight": false
+    },
+    {
+     "text": "Room Heat Load reads the U-value of each window, door and curtain wall from a property you pick on the Constructions tab, such as ThermalTransmittance, so windows of the same library part with different glazing or size and different curtain walls get their own U-values.",
+     "highlight": false
+    },
+    {
+     "text": "Room Heat Load leads from its tables to the rooms and elements in Archicad, shows the layers of each construction, lists what looks wrong in the model, and writes its results to a property you pick or create.",
+     "highlight": false
     }
    ],
    "count": 4
@@ -284,7 +300,12 @@
   "The Template Alignment script no longer deletes an attribute it has just put on elements in place of another, nor a Pen Set a view uses or an attribute drawn since Compare; contradicting decisions are listed as problems instead.",
   "Template Alignment's Suggest decisions no longer replaces an attribute with a different one whose name only looks close (Beton 1 with Beton 2, WU-Beton with Beton); such rows stay on Keep for you to decide.",
   "Template Alignment keeps the decisions you made when you press Compare again (or Enter in a field), instead of dropping every one not yet saved.",
-  "Template Alignment's report follows a change of the window's language, names the right number of Undo steps before Apply, and shows \"(none)\" and \"Untitled\" in German too."
+  "Template Alignment's report follows a change of the window's language, names the right number of Undo steps before Apply, and shows \"(none)\" and \"Untitled\" in German too.",
+  "Room Heat Load counts a curtain wall drawn over several storeys as glazing for the rooms of every storey it reaches, and takes a shell as the roof only of the rooms it really lies over.",
+  "Room Heat Load works out the floor's heat loss to the ground after EN ISO 13370 for courtyard buildings, buildings with an unheated garage or cellar beside them and rooms with no building outline, where it was too low before.",
+  "Room Heat Load shares the infiltration out by each room's area to outside air and the ground, so corridors and inner rooms no longer get infiltration and corner rooms get their share, and unheated rooms have their own air change.",
+  "Room Heat Load writes its results in one Undo step on large models, keeps the new or changed marks of rooms it did not calculate, and no longer shares your entries between projects of the same name or untitled projects.",
+  "The Room Heat Load script marks an input as your entry whenever you typed it, and its report no longer says the result follows the norm while the method's simplifications (infiltration, ground, unheated rooms, national data set) apply."
  ],
  "newScripts": [
   "Pen Mapping"

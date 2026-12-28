@@ -1731,6 +1731,24 @@
       "changes": "model",
       "versions": [
         {
+          "version": "1.2.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "Reads the model only when you press Read model. Every table sorts by any column and leads to its rooms or elements in Archicad on a double-click, and every input explains itself on hover. Constructions open into their layers, where you can enter or pick a missing thermal conductivity. One list of model problems. Windows, doors and curtain walls can take their U-value per element from a property. Results go to a property picked by group and search, or a new one, in one Undo step; each room's type and temperature can be stored in its zone. Curtain walls count on every storey they reach, and a shell is the roof only of the rooms it lies over. The heat loss to the ground follows EN ISO 13370 more closely (courtyards, unheated rooms beside the building, external walls). The infiltration is shared out by each room's area to outside air and the ground, and unheated rooms have their own air change. An input counts as your entry once you type it, the report lists the method's simplifications, and entries are kept per project file. German texts use German Archicad's terms.",
+          "commit": "c1f24f2db1f79d3b4292d601dc8be38a879274ee",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@c1f24f2db1f79d3b4292d601dc8be38a879274ee/marketplace/room-heat-load/RoomHeatLoad.py",
+          "sha256": "993bf4e0a7dd6e760d97283ca0cff074575d676fe40735eaa50662c531d7a2eb",
+          "date": "2026-12-16",
+          "time": "2026-12-16T18:40:19Z"
+        },
+        {
           "version": "1.1.1",
           "archicadVersions": [
             25,
