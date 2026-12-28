@@ -125,10 +125,6 @@
         '円弧、円、曲面壁、またはスラブの曲線エッジに半径寸法を作成する',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         'Archicad で半径寸法を配置し、<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取ってください。Archicad がどのように保存したかが返されます。作成コマンドに必要なのは、この読み取った値です。',
-    'Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile':
-        'プロファイルを使う壁、梁、柱のプロファイル修正値、またはストレッチされた幅と高さを設定する',
-    'Read them with <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. To change them, change the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad.':
-        '<a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a> で読み取れます。変更するには、<a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> でプロファイルを変更する（これらの要素用のコピー、またはプロファイル自体）か、Archicad で要素の設定から設定してください。',
     'Move a window or door into another wall': '窓またはドアを別の壁に移動する',
     'Delete it and create it in the other wall with <a href="../archicad-addon/#CreateWindows">CreateWindows</a> or <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; a favorite (<code>favoriteName</code>) gives it the same settings.':
         '削除してから、<a href="../archicad-addon/#CreateWindows">CreateWindows</a> または <a href="../archicad-addon/#CreateDoors">CreateDoors</a> で別の壁に作成し直してください。お気に入り（<code>favoriteName</code>）で同じ設定にできます。',

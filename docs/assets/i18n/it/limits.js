@@ -129,10 +129,6 @@
         'Creare una quota radiale di un arco, di un cerchio, di un muro curvo o del bordo curvo di un solaio',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         'Posizionate la quota radiale in Archicad e leggetela con <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, che restituisce come Archicad l’ha salvata. Quei valori sono ciò che serve a un comando di creazione.',
-    'Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile':
-        'Impostare i valori dei modificatori del profilo, o la larghezza e l\'altezza allungate, di un muro, una trave o un pilastro che usa un profilo',
-    'Read them with <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. To change them, change the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad.':
-        'Leggeteli con <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. Per cambiarli, modificate il profilo con <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (una copia per questi elementi, o il profilo stesso), oppure impostateli nelle impostazioni dell\'elemento in Archicad.',
     'Move a window or door into another wall': 'Spostare una finestra o una porta in un altro muro',
     'Delete it and create it in the other wall with <a href="../archicad-addon/#CreateWindows">CreateWindows</a> or <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; a favorite (<code>favoriteName</code>) gives it the same settings.':
         'Eliminatela e createla nell’altro muro con <a href="../archicad-addon/#CreateWindows">CreateWindows</a> o <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; un preferito (<code>favoriteName</code>) le dà le stesse impostazioni.',

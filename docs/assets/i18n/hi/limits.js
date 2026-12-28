@@ -127,10 +127,6 @@
         'किसी arc, circle, curved wall या curved slab edge का radial dimension बनाना',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         'Radial dimension को Archicad में रखें और <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> से पढ़ें, जो बताता है कि Archicad ने उसे कैसे store किया। Create command को यही readings चाहिए।',
-    'Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile':
-        'Profile इस्तेमाल करने वाली wall, beam या column के profile modifier values, या stretched width और height set करना',
-    'Read them with <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. To change them, change the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad.':
-        'इन्हें <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a> से पढ़ें। बदलने के लिए profile को <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> से बदलें (इन elements के लिए एक copy, या profile खुद), या Archicad में element की settings में set करें।',
     'Move a window or door into another wall': 'किसी window या door को दूसरी wall में ले जाना',
     'Delete it and create it in the other wall with <a href="../archicad-addon/#CreateWindows">CreateWindows</a> or <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; a favorite (<code>favoriteName</code>) gives it the same settings.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateWindows">CreateWindows</a> या <a href="../archicad-addon/#CreateDoors">CreateDoors</a> से दूसरी wall में फिर से बनाएँ; एक favorite (<code>favoriteName</code>) उसे वही settings देता है।',

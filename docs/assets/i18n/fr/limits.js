@@ -130,10 +130,6 @@
         'Créer une cote de rayon d’un arc, d’un cercle, d’un mur courbe ou d’un bord de dalle courbe',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         'Placez la cote de rayon dans Archicad et lisez-la avec <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, qui renvoie la façon dont Archicad l’a enregistrée. Ce sont ces valeurs dont une commande de création a besoin.',
-    'Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile':
-        'Définir les valeurs des modificateurs de profil, ou la largeur et la hauteur étirées, d\'un mur, d\'une poutre ou d\'un poteau qui utilise un profil',
-    'Read them with <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. To change them, change the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad.':
-        'Lisez-les avec <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. Pour les changer, modifiez le profil avec <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (une copie pour ces éléments, ou le profil lui-même), ou réglez-les dans les paramètres de l\'élément dans Archicad.',
     'Move a window or door into another wall': 'Déplacer une fenêtre ou une porte dans un autre mur',
     'Delete it and create it in the other wall with <a href="../archicad-addon/#CreateWindows">CreateWindows</a> or <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; a favorite (<code>favoriteName</code>) gives it the same settings.':
         'Supprimez-la et créez-la dans l’autre mur avec <a href="../archicad-addon/#CreateWindows">CreateWindows</a> ou <a href="../archicad-addon/#CreateDoors">CreateDoors</a> ; un favori (<code>favoriteName</code>) lui donne les mêmes réglages.',
