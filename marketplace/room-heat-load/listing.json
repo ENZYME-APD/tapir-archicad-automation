@@ -9,6 +9,24 @@
     "entry": "RoomHeatLoad.py",
     "versions": [
         {
+            "version": "1.2.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Reads the model only when you press Read model. Every table sorts by any column and leads to its rooms or elements in Archicad on a double-click, and every input explains itself on hover. Constructions open into their layers, where you can enter or pick a missing thermal conductivity. One list of model problems. Windows, doors and curtain walls can take their U-value per element from a property. Results go to a property picked by group and search, or a new one, in one Undo step; each room's type and temperature can be stored in its zone. Curtain walls count on every storey they reach, and a shell is the roof only of the rooms it lies over. The heat loss to the ground follows EN ISO 13370 more closely (courtyards, unheated rooms beside the building, external walls). The infiltration is shared out by each room's area to outside air and the ground, and unheated rooms have their own air change. An input counts as your entry once you type it, the report lists the method's simplifications, and entries are kept per project file. German texts use German Archicad's terms."
+        },
+        {
+            "version": "1.1.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Shells are read as roofs, so a hall covered by a shell gets the shell's construction instead of the tiled roof above it; a terrain mesh whose level is more than 3 m below or 8 m above a room's floor is no longer taken as the ground there, and the project's ground level is used instead."
+        },
+        {
+            "version": "1.1.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Works on large real projects: reads only what the current view shows (layer combination and renovation filter); zones that hold other zones (plot, gross area) and zone categories you mark are no longer taken as rooms or neighbours; room types can be set per zone category; linings, plaster walls and screeds drawn as elements of their own count together with the wall or slab behind them; the rooms above and below are found by height, not by storey number; ceiling or floor area with a slab but no zone beyond is no longer counted as outside air; the ground level comes from the terrain meshes, also on hidden layers; B' is worked out per building; the ventilation uses Archicad's zone volume; the external outline is built where short edges made it fail; only the picked rooms and their unheated neighbours are worked out."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",

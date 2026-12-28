@@ -101,6 +101,9 @@ void MoveElementToDrawIndex (const API_Elem_Head& head, Int32 target);
 // Optional "layerIndex" of the Create* commands: puts the new element on that layer instead of the layer
 // of the favorite or of the tool defaults. Returns an error response for a missing or locked layer.
 GS::Optional<GS::ObjectState> ApplyLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element);
+// The same for the commands whose layerIndex takes effect only when it is positive: 0 or a negative index
+// keeps the layer of the favorite or of the tool defaults.
+GS::Optional<GS::ObjectState> ApplyPositiveLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element);
 
 class CreateColumnsCommand : public CreateElementsCommandBase
 {
@@ -144,6 +147,12 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
 // (API_ArcID) whose whole flag is set, list it among the arcs too and make an Arc favorite of it (seen
 // in Archicad 26, 29 and 30). This answers API_CircleID for such an arc, so a circle stays a Circle.
 API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element);
+
+// The reason an Arc with these angles (radians) would be no arc, or empty when it is one. Archicad keeps an
+// end angle a whole turn from the beginning as the beginning itself, so a full turn (0 to 2*pi) became an arc
+// of zero length that answered success (#4366); equal angles make the same. CreateArcs and SetDetailsOfElements
+// refuse both.
+GS::UniString GetDegenerateArcSweepReason (double begAngle, double endAngle);
 
 // Compares the polygon memo parts of a Zone or a Mesh given back to PutElementBack: the corners of
 // each contour in order (a start at another corner of the same contour counts as the same, as
@@ -309,8 +318,15 @@ public:
     // which ACAPI_Element_Create does not take from the header of a railing (#3146).
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 
+protected:
+    // The bottom (absolute, as GetDetailsOfElements' zCoordinate) an item asks for on the story it goes to,
+    // read back after the creation (#4518); none when the item does not say it.
+    virtual GS::Optional<double> GetRequestedBottom (const GS::ObjectState& data, short story, const Stories& stories) const;
+
 private:
-    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const;
+    // itemStories gets the story of each item, in the order of the request; it stays empty when the
+    // stories could not be read.
+    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl, std::vector<short>& itemStories) const;
 };
 
 // Whether a railing that ACAPI_Element_Create answered NoError for is really in the project:
@@ -318,6 +334,14 @@ private:
 // favorite whose posts, rails and panels were library parts not loaded in the project, and then
 // had no such railing (#3206). Shared by CreateRailings and RecreateRailings.
 bool IsRailingInProject (const API_Guid& railingGuid);
+
+// Puts a railing on story floorInd with its bottom at absoluteBottom (the zCoordinate of GetDetailsOfElements)
+// and reads it back, each time after the undo step of the change, as a railing's bottomOffset reads as before
+// inside it. Archicad put a railing created with another story active on the active story, and kept a
+// railing's bottomOffset relative to its old story when its home story was changed (#4518), so a railing that
+// is elsewhere is moved there, at most twice. Returns where the railing is when it is not there in the end,
+// empty when it is. Called outside every undo step; it opens its own.
+GS::UniString PlaceRailingOnStory (const API_Guid& railingGuid, short floorInd, double absoluteBottom, const Stories& stories);
 
 // Railings along a 3D reference polyline with arc segments. Derived from CreateRailingsCommand for its
 // Execute, which creates each railing with its home story made active.

@@ -9,6 +9,12 @@
     "entry": "PropertyValueImporter.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "A text value that differs only as text, such as 007 and 7 or 1.0 and 1, is now listed and written; it was taken for the same number and skipped."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

@@ -1,0 +1,300 @@
+{
+  "title": "ChangeLibraryPartOfElements changes the library part of an Object to a placeable Object part outside the Model Element (a revision table's subtype), on the floor plan and on a master layout, from the master layout window and from the floor plan (#4477)",
+  "minTapir": "3.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "the Documentation Element, the parent of the built-in Label subtype (by its main GUID, the same in every language), where a revision table's subtype is, outside the Model Element",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "libraryParts": [ { "unId": "{BDB8C3EE-4019-46C8-91D0-7A8DE0A5EC6D}-{00000000-0000-0000-0000-000000000000}" } ] },
+      "save": { "docElement": "libraryParts[0].parentUnId" },
+      "expect": [
+        { "path": "libraryParts[0].parentUnId", "contains": "}-{", "name": "the Label subtype names its parent's unique ID" }
+      ]
+    },
+    {
+      "id": "own object library parts, below the Documentation Element (not the Model Element)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Object 4477 A",
+            "parentId": "${docElement}",
+            "type": "Object",
+            "path": "TapirCheckLibPart4477/Tapir Check Object 4477 A.gsm",
+            "a": 0.04,
+            "b": 0.02,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.02"
+          },
+          {
+            "name": "Tapir Check Object 4477 B",
+            "parentId": "${docElement}",
+            "type": "Object",
+            "path": "TapirCheckLibPart4477/Tapir Check Object 4477 B.gsm",
+            "a": 0.04,
+            "b": 0.02,
+            "script2D": "CIRCLE2 0, 0, A",
+            "script3D": "BLOCK A, B, 0.03"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 2, "name": "one answer per part" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part A created" },
+        { "path": "libraryParts[1].path", "exists": true, "name": "object part B created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the parts are placeable Objects",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "Tapir Check Object 4477 A" }, { "name": "Tapir Check Object 4477 B" } ] },
+      "expect": [
+        { "path": "libraryParts[0].typeId", "eq": "Object", "name": "part A: an Object" },
+        { "path": "libraryParts[0].isPlaceable", "eq": true, "name": "part A: placeable" },
+        { "path": "libraryParts[1].typeId", "eq": "Object", "name": "part B: an Object" },
+        { "path": "libraryParts[1].isPlaceable", "eq": true, "name": "part B: placeable" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the parts are not Model Elements, which the Object search of main only finds",
+      "command": "IsLibraryPartSubtypeOf",
+      "creates": false,
+      "params": {
+        "libraryParts": [ { "name": "Tapir Check Object 4477 A" }, { "name": "Tapir Check Object 4477 B" } ],
+        "ancestor": { "unId": "{103E8D2C-8230-42E1-9597-46F84CCE28C0}-{00000000-0000-0000-0000-000000000000}" },
+        "matchAncestorByMainId": true
+      },
+      "expect": [
+        { "path": "results[0].isSubtypeOf", "eq": false, "name": "part A is outside the Model Element" },
+        { "path": "results[1].isSubtypeOf", "eq": false, "name": "part B is outside the Model Element" }
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "subsetsData": [ { "name": "Tapir check 4477 subset" } ] },
+      "save": { "subset": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "id of the new subset" }
+      ]
+    },
+    {
+      "id": "layout on a new master layout",
+      "command": "CreateLayout",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "layoutsData": [
+          { "layoutName": "Tapir check 4477 layout", "parentNavigatorItemId": { "guid": "${subset}" }, "masterLayoutName": "Tapir check 4477 master", "paperWidth": 420, "paperHeight": 297 }
+        ]
+      },
+      "save": { "layoutDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].error", "exists": false, "name": "created" }
+      ]
+    },
+    {
+      "id": "its master layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${layoutDb}" } } ] },
+      "save": { "master": "layoutSettings[0].masterNavigatorItemId.guid", "masterDb": "layoutSettings[0].masterLayoutDatabaseId.guid" },
+      "expect": [
+        { "path": "layoutSettings[0].masterLayoutName", "eq": "Tapir check 4477 master", "name": "the master layout of the new layout" }
+      ]
+    },
+    {
+      "id": "control: object on the floor plan",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          { "libraryPartName": "Tapir Check Object 4477 A", "coordinates": { "x": 980.0, "y": 980.0, "z": 0.0 } }
+        ]
+      },
+      "save": { "planObject": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "floor plan object created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "control: change the floor plan object to part B",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${planObject}" }, "libraryPart": { "name": "Tapir Check Object 4477 B" }, "keepParameters": true, "keepSize": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "floor plan object changed" }
+      ]
+    },
+    {
+      "id": "control: the floor plan object has part B",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${planObject}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Object 4477 B", "name": "floor plan object has the new part" }
+      ]
+    },
+    {
+      "id": "object on the master layout",
+      "command": "CreateObjects",
+      "params": {
+        "databaseId": { "guid": "${masterDb}" },
+        "objectsData": [
+          { "libraryPartName": "Tapir Check Object 4477 A", "coordinates": { "x": 0.1, "y": 0.08, "z": 0.0 } }
+        ]
+      },
+      "save": { "masterObject": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "master layout object created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the master layout object has part A",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${masterObject}" } } ], "readFromOtherDatabases": true },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Object", "name": "an Object" },
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Object 4477 A", "name": "created with part A" }
+      ]
+    },
+    {
+      "id": "open the master layout window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "databaseId": { "guid": "${masterDb}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "master layout window open" }
+      ]
+    },
+    {
+      "id": "master layout window: change the object to the part it has",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${masterObject}" }, "libraryPart": { "name": "Tapir Check Object 4477 A" }, "keepParameters": true, "keepSize": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "its own part is accepted in the master layout window" }
+      ]
+    },
+    {
+      "id": "master layout window: change the object to part B",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${masterObject}" }, "libraryPart": { "name": "Tapir Check Object 4477 B" }, "keepParameters": true, "keepSize": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "changed in the master layout window" }
+      ]
+    },
+    {
+      "id": "master layout window: the object has part B",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${masterObject}" } } ], "readFromOtherDatabases": true },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Object 4477 B", "name": "part B kept" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true, "name": "floor plan open" }
+      ]
+    },
+    {
+      "id": "reported case, from the floor plan: change the master layout object to the part it has",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${masterObject}" }, "libraryPart": { "name": "Tapir Check Object 4477 B" }, "keepParameters": true, "keepSize": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "its own part is accepted from the floor plan" }
+      ]
+    },
+    {
+      "id": "reported case, from the floor plan: change the master layout object to part A",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${masterObject}" }, "libraryPart": { "name": "Tapir Check Object 4477 A" }, "keepParameters": true, "keepSize": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "changed from the floor plan" }
+      ]
+    },
+    {
+      "id": "reported case, from the floor plan: the master layout object has part A",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${masterObject}" } } ], "readFromOtherDatabases": true },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Object 4477 A", "name": "part A kept" }
+      ]
+    },
+    {
+      "id": "the floor plan is still the current window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan", "name": "front window unchanged" }
+      ]
+    },
+    {
+      "id": "the floor plan is the current database again",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${planObject}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].fromOtherDatabase", "exists": false, "name": "floor plan object read in full without readFromOtherDatabases" },
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Object 4477 B", "name": "floor plan object still has part B" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${planObject}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${subset}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${master}" } } ] } }
+  ]
+}

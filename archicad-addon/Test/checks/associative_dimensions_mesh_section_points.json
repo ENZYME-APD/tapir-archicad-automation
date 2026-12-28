@@ -1,0 +1,219 @@
+{
+  "title": "CreateAssociativeDimensions attaches a dimension to the points of a mesh in a section with nodeType 700, and the dimension follows the mesh",
+  "minTapir": "3.0.1",
+  "requiresEmpty": ["CutPlane", "Mesh", "Dimension"],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "a mesh with a hole and two level lines",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "floorIndex": 0,
+            "level": 0,
+            "skirtType": "SolidBodyWithSkirt",
+            "skirtLevel": -1,
+            "polygonCoordinates": [
+              {"x": 960, "y": 960, "z": 0},
+              {"x": 970, "y": 960, "z": 1},
+              {"x": 970, "y": 970, "z": 2},
+              {"x": 960, "y": 970, "z": 0.5}
+            ],
+            "holes": [
+              {
+                "polygonCoordinates": [
+                  {"x": 962, "y": 962, "z": 0.3},
+                  {"x": 964, "y": 962.1, "z": 0.4},
+                  {"x": 964.2, "y": 964, "z": 0.6},
+                  {"x": 962.2, "y": 964.2, "z": 0.8}
+                ]
+              }
+            ],
+            "sublines": [
+              {
+                "coordinates": [{"x": 966, "y": 962, "z": 3}, {"x": 966.5, "y": 965, "z": 3.2}, {"x": 967, "y": 968, "z": 3.5}]
+              },
+              {"coordinates": [{"x": 968, "y": 961, "z": 1.5}, {"x": 968.5, "y": 969, "z": 1.7}]}
+            ]
+          }
+        ]
+      },
+      "save": {"mesh": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "the vertex ids of the mesh",
+      "command": "GetPolygonVertexIdsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${mesh}"}}]},
+      "save": {
+        "outline2": "polygonVertexIdsOfElements[0].contours[0].points[1].vertexId",
+        "hole2": "polygonVertexIdsOfElements[0].contours[1].points[1].vertexId"
+      },
+      "expect": [
+        {
+          "path": "polygonVertexIdsOfElements[0].contours[1].points[1].coordinate.x",
+          "approx": 964,
+          "tol": 1e-06,
+          "name": "the second point of the hole"
+        }
+      ]
+    },
+    {
+      "id": "a section looking at the mesh",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": {"x": 955, "y": 955},
+            "endCoordinate": {"x": 975, "y": 955},
+            "depth": 30,
+            "name": "TapirCheck mesh points",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": {"section": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "its database",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${section}"}}]},
+      "save": {"db": "detailsOfElements[0].databaseId.guid"}
+    },
+    {
+      "id": "the section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"databaseId": {"guid": "${db}"}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the section element of the mesh",
+      "command": "GetSectionElements",
+      "creates": false,
+      "params": {},
+      "save": {"sect": "sectionElements[0].sectionElementId.guid"},
+      "expect": [
+        {"path": "sectionElements", "len": 1, "name": "only the mesh is in the section"},
+        {"path": "sectionElements[0].ownerElementId.guid", "eq": "${mesh}", "name": "it belongs to the mesh"}
+      ]
+    },
+    {
+      "id": "a level dimension to a hole point, an outline point, the last and the first level line point, from the lowest to the highest",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Elevation",
+            "referencePoint": {"x": 960, "y": 7},
+            "direction": {"x": 0, "y": 1},
+            "witnessPoints": [
+              {"elementId": {"guid": "${sect}"}, "nodeType": 700, "nodeStatus": 64, "nodeId": "${hole2}"},
+              {"elementId": {"guid": "${sect}"}, "nodeType": 700, "nodeStatus": 64, "nodeId": "${outline2}"},
+              {"elementId": {"guid": "${sect}"}, "nodeType": 700, "nodeStatus": 128, "nodeId": 5},
+              {"elementId": {"guid": "${sect}"}, "nodeType": 700, "nodeStatus": 128, "nodeId": 1}
+            ]
+          }
+        ]
+      },
+      "save": {"dim": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "created and attached"}]
+    },
+    {
+      "id": "where its points are",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${dim}"}}]},
+      "expect": [
+        {
+          "path": "dimensionsData[0].witnessPoints[0].coordinate.y",
+          "approx": 0.4,
+          "tol": 0.0001,
+          "name": "at the mesh: point 1"
+        },
+        {
+          "path": "dimensionsData[0].witnessPoints[1].coordinate.y",
+          "approx": 1,
+          "tol": 0.0001,
+          "name": "at the mesh: point 2"
+        },
+        {
+          "path": "dimensionsData[0].witnessPoints[2].coordinate.y",
+          "approx": 1.7,
+          "tol": 0.0001,
+          "name": "at the mesh: point 3"
+        },
+        {
+          "path": "dimensionsData[0].witnessPoints[3].coordinate.y",
+          "approx": 3,
+          "tol": 0.0001,
+          "name": "at the mesh: point 4"
+        },
+        {"path": "dimensionsData[0].staticDimension", "eq": false, "name": "at the mesh: attached"}
+      ]
+    },
+    {
+      "id": "the mesh 1 m up",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {"elementsWithMoveVectors": [{"elementId": {"guid": "${mesh}"}, "moveVector": {"x": 0, "y": 0, "z": 1}}]},
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "moved"}]
+    },
+    {
+      "id": "rebuild the section",
+      "command": "RebuildCurrentDatabase",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "where its points are after the move",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${dim}"}}]},
+      "expect": [
+        {
+          "path": "dimensionsData[0].witnessPoints[0].coordinate.y",
+          "approx": 1.4,
+          "tol": 0.0001,
+          "name": "1 m up: point 1"
+        },
+        {
+          "path": "dimensionsData[0].witnessPoints[1].coordinate.y",
+          "approx": 2,
+          "tol": 0.0001,
+          "name": "1 m up: point 2"
+        },
+        {
+          "path": "dimensionsData[0].witnessPoints[2].coordinate.y",
+          "approx": 2.7,
+          "tol": 0.0001,
+          "name": "1 m up: point 3"
+        },
+        {
+          "path": "dimensionsData[0].witnessPoints[3].coordinate.y",
+          "approx": 4,
+          "tol": 0.0001,
+          "name": "1 m up: point 4"
+        },
+        {"path": "dimensionsData[0].staticDimension", "eq": false, "name": "1 m up: attached"}
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    }
+  ]
+}

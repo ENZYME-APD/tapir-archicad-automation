@@ -1,0 +1,213 @@
+{
+  "title": "ModifyLabels with only midCoordinate moves the break point of a label's leader line, its begin and end points kept, on the floor plan and in a Section window, without closing Archicad (#4539)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "[floor plan: text label with a leader line]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text",
+            "text": "Tapir check 4539 plan",
+            "floorInd": 0,
+            "leaderLine": { "hasLeaderLine": true },
+            "begCoordinate": { "x": 1453.5, "y": 1402.455 },
+            "midCoordinate": { "x": 1454.0, "y": 1402.05 },
+            "endCoordinate": { "x": 1454.3, "y": 1402.05 }
+          }
+        ]
+      },
+      "save": { "planLabel": "elements[0].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "floor plan: where Archicad placed it",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${planLabel}" } } ] },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "it has a leader line" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1453.5, "name": "begin x as given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1402.455, "name": "begin y as given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 1454.0, "name": "mid x as given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 1402.05, "name": "mid y as given" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1454.3, "name": "end x as given" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1402.05, "name": "end y as given" }
+      ]
+    },
+    {
+      "id": "[floor plan: midCoordinate alone]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${planLabel}" }, "midCoordinate": { "x": 1454.1, "y": 1403.045 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "break point moved" }
+      ]
+    },
+    {
+      "id": "floor plan: read the label back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${planLabel}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 1454.1, "name": "mid x as given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 1403.045, "name": "mid y as given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1453.5, "name": "begin x kept" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1402.455, "name": "begin y kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1454.3, "name": "end x kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1402.05, "name": "end y kept" },
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "leader line kept" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir check 4539 plan", "name": "text kept" }
+      ]
+    },
+    {
+      "id": "section to draw the label in",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1460.0, "y": 1440.0 }, "endCoordinate": { "x": 1470.0, "y": 1440.0 }, "depth": 3.0, "name": "TapirCheck 4539 section", "floorIndex": 0 }
+        ]
+      },
+      "save": { "sectionGuid": "elements[0].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the section's own database",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionGuid}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" }
+      ]
+    },
+    {
+      "id": "the Section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${sectionDb}" } },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "[section: text label with a leader line, the points of the report]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text",
+            "text": "Tapir check 4539 section",
+            "leaderLine": { "hasLeaderLine": true },
+            "begCoordinate": { "x": 53.5, "y": 2.455 },
+            "midCoordinate": { "x": 54.0, "y": 2.05 },
+            "endCoordinate": { "x": 54.3, "y": 2.05 }
+          }
+        ]
+      },
+      "save": { "sectionLabel": "elements[0].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "[section: all three points given, the reporter's workaround]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          {
+            "elementId": { "guid": "${sectionLabel}" },
+            "begCoordinate": { "x": 53.5, "y": 2.455 },
+            "midCoordinate": { "x": 53.75, "y": 2.75 },
+            "endCoordinate": { "x": 53.85, "y": 2.75 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "leader line re-pointed" }
+      ]
+    },
+    {
+      "id": "section: read the re-pointed label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionLabel}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 53.5, "name": "begin x as given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 2.455, "name": "begin y as given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 53.75, "name": "mid x as given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 2.75, "name": "mid y as given" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 53.85, "name": "end x as given" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 2.75, "name": "end y as given" }
+      ]
+    },
+    {
+      "id": "[section: midCoordinate alone, the reported case]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${sectionLabel}" }, "midCoordinate": { "x": 54.1, "y": 3.045 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "break point moved" }
+      ]
+    },
+    {
+      "id": "section: read the label back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionLabel}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 54.1, "name": "mid x as given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 3.045, "name": "mid y as given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 53.5, "name": "begin x kept" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 2.455, "name": "begin y kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 53.85, "name": "end x kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 2.75, "name": "end y kept" },
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "leader line kept" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    }
+  ]
+}

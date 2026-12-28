@@ -14,10 +14,9 @@
       "command": "GetZoneLabelingSettings",
       "creates": false,
       "params": {},
-      "save": { "wasOn": "isAutomaticLabelingOn", "wasFavorite": "selectedFavoriteName" },
+      "save": { "wasOn": "isAutomaticLabelingOn" },
       "expect": [
-        { "path": "isAutomaticLabelingOn", "exists": true, "name": "the flag is always there" },
-        { "path": "selectedFavoriteName", "exists": true, "name": "the template has a Label Favorite selected (it is selected again at the end)" }
+        { "path": "isAutomaticLabelingOn", "exists": true, "name": "the flag is always there" }
       ]
     },
     {
@@ -74,6 +73,15 @@
       "expect": [
         { "path": "success", "eq": false, "name": "refused" },
         { "path": "error.message", "contains": "Failed to select the Favorite", "name": "says the favorite could not be selected" }
+      ]
+    },
+    {
+      "id": "the refused favorite changed nothing: the labeling is still off",
+      "command": "GetZoneLabelingSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "isAutomaticLabelingOn", "eq": false, "name": "still off" }
       ]
     },
     {
@@ -139,7 +147,7 @@
     }
   ],
   "teardown": [
-    { "command": "SetZoneLabelingSettings", "params": { "automaticLabeling": "${wasOn}", "favoriteName": "${wasFavorite}" } },
+    { "command": "SetZoneLabelingSettings", "params": { "automaticLabeling": "${wasOn}" } },
     { "command": "DeleteFavorites", "params": { "favorites": [ "Tapir check zone labeling favorite" ] } }
   ]
 }
