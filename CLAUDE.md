@@ -142,7 +142,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
                          Scripts page catalogue (generate_catalogue.py), its download counts from
-                         jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
+                         jsDelivr's public statistics (generate_script_downloads.py), who can be supported on GitHub
+                         Sponsors (generate_sponsors.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
                          the API limits page's rows and their translations from docs/limits/rows/
                          (generate_limits_page.py; its --check runs in the tools tests),
@@ -1385,7 +1386,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   manual runs then read jsDelivr's daily hits of each version's entry file
   (`tools/generate_script_downloads.py`) into `script-downloads.json` on the same branch, kept day by day
   as jsDelivr keeps only a rolling window, and every run adds the totals to `catalogue.json` as each
-  script's `downloads`; an answer it does not expect keeps the counts read before. Every run also
+  script's `downloads`; an answer it does not expect keeps the counts read before. Every run then asks
+  GitHub which of the people Tapir credits (the top contributors, the marketplace authors and the About
+  page's list) have a public GitHub Sponsors page (`tools/generate_sponsors.py`): `sponsors.json`, read by
+  the Community page ("Support the people behind Tapir" and the profiles), and `"sponsors": true` on the
+  author in `catalogue.json`, which the script's page and the Script Manager turn into a link. Nobody keeps a
+  list by hand, it reads no amount or sponsor, and a failed call keeps the people read before. Every run also
   writes `next-release.json` with `tools/release_notes.py --json` (after regenerating the command reference
   in a throwaway worktree, so new commands count), for the Roadmap page's "Coming on Monday". Every run also
   writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of

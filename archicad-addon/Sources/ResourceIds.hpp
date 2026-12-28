@@ -269,6 +269,9 @@
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_OPEN_ON_GITHUB       26
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_REMOVE               27
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY  28
+// The link to the author's GitHub Sponsors page in the details, on Marketplace too, and its tooltip
+#define ID_LOCAL_SCRIPT_STRINGS_SPONSOR_LINK              29
+#define ID_LOCAL_SCRIPT_STRINGS_TIP_SPONSOR               30
 
 #define ID_AUTOUPDATE_STRINGS           32011
 #define ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE 1

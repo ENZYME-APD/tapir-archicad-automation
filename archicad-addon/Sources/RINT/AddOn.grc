@@ -229,6 +229,8 @@
 /* [ 26] */ "Open on GitHub"
 /* [ 27] */ "Remove"
 /* [ 28] */ "Assign Shortcut... (%T)"
+/* [ 29] */ "Support on GitHub Sponsors"
+/* [ 30] */ "Open the GitHub Sponsors page of %T in your browser"
 }
 
 'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
