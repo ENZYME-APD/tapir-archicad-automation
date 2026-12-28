@@ -4993,7 +4993,7 @@
             },
             "oldNavigatorItemId": {
                 "$ref": "#/NavigatorItemId",
-                "description": "The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad."
+                "description": "The old subset, now empty. Delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad."
             }
         },
         "additionalProperties": false,
