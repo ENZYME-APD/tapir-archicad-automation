@@ -596,8 +596,6 @@
 /* [  6] */ "click to show"
 /* [  7] */ "Tapir has done nothing in this project yet"
 /* [  8] */ "Light Up What Tapir Changes"
-/* [  9] */ "Tapir Website"
-/* [ 10] */ "What Tapir did"
 }
 
 'STR#' ID_REPORT_STRINGS "Tapir Report Window Strings" {
@@ -642,7 +640,7 @@
 4    ""        VersionText
 }
 
-'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  418  30  "Tapir Palette"  {
+'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  446  30  "Tapir Palette"  {
 /* [  1] */ IconButton                 0   1  28  28    ID_TAPIR_LOGO_MINI noFrame
 /* [  2] */ UserControl               28   0 270  30    263
 /* [  3] */ IconButton               298   1  28  28    ID_RUN_BUTTON_ICON noFrame
@@ -651,7 +649,8 @@
 /* [  6] */ IconButton               354   1  28  28    ID_EDIT_BUTTON_ICON noFrame
 /* [  7] */ UserItem                  28   0 270  30
 /* [  8] */ UserItem                 298   1  28  28
-/* [  9] */ UserItem                 410   0   8  30
+/* [  9] */ UserItem                 438   0   8  30
+/* [ 10] */ IconButton               410   1  28  28    ID_MORE_BUTTON_ICON noFrame
 }
 
 'DLGH' ID_PALETTE Tapir_Palette {
@@ -664,6 +663,7 @@
 7    ""        ProgressText
 8    ""        ProgressStop
 9    "Drag to make the palette wider or narrower"        ResizeHandle
+10   "What Tapir did"                  MoreButton
 }
 
 'GDLG' ID_SCRIPT_MANAGER Palette | leftCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
