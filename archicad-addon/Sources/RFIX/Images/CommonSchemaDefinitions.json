@@ -10110,13 +10110,8 @@
             },
             "nominalWidth": {
                 "type": "number",
-                "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
-                "minimum": 0.0,
-                "not": {
-                    "enum": [
-                        0.0
-                    ]
-                }
+                "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns). The value the curtain wall already has, also the 0 a curtain wall made with the tool defaults reads, changes nothing; any other value is written and read back, and the item fails when Archicad did not keep it.",
+                "minimum": 0.0
             },
             "cornerFrame": {
                 "$ref": "#/CurtainWallFrameSettings",
