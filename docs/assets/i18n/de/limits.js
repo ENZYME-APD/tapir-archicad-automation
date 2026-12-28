@@ -300,6 +300,10 @@
         'Eine gespeicherte Kombination der Model View Options ändern, umbenennen oder anlegen',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Lesen Sie die Kombinationen mit <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; ändern Sie die Optionen des aktuellen Fensters mit <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        'Eine Kombination der Model View Options über eine Kennung ansprechen, die beim Umbenennen gleich bleibt',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        'Verwenden Sie ihren Namen: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> und <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> nehmen ihn an und liefern den Index, den <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> braucht. <code>modelViewOptionId</code> lassen sie weg, da es keine gibt.',
     'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
         'Ändern, welche Geländerkomponenten der Grundriss zeigt (Model View Options &gt; Railing Options)',
     'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
