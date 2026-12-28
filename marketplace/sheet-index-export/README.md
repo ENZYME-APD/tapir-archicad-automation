@@ -8,15 +8,17 @@ and the changes of that revision, so you can save a sheet index as a spreadsheet
 1. Open the project and run the script. It reads the Layout Book and the revisions and lists one
    row per layout, in Layout Book order; master layouts are left out.
 2. The columns are *Subset* (the path of the subsets the layout is in), *Number*, *Name*, *Size*
-   (the paper size, named when it is an ISO A or B size, e.g. `A1 landscape (841 × 594 mm)`),
-   *Revision* and *Status* of the layout's current revision, and *Changes* (the IDs and
+   (the paper size, named when it is an ISO size from A0 to A6 or B0 to B6, e.g.
+   `A1 landscape (841 × 594 mm)`), *Revision* and *Status* of the layout's current revision, and *Changes* (the IDs and
    descriptions of that revision's changes).
 3. *Save as...* saves the list as an Excel workbook (`.xlsx`) or a CSV file.
 4. *Copy to clipboard* copies the list with its headings, to paste into a spreadsheet.
 5. *Read again* reads the Layout Book again.
 
 The current revision of a layout is its revision that is not issued yet, or else the last one
-issued. Without Revision Management the revision columns stay empty.
+issued. Changes on a layout that was not issued since are listed with the status *Actual*; as long
+as Archicad has no revision for them, *Revision* stays empty. Without Revision Management the
+revision columns stay empty.
 
 ## Settings
 

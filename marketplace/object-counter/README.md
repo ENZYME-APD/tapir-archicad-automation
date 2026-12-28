@@ -8,7 +8,8 @@ for example a fixture's load, and saves the table as CSV or Excel.
 
 1. Run the script.
 2. Under *What to count*, tick the element types to count. Under *Elements*, choose *Whole
-   project*, *Current story* or *Selection*.
+   project*, *Current story* or *Selection*. The current story has the elements that stand on it,
+   not those of other stories that its floor plan also shows.
 3. To sum a parameter, type its GDL name or its name in the settings dialog in *Sum the GDL
    parameter*.
 4. Press *Count*. The list has one row per story, zone, type and library part, with the count
@@ -18,9 +19,11 @@ for example a fixture's load, and saves the table as CSV or Excel.
    With no row selected, every counted element is selected.
 6. *Save as...* saves the table as a CSV file or an Excel workbook (`.xlsx`).
 
-How the zone is found: an object or lamp is in the zone that contains its origin on its story.
-A door or window is in a zone on either side of its wall. When zones overlap, the smallest one
-wins.
+How the zone is found: an object or lamp is in the zone that contains its origin on its story, the
+zone's edge included, as for a socket on the wall. A door or window is in a zone on either side of
+its wall. When that gives several zones, as for a door between two rooms or where zones overlap,
+the smallest one wins, so every element is counted once. Two zones with the same number and name
+have their own rows.
 
 ## Settings
 
@@ -36,7 +39,8 @@ file, where you choose in the save dialog; its default name is `Object count <da
 
 ## Limits
 
-- Curved zone edges are taken as straight lines.
+- Run it with the floor plan or the 3D window in front. With a worksheet, a section or a layout in
+  front Archicad does not list the project's elements, and the script says so.
 - Elements whose position cannot be found are listed under *(position unknown)*, and those
   outside every zone under *(no zone)*.
 - Works in Archicad 25 to 30 with Tapir 1.8.0 or later. Electrical devices are counted only in

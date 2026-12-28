@@ -18,8 +18,8 @@ saves the schedule as CSV or Excel.
 2. Under *Flags*, set the *Circuit load over* limit and the *Phases out of balance by more than*
    percent.
 3. Press *Refresh*. The list has one row per board, with its circuits under it: description,
-   phases, voltage, connected load, the load per phase, voltage drop and cable length (the last
-   two only from electrical circuits). Flagged rows are red. *Apply* checks the flags again
+   phases, voltage, connected load, the load per phase and the cable length (only from electrical
+   circuits). Flagged rows are red. *Apply* checks the flags again
    after you change them.
 4. *Save as...* saves the schedule, with a *Total* row per board, as a CSV file or an Excel
    workbook (`.xlsx`).
@@ -43,7 +43,14 @@ default name is `Distribution boards <date> <time>.csv`.
 - Loads are shown in the unit Archicad or the load parameter uses; the script does not convert
   them.
 - With GDL symbols, the load per phase is only known when every symbol of the board has a phase
-  value. The voltage drop and cable length are left empty.
+  value. The cable length is left empty.
+- The voltage drop is not listed: what Archicad 30 gives add-ons under that name is the cable
+  length times the cross-section of the wiring type, whatever the load and the voltage of the
+  circuit, so it is not a voltage drop.
+- Archicad spreads the load of a sub-board evenly over the phases of the circuit that feeds it.
+- Run it with the floor plan or the 3D window in front, unless you read a selection. With a
+  worksheet, a section or a layout in front Archicad does not list the project's elements, and the
+  script says so.
 - Works in Archicad 25 to 30 with Tapir 1.8.0 or later. The electrical panels and circuits need
   Archicad 30. In older versions, use the GDL symbols source.
 - It needs the `utilities/` and `aclib/` folders of

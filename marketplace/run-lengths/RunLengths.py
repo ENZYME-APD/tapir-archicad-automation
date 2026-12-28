@@ -37,6 +37,15 @@ ROUTE_BATCH = 200
 EXPORT_HEADERS = ["Source", "Domain", "System or group", "Size", "Count", "Length (m)"]
 
 
+def require_floor_plan() -> None:
+    """ Archicad lists only the elements of the window in front: on a worksheet, a section or a layout
+    the project's elements would be missing from the answer without any error. """
+    window = run_tapir("GetCurrentWindowType").get("currentWindowType", "")
+    if window not in ("FloorPlan", "3DModel"):
+        raise ArchicadError(f"Bring the floor plan to the front and try again: with another window in front ({window}) "
+                            "Archicad does not list the elements of the project.")
+
+
 def distance(a: dict, b: dict) -> float:
     return math.sqrt((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2 + (a.get("z", 0.0) - b.get("z", 0.0)) ** 2)
 
@@ -60,7 +69,8 @@ def polyline_length(coordinates: list[dict], arcs: list[dict]) -> float:
 
 
 def ellipse_length(radius: float, ratio: float, begin: float, end: float) -> float:
-    """ The length of an arc of a circle (ratio 1) or, numerically, of an ellipse. """
+    """ The length of an arc of a circle (ratio 1) or, numerically, of an ellipse. Archicad gives an
+    ellipse by its half axis along x and the ratio of that one to the other half axis. """
     sweep = (end - begin) % (2.0 * math.pi)
     if sweep < 1e-9:
         sweep = 2.0 * math.pi
@@ -71,7 +81,7 @@ def ellipse_length(radius: float, ratio: float, begin: float, end: float) -> flo
     total = 0.0
     for i in range(steps):
         t = begin + (i + 0.5) * step
-        total += math.hypot(radius * math.sin(t), radius * ratio * math.cos(t)) * step
+        total += math.hypot(radius * math.sin(t), radius / ratio * math.cos(t)) * step
     return total
 
 
@@ -81,7 +91,10 @@ def drawing_length(element_type: str, details: dict) -> float:
     if element_type == "PolyLine":
         return polyline_length(details.get("coordinates", []), details.get("arcs", []))
     if element_type == "Arc":
-        return ellipse_length(details["radius"], details.get("ratio", 1.0), details["begAngle"], details["endAngle"])
+        begin, end = details["begAngle"], details["endAngle"]
+        if details.get("reflected"):  # a mirrored arc runs clockwise from its begin to its end
+            begin, end = end, begin
+        return ellipse_length(details["radius"], details.get("ratio", 1.0), begin, end)
     if element_type == "Circle":
         return ellipse_length(details["radius"], details.get("ratio", 1.0), 0.0, 2.0 * math.pi)
     return 0.0
@@ -197,6 +210,8 @@ class RunLengths:
 
     def calculate(self) -> None:
         notes: list[str] = []
+        if not self.only_selection.get():
+            require_floor_plan()
         with self.window.busy("Reading the stories..."):
             self._load_stories()
             floor = self.story_indices.get(self.story.get())
@@ -319,6 +334,10 @@ class RunLengths:
         circuit_total = None
         try:
             circuits = run_tapir("GetElectricalCircuits").get("electricalCircuits", [])
+            if circuits and floor is not None:
+                # a circuit has no story: it runs from its panel to devices on any story
+                notes.append("Electrical circuits are only counted with All stories.")
+                return rows, mep_total, None
             circuit_total = 0.0
             circuit_rows = []
             for circuit in circuits:
@@ -342,7 +361,8 @@ class RunLengths:
         elements = get_elements(scope, DRAWING_TYPES)
         if not elements:
             return [], 0.0
-        layers = {a["index"]: a["name"] for a in run_tapir("GetAttributesByType", {"attributeType": "Layer"}).get("attributes", [])}
+        # the name of the Archicad Layer is one unprintable character
+        layers = {a["index"]: "Archicad Layer" if a["name"] == "\x14" else a["name"] for a in run_tapir("GetAttributesByType", {"attributeType": "Layer"}).get("attributes", [])}
         line_types = {a["attributeId"]["guid"]: a["name"] for a in
                       run_tapir("GetAttributesByType", {"attributeType": "Line"}).get("attributes", [])}
         details = get_details_of_elements(elements, ["type", "floorIndex", "layerIndex", "details"])

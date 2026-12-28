@@ -845,8 +845,14 @@ class WallClearance:
             return False
         self.save_settings()
         with self.window.busy("Reading the elements..."):
-            element_ids = get_elements(settings["scope"], settings["kinds"])
+            # the filter of the current story goes by what the floor plan shows, not by the home story, so read all
+            on_story = settings["scope"] == "story"
+            element_ids = get_elements("project" if on_story else settings["scope"], settings["kinds"])
             details = get_details_of_elements(element_ids, ["type", "id", "floorIndex", "details"])
+            if on_story:
+                current = run_tapir("GetStories").get("actStory")
+                kept = [i for i, d in enumerate(details) if d.get("floorIndex") == current]
+                element_ids, details = [element_ids[i] for i in kept], [details[i] for i in kept]
             elements = []
             for element_id, detail in zip(element_ids, details):
                 d = detail.get("details") or {}
