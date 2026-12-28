@@ -1191,6 +1191,14 @@ GSErrCode Initialize (void)
             elementCommands, "1.8.0",
             "Changes the library part of the given Object, Lamp, Window, Door, Skylight, Zone and symbol Label elements to another library part of the same type (Wall End parts for wall ends), given by name, index or guid, e.g. to replace missing library parts with ones from the loaded libraries. The elements themselves (guid, properties, classifications) are kept. Components of stairs and railings are not supported, even when they are reported as Objects. Optionally keeps the values of the GDL parameters with the same name and type, and the size (A and B)."
         );
+        err |= RegisterCommand<GetStairSymbolParametersOfDefaultsCommand> (
+            elementCommands, "3.2.0",
+            "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog. The Archicad API does not give the symbols of a placed Stair."
+        );
+        err |= RegisterCommand<SetStairSymbolParametersOfDefaultsCommand> (
+            elementCommands, "3.2.0",
+            "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs). Only the given parameters are changed. They are read back: when Archicad does not keep one, the symbol is put back as it was and the failed execution result names the parameter. Placed Stairs do not change."
+        );
         err |= RegisterCommand<GetZoneStampOfDefaultsCommand> (
             elementCommands, "2.0.2",
             "Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its library part index, name and main guid, and whether it is missing from the loaded libraries, together with the Zone Category of the defaults and that category's own zone stamp. A project from a template of an older Archicad can carry a default zone stamp that is not loaded; Archicad then refuses every CreateZones call, which SetZoneStampOfDefaults fixes."
