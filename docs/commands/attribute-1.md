@@ -17,7 +17,7 @@ Parameters:
 - `attributeType` (AttributeType, required)
 
 
-Grasshopper: `GetAttributesByTypeComponent`, `PolylinesComponent`
+Grasshopper: `ArchicadOptionsValueList`, `GetAttributesByTypeComponent`, `PolylinesComponent`
 
 Example: [archicad-addon/Examples/Attribute/GetAttributesByType.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetAttributesByType.py): Lists the index, folder and name of every Layer of the project with GetAttributesByType.
 

@@ -155,8 +155,7 @@ Group: Project Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `projectInfoGroups` (array of object, required): The Project Info groups to create, in order. Each is added to the end of the group list.
-  - `name` (string, required): The name of the new group. It must not be used by another group.
+- `projectInfoGroups` (array of ProjectInfoGroupCreationData, required): The Project Info groups to create, in order. Each is added to the end of the group list.
 
 Returns:
 
@@ -236,7 +235,7 @@ Returns:
 - `skipNullFloor` (boolean, required): Floor indices above ground-floor level may start with 1 instead of 0.
 - `stories` (StoriesParameters, required)
 
-Grasshopper: `GetDetailsOfElementsComponent`, `GetStoriesComponent`
+Grasshopper: `ArchicadOptionsValueList`, `GetDetailsOfElementsComponent`, `GetStoriesComponent`
 
 Example: [archicad-addon/Examples/Project/GetStories.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetStories.py): Prints the stories of the project (index, name, level, height) with GetStories.
 
@@ -596,6 +595,11 @@ AutoTextName or ErrorItem: The display name of one autotext key, or an error.
 ### AutoTextNamesOrErrors
 
 array of AutoTextNameOrError: One result per input key, in the same order.
+
+### ProjectInfoGroupCreationData
+
+object
+- `name` (string, required): The name of the new group. It must not be used by another group.
 
 ### ProjectInfoGroupId
 

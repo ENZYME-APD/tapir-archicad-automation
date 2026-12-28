@@ -883,16 +883,7 @@
       "type": "array",
       "description": "The tables to add, empty, to the preference table container of the domain.",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name"
-       ]
+       "$ref": "#/MEPPreferenceTableCreationData"
       }
      }
     },
@@ -1986,6 +1977,18 @@
    "required": [
     "success",
     "tableId"
+   ]
+  },
+  "MEPPreferenceTableCreationData": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
    ]
   }
  }

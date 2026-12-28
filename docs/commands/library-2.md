@@ -291,7 +291,7 @@ Group: Library Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `libraryParts` (array of object or object, required): The library parts to read, each given by its name or by an element placed from it.
+- `libraryParts` (array of LibraryPartScriptQueryByName or LibraryPartScriptQueryByElement, required): The library parts to read, each given by its name or by an element placed from it.
 - `scripts` (array of LibraryPartReadableScriptType): The scripts to read. All five by default.
 - `password` (string): The password of password protected library parts. Reading a script of a protected part without the right password is an error for that part.
 
@@ -546,6 +546,16 @@ string ("Line", "Arc", "Polygon")
 
 object
 - `name` (string, required): The name of the loaded library part: its file name, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'), or its documentName. It is found with or without the '.gsm' extension.
+
+### LibraryPartScriptQueryByName
+
+object
+- `libraryPartName` (string, required): The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').
+
+### LibraryPartScriptQueryByElement
+
+object
+- `elementId` (ElementId, required): An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read.
 
 ### LibraryPartParameterValue
 

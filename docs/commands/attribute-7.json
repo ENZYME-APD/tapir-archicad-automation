@@ -33,31 +33,7 @@
       "type": "array",
       "description": "The graphic override rules to modify.",
       "items": {
-       "type": "object",
-       "properties": {
-        "graphicOverrideRuleId": {
-         "$ref": "#/GraphicOverrideRuleId"
-        },
-        "name": {
-         "type": "string",
-         "description": "The new name of the rule."
-        },
-        "criterionXML": {
-         "type": "string",
-         "description": "The new criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements."
-        },
-        "criterion": {
-         "$ref": "#/GraphicOverrideCriterion",
-         "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
-        },
-        "style": {
-         "$ref": "#/GraphicOverrideStyle"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "graphicOverrideRuleId"
-       ]
+       "$ref": "#/GraphicOverrideRuleModificationData"
       }
      }
     },
@@ -3147,6 +3123,33 @@
     }
    },
    "additionalProperties": false
+  },
+  "GraphicOverrideRuleModificationData": {
+   "type": "object",
+   "properties": {
+    "graphicOverrideRuleId": {
+     "$ref": "#/GraphicOverrideRuleId"
+    },
+    "name": {
+     "type": "string",
+     "description": "The new name of the rule."
+    },
+    "criterionXML": {
+     "type": "string",
+     "description": "The new criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements."
+    },
+    "criterion": {
+     "$ref": "#/GraphicOverrideCriterion",
+     "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
+    },
+    "style": {
+     "$ref": "#/GraphicOverrideStyle"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "graphicOverrideRuleId"
+   ]
   },
   "GraphicOverrideStructureType": {
    "type": "string",

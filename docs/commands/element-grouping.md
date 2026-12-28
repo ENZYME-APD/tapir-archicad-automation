@@ -228,8 +228,7 @@ Group: Element grouping Commands. Added in Tapir 1.8.0. Docs: https://archicad-a
 
 Parameters:
 
-- `elementSets` (array of object, required): The element sets to create.
-  - `elements` (Elements, required): The elements to put into the element set.
+- `elementSets` (array of ElementsWrapper, required): The element sets to create. Each item lists the elements to put into one set.
 
 Returns:
 

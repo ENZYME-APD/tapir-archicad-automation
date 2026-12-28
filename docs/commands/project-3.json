@@ -1205,17 +1205,20 @@
     "unit"
    ]
   },
+  "RenovationStatusWrite": {
+   "type": "string",
+   "description": "A renovation status that can be assigned to an element.",
+   "enum": [
+    "Existing",
+    "New",
+    "Demolished"
+   ]
+  },
   "RenovationStatusName": {
    "type": "object",
    "properties": {
     "status": {
-     "type": "string",
-     "description": "The renovation status.",
-     "enum": [
-      "Existing",
-      "New",
-      "Demolished"
-     ]
+     "$ref": "#/RenovationStatusWrite"
     },
     "name": {
      "type": "string",

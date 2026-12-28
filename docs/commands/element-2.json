@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 2,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,
@@ -25,13 +25,13 @@
    "name": "GetDetailsOfElements",
    "group": "Element Commands",
    "version": "1.5.7",
-   "description": "Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the optional server-side filter (types, floorIndices, layerIndices) are queried; an empty elements list returns no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair returns the structure settings of each part and side (structures, with the monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP element returns the details the MEP commands give: a route (routing element), routing segment or routing node as GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of the elements GetMEPElementDetails reads).",
+   "description": "Gets the details of elements (geometry parameters etc). When elements is omitted, all elements matching the optional server-side filter (types, floorIndices, layerIndices) are queried, without the objects that belong to another element (zone stamps, the parts of stairs and railings) unless filters has IncludeSubElemObjects; an empty elements list returns no details. Use the optional fields parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and skip the computation of the others (for example floorPlanPolygons). Use the optional additionalFields parameter to also get the info string, the compound info string, the library part unique ID and the creator tool unique ID. The components of a Railing (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels, patterns, rail ends, rail connections and end finishes, as GetSubelementsOfHierarchicalElements lists them) return their owner, library part and settings. A Stair returns the structure settings of each part and side (structures, with the monolith or side stringer data of its type), and a StairStructure subelement returns the same keys. A Stair also returns its plan outline (its left and right boundary lines) and its walking lines. An element of another database (a layout, a section, a worksheet ...) returns only its header fields (type, floor index, layer, draw index) with fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in full in its own database, without opening a window. Archicad 29 already reads such elements in full without it. From Archicad 28 an MEP element returns the details the MEP commands give: a route (routing element), routing segment or routing node as GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition, terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in GetMEPElements (and in the details of the elements GetMEPElementDetails reads).",
    "inputSchema": {
     "type": "object",
     "properties": {
      "elements": {
       "$ref": "#/Elements",
-      "description": "Optional list of elements to get details for. When omitted, all elements in the current database (optionally filtered by the filter parameter) are used; an empty list returns no details."
+      "description": "Optional list of elements to get details for. When omitted, all elements in the current database (optionally filtered by the filter and filters parameters) are used, without the objects that belong to another element (see filters); an empty list returns no details. A listed element is always returned, also a zone stamp."
      },
      "fields": {
       "type": "array",
@@ -44,6 +44,13 @@
      "filter": {
       "$ref": "#/ElementTypeFloorLayerFilter",
       "description": "Optional server-side filter. Without elements, only the elements matching it are returned. A listed element that does not match it gets an error entry in its place."
+     },
+     "filters": {
+      "type": "array",
+      "description": "Optional Archicad API element filter flags for the query of a call without elements; an error together with elements. Objects that belong to another element (zone stamps, the parts of stairs, railings and curtain walls) are left out unless IncludeSubElemObjects is given, as in GetElementsByType and GetAllElements.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      }
      },
      "additionalFields": {
       "type": "array",
@@ -1126,6 +1133,25 @@
     }
    ]
   },
+  "ElementFilter": {
+   "type": "string",
+   "description": "A filter type for an element. Note: elements hidden by the design option combination of the current view (Archicad 29 or newer) fail IsVisibleByRenovation and pass IsOverriddenByRenovation even when the project has no renovation filter; use GetDesignOptionForElements and GetDesignOptionCombinationOfViews to tell them apart.",
+   "enum": [
+    "IsEditable",
+    "IsVisibleByLayer",
+    "IsVisibleByRenovation",
+    "IsVisibleByStructureDisplay",
+    "IsVisibleIn3D",
+    "OnActualFloor",
+    "OnActualLayout",
+    "InMyWorkspace",
+    "IsIndependent",
+    "InCroppedView",
+    "HasAccessRight",
+    "IsOverriddenByRenovation",
+    "IncludeSubElemObjects"
+   ]
+  },
   "ElementTypeFloorLayerFilter": {
    "type": "object",
    "description": "A server-side element filter. An element matches when its type, its home story and its layer are each among the listed ones; an omitted or empty list does not filter.",
@@ -1719,6 +1745,7 @@
    ]
   },
   "LibPartDetails": {
+   "type": "object",
    "properties": {
     "name": {
      "type": "string"
@@ -2524,7 +2551,7 @@
   },
   "ZoneBoundaryMethod": {
    "type": "string",
-   "description": "How an automatic zone found its boundary: ReferenceLine when it is surrounded by the reference lines of the walls, InnerEdge when by their inner edges (side lines). A ReferenceLine zone's polygon is expected to differ from the inner faces of its walls, and only such a zone uses polygonDisplay. Read only; only present when isManual is false.",
+   "description": "How an automatic zone finds its boundary. ReferenceLine follows the reference lines of surrounding walls. InnerEdge follows their inner faces.",
    "enum": [
     "ReferenceLine",
     "InnerEdge"
@@ -3029,14 +3056,15 @@
     },
     "level": {
      "type": "number",
-     "description": "Distance of the reference level of the slab from the floor level."
+     "description": "Distance of the reference level of the slab from the floor level of its story. CreateSlabs takes the absolute height instead: pass it zCoordinate, not this value."
     },
     "offsetFromTop": {
      "type": "number",
      "description": "Vertical distance between the reference level and the top of the slab."
     },
     "zCoordinate": {
-     "type": "number"
+     "type": "number",
+     "description": "The absolute height of the reference level of the slab, measured from the Project Zero: the level CreateSlabs takes."
     },
     "polygonOutline": {
      "type": "array",
@@ -4441,7 +4469,8 @@
      "description": "The reference point an automatic zone was placed from (the referencePosition of CreateZones); the zone is found around it when zones are updated. Only present when isManual is false."
     },
     "boundaryMethod": {
-     "$ref": "#/ZoneBoundaryMethod"
+     "$ref": "#/ZoneBoundaryMethod",
+     "description": "Only present when isManual is false. A ReferenceLine zone's polygon can differ from the inner faces of the walls. Only such a zone uses polygonDisplay."
     },
     "polygonOutline": {
      "type": "array",
@@ -4643,22 +4672,7 @@
      "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic)."
     },
     "post": {
-     "type": "object",
-     "description": "The post model of the default node (API_RailingNodeType::defPost).",
-     "properties": {
-      "verticalPosition": {
-       "$ref": "#/RailingVerticalPosition",
-       "description": "Between which rails of the segment the posts stand (API_RailingPostType::verticalPosition)."
-      },
-      "symbolId": {
-       "$ref": "#/Guid",
-       "description": "The library part the posts are drawn with (API_RailingPostType::symbID), left out when it is empty. ModifyRailings changes it with post.symbolId."
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "verticalPosition"
-     ]
+     "$ref": "#/RailingNodePost"
     },
     "railEnd": {
      "$ref": "#/RailingRailEndDetails",
@@ -5007,6 +5021,24 @@
     "Right"
    ]
   },
+  "RailingNodePost": {
+   "type": "object",
+   "description": "The post model of the node (API_RailingNodeType::defPost), from which Archicad generates its posts.",
+   "properties": {
+    "verticalPosition": {
+     "$ref": "#/RailingVerticalPosition",
+     "description": "Between which rails of the segment the posts of the node stand (API_RailingPostType::verticalPosition)."
+    },
+    "symbolId": {
+     "$ref": "#/Guid",
+     "description": "Archicad's identifier of the symbol the posts of the node are drawn with (API_RailingPostType::symbID), as Archicad stores it. Left out when it is empty. ModifyRailings changes it with nodes[].post.symbolId."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "verticalPosition"
+   ]
+  },
   "RailingNodeDetails": {
    "type": "object",
    "description": "The settings of one node of a railing.",
@@ -5052,22 +5084,8 @@
      "description": "The ending offset of the rails at the node (API_RailingNodeType::endingOffset)."
     },
     "post": {
-     "type": "object",
-     "description": "The post model of the node (API_RailingNodeType::defPost), from which Archicad generates the posts of the node. ModifyRailings changes it with nodes[].post.",
-     "properties": {
-      "verticalPosition": {
-       "$ref": "#/RailingVerticalPosition",
-       "description": "Between which rails of the segment the posts of the node stand (API_RailingPostType::verticalPosition)."
-      },
-      "symbolId": {
-       "$ref": "#/Guid",
-       "description": "Archicad's identifier of the symbol the posts of the node are drawn with (API_RailingPostType::symbID), as Archicad stores it. Left out when it is empty. ModifyRailings changes it with nodes[].post.symbolId."
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "verticalPosition"
-     ]
+     "$ref": "#/RailingNodePost",
+     "description": "ModifyRailings changes it with nodes[].post."
     },
     "railEnd": {
      "$ref": "#/RailingRailEndDetails",
@@ -5231,7 +5249,7 @@
   },
   "RailingRailConnectionType": {
    "type": "string",
-   "description": "The kind of connection (API_RailConnectionTypeID).",
+   "description": "The kind of connection: none (the rails are disconnected), a gooseneck or a direct connection (API_RailingRailConnectionType::type).",
    "enum": [
     "NoRailConnection",
     "GooseneckRailConnection",
@@ -5240,7 +5258,7 @@
   },
   "RailingRailConnectionBase": {
    "type": "string",
-   "description": "How the connection meets the rail (API_RailBaseBaseConnectionID).",
+   "description": "How the connection meets the rails: horizontally or tangentially (API_RailingRailConnectionType::baseConnection).",
    "enum": [
     "Horizontal",
     "Tangential"
@@ -5248,7 +5266,7 @@
   },
   "RailingRailEndType": {
    "type": "string",
-   "description": "The shape of the end (API_RailEndTypeID).",
+   "description": "The shape of the end (API_RailingRailEndType::type).",
    "enum": [
     "Extension",
     "Curve",
@@ -5258,7 +5276,7 @@
   },
   "RailingRailEndFixtureConnection": {
    "type": "string",
-   "description": "The direction the end curves in (API_RailEndFixtureConnectionID).",
+   "description": "The direction a curved end curves in: in the plane of the segment, or horizontally to the right or left (API_RailingRailEndType::fixtureConnection).",
    "enum": [
     "SegmentPlane",
     "HorizontalRight",
@@ -5267,7 +5285,7 @@
   },
   "RailingRailEndArcAngleMode": {
    "type": "string",
-   "description": "Whether the arc of the end is set to vertical or has a custom angle (API_RailEndArcAngleModeID).",
+   "description": "Whether the arc of the end is set to vertical or has the custom arcAngle, relative to the first extrusion (API_RailingRailEndType::arcAngleMode).",
    "enum": [
     "SetToVertical",
     "CustomAngle"
@@ -5275,7 +5293,7 @@
   },
   "RailingRailEndSecondExtrusionMode": {
    "type": "string",
-   "description": "How the length of the second extrusion is set (API_RailEndExtrusionModeID).",
+   "description": "How the length of the second extrusion is set: secondExtrusionLength, to the reference line, or to the other handrail (API_RailingRailEndType::secondExtrusionMode).",
    "enum": [
     "CustomLength",
     "ToReferenceLine",
@@ -5809,6 +5827,33 @@
    },
    "additionalProperties": false
   },
+  "CurtainWallSegmentDefaults": {
+   "type": "object",
+   "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. ModifyCurtainWalls takes it in segmentDefaults: pen and gridAngle are kept, category and segmentType are refused (see the limits page).",
+   "properties": {
+    "pen": {
+     "type": "integer",
+     "description": "The pen index of the segments (API_CWSegmentType::pen)."
+    },
+    "category": {
+     "$ref": "#/CurtainWallSegmentCategory"
+    },
+    "gridAngle": {
+     "type": "number",
+     "description": "The angle of the rows to the columns of the grid, in radians (API_CWSegmentType::gridAngle)."
+    },
+    "segmentType": {
+     "$ref": "#/CurtainWallSegmentType",
+     "description": "Omitted when Archicad reports it as invalid."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "pen",
+    "category",
+    "gridAngle"
+   ]
+  },
   "CurtainWallDetails": {
    "type": "object",
    "properties": {
@@ -5868,35 +5913,7 @@
      "description": "Where the curtain wall's junctions are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand. Read only: ModifyCurtainWalls takes it, but Archicad does not keep a new value, so the item fails (see the limits page)."
     },
     "segmentDefaults": {
-     "type": "object",
-     "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. ModifyCurtainWalls takes it in segmentDefaults: pen and gridAngle are kept, category and segmentType are refused (see the limits page).",
-     "properties": {
-      "pen": {
-       "type": "integer",
-       "description": "The pen index of the segments (API_CWSegmentType::pen)."
-      },
-      "category": {
-       "$ref": "#/CurtainWallSegmentCategory"
-      },
-      "gridAngle": {
-       "type": "number",
-       "description": "The angle of the rows to the columns of the grid, in radians (API_CWSegmentType::gridAngle)."
-      },
-      "segmentType": {
-       "type": "string",
-       "enum": [
-        "Line",
-        "Arc"
-       ],
-       "description": "Whether the segment is straight or an arc (API_CWSegmentType::segmentType). Omitted when Archicad reports it as invalid."
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "pen",
-      "category",
-      "gridAngle"
-     ]
+     "$ref": "#/CurtainWallSegmentDefaults"
     },
     "cornerFrame": {
      "$ref": "#/CurtainWallFrameSettings",
@@ -6140,7 +6157,15 @@
     },
     "hasLibraryPart": {
      "type": "boolean",
-     "description": "Whether the panels of the class are GDL objects of a library part rather than generic panels (API_CWPanelType::objectType). Archicad keeps no outer, inner or edge surface override on such a class. Read only."
+     "description": "Whether the panels of the class are GDL objects of a library part rather than generic panels (API_CWPanelType::objectType). Archicad keeps no outer, inner or edge surface override on such a class. ModifyCurtainWallClasses sets it with panelType."
+    },
+    "libraryPartIndex": {
+     "type": "integer",
+     "description": "The index of the library part of the panels in the loaded libraries (API_CWPanelType::libInd), as ModifyCurtainWallClasses takes it. Only for a class whose panels are library part objects."
+    },
+    "libraryPartName": {
+     "type": "string",
+     "description": "The name of the library part of the panels, e.g. \"Curtain Wall Panel - Door\" in the international library, as ModifyCurtainWallClasses takes it. Only for a class whose panels are library part objects, and when the part is loaded."
     },
     "outerSurfaceId": {
      "$ref": "#/AttributeId",
@@ -6161,6 +6186,14 @@
     "className",
     "thickness"
    ]
+  },
+  "CurtainWallSegmentType": {
+   "type": "string",
+   "enum": [
+    "Line",
+    "Arc"
+   ],
+   "description": "Whether the segment is straight or an arc (API_CWSegmentType::segmentType)."
   },
   "CurtainWallSegmentDetails": {
    "type": "object",
@@ -6203,12 +6236,8 @@
      "$ref": "#/CurtainWallSegmentCategory"
     },
     "segmentType": {
-     "type": "string",
-     "enum": [
-      "Line",
-      "Arc"
-     ],
-     "description": "Whether the segment is straight or an arc (API_CWSegmentType::segmentType). Omitted when Archicad reports it as invalid."
+     "$ref": "#/CurtainWallSegmentType",
+     "description": "Omitted when Archicad reports it as invalid."
     },
     "contourCount": {
      "type": "integer",
@@ -6370,6 +6399,14 @@
      "type": "integer",
      "description": "The panel class of the panel, numbered as in the cells of CreateCurtainWalls and in ModifyCurtainWallPanels: 0 is a deleted panel, 1 the first panel class of the curtain wall, 2 the second and so on. -1 is a panel whose settings were customized apart from its class."
     },
+    "hasLibraryPart": {
+     "type": "boolean",
+     "description": "Whether the panel is a GDL object of a library part, such as a door panel, rather than a generic panel (API_CWPanelType::objectType)."
+    },
+    "libraryPartIndex": {
+     "type": "integer",
+     "description": "The index of the library part of the panel in the loaded libraries (API_CWPanelType::libInd). Only for a panel that is a library part object."
+    },
     "frames": {
      "type": "array",
      "description": "The surrounding frames.",
@@ -6410,6 +6447,14 @@
    },
    "additionalProperties": false
   },
+  "CurtainWallMemberCategory": {
+   "type": "string",
+   "enum": [
+    "System",
+    "Custom"
+   ],
+   "description": "System when the junctions or accessories are made from the curtain wall's settings, Custom when they have settings of their own (API_CWJunctionCategoryID, API_CWAccessoryCategoryID)."
+  },
   "CurtainWallMemberInfo": {
    "type": "object",
    "description": "What Archicad keeps in the default junction or accessory of a curtain wall (API_CurtainWallType::junctionData or accessoryData) besides its setting: its category and library part. Read only: ModifyCurtainWalls does not take them.",
@@ -6419,12 +6464,7 @@
      "description": "The pen of the junction or accessory (pen), which the DevKit marks for internal use."
     },
     "category": {
-     "type": "string",
-     "enum": [
-      "System",
-      "Custom"
-     ],
-     "description": "System when the junctions or accessories are made from the curtain wall's settings, Custom when they have settings of their own (API_CWJunctionCategoryID, API_CWAccessoryCategoryID)."
+     "$ref": "#/CurtainWallMemberCategory"
     },
     "hasLibraryPart": {
      "type": "boolean",
@@ -6670,7 +6710,7 @@
     },
     "objectType": {
      "$ref": "#/CurtainWallFrameObjectType",
-     "description": "The object type of the frame, as ModifyCurtainWallFrames takes it in type."
+     "description": "The object type of the frame, as ModifyCurtainWallFrames takes it in objectType (or its older name type)."
     },
     "settings": {
      "$ref": "#/CurtainWallFrameSettings",
@@ -6964,15 +7004,15 @@
     },
     "xAxis": {
      "$ref": "#/Coordinate3D",
-     "description": "X axis of the Morph's placement transform (tranmat's first column). Omit on Create to get an identity rotation; give all three of xAxis/yAxis/zAxis together or none at all."
+     "description": "Direction of the Morph's local X axis in the project (tranmat's first column), the same value CreateMorphs and ModifyMorphs accept. Omit on Create to get an identity rotation; give all three of xAxis/yAxis/zAxis together or none at all."
     },
     "yAxis": {
      "$ref": "#/Coordinate3D",
-     "description": "Y axis of the Morph's placement transform (tranmat's second column). Give all three of xAxis/yAxis/zAxis together or none at all."
+     "description": "Direction of the Morph's local Y axis in the project (tranmat's second column). Give all three of xAxis/yAxis/zAxis together or none at all."
     },
     "zAxis": {
      "$ref": "#/Coordinate3D",
-     "description": "Z axis of the Morph's placement transform (tranmat's third column). Give all three of xAxis/yAxis/zAxis together or none at all."
+     "description": "Direction of the Morph's local Z axis in the project (tranmat's third column). Give all three of xAxis/yAxis/zAxis together or none at all."
     },
     "buildingMaterialId": {
      "$ref": "#/AttributeId",
@@ -6999,11 +7039,11 @@
     },
     "showContour": {
      "$ref": "#/StoryVisibility",
-     "description": "Which stories display this Morph's contour. Reported accurately on Get, but confirmed live that Create/Modify do not reliably apply it (showAllBelow/showRelAbove/showRelBelow silently come back reset even when explicitly set and isAutoOnStoryVisibility is false) - the same class of confirmed Archicad SDK write bug as bodyType/edgeType (see MorphBody's notes). Set on the element regardless since doing so is harmless and forward-compatible."
+     "description": "Which stories display this Morph's contour, used while isAutoOnStoryVisibility is false. Reported accurately on Get. CreateMorphs and ModifyMorphs read back what they wrote and fail an item whose values Archicad did not keep, naming them (CreateMorphs deletes the new morph again, ModifyMorphs puts the morph back): Archicad keeps showOnHome true however it is written (#4535)."
     },
     "showFill": {
      "$ref": "#/StoryVisibility",
-     "description": "Which stories display this Morph's floor plan fill. Same write-reliability caveat as showContour."
+     "description": "Which stories display this Morph's floor plan fill. Read back on CreateMorphs and ModifyMorphs as showContour is."
     },
     "linkToSettings": {
      "$ref": "#/LinkToSettings"
@@ -7877,7 +7917,7 @@
   },
   "DimensionWitnessPointText": {
    "type": "object",
-   "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine for a text with a leader line and textPosition for a text moved by hand without one).",
+   "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine and anchorAtTextEnd for a text with a leader line and textPosition for a text moved by hand without one).",
    "properties": {
     "index": {
      "type": "integer",
@@ -7910,6 +7950,10 @@
     "leaderLine": {
      "$ref": "#/DimensionTextLeaderLine",
      "description": "Optional: the points of this text's leader line (API note begC, midC, endC); the text is placed at its end. Only for a text with a leader line: give useLeaderLine true with it unless the text has one. GetDetailsOfElements reads it for a text with a leader line."
+    },
+    "anchorAtTextEnd": {
+     "type": "boolean",
+     "description": "Optional: whether this text's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), as the anchor of a text dragged by hand; with true the text runs from the leader's end to the left and stays upright when the leader's end is left of its middle. Archicad keeps it only on a text with a leader line (#3852): on one without, the command answers that it was not applied and puts the dimension back. A dimension's textBox.anchorAtTextEnd is the default of every text instead. GetDetailsOfElements reads it for a text with a leader line."
     }
    },
    "additionalProperties": false,
@@ -11572,32 +11616,38 @@
     "fromOtherDatabase"
    ]
   },
+  "SectionMarkerType": {
+   "type": "string",
+   "enum": [
+    "Source",
+    "Linked",
+    "Unlinked"
+   ],
+   "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+  },
+  "SectionMarkerReferringLevel": {
+   "type": "string",
+   "enum": [
+    "NotReferred",
+    "Viewpoint",
+    "View",
+    "Drawing"
+   ],
+   "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
+  },
   "SectionMarkerReference": {
    "type": "object",
    "description": "The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.",
    "properties": {
     "markerType": {
-     "type": "string",
-     "enum": [
-      "Source",
-      "Linked",
-      "Unlinked"
-     ],
-     "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+     "$ref": "#/SectionMarkerType"
     },
     "referToDrawing": {
      "type": "boolean",
      "description": "The marker shows the reference of the drawing placed from the viewpoint (true) instead of the viewpoint's own (false). Meaningful for a source and a linked marker."
     },
     "referringLevel": {
-     "type": "string",
-     "enum": [
-      "NotReferred",
-      "Viewpoint",
-      "View",
-      "Drawing"
-     ],
-     "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
+     "$ref": "#/SectionMarkerReferringLevel"
     },
     "referredId": {
      "$ref": "#/ElementId",
@@ -11605,6 +11655,15 @@
     }
    },
    "additionalProperties": false
+  },
+  "DistantAreaUncutSurfaceFillType": {
+   "type": "string",
+   "enum": [
+    "PenColor",
+    "MaterialColorShaded",
+    "MaterialColorNonShaded"
+   ],
+   "description": "Method for displaying fills of uncut surfaces in the distant area."
   },
   "SectionElevationDetails": {
    "type": "object",
@@ -11694,15 +11753,15 @@
     },
     "showLineAtBeginning": {
      "type": "boolean",
-     "description": "Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+     "description": "Show line at the beginning point. It counts only while the line is segmented (continuous false)."
     },
     "showLineAtMiddle": {
      "type": "boolean",
-     "description": "Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+     "description": "Show line at the middle point. It counts only while the line is segmented (continuous false)."
     },
     "showLineAtEnd": {
      "type": "boolean",
-     "description": "Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+     "description": "Show line at the end point. It counts only while the line is segmented (continuous false)."
     },
     "lineLength": {
      "type": "number",
@@ -11955,13 +12014,8 @@
      "description": "Fill background pen index for shadow polygons in the distant area. A value of its own is refused (see distantAreaShadowFillId)."
     },
     "distantAreaUncutSurfaceFillType": {
-     "type": "string",
-     "enum": [
-      "PenColor",
-      "MaterialColorShaded",
-      "MaterialColorNonShaded"
-     ],
-     "description": "Method for displaying fills of uncut surfaces in the distant area. It reads back PenColor whatever is written (Archicad 27 and 30), so a write is refused (see distantAreaShadowFillId)."
+     "$ref": "#/DistantAreaUncutSurfaceFillType",
+     "description": "Reads back PenColor regardless of the value written in Archicad 27 and 30. A write is refused (see distantAreaShadowFillId)."
     },
     "markerReference": {
      "$ref": "#/SectionMarkerReference",
