@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Hotspots tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateHotspotsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateHotspots";
@@ -10,10 +14,13 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateHotspotsComponent()
             : base(
                 "CreateHotspots",
+                "Replaced by the Hotspots component. " +
                 "Create 2D Hotspot elements based on the given parameters.",
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "hotspotsData";
 

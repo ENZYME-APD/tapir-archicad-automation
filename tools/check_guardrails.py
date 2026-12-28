@@ -325,6 +325,12 @@ def read_at (ref, path):
         return 'unparsable'
 
 
+def relative_len (length):
+    """A len counted from a list the check saved earlier, `count(${before}) + 1`: it holds whatever the
+    template has."""
+    return isinstance (length, str) and re.search (r'\bcount\s*\(\s*\$\{', length) is not None
+
+
 def template_findings (name, before, after):
     """(f): the steps of after that are new or changed since before (None: every step) and lean on the
     template, each finding naming the file, the step and the row."""
@@ -348,7 +354,7 @@ def template_findings (name, before, after):
                 if BEYOND_FIRST.match (path or '') or (saved and step.get ('command') in ANY_PLACE and ANY_INDEX.match (path or '')):
                     findings.append (f'{name}: {key} {where} ({path}): picks the template\'s item by its place; '
                                      'save what the check made, or find it by GUID or type')
-                elif isinstance (what, dict) and 'len' in what and step.get ('command') in COUNTED:
+                elif isinstance (what, dict) and 'len' in what and not relative_len (what['len']) and step.get ('command') in COUNTED:
                     findings.append (f'{name}: {key} {where} ({path}): counts what the template has; count '
                                      'what the check made')
         # Only what the check sends: an expectation's label is the check's own text, and a refusal Tapir

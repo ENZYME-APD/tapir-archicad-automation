@@ -257,6 +257,70 @@ class FieldCoverageTest (unittest.TestCase):
         self.assertEqual (status[('API_RoofType', 'shellBase.buildingMaterial')], 'key, read')
         self.assertEqual (status[('API_StairType', 'part[0].pen')], 'generic only')
 
+    def test_a_member_pointer_table_written_through_its_loop_variable (self):
+        # The stair rules and symbol tables: {"name", &API_X::field} entries, written by data.*field.member = ...
+        status = self.run_on ('''
+            struct PartField {
+                const char*          name;
+                short API_PartType::* member;
+            };
+            static const PartField PartFields[] = {
+                { "pen", &API_PartType::pen }
+            };
+            void Apply (API_PartType& part, short value)
+            {
+                for (const PartField& field : PartFields) {
+                    part.*field.member = value;
+                }
+            }
+            ''')
+        self.assertEqual (status[('API_StairType', 'part[0].pen')], 'key, written')
+        self.assertEqual (status[('API_StairType', 'part[1].pen')], 'key, written')
+        self.assertEqual (status[('API_StairType', 'part[0].size')], 'generic only')
+
+    def test_an_unnamed_member_pointer_table_and_its_mask_byte (self):
+        # const struct {...} sizes[] = {...}: a mask byte set through the pointer is a write; a table only read is a read.
+        status = self.run_on ('''
+            void Apply (API_PartType& part, API_PartType& mask)
+            {
+                const struct {
+                    const char* key;
+                    double API_PartType::* member;
+                } sizes[] = {
+                    { "size", &API_PartType::size }
+                };
+                for (const auto& size : sizes) {
+                    GetChecked (part.*size.member);
+                    *reinterpret_cast<char*> (&(mask.*size.member)) = -1;
+                }
+            }
+            struct PenField { const char* name; short API_PartType::* member; };
+            static const PenField PenFields[] = { { "pen", &API_PartType::pen } };
+            void Add (const API_PartType& part)
+            {
+                for (const PenField& field : PenFields) {
+                    Add (part.*field.member);
+                }
+            }
+            ''')
+        self.assertEqual (status[('API_StairType', 'part[0].size')], 'key, written')
+        self.assertEqual (status[('API_StairType', 'part[0].pen')], 'key, read')
+
+    def test_the_mask_of_a_nested_struct_type_and_a_member_name_macro (self):
+        status = self.run_on ('''
+            #define PART_PEN pen
+            void Apply (const GS::ObjectState& os, API_PartType& part, API_PartType& mask)
+            {
+                if (os.Get ("size", part.size)) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_PartType, size);
+                }
+                GetPen (os, part.PART_PEN);
+                ACAPI_ELEMENT_MASK_SET (mask, API_PartType, PART_PEN);
+            }
+            ''')
+        self.assertEqual (status[('API_StairType', 'part[0].size')], 'key, written')
+        self.assertEqual (status[('API_StairType', 'part[0].pen')], 'key, written')
+
     def test_helper_of_a_nested_struct_type (self):
         # The helper's parameter type is held by roofs and shells: both get its accesses.
         status = self.run_on ('''
@@ -519,11 +583,17 @@ class FieldCoverageTest (unittest.TestCase):
         status = self.run_on ('void F (API_Element& e) { e.wall.thickness = 1; }', rules)
         self.assertEqual (status[('API_WallType', 'contPen')], fc.REFUSED)
         self.assertEqual (rules[0]['matched'], 1)
-        # A key still wins over a refusal rule, which is then left unmatched.
+        # A refusal rule wins over a key that writes the field only to fail the item, as Archicad keeps nothing.
         rules[0]['matched'] = 0
         status = self.run_on ('void F (API_Element& e) { e.wall.contPen = 1; }', rules)
-        self.assertEqual (status[('API_WallType', 'contPen')], 'key, written')
-        self.assertEqual (rules[0]['matched'], 0)
+        self.assertEqual (status[('API_WallType', 'contPen')], fc.REFUSED)
+        self.assertEqual (rules[0]['matched'], 1)
+
+    def test_a_key_wins_over_a_not_needed_rule_but_a_read_key_does_not (self):
+        rules = self.rules (('API_WallType', ['thickness'], 'r'))
+        status = self.run_on ('void F (const API_Element& e) { double t = e.wall.thickness; }', rules)
+        self.assertEqual (status[('API_WallType', 'thickness')], 'not needed')
+        self.assertEqual (rules[0]['matched'], 1)
 
     def test_a_refusal_without_its_evidence_is_an_error (self):
         for changes, repo in (({'limits': 'a row the page does not have'}, {}), ({'limits': '#no-such-anchor'}, {}),

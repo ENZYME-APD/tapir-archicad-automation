@@ -58,8 +58,8 @@ one was skipped or left for the next run.
 ## The share channel
 
 A channel named `share-a-script` (or listed in `DISCORD_SHARE_CHANNEL_IDS`,
-which is also scanned) is for sharing scripts, not for reports. Nothing there
-is classified. A message with a `.py` attachment (up to four files, together
+which is also scanned) is for sharing scripts and asking for them. A script is
+filed without the classifier. A message with a `.py` attachment (up to four files, together
 under 48,000 characters) or a fenced code block of five lines or more:
 
 1. becomes a GitHub issue labelled `script-share` and `discord` holding the
@@ -72,7 +72,11 @@ under 48,000 characters) or a fenced code block of five lines or more:
    request adding `marketplace/<slug>/` (see `CLAUDE.md`, "Script
    marketplace").
 
-Every other message in the channel is chat and is only checked off. A file that
+Every other message in the channel is classified like a message of any watched
+channel: a request for a new script ("Could the bot make a script that ...")
+is a feature request, filed as an `enhancement` issue, which the issue bot
+writes into `marketplace/` (see `CLAUDE.md`, "Script marketplace"); chat is
+only checked off, and an image without text is not classified. A file that
 is too large, not UTF-8 text, or not `.py` is not shared; a download that fails
 stops the scan of the channel at that message, which the next run reads
 again with a fresh attachment link (a script that keeps failing holds the
@@ -142,8 +146,8 @@ handles only that message:
 - Only a message of a person is filed, and only in a channel the scan
   watches or a public thread of one: its text goes into a public issue, so a
   message in a staff-only channel or a private thread is refused. In the share
-  channel (or a thread of it) only a message with a script is filed, as a
-  `script-share` issue.
+  channel (or a thread of it) a message with a script is filed as a
+  `script-share` issue, and any other message as in every channel.
 - A message filed before (its ✅, or an issue with its ID) is not filed again.
 - The 👀 checkpoint stays where it is, and the daily cap does not apply: it
   is one message a person chose. The scheduled scan skips it by its ✅.
@@ -222,7 +226,7 @@ important ones and the rest fall back to defaults:
 | `MIN_MESSAGE_LENGTH` | `25`            | messages shorter than this are never considered  |
 | `DRY_RUN`            | `false`         | classify and log only, no issues/replies         |
 | `DISCORD_SHARE_CHANNEL_IDS` | (none)   | comma-separated IDs of share channels, scanned in addition to `DISCORD_CHANNEL_IDS` (see The share channel) |
-| `SHARE_CHANNEL_NAME` | `share-a-script` | name of the channel whose messages are scripts to share |
+| `SHARE_CHANNEL_NAME` | `share-a-script` | name of the channel where scripts are shared (and requested) |
 | `CLEANUP_SEEN_MARKS` | `false`         | only remove the bot's 👀 from every message except the newest per channel, then exit |
 | `PICKED_CHANNEL_ID`, `PICKED_MESSAGE_ID` | (none) | set together: file only this message, picked with *File as issue* (see Filing one message from Discord); the workflow's `picked_*` inputs |
 | `PICKED_BY`          | (none)          | who picked it, named in the issue                |

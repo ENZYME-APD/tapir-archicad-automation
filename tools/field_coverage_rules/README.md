@@ -21,5 +21,6 @@ Each file has a short `_comment` and these lists:
   with a key leaves it out. Never declare one without a check that writes the field and reads it back.
 
 A path is a field's path as `archicad-addon/Sources/ElementFieldTable.cpp` writes it, or a prefix ending
-in `.*`; array indices are ignored. A rule only applies to a field no code names: a field that gets a key
+in `.*`; array indices are ignored. A rule only applies to a field no code writes (one that only a read
+key names, such as GetDetailsOfElements returning it, included): a field that gets a write key
 counts as having one, and the generator warns about a rule that then matches nothing.

@@ -115,12 +115,12 @@
         '<em>Tapir &gt; Manage Script Shortcuts...</em> を使うと、最大 6 つのスクリプトを <em>Run Script Shortcut 1</em> 〜 <em>6</em> として Tapir メニューに置けます。',
     'Show the text to paste':
         '貼り付けるテキストを表示',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        '<a href="../scripts/">スクリプト</a>ページには、コミュニティが共有したスクリプトが集まっています。どれも掲載前にレビューされています。Archicad からインストールできます。<em>Tapir &gt; Script Manager...</em> を選び、<em>Get scripts</em> タブを開いてスクリプトを選び、<em>Install</em> をクリックします。するとパレットの一覧の <em>Marketplace</em> の下に表示されます。',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Marketplace</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        '<a href="../scripts/">スクリプト</a>ページには、コミュニティが共有したスクリプトが集まっています。どれも掲載前にレビューされています。Archicad からインストールできます。<em>Tapir &gt; Script Manager...</em> を選び、<em>Marketplace</em> タブを開いてスクリプトを選び、<em>Install</em> をクリックします。するとパレットの一覧の <em>Marketplace</em> の下に表示されます。',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         'お使いの Tapir にまだ <em>Script Manager...</em> がない場合、これは Tapir 2.0.1 で追加されたものです。<em>Tapir</em> メニューの <em>Check for Updates...</em> を選んでください。',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>インストールする。</strong><em>Tapir &gt; Script Manager...</em> の <em>Get scripts</em> タブに、スクリプトページのスクリプトが並びます。1 つ選んで <em>Install</em> をクリックします。',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Marketplace</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>インストールする。</strong><em>Tapir &gt; Script Manager...</em> の <em>Marketplace</em> タブに、スクリプトページのスクリプトが並びます。1 つ選んで <em>Install</em> をクリックします。',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>パレットから実行する。</strong>スクリプトはパレットの一覧の <em>Marketplace</em> の下にあります。',
     'A script from somewhere else, or a folder of your own':

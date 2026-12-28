@@ -1,0 +1,139 @@
+{
+  "title": "GetGeoLocation returns every field of the project location and the survey point, and reads back the values SetGeoLocation wrote (#4145)",
+  "minTapir": "1.2.9",
+  "steps": [
+    {
+      "id": "the location before the check, put back at the end",
+      "command": "GetGeoLocation",
+      "creates": false,
+      "params": {},
+      "save": {
+        "oldLocation": "projectLocation",
+        "oldPosition": "surveyPoint.position",
+        "oldPositionInProject": "surveyPoint.positionInProject",
+        "oldGeoReferencing": "surveyPoint.geoReferencingParameters"
+      },
+      "expect": [
+        { "path": "projectLocation.longitude", "exists": true, "name": "longitude" },
+        { "path": "projectLocation.latitude", "exists": true, "name": "latitude" },
+        { "path": "projectLocation.altitude", "exists": true, "name": "altitude" },
+        { "path": "projectLocation.north", "exists": true, "name": "north" },
+        { "path": "surveyPoint.position.eastings", "exists": true, "name": "eastings" },
+        { "path": "surveyPoint.position.northings", "exists": true, "name": "northings" },
+        { "path": "surveyPoint.position.elevation", "exists": true, "name": "elevation" },
+        { "path": "surveyPoint.positionInProject.x", "exists": true, "name": "position in project x" },
+        { "path": "surveyPoint.positionInProject.y", "exists": true, "name": "position in project y" },
+        { "path": "surveyPoint.positionInProject.z", "exists": true, "name": "position in project z" },
+        { "path": "surveyPoint.geoReferencingParameters.crsName", "exists": true, "name": "crsName" },
+        { "path": "surveyPoint.geoReferencingParameters.description", "exists": true, "name": "description" },
+        { "path": "surveyPoint.geoReferencingParameters.geodeticDatum", "exists": true, "name": "geodeticDatum" },
+        { "path": "surveyPoint.geoReferencingParameters.verticalDatum", "exists": true, "name": "verticalDatum" },
+        { "path": "surveyPoint.geoReferencingParameters.mapProjection", "exists": true, "name": "mapProjection" },
+        { "path": "surveyPoint.geoReferencingParameters.mapZone", "exists": true, "name": "mapZone" },
+        { "path": "surveyPoint.geoReferencingParameters.xAxisAbscissa", "exists": true, "name": "xAxisAbscissa" },
+        { "path": "surveyPoint.geoReferencingParameters.xAxisOrdinate", "exists": true, "name": "xAxisOrdinate" },
+        { "path": "surveyPoint.geoReferencingParameters.scale", "exists": true, "name": "scale" },
+        { "path": "surveyPoint.isVisible", "exists": true, "name": "isVisible" }
+      ]
+    },
+    {
+      "id": "set a known project location",
+      "command": "SetGeoLocation",
+      "creates": false,
+      "params": {
+        "projectLocation": { "longitude": 19.0402, "latitude": 47.4979, "altitude": 123.25, "north": 0.5 }
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "set" }
+      ]
+    },
+    {
+      "id": "the project location reads back",
+      "command": "GetGeoLocation",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "projectLocation.longitude", "approx": 19.0402, "name": "longitude" },
+        { "path": "projectLocation.latitude", "approx": 47.4979, "name": "latitude" },
+        { "path": "projectLocation.altitude", "approx": 123.25, "name": "altitude" },
+        { "path": "projectLocation.north", "approx": 0.5, "name": "north" }
+      ]
+    },
+    {
+      "id": "set a known survey point",
+      "command": "SetGeoLocation",
+      "creates": false,
+      "params": {
+        "surveyPoint": {
+          "position": { "eastings": 650000.5, "northings": 5260000.25, "elevation": 101.5 },
+          "positionInProject": { "x": 12.5, "y": -7.25, "z": 0.75 },
+          "geoReferencingParameters": {
+            "crsName": "Tapir check CRS",
+            "description": "Tapir check description",
+            "geodeticDatum": "Tapir check datum",
+            "verticalDatum": "Tapir check vertical datum",
+            "mapProjection": "Tapir check projection",
+            "mapZone": "Tapir check zone",
+            "xAxisAbscissa": 0.8,
+            "xAxisOrdinate": 0.6,
+            "scale": 0.9996
+          }
+        }
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "set" }
+      ]
+    },
+    {
+      "id": "the survey point reads back",
+      "command": "GetGeoLocation",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "surveyPoint.position.eastings", "approx": 650000.5, "name": "eastings" },
+        { "path": "surveyPoint.position.northings", "approx": 5260000.25, "name": "northings" },
+        { "path": "surveyPoint.position.elevation", "approx": 101.5, "name": "elevation" },
+        { "path": "surveyPoint.positionInProject.x", "approx": 12.5, "name": "position in project x" },
+        { "path": "surveyPoint.positionInProject.y", "approx": -7.25, "name": "position in project y" },
+        { "path": "surveyPoint.positionInProject.z", "approx": 0.75, "name": "position in project z" },
+        { "path": "surveyPoint.geoReferencingParameters.crsName", "eq": "Tapir check CRS", "name": "crsName" },
+        { "path": "surveyPoint.geoReferencingParameters.description", "eq": "Tapir check description", "name": "description" },
+        { "path": "surveyPoint.geoReferencingParameters.geodeticDatum", "eq": "Tapir check datum", "name": "geodeticDatum" },
+        { "path": "surveyPoint.geoReferencingParameters.verticalDatum", "eq": "Tapir check vertical datum", "name": "verticalDatum" },
+        { "path": "surveyPoint.geoReferencingParameters.mapProjection", "eq": "Tapir check projection", "name": "mapProjection" },
+        { "path": "surveyPoint.geoReferencingParameters.mapZone", "eq": "Tapir check zone", "name": "mapZone" },
+        { "path": "surveyPoint.geoReferencingParameters.xAxisAbscissa", "approx": 0.8, "name": "xAxisAbscissa" },
+        { "path": "surveyPoint.geoReferencingParameters.xAxisOrdinate", "approx": 0.6, "name": "xAxisOrdinate" },
+        { "path": "surveyPoint.geoReferencingParameters.scale", "approx": 0.9996, "name": "scale" }
+      ]
+    },
+    {
+      "id": "the old location and survey point put back",
+      "command": "SetGeoLocation",
+      "creates": false,
+      "params": {
+        "projectLocation": "${oldLocation}",
+        "surveyPoint": {
+          "position": "${oldPosition}",
+          "positionInProject": "${oldPositionInProject}",
+          "geoReferencingParameters": "${oldGeoReferencing}"
+        }
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "put back" }
+      ]
+    },
+    {
+      "id": "the old values read back",
+      "command": "GetGeoLocation",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "projectLocation", "eq": "${oldLocation}", "name": "project location as before" },
+        { "path": "surveyPoint.position", "eq": "${oldPosition}", "name": "survey point position as before" },
+        { "path": "surveyPoint.positionInProject", "eq": "${oldPositionInProject}", "name": "position in project as before" },
+        { "path": "surveyPoint.geoReferencingParameters", "eq": "${oldGeoReferencing}", "name": "geo-referencing as before" }
+      ]
+    }
+  ]
+}
