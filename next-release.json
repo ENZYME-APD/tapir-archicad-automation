@@ -3,28 +3,24 @@
  "since": "3.2.0",
  "next": {
   "version": "3.2.0",
-  "kind": "patch"
+  "kind": "minor"
  },
  "date": "2027-01-04",
  "groups": [
   {
-   "key": "commands",
+   "key": "scripts",
    "lines": [
     {
-     "text": "CreateCurtainWalls and RecreateCurtainWalls make curtain walls with curved segments in their reference line (arcs), and GetDetailsOfElements reads them back as referenceLineArcs.",
+     "text": "The marketplace script Daylight Factor Heatmap computes the daylight factor of the selected zones with Radiance and draws it as a coloured heatmap on the floor plan.",
      "highlight": false
     }
    ],
-   "count": 0
+   "count": 1
   }
  ],
- "fixes": [
-  "GetRailingSegmentPatterns lists the inner posts and baluster sets of each railing segment also where Archicad does not name the segment as the owner of its pattern.",
-  "Evacuation Simulation gives realistic times at exit doors; 100 people left by a 1 m door in 43 s where about 77 s is right, so run earlier simulations again.",
-  "Room Acoustics, Visibility Graph Analysis and Wheelchair Turning Circle read doors, windows, columns and curved walls right, so some of their results change.",
-  "Run Lengths measures ellipses and mirrored arcs right, and Room Finishes Schedule splits the wall area by each wall's real height.",
-  "Current story takes the elements that belong to the story in Object Counter, Wall Clearance, Missing Library Parts and four more scripts."
+ "fixes": [],
+ "newScripts": [
+  "Daylight Factor Heatmap"
  ],
- "newScripts": [],
  "newCommands": []
 }

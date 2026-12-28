@@ -489,6 +489,49 @@
       "downloads": 78
     },
     {
+      "slug": "daylight-factor-heatmap",
+      "name": "Daylight Factor Heatmap",
+      "summary": "Computes the Daylight Factor of the selected zones, draws a heatmap in each and exports to Excel or CSV. Uses Radiance, which installs with the script.",
+      "category": "zones-areas",
+      "tags": [
+        "daylight",
+        "radiance",
+        "en-17037",
+        "zones",
+        "analysis",
+        "excel",
+        "csv"
+      ],
+      "author": {
+        "name": "Jorge Beneitez",
+        "github": "JBENEITEZ"
+      },
+      "license": "MIT",
+      "entry": "DaylightFactorHeatmap.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "1.8.0",
+          "changelog": "First version: Daylight Factor per zone under a CIE overcast sky with Radiance, statistics against a target, zones coloured by average DF, a heatmap object per zone on the floor plan and optionally in 3D, Excel and CSV export.",
+          "commit": "318c54fda35cc7ad620232e0da144799ddef5e75",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@318c54fda35cc7ad620232e0da144799ddef5e75/marketplace/daylight-factor-heatmap/DaylightFactorHeatmap.py",
+          "sha256": "a133600045b68931ab429cdedf45806260d684b0637ebe39ad43fac39fbf0598",
+          "date": "2026-11-08",
+          "time": "2026-11-08T00:01:38Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "department-adjacency-check",
       "name": "Department Adjacency and Travel Check",
       "summary": "Checks a hospital or school plan against its brief: required and avoided adjacencies, daily walking between departments, and swaps that shorten it.",
