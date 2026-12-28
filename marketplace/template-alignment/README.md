@@ -29,8 +29,11 @@ Save the project first, or work on a copy.
    - *none*: nothing like it,
    - *template only*: an attribute only the template has (blue rows),
    - *template not read*: the template's attributes of this type could not be read (see step 2).
-   *Used* is `?` where Archicad cannot tell: Operation Profiles and MEP Systems. A Layer Combination
-   counts as used when a view of the View Map uses it.
+   *Used* is `?` where Archicad cannot tell: Operation Profiles and MEP Systems, and every attribute of
+   a type whose used attributes Archicad counts differently from the check (it then sees a use the
+   check does not, such as an index typed into a GDL script), so those need a replacement like a used
+   one. A Layer Combination counts as used when a view of the View Map uses it, a Pen Set when an
+   element or a view that stores its pen set uses it.
    The filters above the list show one type, one kind of match, or only the rows still to decide.
 4. Select one or more rows, pick a decision below the list and press *Set*:
    - *Keep*: nothing changes (the default).
@@ -54,7 +57,8 @@ Save the project first, or work on a copy.
    column (the decisions as the list names them, in English or German) and *Replacement / new name*
    (the replacement, or for *Rename (prefix)* the new name; empty takes the prefix), save, and
    *Read from Excel...*. Rows are found by their *GUID*, else by *Type* and name; rows that do not fit
-   are listed in the *Report* tab.
+    are listed in the *Report* tab. A replacement name that is in neither the project nor the template
+    is reported with the names close to it.
 7. *Preview* lists every change *Apply...* would make in the *Report* tab, and changes nothing: it asks
    Archicad with the dry runs of the commands (`dryRun`), so each row says *would be done*, *would fail*
    (with the reason: a name not found in the template file, a Composite or Profile reference the
@@ -63,11 +67,15 @@ Save the project first, or work on a copy.
    taken by index (*Keep references by index*) has another name in the project than in the template,
    for elements of hotlinked modules that keep the old attribute, and for Archicad's warnings. The
    names by index are compared only when the template is open in a second Archicad, as only then are
-   its names of these types known. Decisions that cannot be carried out are listed as *skipped*.
+   its names of these types known. Decisions that cannot be carried out are listed as *skipped*, also
+   those that contradict each other: a replacement by an attribute that is itself deleted or replaced
+   in the same *Apply*, and two attributes that would replace each other.
 8. *Apply...* runs the same preview first, so the *Report* tab shows the whole list, and asks. Then it
    imports, replaces, deletes and renames, and the *Report* tab lists each change with what was done
    and what failed. After each step it reads the project again: an attribute that Archicad did not
-   delete, or kept a copy of, is reported as such, never as done.
+   delete, or kept a copy of, is reported as such, never as done. Just before deleting unused
+   attributes it reads again which are used, and skips one that is used now (drawn since *Compare*,
+   say).
 9. *Export...* writes the list and the report (the preview, or the result of *Apply*) into an Excel
    workbook.
 
@@ -208,4 +216,5 @@ it (see [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities
 ## Credits
 
 Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
-test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording.
+test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording,
+version 1.3.0 their code review in #4258.
