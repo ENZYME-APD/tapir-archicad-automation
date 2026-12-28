@@ -117,6 +117,10 @@
         '为面板是库部件对象的幕墙面板类设置外侧、内侧或边缘表面',
     'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
         '请在 Archicad 的幕墙面板设置中设置表面。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> 会返回一个错误，指出 Archicad 未保留的表面，并将幕墙恢复原样；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 通过 <code>hasLibraryPart</code> 标明这样的类。',
+    'Make a curtain wall panel class whose panels are generic panels, without a library part':
+        '创建一个幕墙面板类，其面板是不带库部件的通用面板',
+    'Keep the library part the panel classes of a new curtain wall have: it is Archicad\'s plain panel. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> sets its thickness, or gives the class another library part; for a Generic class it answers an error and puts the curtain wall back as it was.':
+        '保留新幕墙的面板类所带的库部件：它就是 Archicad 的普通面板。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> 可设置其厚度，或为该类指定其他库部件；对于 Generic 类，该命令返回错误并将幕墙恢复原状。',
     'Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge': '为圆弧、圆、弧形墙或弧形楼板边缘创建半径标注',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         '在 Archicad 中放置半径标注，再用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取它，它会返回 Archicad 存储该标注的方式。创建命令需要的正是这些读数。',

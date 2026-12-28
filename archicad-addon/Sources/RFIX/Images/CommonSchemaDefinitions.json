@@ -9891,7 +9891,7 @@
     },
     "CurtainWallPanelClassType": {
         "type": "string",
-        "description": "What the panels of a panel class are: Generic panels, or LibraryPart panels, GDL objects of a library part such as a door or sliding door panel (API_CWPanelType::objectType). LibraryPart needs the class to have a library part already, or libraryPartName or libraryPartIndex.",
+        "description": "What the panels of a panel class are: Generic panels, or LibraryPart panels, GDL objects of a library part such as a door or sliding door panel (API_CWPanelType::objectType). LibraryPart needs the class to have a library part already, or libraryPartName or libraryPartIndex. Archicad 30 keeps no Generic panel class, also when it answers without an error: the item fails and the curtain wall is put back. Its plain panel is a library part as well, the one the classes of a new curtain wall have.",
         "enum": [
             "Generic",
             "LibraryPart"
