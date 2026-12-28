@@ -45,6 +45,8 @@
         '<b>Create</b><strong>新しい要素を作る</strong><span>ジオメトリの入力から、ツールの既定値または <code>FavoriteName</code> を基に作成します。</span>',
     'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
         'Execute か Create を押すまで、Archicad には何も書き込まれません。Refresh で読み取った JSON 出力は、そのまま同じ入力に戻せます。配置後の要素を変更するコマンドが Tapir にない場合、表のとおり Execute が書き込むのは ID、レイヤー、表示順序だけです。',
+    'Prefer plain inputs to JSON? The <strong>Settings</strong> component turns one panel of a tool\'s settings dialog into one input per setting, named as in the dialog, and gives the JSON for that panel\'s input. Pick the tool and the panel in its menu. <strong>Read Settings</strong> splits a panel\'s JSON output the same way.':
+        'JSON より普通の入力がよいですか？<strong>Settings</strong> コンポーネントは、ツールの設定ダイアログの 1 つのパネルを、ダイアログと同じ名前の設定ごとの入力に変え、そのパネルの入力用の JSON を出力します。ツールとパネルはメニューで選びます。<strong>Read Settings</strong> はパネルの JSON 出力を同じように分けます。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls や Slabs など一部のツールコンポーネントは、自身の Create で作成した要素を <code>.gh</code> ファイルに記憶します。次の Create では新しく作らずにそれらを更新します。この動作はコンポーネントのメニューでオフにしたり、記憶を消したりできます。',
 

@@ -119,12 +119,23 @@ namespace TapirGrasshopperPlugin.Components
             }
         }
 
+        // The kind of value a setting of a tool's table takes (its key the
+        // Add-On's), from the "settings" of InputOptions.json; Json when the
+        // table has none for it.
+        public static SchemaKind SettingKind(
+            string tool,
+            string key)
+        {
+            var name = Table["settings"]?[tool]?[key]?.ToString();
+            return name != null && Enum.TryParse(name, out SchemaKind kind) ? kind : SchemaKind.Json;
+        }
+
         // The options of the input, or null when it has none.
         public static InputOption Find(
             Component component,
             IGH_Param input)
         {
-            var key = Normalize(input.Name);
+            var key = Normalize(component.OptionsKey(input));
             return FixedOptions(component.OptionsCommand, key) ??
                    ProjectList(component, key);
         }
