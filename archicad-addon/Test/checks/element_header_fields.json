@@ -1,0 +1,204 @@
+{
+  "title": "GetElementFields reads the fields of the element header by path, and SetElementFields writes head.renovationFilterGuid and refuses the others",
+  "minTapir": "3.2.0",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "create a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 700.0,
+              "y": 720.0
+            },
+            "endCoordinate": {
+              "x": 706.0,
+              "y": 720.0
+            },
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "w": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "read header fields",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          }
+        ],
+        "fields": [
+          "head.guid",
+          "head.modiStamp",
+          "head.hasMemo",
+          "head.renovationFilterGuid"
+        ]
+      },
+      "save": {
+        "orig": "elementFields[0].fields.head.renovationFilterGuid"
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.head.guid",
+          "eq": "${w}"
+        },
+        {
+          "path": "elementFields[0].fields.head.modiStamp",
+          "gt": 0
+        },
+        {
+          "path": "elementFields[0].fields.head.hasMemo",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "not in the list of every field",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.head.guid",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "id": "the renovation filters",
+      "command": "GetRenovationFilters",
+      "creates": false,
+      "params": {},
+      "save": {
+        "filter": "renovationFilters[0].renovationFilterId.guid"
+      },
+      "expect": [
+        {
+          "path": "renovationFilters[0].renovationFilterId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "show the wall on one renovation filter only",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            },
+            "fields": {
+              "head.renovationFilterGuid": "${filter}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "show the wall on one renovation filter only"
+        }
+      ]
+    },
+    {
+      "id": "read it back",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            }
+          }
+        ],
+        "fields": [
+          "head.renovationFilterGuid"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.head.renovationFilterGuid",
+          "eq": "${filter}"
+        }
+      ]
+    },
+    {
+      "id": "back to the original",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            },
+            "fields": {
+              "head.renovationFilterGuid": "${orig}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "back to the original"
+        }
+      ]
+    },
+    {
+      "id": "a read-only header field is refused",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${w}"
+            },
+            "fields": {
+              "head.modiStamp": 1
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "a read-only header field is refused"
+        }
+      ]
+    }
+  ]
+}
