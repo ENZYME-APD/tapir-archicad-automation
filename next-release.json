@@ -85,6 +85,10 @@
     {
      "text": "The Tapir palette shows what an AI assistant or a script does: new and changed elements light up in the model, the palette counts them and sums up the work, and its three-dot menu lists what was done.",
      "highlight": false
+    },
+    {
+     "text": "Archicad's toolbars fill the rows again when its window changes width, instead of piling up at the left (Archicad 30 on Windows); the palette's three-dot menu turns it off.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -97,7 +101,7 @@
      "highlight": false
     }
    ],
-   "count": 1
+   "count": 2
   },
   {
    "key": "grasshopper",
@@ -251,6 +255,10 @@
     {
      "text": "Room Heat Load leads from its tables to the rooms and elements in Archicad, shows the layers of each construction, lists what looks wrong in the model, and writes its results to a property you pick or create.",
      "highlight": false
+    },
+    {
+     "text": "The new Hydraulic Balancing script works out the flow temperature, the flow and valve presetting of every radiator and the head of every pump of an existing heating system from the room heat loads and the radiators in the model, and exports them for the balancing record.",
+     "highlight": false
     }
    ],
    "count": 4
@@ -327,6 +335,7 @@
   "ModifyRailings changes the nodes and segments of a railing in Archicad 26 (their height, offsets, post, rail end and connection settings) instead of refusing every such change."
  ],
  "newScripts": [
+  "Hydraulic Balancing",
   "Pen Mapping"
  ],
  "newCommands": [

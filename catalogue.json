@@ -966,6 +966,50 @@
       "downloads": 41
     },
     {
+      "slug": "hydraulic-balancing",
+      "name": "Hydraulic Balancing",
+      "summary": "Flow temperature, radiator flows, valve presettings and pump head of an existing heating system, from the room heat loads and the radiators in the model.",
+      "category": "element-data-properties",
+      "tags": [
+        "heating",
+        "hydraulic-balancing",
+        "radiators",
+        "valves",
+        "pumps",
+        "mep",
+        "heat-load",
+        "excel"
+      ],
+      "author": {
+        "name": "willi weltmaister",
+        "github": "weltmaister"
+      },
+      "license": "MIT",
+      "entry": "HydraulicBalancing.py",
+      "changes": "model",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "archicadVersions": [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "minTapirVersion": "3.0.0",
+          "changelog": "First version: the simplified variant, with the pipe lengths assumed from the positions. The flow temperature goes up to the highest the heat generator gives when a radiator needs it, and every room that stays cold shows the heat it misses in watts. Risers keep their settings when others are added, a pump that moves in the model is followed, results that no longer fit the inputs are not exported or written, and entries are kept per project file.",
+          "commit": "bf53a0a2c4e570a6c75a3061c53e2823915aa3e2",
+          "url": "https://cdn.jsdelivr.net/gh/ENZYME-APD/tapir-archicad-automation@bf53a0a2c4e570a6c75a3061c53e2823915aa3e2/marketplace/hydraulic-balancing/HydraulicBalancing.py",
+          "sha256": "167ee22d153772b749c4d41ad2f2096c6223dbd14549b3a8484f4b422fa005d0",
+          "date": "2026-12-19",
+          "time": "2026-12-19T00:18:12Z"
+        }
+      ],
+      "downloads": 0
+    },
+    {
       "slug": "label-finder",
       "name": "Label Finder",
       "summary": "Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.",
