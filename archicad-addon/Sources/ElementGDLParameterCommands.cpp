@@ -3077,7 +3077,7 @@ static void SetLibraryPartSearchAncestor (API_LibPart& libPart, LibPartTypeId li
 
 // The unique ID of the Wall End subtype. Wall ends are windows (variation Wall End) whose library
 // parts are not of the Window subtype, so a search with the window typeID does not find them (#2634).
-static GS::UniString GetWallEndSubtypeUnID ()
+GS::UniString GetWallEndSubtypeUnID ()
 {
     return BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (BL::BuiltInLibPartID::WallEndLibPartID).ToUniString ();
 }
