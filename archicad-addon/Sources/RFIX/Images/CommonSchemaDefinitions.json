@@ -3007,7 +3007,7 @@
             },
             "ruleGroupName": {
                 "type": "string",
-                "description": "The name of the rule group to put the rule in. Created when it does not exist."
+                "description": "The name of the rule group to put the rule in. Created when it does not exist. Required on Archicad 27 and newer. Archicad 25 and 26 have no rule groups and ignore it."
             },
             "criterionXML": {
                 "type": "string",
@@ -3015,7 +3015,7 @@
             },
             "criterion": {
                 "$ref": "#/GraphicOverrideCriterion",
-                "description": "The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
+                "description": "The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it. Available from Archicad 27; Archicad 25 and 26 take criterionXML only."
             },
             "style": {
                 "$ref": "#/GraphicOverrideStyle"
@@ -3023,8 +3023,7 @@
         },
         "additionalProperties": false,
         "required": [
-            "name",
-            "ruleGroupName"
+            "name"
         ]
     },
     "GraphicOverrideRuleOrder": {
@@ -44917,7 +44916,7 @@
             },
             "criterion": {
                 "$ref": "#/GraphicOverrideCriterion",
-                "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
+                "description": "The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it. Available from Archicad 27; Archicad 25 and 26 take criterionXML only."
             },
             "style": {
                 "$ref": "#/GraphicOverrideStyle"
@@ -46948,7 +46947,7 @@
             },
             "ruleGroupName": {
                 "type": "string",
-                "description": "The name of the rule group to search the rule in. Left out: every rule group is searched."
+                "description": "The name of the rule group to search the rule in. Left out: every rule group is searched. Archicad 25 and 26 have no rule groups and ignore it."
             }
         },
         "additionalProperties": false,
