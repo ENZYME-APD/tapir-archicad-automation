@@ -4,14 +4,14 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **840 of 845** applicable Tapir commands have a Grasshopper component (99 %): ✅ 840 done, ⬜ 5 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 808 every parameter has an input, 🟡 18 the rest through a JSON input, 🟠 14 some parameters missing.
+Parameters of the 840 used commands: 🟢 800 every parameter has an input, 🟡 19 the rest through a JSON input, 🟠 21 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 95 % | 45 | 43 |  |  |  | 2 |  |  | 43 |  |  |
 | Project Commands | 100 % | 70 | 70 |  |  |  |  |  |  | 68 |  | 2 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 98 % | 209 | 206 |  |  |  | 3 |  |  | 187 | 17 | 2 |
+| Element Commands | 98 % | 209 | 206 |  |  |  | 3 |  |  | 179 | 18 | 9 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 100 % | 32 | 32 |  |  |  |  |  |  | 32 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 808 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-27 22:38 UTC.
+Updated 2026-12-28 07:21 UTC.
 
 | | Status |
 |---|---|
@@ -366,14 +366,14 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ModifyCurtainWallPanels` 🟢 1/1 parameters – `ModifyCurtainWallPanelsComponent`
 - ✅ `ModifyCurtainWallClasses` 🟢 1/1 parameters – `ModifyCurtainWallClassesComponent`
 - ✅ `ModifyStairs` 🟢 1/1 parameters – `ModifyStairsComponent`
-- ✅ `RecreateCurtainWalls` 🟢 1/1 parameters – `RecreateCurtainWallsComponent`
-- ✅ `RecreateRailings` 🟢 1/1 parameters – `RecreateRailingsComponent`
-- ✅ `RecreateStairs` 🟢 1/1 parameters – `RecreateStairsComponent`
-- ✅ `RecreateWindows` 🟢 1/1 parameters – `RecreateWindowsComponent`
-- ✅ `RecreateDoors` 🟢 1/1 parameters – `RecreateDoorsComponent`
-- ✅ `RecreateSkylights` 🟢 1/1 parameters – `RecreateSkylightsComponent`
-- ✅ `RecreateZones` 🟢 1/1 parameters – `RecreateZonesComponent`
-- ✅ `RecreateAngleDimensions` 🟢 1/1 parameters – `RecreateAngleDimensionsComponent`
+- ✅ `RecreateCurtainWalls` 🟠 1/2 parameters – `RecreateCurtainWallsComponent`<br><sub>no input: `dryRun`</sub>
+- ✅ `RecreateRailings` 🟠 1/2 parameters – `RecreateRailingsComponent`<br><sub>no input: `dryRun`</sub>
+- ✅ `RecreateStairs` 🟡 1/2 parameters – `RecreateStairsComponent`<br><sub>no input: `dryRun`</sub>
+- ✅ `RecreateWindows` 🟠 1/2 parameters – `RecreateWindowsComponent`<br><sub>no input: `dryRun`</sub>
+- ✅ `RecreateDoors` 🟠 1/2 parameters – `RecreateDoorsComponent`<br><sub>no input: `dryRun`</sub>
+- ✅ `RecreateSkylights` 🟠 1/2 parameters – `RecreateSkylightsComponent`<br><sub>no input: `dryRun`</sub>
+- ✅ `RecreateZones` 🟠 1/2 parameters – `RecreateZonesComponent`<br><sub>no input: `dryRun`</sub>
+- ✅ `RecreateAngleDimensions` 🟠 1/2 parameters – `RecreateAngleDimensionsComponent`<br><sub>no input: `dryRun`</sub>
 - ✅ `ChangeTextContent` 🟢 1/1 parameters – `ChangeTextContentComponent`
 - ✅ `ModifyZones` 🟢 1/1 parameters – `ModifyZonesComponent`, `ZonesComponent`
 - ✅ `MeasureTexts` 🟢 1/1 parameters – `MeasureTextsComponent`

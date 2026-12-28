@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-27 22:38 UTC",
+ "generatedAt": "2026-12-28 07:21 UTC",
  "versions": [
   25,
   26,
@@ -9,11 +9,11 @@
   30
  ],
  "counts": {
-  "not applicable": 565,
+  "not applicable": 560,
   "done": 2281,
+  "merged": 6,
   "skipped": 29,
-  "open": 3,
-  "merged": 1
+  "open": 3
  },
  "items": [
   {
@@ -101,8 +101,8 @@
    "olderNames": [
     "ACAPI_Command_CallFromEventLoop"
    ],
-   "status": "not applicable",
-   "reason": "communication between add-ons: C++ calls from one add-on to another with in-memory parameters, and the registration of the JSON commands themselves; a script calls another add-on's JSON commands directly with API.ExecuteAddOnCommand",
+   "status": "merged",
+   "reason": "",
    "pullRequests": [],
    "issues": []
   },
@@ -277,8 +277,8 @@
     30
    ],
    "olderNames": [],
-   "status": "not applicable",
-   "reason": "communication between add-ons: C++ calls from one add-on to another with in-memory parameters, and the registration of the JSON commands themselves; a script calls another add-on's JSON commands directly with API.ExecuteAddOnCommand",
+   "status": "merged",
+   "reason": "",
    "pullRequests": [],
    "issues": []
   },
@@ -423,8 +423,8 @@
     30
    ],
    "olderNames": [],
-   "status": "not applicable",
-   "reason": "add-on registration and menus: tells Archicad, while the add-on loads, which menus, tools and commands it adds; by the time a JSON command runs, Tapir is already registered",
+   "status": "merged",
+   "reason": "",
    "pullRequests": [],
    "issues": []
   },
@@ -3100,7 +3100,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    }
+   ],
    "issues": []
   },
   {
@@ -4032,6 +4037,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
+    {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
     }
@@ -4484,7 +4493,12 @@
    "olderNames": [],
    "status": "not applicable",
    "reason": "add-on infrastructure: it serves the add-on's own code (its file location, resources, token, undo scope, staying loaded), not the project, so it has no result a script could ask for; Tapir calls the ones it needs inside its own commands",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4570,
+     "title": "DeleteNavigatorItems deletes Layout Book subsets"
+    }
+   ],
    "issues": []
   },
   {
@@ -4762,6 +4776,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -4811,7 +4829,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4570,
+     "title": "DeleteNavigatorItems deletes Layout Book subsets"
+    }
+   ],
    "issues": []
   },
   {
@@ -4881,10 +4904,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4393,
-     "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -5134,12 +5153,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4207,
-     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -5231,12 +5245,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4207,
-     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -5676,6 +5685,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    },
+    {
      "number": 4394,
      "title": "SetGDLParametersOfElements: opt-in per-parameter readBack (requested value, value read back, outcome)"
     }
@@ -5721,7 +5734,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    }
+   ],
    "issues": []
   },
   {
@@ -5784,7 +5802,24 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    },
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
+    {
+     "number": 4566,
+     "title": "ModifyRailings: write a node or segment through the railing's memo when Archicad 26 refuses it"
+    },
+    {
+     "number": 4556,
+     "title": "CreateCurtainWalls, RecreateCurtainWalls: curved segments in the reference line"
+    }
+   ],
    "issues": []
   },
   {
@@ -6727,6 +6762,18 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4575,
+     "title": "SetSectionsAndElevationsDetails: show and hide the parts of a section line"
+    },
+    {
+     "number": 4566,
+     "title": "ModifyRailings: write a node or segment through the railing's memo when Archicad 26 refuses it"
+    },
+    {
+     "number": 4556,
+     "title": "CreateCurtainWalls, RecreateCurtainWalls: curved segments in the reference line"
+    },
+    {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
     },
@@ -6736,6 +6783,10 @@
     }
    ],
    "issues": [
+    {
+     "number": 4565,
+     "title": "ModifyRailings cannot change any node or segment of a railing (fails on main in Archicad 26 GER)"
+    },
     {
      "number": 4527,
      "title": "Preserve/set GDL parameters when swapping Railing post symbolId in ModifyRailings"
@@ -6747,10 +6798,6 @@
     {
      "number": 4104,
      "title": "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"
-    },
-    {
-     "number": 3567,
-     "title": "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID"
     }
    ]
   },
@@ -6795,12 +6842,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4349,
-     "title": "CreateWindows/CreateDoors: read the restored size back after favoriteName (AC28 GER)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6870,10 +6912,6 @@
     {
      "number": 4230,
      "title": "Interior Elevation Numbering segments"
-    },
-    {
-     "number": 3567,
-     "title": "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID"
     }
    ]
   },
@@ -6982,12 +7020,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4062,
-     "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
     },
     {
-     "number": 3847,
-     "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
+     "number": 4062,
+     "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
     }
    ],
    "issues": [
@@ -7066,7 +7104,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    }
+   ],
    "issues": []
   },
   {
@@ -7264,6 +7307,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    },
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
+    {
+     "number": 4566,
+     "title": "ModifyRailings: write a node or segment through the railing's memo when Archicad 26 refuses it"
+    },
+    {
+     "number": 4556,
+     "title": "CreateCurtainWalls, RecreateCurtainWalls: curved segments in the reference line"
+    },
+    {
      "number": 4316,
      "title": "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"
     },
@@ -7276,7 +7335,12 @@
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
     }
    ],
-   "issues": []
+   "issues": [
+    {
+     "number": 4565,
+     "title": "ModifyRailings cannot change any node or segment of a railing (fails on main in Archicad 26 GER)"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_GetActualOverrideStyle",
@@ -7489,8 +7553,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4349,
-     "title": "CreateWindows/CreateDoors: read the restored size back after favoriteName (AC28 GER)"
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
     },
     {
      "number": 3847,
@@ -7825,6 +7889,18 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
+    {
+     "number": 4566,
+     "title": "ModifyRailings: write a node or segment through the railing's memo when Archicad 26 refuses it"
+    },
+    {
+     "number": 4556,
+     "title": "CreateCurtainWalls, RecreateCurtainWalls: curved segments in the reference line"
+    },
+    {
      "number": 4292,
      "title": "Template Alignment 1.4.0: Apply ends cleanly when Archicad is gone, refuses another project, heeds Stop (#4259)"
     },
@@ -7916,7 +7992,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    }
+   ],
    "issues": []
   },
   {
@@ -7979,7 +8060,12 @@
    "olderNames": [],
    "status": "skipped",
    "reason": "GetPropertyValuesOfElements reads the same values with ACAPI_Element_GetPropertyValuesByGuid",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    }
+   ],
    "issues": []
   },
   {
@@ -8409,7 +8495,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    }
+   ],
    "issues": []
   },
   {
@@ -8760,7 +8851,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    }
+   ],
    "issues": []
   },
   {
@@ -9717,6 +9813,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4559,
+     "title": "Office policy: set the scripts and menu names of shortcut slots"
+    },
+    {
      "number": 4493,
      "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
     },
@@ -10452,7 +10552,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    }
+   ],
    "issues": []
   },
   {
@@ -11954,18 +12059,9 @@
     {
      "number": 4252,
      "title": "Template Alignment 1.3.0 and ReindexAttributes: retry refused library part elements, name a missing library part, failures by kind (#4250)"
-    },
-    {
-     "number": 4249,
-     "title": "CreateLibraryParts: find the railing component subtypes by their international names in any language"
     }
    ],
-   "issues": [
-    {
-     "number": 3920,
-     "title": "CreateLibraryParts returns a success item with a null guid (and an empty unId) for some parents"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_LibraryPart_GetActParameters",
@@ -12242,12 +12338,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4249,
-     "title": "CreateLibraryParts: find the railing component subtypes by their international names in any language"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12293,7 +12384,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    }
+   ],
    "issues": []
   },
   {
@@ -12619,12 +12715,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3920,
-     "title": "CreateLibraryParts returns a success item with a null guid (and an empty unId) for some parents"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_LibraryPart_Search",
@@ -12644,8 +12735,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4478,
-     "title": "ChangeLibraryPartOfElements: change Objects on layouts and master layouts"
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
     }
    ],
    "issues": []
@@ -13277,7 +13368,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4557,
+     "title": "Office policy: turn off Edit, Make my own copy, New script, Add scripts and Share one by one"
+    }
+   ],
    "issues": []
   },
   {
@@ -13361,7 +13457,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4557,
+     "title": "Office policy: turn off Edit, Make my own copy, New script, Add scripts and Share one by one"
+    }
+   ],
    "issues": []
   },
   {
@@ -13719,12 +13820,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4207,
-     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13747,12 +13843,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4207,
-     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13941,7 +14032,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4570,
+     "title": "DeleteNavigatorItems deletes Layout Book subsets"
+    }
+   ],
    "issues": []
   },
   {
@@ -13987,7 +14083,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4570,
+     "title": "DeleteNavigatorItems deletes Layout Book subsets"
+    }
+   ],
    "issues": []
   },
   {
@@ -14159,7 +14260,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4570,
+     "title": "DeleteNavigatorItems deletes Layout Book subsets"
+    }
+   ],
    "issues": []
   },
   {
@@ -14182,7 +14288,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4570,
+     "title": "DeleteNavigatorItems deletes Layout Book subsets"
+    }
+   ],
    "issues": []
   },
   {
@@ -14389,7 +14500,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4570,
+     "title": "DeleteNavigatorItems deletes Layout Book subsets"
+    }
+   ],
    "issues": []
   },
   {
@@ -14454,12 +14570,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4164,
-     "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -14497,12 +14608,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4164,
-     "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -18850,7 +18956,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4556,
+     "title": "CreateCurtainWalls, RecreateCurtainWalls: curved segments in the reference line"
+    }
+   ],
    "issues": []
   },
   {
@@ -19601,24 +19712,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4377,
-     "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
-    },
-    {
-     "number": 4363,
-     "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
-    },
-    {
-     "number": 4341,
-     "title": "Open a never-opened worksheet or detail by its window in Archicad 25/26 (databaseId refused)"
-    },
-    {
-     "number": 4339,
-     "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20052,12 +20146,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4339,
-     "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -20178,10 +20267,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4207,
-     "title": "SetLayoutSettings renames master layouts in Archicad 28+; GetLayoutSettings gives the database name (#4206)"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -20345,7 +20430,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4559,
+     "title": "Office policy: set the scripts and menu names of shortcut slots"
+    },
+    {
+     "number": 4557,
+     "title": "Office policy: turn off Edit, Make my own copy, New script, Add scripts and Share one by one"
+    }
+   ],
    "issues": []
   },
   {
@@ -20601,20 +20695,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4377,
-     "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
-    },
-    {
-     "number": 4363,
-     "title": "Open a never-opened worksheet or detail on Archicad 25 and 26 too"
-    },
-    {
-     "number": 4339,
-     "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -21501,8 +21582,8 @@
     26
    ],
    "olderNames": [],
-   "status": "not applicable",
-   "reason": "event handlers and add-on registration (Archicad 25/26 names): the older names of the handler and registration calls, not applicable for the same reasons",
+   "status": "merged",
+   "reason": "",
    "pullRequests": [],
    "issues": []
   },
@@ -22367,8 +22448,8 @@
     26
    ],
    "olderNames": [],
-   "status": "not applicable",
-   "reason": "event handlers and add-on registration (Archicad 25/26 names): the older names of the handler and registration calls, not applicable for the same reasons",
+   "status": "merged",
+   "reason": "",
    "pullRequests": [],
    "issues": []
   },
@@ -25434,32 +25515,28 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    },
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
+    {
+     "number": 4561,
+     "title": "ModifyCurtainWalls: accept the nominalWidth GetDetailsOfElements returns (0 for a default curtain wall)"
+    },
+    {
+     "number": 4556,
+     "title": "CreateCurtainWalls, RecreateCurtainWalls: curved segments in the reference line"
+    },
+    {
      "number": 4523,
      "title": "ModifyCurtainWallFrames: take objectType, as GetDetailsOfElements reads it"
     },
     {
-     "number": 4396,
-     "title": "ModifyMorphs: write the cover fill type with its matrix; beam check compares with what it was"
-    },
-    {
-     "number": 4393,
-     "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
-    {
-     "number": 4353,
-     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
-    },
-    {
-     "number": 4339,
-     "title": "CopyElementsToDatabase: open a never-opened worksheet on Archicad 25 and 26 too"
-    },
-    {
      "number": 4316,
      "title": "ModifyRailings: name and put back a node or segment value Archicad 26 refuses; put a segment back in Archicad 28"
-    },
-    {
-     "number": 4164,
-     "title": "Model View Options: find the modelViewOptionId in Archicad 28 and 30"
     },
     {
      "number": 4113,
@@ -26924,6 +27001,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -29799,6 +29880,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
+    {
      "number": 4242,
      "title": "ShowQuickPick: let a script ask the user to choose from a searchable list"
     }
@@ -31084,12 +31169,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4393,
-     "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
-    {
-     "number": 4353,
-     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
     },
     {
      "number": 3864,
@@ -37538,32 +37619,28 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    },
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
+    {
+     "number": 4561,
+     "title": "ModifyCurtainWalls: accept the nominalWidth GetDetailsOfElements returns (0 for a default curtain wall)"
+    },
+    {
+     "number": 4556,
+     "title": "CreateCurtainWalls, RecreateCurtainWalls: curved segments in the reference line"
+    },
+    {
      "number": 4523,
      "title": "ModifyCurtainWallFrames: take objectType, as GetDetailsOfElements reads it"
     },
     {
-     "number": 4478,
-     "title": "ChangeLibraryPartOfElements: change Objects on layouts and master layouts"
-    },
-    {
-     "number": 4404,
-     "title": "ModifyObjects/ModifyLamps: name the refused all-stories-below visibility the same way in every Archicad version"
-    },
-    {
-     "number": 4396,
-     "title": "ModifyMorphs: write the cover fill type with its matrix; beam check compares with what it was"
-    },
-    {
      "number": 4394,
      "title": "SetGDLParametersOfElements: opt-in per-parameter readBack (requested value, value read back, outcome)"
-    },
-    {
-     "number": 4393,
-     "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
-    {
-     "number": 4353,
-     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
     },
     {
      "number": 4316,
@@ -44200,12 +44277,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4393,
-     "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
-    {
-     "number": 4353,
-     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
     },
     {
      "number": 3864,
@@ -47328,12 +47401,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4393,
-     "title": "Preview what a Recreate command would carry over and lose with dryRun"
-    },
-    {
-     "number": 4353,
-     "title": "ModifyCurtainWalls: write and read the cut fill pens in Archicad 25 and 26"
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
     },
     {
      "number": 3864,
@@ -53861,6 +53930,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    },
+    {
+     "number": 4572,
+     "title": "SetProfileValuesOfElements: set the profile modifiers and sizes of a wall, beam or column"
+    },
+    {
      "number": 4242,
      "title": "ShowQuickPick: let a script ask the user to choose from a searchable list"
     }
@@ -53990,7 +54067,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    }
+   ],
    "issues": []
   },
   {
@@ -54831,6 +54913,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4574,
+     "title": "Add CreateWallEnds: place wall ends on straight walls"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
