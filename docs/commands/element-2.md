@@ -1197,6 +1197,7 @@ object
 - `libPart` (LibPartDetails, required)
 - `ownerElementId` (ElementId)
 - `ownerElementType` (ElementType)
+- `variation` (string): The variation of the element (API_Elem_Head::type.variationID): Generic for a plain window or door, else its four-character code, e.g. CRWD for a Corner Window or WAEN for a Wall End. Read-only.
 - `width` (number, required): Opening width.
 - `height` (number, required): Opening height.
 - `sillHeight` (number, required): Sill height (window) or threshold height (door).
@@ -2099,6 +2100,8 @@ object
 - `status` (DrawingStatus): The Drawing Manager's Status column. Read-only; absent when Archicad could not check the drawing.
 - `linkType` (DrawingLinkType): The Drawing Manager's Source column: what kind of source the drawing is linked to. Read-only; absent when the link could not be read.
 - `linkPath` (string): Path of the drawing's external source file (the Drawing Manager's Path column). Present only when the source is a file (external view, DWG/DXF, PDF, image, ...). Read-only.
+- `linkContentType` (string ("Drawing", "Image", "PDF", "Undefined")): What the drawing's content is (API_DrawingLinkInfo::idfTypeID): a drawing (of a view, a viewpoint or a DWG/DXF file), an image or a PDF. Read-only; absent when the link could not be read.
+- `linkViewPath` (string): The path of the drawing's source view in the Project Navigator (API_DrawingLinkInfo::viewPath), e.g. "\Untitled\0. Ground Floor". Present only when the source is a view or viewpoint (linkType InternalView or ExternalView). Read-only.
 - `sourceNavigatorItemId` (NavigatorItemId): The navigator item (view or viewpoint) the drawing shows, as the sourceNavigatorItemId of its Layout Book item; GetViewSettings accepts it. Absent when the source is not a navigator item (external file). Read-only.
 - `titleLibraryPartIndex` (number, required): Library part index of the drawing title (API_DrawingTitle::libInd). A negative/invalid index means no title object is instantiated; setting it to a valid index (e.g. copied from another drawing) makes Archicad create the title's own placed element.
 - `titleElementId` (ElementId): Id of the drawing title, itself a placed GDL object element (font/pen/size aside, its own settings are reachable like any other element, e.g. with GetGDLParametersOfElements/SetGDLParametersOfElements). Absent if the drawing has no title object.
@@ -2765,6 +2768,7 @@ object: The geometry of a Section (CutPlane) or Elevation marker on the floor pl
 - `name` (string, required): The name of the section or elevation.
 - `idStr` (string, required): The reference ID of the section or elevation.
 - `mainCoordinates` (array of Coordinate2D, required): The points of the section or elevation line, from start to end (mainCoordinates of CreateSections). More than two for a staggered section line. Empty when the line cannot be read.
+- `distantAreaCoordinates` (array of Coordinate2D): The points of the marked distant area line, which separates the near area from the distant area of the section or elevation (API_ElementMemo::sectionSegmentDistCoords). Whether the distant area is marked is the markedDistantArea of GetSectionsAndElevationsDetails. Empty when Archicad keeps no such line or it cannot be read.
 - `depthCoordinates` (array of Coordinate2D, required): The points of the depth line, the far boundary of the section or elevation. Empty when it cannot be read.
 - `startCoordinate` (Coordinate2D): The first point of the section or elevation line (startCoordinate of CreateSections).
 - `endCoordinate` (Coordinate2D): The last point of the section or elevation line (endCoordinate of CreateSections).
@@ -2791,6 +2795,10 @@ object: One segment of an Interior Elevation: one viewpoint of the Project Map.
 - `idStr` (string, required): The reference ID of the segment, shown in its marker and in the Project Map.
 - `mainCoordinates` (array of Coordinate2D, required): The points of the segment's line, from start to end. Empty when the line cannot be read. Archicad does not keep the line on the nodeCoordinates given to CreateInteriorElevations: in Archicad 26 and 28 each segment's line is moved to the left of its pair of nodes by the depth.
 - `depthCoordinates` (array of Coordinate2D, required): The points of the segment's depth line, its far boundary. Empty when it cannot be read.
+- `distantAreaCoordinates` (array of Coordinate2D): The points of the segment's marked distant area line (API_SectionSegment::nDistCoord points of API_ElementMemo::sectionSegmentDistCoords). Whether the distant area is marked is settings.markedDistantArea. Empty when Archicad keeps no such line or it cannot be read.
+- `polygonEdge` (object): The edge of the interior elevation that the segment is linked to (API_SectionSegment::iePolygonEdge).
+  - `startCoordinate` (Coordinate2D, required): The first point of the edge.
+  - `endCoordinate` (Coordinate2D, required): The last point of the edge.
 - `startCoordinate` (Coordinate2D): The first point of the segment's line.
 - `endCoordinate` (Coordinate2D): The last point of the segment's line.
 - `depth` (number): The distance of the first depth point from the first line of the segment (depth of CreateInteriorElevations).

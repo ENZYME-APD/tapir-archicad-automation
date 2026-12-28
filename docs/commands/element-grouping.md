@@ -18,7 +18,7 @@ Parameters:
 
 Returns:
 
-- `groupGuids` (array of GroupIdOrError, required): The results of the group creation operations.
+- `groupGuids` (array of GroupIdOrError, required): The results of the group creation operations. A group is only reported as created when Archicad put every given element into it; when it leaves some out, the item is an error that names them, and the elements it did take are ungrouped again.
 
 Grasshopper: `CreateGroupsComponent`
 

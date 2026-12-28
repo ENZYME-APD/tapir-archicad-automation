@@ -1154,7 +1154,7 @@
    "name": "SetMarkerLibraryPartOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted.",
+   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, and the marker, story handle marker and common marker of Sections, Elevations, Interior Elevations (per segment), Details and Worksheets (marker and segmentIndex), given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the element's type, or of the subtype of the marker's present library part, is accepted.",
    "part": 8
   },
   {

@@ -126,7 +126,7 @@ Group: Project Commands. Added in Tapir 1.0.7. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `projectFilePath` (string, required): The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. In Archicad 30 on Windows this showed no dialog; other versions and macOS are not tested, and Archicad may show its dialog for the archive's library parts there, which someone has to answer.
+- `projectFilePath` (string, required): The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. While it opens, Archicad's dialogs are closed with their default button, as with SetDialogAutoClose, so nobody has to answer them. Tested in Archicad 30 on Windows.
 
 
 Grasshopper: `OpenProjectComponent`

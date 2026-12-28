@@ -44,7 +44,7 @@ Group: Element Commands. Added in Tapir 1.5.7. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `objectsWithDetails` (array of ObjectModificationData, required): Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.
+- `objectsWithDetails` (array of ObjectModificationData, required): Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.
 
 Returns:
 
@@ -62,7 +62,7 @@ Group: Element Commands. Added in Tapir 1.5.7. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `lampsWithDetails` (array of LampModificationData, required): Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.
+- `lampsWithDetails` (array of LampModificationData, required): Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.
 
 Returns:
 
@@ -646,8 +646,8 @@ object
 - `reflected` (boolean)
 - `useFixSize` (boolean)
 - `fixPoint` (integer): 0-based index of the hotspot to keep fixed (raw API_ObjectType.fixPoint value, not 1-based).
-- `offset` (Coordinate2D): Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType.
-- `useFixedAngle` (boolean): Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify.
+- `offset` (Coordinate2D): Offset of the symbol's origin from the insertion point. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names offset with the value read back and puts the offset and fixed angle back as they were.
+- `useFixedAngle` (boolean): Use a fixed rotation angle. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names useFixedAngle with the value read back and puts the offset and fixed angle back as they were.
 - `isAutoOnStoryVisibility` (boolean)
 - `visibility` (StoryVisibility)
 - `linkToSettings` (LinkToSettings)
@@ -676,8 +676,8 @@ object
 - `reflected` (boolean)
 - `useFixSize` (boolean)
 - `fixPoint` (integer): 0-based index of the hotspot to keep fixed (raw API_ObjectType.fixPoint value, not 1-based).
-- `offset` (Coordinate2D): Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType.
-- `useFixedAngle` (boolean): Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify.
+- `offset` (Coordinate2D): Offset of the symbol's origin from the insertion point. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names offset with the value read back and puts the offset and fixed angle back as they were.
+- `useFixedAngle` (boolean): Use a fixed rotation angle. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names useFixedAngle with the value read back and puts the offset and fixed angle back as they were.
 - `isAutoOnStoryVisibility` (boolean)
 - `visibility` (StoryVisibility)
 - `linkToSettings` (LinkToSettings)

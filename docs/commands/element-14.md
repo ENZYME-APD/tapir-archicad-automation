@@ -203,7 +203,7 @@ Group: Element Commands. Added in Tapir 1.5.6. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `splinesData` (array of SplineCreationData, required): Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).
+- `splinesData` (array of SplineCreationData, required): Array of data to create Splines. A spline given bezierHandles keeps those handles at its points; without them Archicad smooths the curve itself from the point positions.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
@@ -407,6 +407,7 @@ object: The parameters of the new Spline.
 - `layerIndex` (integer): Layer attribute index to place the spline on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.
 - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the spline points. Do not repeat the first point at the end even for a closed spline.
 - `closed` (boolean): Is this a closed curve? Optional, defaults to false.
+- `bezierHandles` (array of SplineBezierHandle): Optional Bezier handles of the points, one for each of the coordinates, in their order (GetDetailsOfElements returns them as bezierHandles, so a spline can be copied exactly). Given, the spline keeps these handles and is not smoothed automatically; they are read back, and the item fails, creating no spline, when Archicad did not keep them. Left out, Archicad smooths the curve itself from the point positions.
 - `startArrow` (LineArrowhead): Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
 - `endArrow` (LineArrowhead): Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
 - `linkedArrowAttributes` (LinkedArrowAttributes): Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked.
@@ -414,6 +415,13 @@ object: The parameters of the new Spline.
 - `linePenIndex` (integer): Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used.
 - `lineTypeId` (AttributeId): Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used.
 - `lineCategory` (LineCategory): Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it.
+
+### SplineBezierHandle
+
+object: The Bezier handle of one point of a Spline (API_SplineDir): the direction of the curve through the point and how far its two handles reach along it, before and after the point.
+- `direction` (number, required): The direction of the handle, an angle in radians counterclockwise from the x axis (dirAng). The handle towards the next point points this way, the one towards the previous point the opposite way.
+- `previousLength` (number, required): The length of the handle towards the previous point, in meters (lenPrev).
+- `nextLength` (number, required): The length of the handle towards the next point, in meters (lenNext).
 
 ### HatchCreationData
 

@@ -2932,7 +2932,7 @@ var gCommands = [{
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. In Archicad 30 on Windows this showed no dialog; other versions and macOS are not tested, and Archicad may show its dialog for the archive's library parts there, which someone has to answer."
+                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. While it opens, Archicad's dialogs are closed with their default button, as with SetDialogAutoClose, so nobody has to answer them. Tested in Archicad 30 on Windows."
             }
         },
         "additionalProperties": false,
@@ -8864,13 +8864,13 @@ var gCommands = [{
             },{
                 "name": "SetMarkerLibraryPartOfElements",
                 "version": "2.0.0",
-                "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; Archicad adds none to a placed Skylight without a marker, which is an error (create it with markerLibraryPartName of CreateSkylights). An error is also returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
+                "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, and the marker, story handle marker and common marker of Sections, Elevations, Interior Elevations (per segment), Details and Worksheets (marker and segmentIndex), given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the element's type, or of the subtype of the marker's present library part, is accepted. The markers of Sections, Elevations, Interior Elevations, Details and Worksheets are read back: when they do not use the new library part, or the element's marker settings (marker size, pens, the common marker of an Interior Elevation) changed with them, the item fails and the element is put back as it was; a marker the element does not show is not added. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; Archicad adds none to a placed Skylight without a marker, which is an error (create it with markerLibraryPartName of CreateSkylights). An error is also returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
                 "inputScheme": {
     "type": "object",
     "properties": {
         "elementsWithMarkerLibraryPart": {
             "type": "array",
-            "description": "The elements with the library part their marker should use. A Window, Door or Skylight without a marker gets one with this library part.",
+            "description": "The elements with the library part their marker should use: Windows, Doors, Skylights, Sections, Elevations, Interior Elevations, Details and Worksheets. A Window, Door or Skylight without a marker gets one with this library part; a Section, Elevation or Interior Elevation that shows no marker of the kind given gets none.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -8879,7 +8879,21 @@ var gCommands = [{
                     },
                     "libraryPartName": {
                         "type": "string",
-                        "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type (window, door or skylight), or a library part derived from it. Any other library part is refused."
+                        "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements, GetDetailsOfElements (the libPart of the marker's own id) and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type, a library part of the subtype the marker's present library part is in (Sections, Elevations, Interior Elevations, Details and Worksheets), or a library part derived from one of them. Any other library part is refused."
+                    },
+                    "marker": {
+                        "type": "string",
+                        "enum": [
+                            "Main",
+                            "StoryHandle",
+                            "Common"
+                        ],
+                        "description": "Which marker of the element to change. Main (the default): the marker of a Window, Door, Skylight, Detail or Worksheet, the section marker of a Section, Elevation or Interior Elevation segment on the floor plan (its start, middle and end marker all take this library part). StoryHandle: the story handle marker of a Section, Elevation or Interior Elevation segment. Common: the common marker of an Interior Elevation."
+                    },
+                    "segmentIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "For an Interior Elevation with marker Main or StoryHandle, required: the index of the segment whose marker to change, as in the segments of GetDetailsOfElements. Not allowed for any other element or marker."
                     }
                 },
                 "additionalProperties": false,
@@ -10233,7 +10247,7 @@ var gCommands = [{
         "properties": {
             "splinesData": {
                 "type": "array",
-                "description": "Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).",
+                "description": "Array of data to create Splines. A spline given bezierHandles keeps those handles at its points; without them Archicad smooths the curve itself from the point positions.",
                 "items": { "$ref": "#/SplineCreationData" }
             },
             "databaseId": {
@@ -11087,7 +11101,7 @@ var gCommands = [{
         "properties": {
             "objectsWithDetails": {
                 "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.",
                 "items": { "$ref": "#/ObjectModificationData" }
             }
         },
@@ -11117,7 +11131,7 @@ var gCommands = [{
         "properties": {
             "lampsWithDetails": {
                 "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.",
                 "items": { "$ref": "#/LampModificationData" }
             }
         },
@@ -12392,7 +12406,7 @@ var gCommands = [{
         "properties": {
             "groupGuids": {
                 "type": "array",
-                "description": "The results of the group creation operations.",
+                "description": "The results of the group creation operations. A group is only reported as created when Archicad put every given element into it; when it leaves some out, the item is an error that names them, and the elements it did take are ungrouped again.",
                 "items": {
                     "$ref": "#/GroupIdOrError"
                 }

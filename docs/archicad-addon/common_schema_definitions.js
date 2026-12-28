@@ -23384,6 +23384,10 @@ var gSchemaDefinitions = {
             "ownerElementType": {
                 "$ref": "#/ElementType"
             },
+            "variation": {
+                "type": "string",
+                "description": "The variation of the element (API_Elem_Head::type.variationID): Generic for a plain window or door, else its four-character code, e.g. CRWD for a Corner Window or WAEN for a Wall End. Read-only."
+            },
             "width": {
                 "type": "number",
                 "description": "Opening width."
@@ -24363,6 +24367,13 @@ var gSchemaDefinitions = {
                 "type": "boolean",
                 "description": "Is this a closed curve? Optional, defaults to false."
             },
+            "bezierHandles": {
+                "type": "array",
+                "description": "Optional Bezier handles of the points, one for each of the coordinates, in their order (GetDetailsOfElements returns them as bezierHandles, so a spline can be copied exactly). Given, the spline keeps these handles and is not smoothed automatically; they are read back, and the item fails, creating no spline, when Archicad did not keep them. Left out, Archicad smooths the curve itself from the point positions.",
+                "items": {
+                    "$ref": "#/SplineBezierHandle"
+                }
+            },
             "startArrow": {
                 "$ref": "#/LineArrowhead",
                 "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
@@ -24397,9 +24408,33 @@ var gSchemaDefinitions = {
             "coordinates"
         ]
     },
+    "SplineBezierHandle": {
+        "type": "object",
+        "description": "The Bezier handle of one point of a Spline (API_SplineDir): the direction of the curve through the point and how far its two handles reach along it, before and after the point.",
+        "properties": {
+            "direction": {
+                "type": "number",
+                "description": "The direction of the handle, an angle in radians counterclockwise from the x axis (dirAng). The handle towards the next point points this way, the one towards the previous point the opposite way."
+            },
+            "previousLength": {
+                "type": "number",
+                "description": "The length of the handle towards the previous point, in meters (lenPrev)."
+            },
+            "nextLength": {
+                "type": "number",
+                "description": "The length of the handle towards the next point, in meters (lenNext)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "direction",
+            "previousLength",
+            "nextLength"
+        ]
+    },
     "SplineDetails": {
         "type": "object",
-        "description": "Geometry of a Spline element. Geometry is read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET.",
+        "description": "Geometry of a Spline element. Its points and closed are read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET, and bezierHandles is tried there and read back (see SplineSettings).",
         "properties": {
             "coordinates": {
                 "type": "array",
@@ -24410,6 +24445,17 @@ var gSchemaDefinitions = {
             "closed": {
                 "type": "boolean",
                 "description": "Is this a closed curve?"
+            },
+            "autoSmooth": {
+                "type": "boolean",
+                "description": "Does Archicad smooth the curve automatically from its points (true), or does the spline keep the handles of bezierHandles (false)?"
+            },
+            "bezierHandles": {
+                "type": "array",
+                "description": "The Bezier handles of the points, one for each of the coordinates, in their order: give them to CreateSplines to make the same curve. Left out when Archicad gives none.",
+                "items": {
+                    "$ref": "#/SplineBezierHandle"
+                }
             },
             "roomSeparator": {
                 "type": "boolean",
@@ -29293,6 +29339,20 @@ var gSchemaDefinitions = {
                 "type": "string",
                 "description": "Path of the drawing's external source file (the Drawing Manager's Path column). Present only when the source is a file (external view, DWG/DXF, PDF, image, ...). Read-only."
             },
+            "linkContentType": {
+                "type": "string",
+                "enum": [
+                    "Drawing",
+                    "Image",
+                    "PDF",
+                    "Undefined"
+                ],
+                "description": "What the drawing's content is (API_DrawingLinkInfo::idfTypeID): a drawing (of a view, a viewpoint or a DWG/DXF file), an image or a PDF. Read-only; absent when the link could not be read."
+            },
+            "linkViewPath": {
+                "type": "string",
+                "description": "The path of the drawing's source view in the Project Navigator (API_DrawingLinkInfo::viewPath), e.g. \"\\Untitled\\0. Ground Floor\". Present only when the source is a view or viewpoint (linkType InternalView or ExternalView). Read-only."
+            },
             "sourceNavigatorItemId": {
                 "$ref": "#/NavigatorItemId",
                 "description": "The navigator item (view or viewpoint) the drawing shows, as the sourceNavigatorItemId of its Layout Book item; GetViewSettings accepts it. Absent when the source is not a navigator item (external file). Read-only."
@@ -33394,6 +33454,13 @@ var gSchemaDefinitions = {
                     "$ref": "#/Coordinate2D"
                 }
             },
+            "distantAreaCoordinates": {
+                "type": "array",
+                "description": "The points of the marked distant area line, which separates the near area from the distant area of the section or elevation (API_ElementMemo::sectionSegmentDistCoords). Whether the distant area is marked is the markedDistantArea of GetSectionsAndElevationsDetails. Empty when Archicad keeps no such line or it cannot be read.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            },
             "depthCoordinates": {
                 "type": "array",
                 "description": "The points of the depth line, the far boundary of the section or elevation. Empty when it cannot be read.",
@@ -33500,6 +33567,32 @@ var gSchemaDefinitions = {
                 "items": {
                     "$ref": "#/Coordinate2D"
                 }
+            },
+            "distantAreaCoordinates": {
+                "type": "array",
+                "description": "The points of the segment's marked distant area line (API_SectionSegment::nDistCoord points of API_ElementMemo::sectionSegmentDistCoords). Whether the distant area is marked is settings.markedDistantArea. Empty when Archicad keeps no such line or it cannot be read.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            },
+            "polygonEdge": {
+                "type": "object",
+                "description": "The edge of the interior elevation that the segment is linked to (API_SectionSegment::iePolygonEdge).",
+                "properties": {
+                    "startCoordinate": {
+                        "$ref": "#/Coordinate2D",
+                        "description": "The first point of the edge."
+                    },
+                    "endCoordinate": {
+                        "$ref": "#/Coordinate2D",
+                        "description": "The last point of the edge."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "startCoordinate",
+                    "endCoordinate"
+                ]
             },
             "startCoordinate": {
                 "$ref": "#/Coordinate2D",
@@ -35384,8 +35477,15 @@ var gSchemaDefinitions = {
     },
     "SplineSettings": {
         "type": "object",
-        "description": "Settings for modifying a Spline. Only these settings fields are modifiable - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry.",
+        "description": "Settings for modifying a Spline. Only these fields are taken - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry.",
         "properties": {
+            "bezierHandles": {
+                "type": "array",
+                "description": "Optional new Bezier handles of the points, one for each point of the spline, in their order; the points stay where they are. They are written before the other fields, in a change of their own, and read back: when Archicad did not keep them, the spline is put back as it was and the item fails, changing nothing of it. The DevKit says ACAPI_Element_Change reaches only a placed spline's settings; if Archicad keeps none, delete the spline and create it again with CreateSplines and bezierHandles.",
+                "items": {
+                    "$ref": "#/SplineBezierHandle"
+                }
+            },
             "roomSeparator": {
                 "type": "boolean"
             },
@@ -54371,11 +54471,11 @@ var gSchemaDefinitions = {
             },
             "offset": {
                 "$ref": "#/Coordinate2D",
-                "description": "Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType."
+                "description": "Offset of the symbol's origin from the insertion point. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names offset with the value read back and puts the offset and fixed angle back as they were."
             },
             "useFixedAngle": {
                 "type": "boolean",
-                "description": "Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify."
+                "description": "Use a fixed rotation angle. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names useFixedAngle with the value read back and puts the offset and fixed angle back as they were."
             },
             "isAutoOnStoryVisibility": {
                 "type": "boolean"
@@ -54615,11 +54715,11 @@ var gSchemaDefinitions = {
             },
             "offset": {
                 "$ref": "#/Coordinate2D",
-                "description": "Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType."
+                "description": "Offset of the symbol's origin from the insertion point. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names offset with the value read back and puts the offset and fixed angle back as they were."
             },
             "useFixedAngle": {
                 "type": "boolean",
-                "description": "Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify."
+                "description": "Use a fixed rotation angle. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names useFixedAngle with the value read back and puts the offset and fixed angle back as they were."
             },
             "isAutoOnStoryVisibility": {
                 "type": "boolean"
@@ -55872,7 +55972,7 @@ var gSchemaDefinitions = {
             },
             "useCompositePriority": {
                 "type": "boolean",
-                "description": "When true, the Composite's own priority is used at junctions instead of connectionPriority."
+                "description": "When true, the Composite's own priority is used at junctions instead of connectionPriority. The wall is read back: when Archicad does not keep the value sent, the item fails, naming the value it kept, and the wall is put back as it was."
             },
             "connectionPriority": {
                 "type": "integer",
@@ -55891,7 +55991,7 @@ var gSchemaDefinitions = {
             },
             "polyCanChange": {
                 "type": "boolean",
-                "description": "The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType)."
+                "description": "The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType). The wall is read back: when Archicad does not keep the value sent, the item fails, naming the value it kept, and the wall is put back as it was."
             },
             "materialsChained": {
                 "type": "boolean",

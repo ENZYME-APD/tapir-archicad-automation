@@ -519,12 +519,12 @@ object
 - `aboveViewLineTypeId` (AttributeId): Line type used when "Overhead All" is selected from the "Floor Plan Display" popup - pairs with aboveViewLinePen.
 - `displayOption` (DisplayOption)
 - `viewDepthLimitation` (ViewDepthLimitation): Only has an effect on a multi-story wall (relativeTopStory/topOffset making it span more than one story).
-- `useCompositePriority` (boolean): When true, the Composite's own priority is used at junctions instead of connectionPriority.
+- `useCompositePriority` (boolean): When true, the Composite's own priority is used at junctions instead of connectionPriority. The wall is read back: when Archicad does not keep the value sent, the item fails, naming the value it kept, and the wall is put back as it was.
 - `connectionPriority` (integer): The priority of the wall where it meets other elements (wallConnPriority of the Archicad API), as GetDetailsOfElements returns it. Archicad keeps no value written through any write path of the API: an item that changes it fails, naming it, and the wall is put back as it was (see the limits page).
 - `linkToSettings` (LinkToSettings)
 - `inheritEndSurface` (boolean): The end surface of the wall is inherited from the adjoining wall.
 - `alignTexture` (boolean): Align texture mapping to the wall's edges.
-- `polyCanChange` (boolean): The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType).
+- `polyCanChange` (boolean): The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType). The wall is read back: when Archicad does not keep the value sent, the item fails, naming the value it kept, and the wall is put back as it was.
 - `materialsChained` (boolean): Whether the surface materials are chained.
 - `logHeight` (number): Height of the log for log walls. 0 means a normal (non-log) wall.
 - `logDetails` (WallLogDetails)
