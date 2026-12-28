@@ -140,7 +140,7 @@
       ]
     },
     {
-      "id": "[point load with layerIndex another layer: refused, Archicad keeps a load on its member's layer]",
+      "id": "[point load with layerIndex another layer: Archicad keeps it on its member's layer, read back, deleted and reported]",
       "command": "CreateAnalyticalLoads",
       "creates": false,
       "params": {
@@ -162,7 +162,8 @@
       "expect": [
         { "path": "elements", "len": 1, "name": "one item per load" },
         { "path": "elements[0].elementId", "exists": false, "name": "no load created" },
-        { "path": "elements[0].error.message", "contains": "Leave layerIndex out or pass ${layerIndex}", "name": "error item naming the beam's layer" }
+        { "path": "elements[0].error.message", "contains": "Leave layerIndex out or pass ${layerIndex}", "name": "error item naming the beam's layer" },
+        { "path": "elements[0].error.message", "contains": "so it was not created", "name": "the load Archicad put on the beam's layer was deleted again" }
       ]
     },
     {

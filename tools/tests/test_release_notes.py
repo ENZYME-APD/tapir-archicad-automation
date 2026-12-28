@@ -163,7 +163,9 @@ class NextRelease (unittest.TestCase):
         import datetime
         utc = datetime.timezone.utc
         self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 6, 12, tzinfo=utc)), '2026-12-07')  # Sunday
-        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 5, tzinfo=utc)), '2026-12-07')   # Monday morning
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 3, tzinfo=utc)), '2026-12-07')   # Monday morning
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 4, 46, tzinfo=utc)), '2026-12-07')  # just before it
+        self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 4, 47, tzinfo=utc)), '2026-12-14')  # its scheduled time
         self.assertEqual (release_notes.NextMonday (datetime.datetime (2026, 12, 7, 7, tzinfo=utc)), '2026-12-14')   # after the release
 
 
@@ -221,6 +223,17 @@ class ReleaseType (unittest.TestCase):
     def commit (self, message):
         git ('add', '-A', cwd=self.root)
         git ('commit', '-q', '--allow-empty', '-m', message, cwd=self.root)
+
+    def test_removing_real_title_or_description_fields_is_major (self):
+        self.writeDocs ({'properties': {'title': {'type': 'string'}}}, {'$ref': '#/Result'})
+        self.write ('docs/archicad-addon/common_schema_definitions.js',
+                    'var gSchemaDefinitions = {"Result":{"properties":{"description":{"type":"string"}}}};')
+        self.commit ('Add fields')
+        self.writeDocs ({}, {})
+        self.commit ('Remove fields')
+        self.assertEqual (release_notes.BreakingChanges ('HEAD~1', 'HEAD'), (
+            ['GetAddOnVersion input title', 'GetAddOnVersion answer field description'], []))
+        self.assertEqual (release_notes.ReleaseType ('HEAD~1', 'HEAD')[0], 'major')
 
     def test_fixes_only_is_a_patch (self):
         self.write (release_notes.REGISTRATIONS, '        err |= RegisterCommand<GetAddOnVersionCommand> (\n// fixed\n')

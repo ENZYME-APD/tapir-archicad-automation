@@ -1,0 +1,149 @@
+{
+  "title": "ModifyTexts: writing back the width GetDetailsOfElements read keeps an auto-width text on one line (#4130)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "three one-line auto-width texts",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          {
+            "coordinate": { "x": 740.0, "y": 740.0, "z": 0.0 },
+            "text": "An auto-width text on one line",
+            "height": 2.5,
+            "justification": "Left"
+          },
+          {
+            "coordinate": { "x": 740.0, "y": 735.0, "z": 0.0 },
+            "text": "An auto-width text on one line",
+            "height": 2.5,
+            "justification": "Left"
+          },
+          {
+            "coordinate": { "x": 740.0, "y": 730.0, "z": 0.0 },
+            "text": "An auto-width text on one line",
+            "height": 2.5,
+            "justification": "Left"
+          }
+        ]
+      },
+      "save": {
+        "t0": "elements[0].elementId.guid",
+        "t1": "elements[1].elementId.guid",
+        "t2": "elements[2].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text for the content change created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "text for the pen change created" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "text for the plain write-back created" }
+      ]
+    },
+    {
+      "id": "read the details",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${t0}" } },
+          { "elementId": { "guid": "${t1}" } },
+          { "elementId": { "guid": "${t2}" } }
+        ]
+      },
+      "save": {
+        "w0": "detailsOfElements[0].details.width",
+        "w1": "detailsOfElements[1].details.width",
+        "w2": "detailsOfElements[2].details.width"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.nonBreaking", "eq": true, "name": "first text is auto-width" },
+        { "path": "detailsOfElements[0].details.width", "eq": 0.0, "name": "auto-width text reads width 0" },
+        { "path": "detailsOfElements[0].details.lines", "len": 1, "name": "first text on one line" },
+        { "path": "detailsOfElements[1].details.style.nonBreaking", "eq": true, "name": "second text is auto-width" },
+        { "path": "detailsOfElements[1].details.lines", "len": 1, "name": "second text on one line" },
+        { "path": "detailsOfElements[2].details.style.nonBreaking", "eq": true, "name": "third text is auto-width" },
+        { "path": "detailsOfElements[2].details.lines", "len": 1, "name": "third text on one line" }
+      ]
+    },
+    {
+      "id": "write back the width with a new content",
+      "command": "ModifyTexts",
+      "creates": false,
+      "params": {
+        "textsWithDetails": [
+          { "elementId": { "guid": "${t0}" }, "text": "A changed auto-width text on one line", "width": "${w0}" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "content and width accepted" }
+      ]
+    },
+    {
+      "id": "read back after the content change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${t0}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.text", "eq": "A changed auto-width text on one line", "name": "new content written" },
+        { "path": "detailsOfElements[0].details.style.nonBreaking", "eq": true, "name": "still auto-width after the content change" },
+        { "path": "detailsOfElements[0].details.width", "eq": 0.0, "name": "width still 0 after the content change" },
+        { "path": "detailsOfElements[0].details.lines", "len": 1, "name": "still one line after the content change" }
+      ]
+    },
+    {
+      "id": "write back the width with a new pen",
+      "command": "ModifyTexts",
+      "creates": false,
+      "params": {
+        "textsWithDetails": [
+          { "elementId": { "guid": "${t1}" }, "style": { "penIndex": 5 }, "width": "${w1}" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "pen and width accepted" }
+      ]
+    },
+    {
+      "id": "read back after the pen change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${t1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.penIndex", "eq": 5, "name": "new pen written" },
+        { "path": "detailsOfElements[0].details.text", "eq": "An auto-width text on one line", "name": "content kept through the pen change" },
+        { "path": "detailsOfElements[0].details.style.nonBreaking", "eq": true, "name": "still auto-width after the pen change" },
+        { "path": "detailsOfElements[0].details.width", "eq": 0.0, "name": "width still 0 after the pen change" },
+        { "path": "detailsOfElements[0].details.lines", "len": 1, "name": "still one line after the pen change" }
+      ]
+    },
+    {
+      "id": "write back the width alone (the reported case)",
+      "command": "ModifyTexts",
+      "creates": false,
+      "params": {
+        "textsWithDetails": [
+          { "elementId": { "guid": "${t2}" }, "width": "${w2}" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "width written back accepted" }
+      ]
+    },
+    {
+      "id": "read back after the plain write-back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${t2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.text", "eq": "An auto-width text on one line", "name": "content kept by the write-back" },
+        { "path": "detailsOfElements[0].details.style.nonBreaking", "eq": true, "name": "still auto-width after the write-back" },
+        { "path": "detailsOfElements[0].details.width", "eq": 0.0, "name": "width still 0 after the write-back" },
+        { "path": "detailsOfElements[0].details.lines", "len": 1, "name": "still one line after the write-back" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${t0}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${t1}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${t2}" } } ] } }
+  ]
+}

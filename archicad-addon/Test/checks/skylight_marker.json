@@ -1,8 +1,46 @@
 {
-  "title": "SetMarkerLibraryPartOfElements, GetMarkerParametersOfElements and SetMarkerParametersOfElements take a skylight (#3579)",
-  "minTapir": "2.1.1",
+  "title": "SetMarkerLibraryPartOfElements, GetMarkerParametersOfElements and SetMarkerParametersOfElements take a skylight (#3579), and CreateSkylights gives it a marker (#3946)",
+  "minTapir": "3.1.1",
   "minArchicad": "27",
   "steps": [
+    {
+      "id": "marker library parts of this check, by the subtype ids of Archicad's Window Marker and Skylight Marker",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheckWindowMarker",
+            "parentId": "45B4A2D0-233C-4C28-B8B1-84C1B7BD7220",
+            "path": "TapirCheckSkylightMarker/TapirCheckWindowMarker.gsm",
+            "a": 1.0,
+            "b": 1.0,
+            "script2D": "RECT2 0, 0, A, B"
+          },
+          {
+            "name": "TapirCheckFirstSkylightMarker",
+            "parentId": "4F4589C1-3E31-41C8-AEAD-AEB8DE3F5264",
+            "path": "TapirCheckSkylightMarker/TapirCheckFirstSkylightMarker.gsm",
+            "a": 1.0,
+            "b": 1.0,
+            "script2D": "RECT2 0, 0, A, B"
+          },
+          {
+            "name": "TapirCheckSkylightMarker",
+            "parentId": "4F4589C1-3E31-41C8-AEAD-AEB8DE3F5264",
+            "path": "TapirCheckSkylightMarker/TapirCheckSkylightMarker.gsm",
+            "a": 1.0,
+            "b": 1.0,
+            "script2D": "RECT2 0, 0, A, B"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "window marker library part created" },
+        { "path": "libraryParts[1].guid", "exists": true, "name": "first skylight marker library part created" },
+        { "path": "libraryParts[2].guid", "exists": true, "name": "second skylight marker library part created" }
+      ]
+    },
     {
       "id": "host wall",
       "command": "CreateWalls",
@@ -22,7 +60,7 @@
       }
     },
     {
-      "id": "window with the tool's marker",
+      "id": "window",
       "command": "CreateWindows",
       "params": {
         "windowsData": [
@@ -43,6 +81,22 @@
       ]
     },
     {
+      "id": "the window gets a marker",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          {
+            "elementId": { "guid": "${window}" },
+            "libraryPartName": "TapirCheckWindowMarker"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the window takes the marker" }
+      ]
+    },
+    {
       "id": "the window's marker library part",
       "command": "GetMarkerParametersOfElements",
       "creates": false,
@@ -55,7 +109,8 @@
         "windowMarker": "markerParametersOfElements[0].libPart.name"
       },
       "expect": [
-        { "path": "markerParametersOfElements[0].libPart.name", "exists": true, "name": "the window's marker library part is read" }
+        { "path": "markerParametersOfElements[0].libPart.name", "exists": true, "name": "the window's marker library part is read" },
+        { "path": "markerParametersOfElements[0].libPart.name", "eq": "TapirCheckWindowMarker", "name": "it is the library part set" }
       ]
     },
     {
@@ -84,7 +139,7 @@
       }
     },
     {
-      "id": "skylight with the tool defaults",
+      "id": "skylight with a marker",
       "command": "CreateSkylights",
       "params": {
         "skylightsData": [
@@ -92,7 +147,8 @@
             "ownerId": { "guid": "${roof}" },
             "anchorPosition": { "x": 2104, "y": 1013 },
             "width": 0.9,
-            "height": 1.1
+            "height": 1.1,
+            "markerLibraryPartName": "TapirCheckFirstSkylightMarker"
           }
         ]
       },
@@ -104,18 +160,49 @@
       ]
     },
     {
-      "id": "[skylight, wall] get the window marker",
+      "id": "the marker the skylight was created with",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${skylight}" } }
+        ]
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].libPart.name", "eq": "TapirCheckFirstSkylightMarker", "name": "CreateSkylights places the marker (#3946: it left every marker out)" }
+      ]
+    },
+    {
+      "id": "a window marker as the marker of a new skylight",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          {
+            "ownerId": { "guid": "${roof}" },
+            "anchorPosition": { "x": 2102, "y": 1013 },
+            "width": 0.9,
+            "height": 1.1,
+            "markerLibraryPartName": "TapirCheckWindowMarker"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "is not a marker library part for a Skylight", "name": "a library part that is no skylight marker is refused" }
+      ]
+    },
+    {
+      "id": "[skylight, wall] get the skylight marker",
       "command": "SetMarkerLibraryPartOfElements",
       "creates": false,
       "params": {
         "elementsWithMarkerLibraryPart": [
           {
             "elementId": { "guid": "${skylight}" },
-            "libraryPartName": "${windowMarker}"
+            "libraryPartName": "TapirCheckSkylightMarker"
           },
           {
             "elementId": { "guid": "${wall}" },
-            "libraryPartName": "${windowMarker}"
+            "libraryPartName": "TapirCheckSkylightMarker"
           }
         ]
       },
@@ -135,7 +222,7 @@
         ]
       },
       "expect": [
-        { "path": "markerParametersOfElements[0].libPart.name", "eq": "${windowMarker}", "name": "the skylight's marker uses the library part set" },
+        { "path": "markerParametersOfElements[0].libPart.name", "eq": "TapirCheckSkylightMarker", "name": "the skylight's marker uses the library part set" },
         { "path": "markerParametersOfElements[0].parameters[0].name", "eq": "A", "name": "the marker's parameters are read, A first" }
       ]
     },
@@ -170,6 +257,104 @@
         { "path": "markerParametersOfElements[0].parameters[0].name", "eq": "A", "name": "A is still first" },
         { "path": "markerParametersOfElements[0].parameters[0].value", "approx": 0.77, "tol": 1e-6, "name": "A of the skylight's marker was changed" }
       ]
+    },
+    {
+      "id": "favorite of the skylight with its marker",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": { "guid": "${skylight}" },
+            "favorite": "Tapir check skylight marker"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "skylight favorite created" }
+      ]
+    },
+    {
+      "id": "skylight from the favorite",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          {
+            "favoriteName": "Tapir check skylight marker",
+            "ownerId": { "guid": "${roof}" },
+            "anchorPosition": { "x": 2106, "y": 1013 }
+          }
+        ]
+      },
+      "save": {
+        "favoriteSkylight": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "skylight created from the favorite" }
+      ]
+    },
+    {
+      "id": "[from the favorite] read the marker",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${favoriteSkylight}" } }
+        ]
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].libPart.name", "eq": "TapirCheckSkylightMarker", "name": "it has the favorite's marker" },
+        { "path": "markerParametersOfElements[0].parameters[0].value", "approx": 0.77, "tol": 1e-6, "name": "with the favorite's A, not the library part's own" }
+      ]
+    },
+    {
+      "id": "recreate the skylight on the same roof",
+      "command": "RecreateSkylights",
+      "params": {
+        "skylights": [
+          {
+            "elementId": { "guid": "${favoriteSkylight}" },
+            "ownerId": { "guid": "${roof}" },
+            "anchorPosition": { "x": 2106, "y": 1015 }
+          }
+        ]
+      },
+      "save": {
+        "recreatedSkylight": "results[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "results[0].elementId.guid", "exists": true, "name": "skylight recreated" }
+      ]
+    },
+    {
+      "id": "[recreated] read the marker",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${recreatedSkylight}" } }
+        ]
+      },
+      "expect": [
+        { "path": "markerParametersOfElements[0].libPart.name", "eq": "TapirCheckSkylightMarker", "name": "it keeps the old skylight's marker" },
+        { "path": "markerParametersOfElements[0].parameters[0].value", "approx": 0.77, "tol": 1e-6, "name": "with the old marker's A" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": ["Tapir check skylight marker"]
+      }
+    },
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckSkylightMarker" }
+        ]
+      }
     }
   ]
 }

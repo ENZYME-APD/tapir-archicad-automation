@@ -76,6 +76,8 @@
     'The list and the buttons': 'La liste et les boutons',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>La liste</strong> montre les modifications (<em>pull requests</em>) en attente de test, les versions d\'Archicad prêtes et les derniers résultats. Les lignes grises sont celles que vous ne pouvez pas tester ; ce n\'est pas grave.',
+    '<strong>Find, Label and State</strong> above the list shorten it to what you are looking for, for example what is <em>Ready to test</em>. They only change what you see: automatic testing tests the rest too. <em>Reset filters</em> shows everything again.':
+        '<strong>Find, Label et State</strong>, au-dessus de la liste, la réduisent à ce que vous cherchez, par exemple ce qui est prêt à tester (<em>Ready to test</em>). Ils ne changent que ce que vous voyez : le test automatique teste aussi le reste. <em>Reset filters</em> affiche de nouveau tout.',
     '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
         '<strong>Test automatique :</strong> toutes les 15 minutes, il teste ce que les développeurs ont marqué pour le test. Cochez <em>Pause automatic testing</em> pour l\'arrêter. Deux fois par jour, tout ce qui est marqué pour le test est réuni dans un <em>Combined test build</em>, qu\'il teste en une seule fois : chaque modification en reçoit son propre résultat. Une fois par jour, il teste aussi le Tapir actuel lui-même avec toutes les vérifications, pour qu\'une erreur qui existait déjà ne soit pas imputée à une modification.',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
@@ -177,5 +179,8 @@
     '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
         '<strong>Le journal dit ce qui ne va pas.</strong> Ses dernières lignes nomment le problème et le bouton qui le corrige, le plus souvent <em>Put my add-on back</em>.',
     '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
-        '<strong>Sur le bureau propre au runner.</strong> <em>Show Archicad</em> vous y emmène pour répondre à la question d\'Archicad ; cette fenêtre vous ramène.'
+        '<strong>Sur le bureau propre au runner.</strong> <em>Show Archicad</em> vous y emmène pour répondre à la question d\'Archicad ; cette fenêtre vous ramène.',
+    // Links to How Tapir works (dev/), the page for developers
+    'Where your test fits, from a pull request to its release, is on <a href="../dev/#pr">How Tapir works</a>.':
+        'La place de votre test, d\'une pull request à sa publication, est décrite dans <a href="../dev/#pr">Comment fonctionne Tapir</a>.',
 });

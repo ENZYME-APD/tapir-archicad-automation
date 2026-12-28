@@ -1,0 +1,188 @@
+{
+  "title": "GetSectionsAndElevationsDetails gives the databaseId of each Section's and Elevation's own viewpoint, and GetDetailsOfElements that of an Interior Elevation segment: with two sections in the project each id is a database GetDatabases lists and shows its own section's wall, not the other's",
+  "minTapir": "3.0.1",
+  "requiresEmpty": [ "CutPlane", "Elevation", "InteriorElevation", "Wall" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "two walls, 40 m apart",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 2300.0, "y": 2310.0 }, "endCoordinate": { "x": 2308.0, "y": 2310.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 },
+          { "begCoordinate": { "x": 2340.0, "y": 2310.0 }, "endCoordinate": { "x": 2348.0, "y": 2310.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "wallA": "elements[0].elementId.guid", "wallB": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall A created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "wall B created" }
+      ]
+    },
+    {
+      "id": "section A across wall A and section B across wall B, each 3 m deep, their windows not opened",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 2304.2, "y": 2305.0 }, "endCoordinate": { "x": 2304.2, "y": 2315.0 }, "depth": 3.0, "name": "TapirCheck database id A", "floorIndex": 0 },
+          { "startCoordinate": { "x": 2344.2, "y": 2305.0 }, "endCoordinate": { "x": 2344.2, "y": 2315.0 }, "depth": 3.0, "name": "TapirCheck database id B", "floorIndex": 0 }
+        ]
+      },
+      "save": { "sectionA": "elements[0].elementId.guid", "sectionB": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section A created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "section B created" }
+      ]
+    },
+    {
+      "id": "an elevation",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          { "startCoordinate": { "x": 2360.0, "y": 2305.0 }, "endCoordinate": { "x": 2368.0, "y": 2305.0 }, "depth": 3.0, "name": "TapirCheck database id E", "floorIndex": 0 }
+        ]
+      },
+      "save": { "elevation": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "an interior elevation of one segment",
+      "command": "CreateInteriorElevations",
+      "params": {
+        "interiorElevationsData": [
+          { "nodeCoordinates": [ { "x": 2380.0, "y": 2300.0 }, { "x": 2386.0, "y": 2300.0 } ], "depth": 1.0, "name": "TapirCheck database id IE", "id": "TC-DBIE", "floorIndex": 0 }
+        ]
+      },
+      "save": { "interiorElevation": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "interior elevation created" }
+      ]
+    },
+    {
+      "id": "the sections and the elevation name their databases",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionA}" } }, { "elementId": { "guid": "${sectionB}" } }, { "elementId": { "guid": "${elevation}" } } ] },
+      "save": {
+        "dbA": "detailsOfElements[0].databaseId.guid",
+        "dbB": "detailsOfElements[1].databaseId.guid",
+        "dbE": "detailsOfElements[2].databaseId.guid"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "section A has a databaseId" },
+        { "path": "detailsOfElements[1].databaseId.guid", "exists": true, "name": "section B has a databaseId" },
+        { "path": "detailsOfElements[2].databaseId.guid", "exists": true, "name": "the elevation has a databaseId" },
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Source", "name": "section A is a source marker, so the database is its own viewpoint" }
+      ]
+    },
+    {
+      "id": "section B's database is not section A's",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionB}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "ne": "${dbA}", "name": "two sections, two databases" },
+        { "path": "detailsOfElements[0].databaseId.guid", "eq": "${dbB}", "name": "the same id on a second read" }
+      ]
+    },
+    {
+      "id": "both are Section databases of GetDatabases",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "expect": [
+        { "path": "databases[*].databaseId.guid", "contains": "${dbA}", "name": "section A's id is a Section database" },
+        { "path": "databases[*].databaseId.guid", "contains": "${dbB}", "name": "section B's id is a Section database" }
+      ]
+    },
+    {
+      "id": "the elevation's is an Elevation database of GetDatabases",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Elevation" ] },
+      "expect": [
+        { "path": "databases[*].databaseId.guid", "contains": "${dbE}", "name": "the elevation's id is an Elevation database" }
+      ]
+    },
+    {
+      "id": "section A's database shows wall A",
+      "command": "GetSectionElements",
+      "creates": false,
+      "params": { "databases": [ { "databaseId": { "guid": "${dbA}" } } ] },
+      "expect": [
+        { "path": "executionResultForDatabases[0].success", "eq": true, "name": "section A's database was read" },
+        { "path": "sectionElements[*].ownerElementId.guid", "contains": "${wallA}", "name": "wall A is drawn in section A's database" }
+      ]
+    },
+    {
+      "id": "section B's database shows wall B, which section A's would not",
+      "command": "GetSectionElements",
+      "creates": false,
+      "params": { "databases": [ { "databaseId": { "guid": "${dbB}" } } ] },
+      "expect": [
+        { "path": "executionResultForDatabases[0].success", "eq": true, "name": "section B's database was read" },
+        { "path": "sectionElements[*].ownerElementId.guid", "contains": "${wallB}", "name": "wall B is drawn in section B's database" }
+      ]
+    },
+    {
+      "id": "the Section window of section B's database",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${dbB}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "ChangeWindow takes the id" }
+      ]
+    },
+    {
+      "id": "the window in front is section B's",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "Section", "name": "a Section window" },
+        { "path": "databaseId.guid", "eq": "${dbB}", "name": "of section B's database" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the interior elevation's segment names its database",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${interiorElevation}" } } ] },
+      "save": { "dbIE": "detailsOfElements[0].details.segments[0].settings.databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].settings.databaseId.guid", "exists": true, "name": "the segment has a databaseId" }
+      ]
+    },
+    {
+      "id": "the segment's is an InteriorElevation database of GetDatabases",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "InteriorElevation" ] },
+      "expect": [
+        { "path": "databases[*].databaseId.guid", "contains": "${dbIE}", "name": "the segment's id is an InteriorElevation database" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } }
+  ]
+}

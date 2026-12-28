@@ -1,0 +1,200 @@
+{
+  "title": "CreateObjects places an object on the floor plan at the elevation asked for while an Elevation window is active, and the Elevation window stays (#4365)",
+  "minTapir": "3.0.1",
+  "minArchicad": "27",
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "DeleteEmbeddedLibraryItems", "params": { "embeddedLibraryItems": [ { "path": "TapirCheckObjectFromElevation4365" } ] } }
+  ],
+  "steps": [
+    {
+      "id": "own object library part",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Object From Elevation 4365",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckObjectFromElevation4365/Tapir Check Object From Elevation 4365.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the floor plan's database id",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "save": { "floorPlanDb": "databaseId.guid" },
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan" },
+        { "path": "databaseId.guid", "exists": true, "name": "the floor plan names its database" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "floor plan active: an object at z 1.5",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Object From Elevation 4365",
+            "coordinates": { "x": 4365.0, "y": 980.0, "z": 1.5 },
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "planObject": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "floor plan active: read the object back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${planObject}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "object on story 0" },
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 4365.0, "name": "object x as created" },
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 1.5, "tol": 0.001, "name": "object z as created" }
+      ]
+    },
+    {
+      "id": "an elevation looking at the objects",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          { "startCoordinate": { "x": 4362.0, "y": 975.0 }, "endCoordinate": { "x": 4370.0, "y": 975.0 }, "depth": 10.0, "name": "TapirCheck Object from Elevation", "floorIndex": 0 }
+        ]
+      },
+      "save": { "elevation": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "the elevation's own database, read from the elevation",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevation}" } } ] },
+      "save": { "elevationDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the elevation names its database" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the Elevation window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${elevationDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "an Elevation window is active",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "Elevation" }
+      ]
+    },
+    {
+      "id": "[elevation active: an object at z 1.5, no databaseId]",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Object From Elevation 4365",
+            "coordinates": { "x": 4367.0, "y": 980.0, "z": 1.5 },
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "elevationObject": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the Elevation window is still active",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "Elevation", "name": "the window was not changed" }
+      ]
+    },
+    {
+      "id": "elevation active: the object is on the floor plan at z 1.5",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevationObject}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "object on story 0" },
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 4367.0, "name": "object x as created" },
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 1.5, "tol": 0.001, "name": "object z as created, not 0 (#4365)" }
+      ]
+    },
+    {
+      "id": "elevation active: the object is in the floor plan's database",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Object", "databases": [ { "databaseId": { "guid": "${floorPlanDb}" } } ] },
+      "expect": [
+        { "path": "executionResultForDatabases[0].success", "eq": true, "name": "floor plan database listed" },
+        { "path": "elements[*].elementId.guid", "contains": "${planObject}", "name": "the object made from the floor plan is there" },
+        { "path": "elements[*].elementId.guid", "contains": "${elevationObject}", "name": "object in the floor plan's database, as the one made from the floor plan (#4365)" }
+      ]
+    },
+    {
+      "id": "[elevation active: raise the object with ModifyObjects]",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          { "elementId": { "guid": "${elevationObject}" }, "coordinates": { "x": 4367.0, "y": 980.0, "z": 1.75 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "object modified" }
+      ]
+    },
+    {
+      "id": "elevation active: the object was raised",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevationObject}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 1.75, "tol": 0.001, "name": "object raised to 1.75 (#4365)" }
+      ]
+    }
+  ]
+}

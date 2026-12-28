@@ -3,11 +3,16 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "ModelActivity.hpp"
+#include "TapirPalette.hpp"
 #include "MissingIndices.hpp"
+#include "GSUnID.hpp"
+#include "BuiltInLibrary.hpp"
 
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <utility>
 
 constexpr double EPS = 0.001;
 constexpr const char* CommandNamespace = "TapirCommand";
@@ -135,7 +140,21 @@ bool ArchicadSchemaCommand::IsProcessWindowVisible () const
 
 GS::ObjectState ArchicadSchemaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
 {
-    return mCommand->Execute (parameters, processControl);
+    // The palette's spinner shows while the command runs and a moment after (#2193). Archicad runs the commands on
+    // the main thread (CommandBase::GetExecutionPolicy), one after the other; a command ExecuteCommands runs is
+    // called directly, not through here, so it shows no spinner of its own.
+    static int depth = 0;   // a command that calls another through Archicad keeps the outer one's spinner
+    if (!mCommand->ShowsSpinner () || depth > 0) {
+        return mCommand->Execute (parameters, processControl);
+    }
+    struct Spinner {
+        explicit Spinner (const GS::String& name) { ++depth; TapirPalette::BeginCommandSpinner (GS::UniString (name.ToCStr ())); }
+        ~Spinner () { TapirPalette::EndCommandSpinner (); --depth; }
+    } spinner (mCommand->GetName ());
+    ModelActivity::CommandWatch watch (mCommand->GetName (), parameters);
+    const GS::ObjectState response = mCommand->Execute (parameters, processControl);
+    watch.Finish (response);
+    return response;
 }
 
 void ArchicadSchemaCommand::OnResponseValidationFailed (const GS::ObjectState& response) const
@@ -867,13 +886,15 @@ API_CoverFillTransformation GetCoverFillTransformationFromObjectState (const GS:
     }
     GS::ObjectState xAxisOs;
     if (os.Get ("xAxis", xAxisOs)) {
-        xAxisOs.Get ("x", transformation.xAxis.x);
-        xAxisOs.Get ("y", transformation.xAxis.y);
+        const API_Coord xAxis = Get2DCoordinateFromObjectState (xAxisOs);
+        transformation.xAxis.x = xAxis.x;
+        transformation.xAxis.y = xAxis.y;
     }
     GS::ObjectState yAxisOs;
     if (os.Get ("yAxis", yAxisOs)) {
-        yAxisOs.Get ("x", transformation.yAxis.x);
-        yAxisOs.Get ("y", transformation.yAxis.y);
+        const API_Coord yAxis = Get2DCoordinateFromObjectState (yAxisOs);
+        transformation.yAxis.x = yAxis.x;
+        transformation.yAxis.y = yAxis.y;
     }
     return transformation;
 }
@@ -1785,13 +1806,21 @@ static bool ArrowTypeFromString (const GS::UniString& str, API_ArrowID& out)
     return false;
 }
 
+// A size of 0 and a pen of 0 are what Archicad stores for an arrowhead that was never set (a line
+// drawn without arrowheads); the commands that write an arrowhead refuse both, so they are left out
+// and the answer can be written back as it is (#4125).
 static GS::ObjectState CreateLineArrowObjectState (bool visible, API_ArrowID arrowType, double arrowSize, short arrowPen)
 {
-    return GS::ObjectState (
+    GS::ObjectState os (
         "visible", visible,
-        "type", ArrowTypeToString (arrowType),
-        "size", arrowSize,
-        "pen", arrowPen);
+        "type", ArrowTypeToString (arrowType));
+    if (arrowSize > 0.0) {
+        os.Add ("size", arrowSize);
+    }
+    if (arrowPen >= 1 && arrowPen <= 255) {
+        os.Add ("pen", arrowPen);
+    }
+    return os;
 }
 
 void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows)
@@ -2279,6 +2308,21 @@ GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
     }
 }
 
+GS::UniString GetElementTypeNonLocalizedName (const API_Elem_Head& header, API_ElemTypeID typeID)
+{
+#ifdef ServerMainVers_2800
+    if (typeID == API_ExternalElemID) {
+        const GS::UniString mepTypeName = GetMEPElementTypeNameOfClassId (header.type.classID);
+        if (!mepTypeName.IsEmpty ()) {
+            return mepTypeName;
+        }
+    }
+#else
+    UNUSED_PARAMETER (header);
+#endif
+    return GetElementTypeNonLocalizedName (typeID);
+}
+
 API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr)
 {
     if (typeStr == "Wall") return API_WallID;
@@ -2506,7 +2550,10 @@ GS::Optional<GS::UniString> ApplyColumnVeneer (const GS::ObjectState& veneer, AP
 
     segment.venType = venType;
     segment.venBuildingMaterial = venBuildingMaterial;
-    veneer.Get ("thickness", segment.venThick);
+    double thickness = segment.venThick;
+    if (veneer.Get ("thickness", thickness)) {
+        segment.venThick = thickness;
+    }
     return GS::NoValue;
 }
 
@@ -2849,13 +2896,11 @@ bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId)
     if (!resolved) {
         return false;
     }
-#if defined (ServerMainVers_2700)
     const GS::Optional<API_Guid> projectMapItem = FindProjectMapItemOfWorksheetOrDetail (database);
     if (projectMapItem.HasValue ()) {
         const GS::UniString guidStr = APIGuidToString (projectMapItem.Get ());
         return ACAPI_View_GoToView (guidStr.ToCStr ().Get ()) == NoError;
     }
-#endif
     // #3159: any other database whose window was never opened (a section or an elevation just
     // made by CreateSections or by hand) gets one when its window is opened, as ChangeWindow does.
     if (database.typeID == APIWind_SectionID || database.typeID == APIWind_ElevationID || database.typeID == APIWind_InteriorElevationID) {
@@ -3207,4 +3252,22 @@ const char* RenovationStatusToString (API_RenovationStatusType status)
         case API_DemolishedStatus: return "Demolished";
         default:                   return "Undefined";
     }
+}
+
+// The main GUID of the built-in railing component subtype with the international name subtypeName, the same in
+// every language's library while its name is not: German Archicad's library has no part named "Railing Post
+// Component". Null when subtypeName is none of these subtypes or Archicad gives no id for it.
+GS::Guid GetBuiltInRailingSubtypeMainGuid (const GS::UniString& subtypeName)
+{
+    static const std::pair<const char*, BL::BuiltInLibPartID> subtypes[] = {
+        { "Railing Rail Component", BL::BuiltInLibPartID::RailingRailComponentLibPartID },
+        { "Railing Post Component", BL::BuiltInLibPartID::RailingPostComponentLibPartID },
+        { "Railing End Component", BL::BuiltInLibPartID::RailingEndComponentLibPartID }
+    };
+    for (const auto& subtype : subtypes) {
+        if (GS::UniString (subtype.first) == subtypeName) {
+            return BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (subtype.second).GetMainGuid ();
+        }
+    }
+    return GS::Guid ();
 }

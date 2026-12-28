@@ -1,5 +1,5 @@
 """'gui': a small window for testers. Lists the open pull requests with their checks, builds and
-last results; tests the selected ones or everything due; tests what is labelled every pollMinutes
+last results, narrowed down by filters (runner_filter); tests the selected ones or everything due; tests what is labelled every pollMinutes
 unless paused; shows what happens. 'Try selected by hand' opens a change a check cannot test (a dialog, a
 menu) in an Archicad the tester uses, and posts what they found (TryWindow). Uses the same functions as the command line (tkinter, standard
 library). Tests never touch an Archicad that is open: close it and the next test runs. Benchmark is
@@ -19,6 +19,9 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 import runner_bench
+import runner_filter
+import runner_hotswap
+import runner_parallel
 import runner_trace
 import tapir_test_runner as r
 
@@ -67,6 +70,22 @@ def last_text(row: dict) -> str:
     return "; ".join(x for x in ([row["again"]] if row.get("again") else []) + row["last"]) or "-"
 
 
+# The list's columns: the least and the usual width; what a wide window has more goes to STRETCH.
+COLUMNS = {"pr": (50, 55), "title": (150, 290), "labels": (120, 180), "branch": (50, 90), "checks": (60, 95),
+           "builds": (90, 125), "last": (130, 220)}
+STRETCH = ("title", "labels", "last")
+
+
+def column_widths(total: int) -> dict[str, int]:
+    """The columns' widths in a list this wide: each gives way by its share, down to its least width."""
+    least, usual = (sum(sizes) for sizes in zip(*COLUMNS.values()))
+    if total >= usual:
+        more = (total - usual) // len(STRETCH)
+        return {name: width + (more if name in STRETCH else 0) for name, (_, width) in COLUMNS.items()}
+    share = max(0, total - least) / (usual - least)
+    return {name: low + int((width - low) * share) for name, (low, width) in COLUMNS.items()}
+
+
 def checks_text(row: dict) -> str:
     """The Checks column: how many checks (its own + the related ones, or all), and 'try' when the change is
     to be tried by hand."""
@@ -90,9 +109,13 @@ class RunnerWindow:
         self.stop_requested = False
         self.control: r.Control | None = None  # the running test's progress and Stop now
         self.progress: dict = {}
+        self.slots: dict[int, dict] = {}  # what each of several tests at once is doing (show_slots)
         self.progress_since = 0.0
         self.trying: TryWindow | None = None  # open while a change is tried by hand: no automatic pass meanwhile
         self.rows: list[dict] = []
+        self.listed: dict[int, dict] = {}  # the rows the list is made of, those a filter hides included
+        self.filters = runner_filter.clean(cfg.get(runner_filter.SETTING))
+        self.save_filters_later: str | None = None  # the timer of save_filters
         self.paused = tk.BooleanVar(value=False)
         self.post = tk.BooleanVar(value=True)
         self.every = tk.BooleanVar(value=False)
@@ -101,13 +124,17 @@ class RunnerWindow:
         # whether it found one to put in place once no test runs (pump).
         self.next_update_check = time.monotonic() + r.UPDATE_CHECK_HOURS * 3600
         self.update_waiting = False
-        versions = ", ".join("AC" + str(a["version"]) for a in cfg["archicads"]) or "no Archicad configured"
+        versions = ", ".join("AC" + r.ac_id(a) for a in cfg["archicads"]) or "no Archicad configured"
 
         root.title(f"Tapir test runner {r.runner_version()}")
-        root.geometry("980x560")
+        root.geometry("1080x600")
         root.minsize(720, 420)
+        # A grid, so the list and the log share what is left; in a small window neither pushes the buttons out.
+        root.columnconfigure(0, weight=1)
+        root.rowconfigure(3, weight=3)
+        root.rowconfigure(7, weight=1)
         top = ttk.Frame(root, padding=(10, 8))
-        top.pack(fill="x")
+        top.grid(row=0, sticky="ew")
         self.status = ttk.Label(top, text=f"{versions} - starting")
         self.status.pack(side="left")
         ttk.Checkbutton(top, text="Pause automatic testing", variable=self.paused).pack(side="right")
@@ -116,28 +143,28 @@ class RunnerWindow:
         # Which Tapir each Archicad loads: the tester's, or the test build while a test runs.
         self.tapir: dict[str, dict] = {}
         installed = ttk.Frame(root, padding=(10, 0, 10, 6))
-        installed.pack(fill="x")
+        installed.grid(row=1, sticky="ew")
         self.tapir_text = ttk.Label(installed, text="Tapir in Archicad: reading ...")
         self.tapir_text.pack(side="left")
 
-        columns = ("pr", "title", "branch", "checks", "builds", "last")
-        widths = (60, 330, 150, 60, 120, 240)
+        self.filter_bar().grid(row=2, sticky="ew")
         frame = ttk.Frame(root, padding=(10, 0))
-        frame.pack(fill="both", expand=True)
-        self.table = ttk.Treeview(frame, columns=columns, show="headings", selectmode="extended", height=10)
-        for name, width in zip(columns, widths):
+        frame.grid(row=3, sticky="nsew")
+        self.table = ttk.Treeview(frame, columns=list(COLUMNS), show="headings", selectmode="extended", height=10)
+        for name, (least, width) in COLUMNS.items():
             self.table.heading(name, text=name.capitalize() if name != "pr" else "PR")
-            self.table.column(name, width=width, stretch=name in ("title", "last"))
+            self.table.column(name, width=width, minwidth=least, stretch=name in STRETCH)
+        self.table.bind("<Configure>", self.fit_columns)
         self.table.tag_configure("untestable", foreground="gray")
         self.table.tag_configure("again", foreground="#b54708")  # a new commit since it was tested or tried
-        self.table.pack(side="left", fill="both", expand=True)
         bar = ttk.Scrollbar(frame, orient="vertical", command=self.table.yview)
-        bar.pack(side="right", fill="y")
+        bar.pack(side="right", fill="y")  # first, or a narrow window has no room left for it
+        self.table.pack(side="left", fill="both", expand=True)
         self.table.configure(yscrollcommand=bar.set)
         self.table.bind("<Double-1>", lambda _e: self.open_selected())
 
         buttons = ttk.Frame(root, padding=(10, 6))
-        buttons.pack(fill="x")
+        buttons.grid(row=4, sticky="ew")
         self.actions = [ttk.Button(buttons, text="Test selected", command=self.test_selected),
                         ttk.Button(buttons, text="Test everything due", command=self.test_due),
                         ttk.Button(buttons, text="Refresh", command=self.refresh),
@@ -153,11 +180,23 @@ class RunnerWindow:
         ttk.Button(buttons, text="Help", command=self.help).pack(side="right", padx=(6, 0))
         ttk.Button(buttons, text="Settings", command=self.settings).pack(side="right", padx=(6, 0))
         options = ttk.Frame(root, padding=(10, 0, 10, 6))
-        options.pack(fill="x")
+        options.grid(row=5, sticky="ew")
         ttk.Checkbutton(options, text="Post results on GitHub", variable=self.post).pack(side="left")
         # Without its own checks a pull request has nothing to test, unless every check is run.
         ttk.Checkbutton(options, text="Run every check, not only the change's own", variable=self.every,
-                        command=lambda: self.fill(self.rows)).pack(side="left", padx=12)
+                        command=self.show_rows).pack(side="left", padx=12)
+        # Several Archicads at once (runner_parallel); kept in the configuration, so automatic tests use it too.
+        self.at_once = tk.BooleanVar(value=r.at_once(cfg) > 1)
+        possible = any(runner_parallel.possible(ac) for ac in cfg["archicads"])
+        self.at_once_box = ttk.Checkbutton(options, text="Test up to 4 at once", variable=self.at_once,
+                                           command=self.save_at_once, state="normal" if possible else "disabled")
+        self.at_once_box.pack(side="left")
+        # One Archicad for many tests (runner_hotswap); gray where its loader is not there.
+        self.hot_swap = tk.BooleanVar(value=r.hot_swap(cfg))
+        self.hot_swap_box = ttk.Checkbutton(
+            options, text="Hot swap builds", variable=self.hot_swap, command=self.save_hot_swap,
+            state="normal" if any(runner_hotswap.possible(ac) for ac in cfg["archicads"]) else "disabled")
+        self.hot_swap_box.pack(side="left", padx=12)
         ttk.Button(options, text="Ask for a build", command=self.ask_build).pack(side="right")
         # A change no check can test (a dialog, a menu): its build in an Archicad the tester uses (TryWindow).
         self.try_button = ttk.Button(options, text="Try selected by hand", command=self.try_selected)
@@ -171,7 +210,7 @@ class RunnerWindow:
 
         # What the running test is doing, so a quiet Archicad never looks like a computer taken over.
         progress = ttk.Frame(root, padding=(10, 0, 10, 6))
-        progress.pack(fill="x")
+        progress.grid(row=6, sticky="ew")
         self.progress_bar = ttk.Progressbar(progress, length=240, maximum=100, mode="determinate")
         self.progress_bar.pack(side="left")
         # Next to what it stops; the button row above is full on small screens.
@@ -181,7 +220,7 @@ class RunnerWindow:
         self.progress_text.pack(side="left", padx=(10, 0))
 
         self.log_box = tk.Text(root, height=9, wrap="word", state="disabled", padx=6, pady=4)
-        self.log_box.pack(fill="both", padx=10, pady=(0, 10))
+        self.log_box.grid(row=7, sticky="nsew", padx=10, pady=(0, 10))
         self.log(f"Tapir test runner {r.runner_version()}. Close Archicad to let tests run; your own Tapir is put back after every test.")
         self.refresh()
         self.check_runner_version()
@@ -284,8 +323,6 @@ class RunnerWindow:
             self.fill(value)
         elif kind == "row":
             self.upsert(value)
-        elif kind == "clear":
-            self.table.delete(*self.table.get_children())
         elif kind == "progress":
             if value is None:  # the pass has ended: clear the bar and the line
                 self.show_progress(None)
@@ -367,15 +404,21 @@ class RunnerWindow:
         "trying": "Archicad is yours: try the change, then quit Archicad",
         "closing": "closing Archicad",
         "restoring": "putting your add-on back",
+        "queued": "waiting for the Archicad before it to start",
+        "memory": "waiting for free memory",
+        "swapping": "giving an open Archicad this build and a new project",
     }
 
     def show_progress(self, info: dict | None) -> None:
         """Takes one report of r.Control (a phase, or a step of a check) and draws the bar and the line."""
         if info is None:
-            self.progress = {}
+            self.progress, self.slots = {}, {}
             self.progress_bar.stop()
             self.progress_bar.configure(mode="determinate", value=0)
             self.progress_text.configure(text="")
+            return
+        if "slot" in info:
+            self.show_slots(dict(info))
             return
         if info.get("phase") == "downloading":
             self.progress, self.progress_since = {}, time.monotonic()
@@ -390,8 +433,58 @@ class RunnerWindow:
             self.progress_bar.start(15)
         self.progress_text.configure(text=self.progress_line())
 
+    def show_slots(self, info: dict) -> None:
+        """One report of one of several tests at once: the bar is how far they are together, the line has each."""
+        slot = info.pop("slot")
+        if info.get("phase") == "idle":
+            self.slots.pop(slot, None)
+        else:
+            if not self.slots:
+                self.progress_since = time.monotonic()
+            if info.get("phase") == "downloading":
+                self.slots[slot] = {}
+            self.slots.setdefault(slot, {}).update(info)
+        self.progress = {"slots": True} if self.slots else {}
+        done = [(p["file"] - 1) / p["files"] if p.get("phase") == "checks" else 0 for p in self.slots.values()]
+        self.progress_bar.stop()
+        self.progress_bar.configure(mode="determinate", value=round(100 * sum(done) / len(done)) if done else 0)
+        self.progress_text.configure(text=self.progress_line())
+
+    def slots_line(self) -> str:
+        """"3 at once: #12 check 4 of 9 | #15 starting | #18 check 1 of 30"."""
+        words = {"downloading": "getting the build", "queued": "waiting to start", "starting": "starting",
+                 "memory": "waiting for memory", "swapping": "swapping", "quitting": "quitting", "closing": "closing", "restoring": "closing"}
+        parts = [(f"#{p['number']} " if p.get("number") else "") + (f"part {p['part']} " if p.get("part") else "")
+                 + (f"check {p['file']} of {p['files']}" if p.get("phase") == "checks" else words.get(p.get("phase", ""), "working"))
+                 for _, p in sorted(self.slots.items())]
+        return f"{len(parts)} at once: " + " | ".join(parts)
+
+    def save_at_once(self) -> None:
+        """The checkbox: kept for the next start, and used from the next pass on."""
+        try:
+            r.save_setting(self.cfg, "atOnce", runner_parallel.MOST if self.at_once.get() else 1)
+        except (OSError, ValueError) as exc:
+            self.log(f"could not save this setting ({exc}); it is used until the runner is closed")
+        if self.at_once.get():
+            self.log("Up to 4 Archicads test at the same time, side by side, from the next pass on. They start one after "
+                     "the other; another one starts only with enough free memory.")
+
+    def save_hot_swap(self) -> None:
+        """The checkbox: kept for the next start, and used from the next pass on."""
+        try:
+            r.save_setting(self.cfg, "hotSwap", self.hot_swap.get())
+        except (OSError, ValueError) as exc:
+            self.log(f"could not save this setting ({exc}); it is used until the runner is closed")
+        if self.hot_swap.get():
+            self.log("Archicad stays open between tests from the next pass on, and gets each test's build and a new project. "
+                     "What fails there is run again in a fresh Archicad before it counts. Main and the combined build "
+                     "always get a fresh one.")
+
     def progress_line(self) -> str:
         p = self.progress
+        if self.slots:
+            took = int(time.monotonic() - self.progress_since)
+            return f"{took // 60}:{took % 60:02d}  {self.slots_line()}"
         head = f"#{p['number']} AC{p['ac']}: " if "number" in p else ""
         if p.get("phase") == "checks":
             what = f"check {p['file']} of {p['files']}, step {p['step']} of {p['steps']} ({p['check']})"
@@ -409,7 +502,7 @@ class RunnerWindow:
                 try:
                     self.events.put(("tapir", r.Installation(ac).in_place()))
                 except Exception:  # noqa: BLE001 - the line is information; a test still says what it finds
-                    self.events.put(("tapir", {"ac": str(ac["version"]), "own": None, "test": None}))
+                    self.events.put(("tapir", {"ac": r.ac_id(ac), "own": None, "test": None}))
         threading.Thread(target=job, daemon=True).start()
 
     def show_tapir(self, info: dict) -> None:
@@ -424,39 +517,119 @@ class RunnerWindow:
 
     # --- actions ---------------------------------------------------------------------------------
 
+    def filter_bar(self) -> ttk.Frame:
+        """The filters above the list (runner_filter), as they were when the runner was last open."""
+        frame = ttk.Frame(self.root, padding=(10, 0, 10, 6))
+        self.find = tk.StringVar(value=self.filters["text"])
+        self.reset_button = ttk.Button(frame, text="Reset filters", command=self.reset_filters)
+        self.reset_button.pack(side="right")
+        self.count_text = ttk.Label(frame, width=16, anchor="e")
+        self.count_text.pack(side="right", padx=(6, 8))
+        ttk.Label(frame, text="Find:").pack(side="left")
+        entry = ttk.Entry(frame, textvariable=self.find, width=10)
+        self.state_box = ttk.Combobox(frame, state="readonly", width=18,
+                                      values=["All states", *(name for _, name in runner_filter.STATES)])
+        self.state_box.current([key for key, _ in runner_filter.STATES].index(self.filters["state"]) + 1
+                               if self.filters["state"] else 0)
+        self.label_box = ttk.Combobox(frame, state="readonly", width=18)
+        self.show_label_choices([])
+        for box, name in ((self.state_box, "State:"), (self.label_box, "Label:")):
+            box.pack(side="right")
+            ttk.Label(frame, text=name).pack(side="right", padx=(10, 4))
+            box.bind("<<ComboboxSelected>>", self.filter_changed)
+        entry.pack(side="left", fill="x", expand=True, padx=(4, 0))  # last: it gives way in a narrow window
+        self.find.trace_add("write", self.filter_changed)
+        return frame
+
+    def show_label_choices(self, rows: list[dict]) -> None:
+        label = self.filters["label"]
+        choices = runner_filter.label_choices(rows, label)
+        self.label_box.configure(values=["All labels", *choices])
+        self.label_box.current(choices.index(label) + 1 if label else 0)
+
+    def filter_changed(self, *_) -> None:
+        """A filter was changed: shown at once, kept for the next start once the typing has stopped."""
+        label, state = self.label_box.current(), self.state_box.current()
+        self.filters = {"text": self.find.get(), "label": self.label_box.get() if label > 0 else "",
+                        "state": runner_filter.STATES[state - 1][0] if state > 0 else ""}
+        for box in (self.label_box, self.state_box):
+            box.selection_clear()  # or the chosen text stays marked like selected text
+        self.show_rows()
+        if self.save_filters_later:
+            self.root.after_cancel(self.save_filters_later)
+        self.save_filters_later = self.root.after(800, self.save_filters)
+
+    def reset_filters(self) -> None:
+        self.label_box.current(0)
+        self.state_box.current(0)
+        self.find.set("")  # filter_changed follows
+
+    def save_filters(self) -> None:
+        self.save_filters_later = None
+        try:
+            r.save_setting(self.cfg, runner_filter.SETTING, self.filters)
+        except (OSError, ValueError) as exc:
+            self.log(f"could not save the filters ({exc}); they are used until the runner is closed")
+
     def fill(self, rows: list[dict]) -> None:
-        self.table.delete(*self.table.get_children())
-        for p in rows:
-            self.upsert(p)
+        """The whole list as GitHub has it now."""
+        self.listed = {p["number"]: p for p in rows}
+        self.show_rows()
 
     def upsert(self, p: dict) -> None:
-        """Adds or updates one row; details still being read show as '...'. A pull request without
-        checks of its own is left out: there is nothing to test, unless every check is run."""
+        """Adds or updates one row while the list is read."""
+        self.listed[p["number"]] = runner_filter.keep_details(self.listed.get(p["number"]), p)
+        self.show_rows()
+
+    def show_rows(self) -> None:
+        """Brings the table in line with the rows and the filters. Rows that stay are changed in place, so they
+        keep the selection and the scroll position; one that goes is no longer selected, so 'Test selected'
+        never tests a row that is not seen. A pull request without checks of its own is left out: there is
+        nothing to test, unless every check is run."""
+        rows = [p for p in self.listed.values() if shown(p, self.every.get())]
+        label = self.cfg.get("label", "needs-test")
+        visible = [p for p in rows if runner_filter.matches(p, self.filters, label)]
+        gone = set(self.table.get_children()) - {str(p["number"]) for p in visible}
+        if gone:
+            self.table.delete(*gone)
+        for index, p in enumerate(visible):
+            self.show_row(p, index)
+        filtered = runner_filter.active(self.filters)
+        self.show_label_choices(rows)
+        self.count_text.configure(text=runner_filter.count_text(len(visible), len(rows), filtered))
+        self.reset_button.configure(state="normal" if filtered else "disabled")
+
+    def fit_columns(self, event) -> None:
+        """Every column fits the window, also the smallest one; the table itself would cut off the last ones."""
+        for name, width in column_widths(event.width - 4).items():  # 4: its border
+            self.table.column(name, width=width)
+
+    def show_row(self, p: dict, index: int) -> None:
+        """One row at its place; details still being read show as '...'."""
         iid = str(p["number"])
-        if not shown(p, self.every.get()):
-            if self.table.exists(iid):
-                self.table.delete(iid)
-            return
         if p["builds"] is None:
             checks, builds, last = "...", "...", "..."
         else:
             checks, builds, last = checks_text(p), r.builds_text(p), last_text(p)
-        values = (f"#{p['number']}", p["title"], p["branch"], checks, builds, last)
+        values = (f"#{p['number']}", p["title"], runner_filter.labels_text(p), p["branch"], checks, builds, last)
         tags = ("untestable",) if not p["testable"] else ("again",) if p.get("again") else ()
         if self.table.exists(iid):
             self.table.item(iid, values=values, tags=tags)
+            if self.table.index(iid) != index:
+                self.table.move(iid, "", index)
         else:
-            self.table.insert("", "end", iid=iid, values=values, tags=tags)
+            self.table.insert("", index, iid=iid, values=values, tags=tags)
 
     def read_rows(self) -> list[dict]:
-        """Reads the list from GitHub; rows appear at once and fill in as their details arrive."""
-        self.events.put(("clear", None))
-
+        """Reads the list from GitHub; rows appear at once and fill in as their details arrive. One that was
+        merged or closed goes when all are read."""
         def on_row(row: dict, done: int, total: int) -> None:
             self.events.put(("row", row))
             if done:
                 self.events.put(("status", f"Reading pull requests {done}/{total} ..."))
-        return r.pull_rows(self.cfg, on_row=on_row)
+        rows = r.pull_rows(self.cfg, on_row=on_row)
+        self.events.put(("rows", rows))
+        return rows
 
     def why_waiting(self, rows: list[dict]) -> str:
         """One plain sentence on what automatic testing will do, so a quiet window never looks stuck."""
@@ -478,6 +651,9 @@ class RunnerWindow:
         if hidden:
             text += (f". {hidden} without checks of their own are not listed (nothing to test; "
                      "'Run every check' lists them)")
+        if runner_filter.active(self.filters):
+            text += (". The filters above the list only change what you see: automatic testing and "
+                     "'Test everything due' test what the filters hide too")
         if open_:
             text += f". {', '.join(open_)} is open: tests wait until you close it"
         return text + "."
@@ -560,7 +736,8 @@ class RunnerWindow:
         def job():
             results = r.run_pass(self.cfg, self.post.get(), numbers, every=self.every.get(), as_brief=True,
                                  log=lambda text: self.events.put(("log", text)), stop=lambda: self.stop_requested,
-                                 control=control)
+                                 control=control, at_once=runner_parallel.MOST if self.at_once.get() else 1,
+                                 hot_swap=self.hot_swap.get())
             tested = [x for x in results if x["state"] == "tested"]
             self.events.put(("progress", None))
             self.events.put(("log", f"pass finished: {len(tested)} tested, {len(results) - len(tested)} skipped or stopped"

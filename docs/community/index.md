@@ -134,11 +134,11 @@ See the roadmap
 
 Code
 
-### [Write a command](https://github.com/ENZYME-APD/tapir-archicad-automation/wiki/Archicad-Add-On-Development)
+### [Write a command](https://archicad-api.com/dev/)
 
-The add-on is C++ on the Archicad API. The development guide shows how to add a command.
+The add-on is C++ on the Archicad API. How Tapir works shows where its code lives, how to build it and how to add a command.
 
-Read the guide
+For developers
 
 Get involved
 

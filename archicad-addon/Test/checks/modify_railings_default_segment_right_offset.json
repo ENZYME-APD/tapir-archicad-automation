@@ -1,0 +1,150 @@
+{
+  "title": "ModifyRailings writes the lateral offset of a default segment whose referenceLineLocation is Right so that it reads back as written, a value GetDetailsOfElements returns can be written back unchanged, and a refused item puts the offset back (#4117)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              { "x": 700.0, "y": 820.0 },
+              { "x": 704.0, "y": 820.0 },
+              { "x": 704.0, "y": 823.0 }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" }
+      ]
+    },
+    {
+      "id": "Left: the lateral offset is written",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultSegment": { "referenceLineLocation": "Left", "lateralOffset": 0.04 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Left: the item succeeds" }
+      ]
+    },
+    {
+      "id": "Left: the lateral offset reads back as written",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.referenceLineLocation", "eq": "Left", "name": "Left: referenceLineLocation" },
+        { "path": "detailsOfElements[0].details.defaultSegment.lateralOffset", "approx": 0.04, "name": "Left: lateralOffset 0.04" }
+      ]
+    },
+    {
+      "id": "Right: a positive lateral offset is written",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultSegment": { "referenceLineLocation": "Right", "lateralOffset": 0.06 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Right positive: the item succeeds" }
+      ]
+    },
+    {
+      "id": "Right: a positive lateral offset reads back as written",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.referenceLineLocation", "eq": "Right", "name": "Right positive: referenceLineLocation" },
+        { "path": "detailsOfElements[0].details.defaultSegment.lateralOffset", "approx": 0.06, "name": "Right positive: lateralOffset 0.06" }
+      ]
+    },
+    {
+      "id": "Right: a negative lateral offset is written",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultSegment": { "lateralOffset": -0.05 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Right negative: the item succeeds" }
+      ]
+    },
+    {
+      "id": "Right: a negative lateral offset reads back as written",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": {
+        "readOffset": "detailsOfElements[0].details.defaultSegment.lateralOffset",
+        "railsHeight": "detailsOfElements[0].details.defaultSegment.railsModel.height"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.referenceLineLocation", "eq": "Right", "name": "Right negative: referenceLineLocation" },
+        { "path": "detailsOfElements[0].details.defaultSegment.lateralOffset", "approx": -0.05, "name": "Right negative: lateralOffset -0.05" }
+      ]
+    },
+    {
+      "id": "refused item: a lateral offset with the added rails model Archicad does not keep",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultSegment": { "lateralOffset": 0.02, "railsModel": { "height": 0.3 } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused item: the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "height of the added rails model of the default segment", "name": "refused item: the error names the added rails model" },
+        { "path": "executionResults[0].error.message", "contains": "was put back as it was", "name": "refused item: the railing was put back" }
+      ]
+    },
+    {
+      "id": "refused item: the lateral offset reads as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.referenceLineLocation", "eq": "Right", "name": "refused item: referenceLineLocation still Right" },
+        { "path": "detailsOfElements[0].details.defaultSegment.lateralOffset", "approx": -0.05, "name": "refused item: lateralOffset put back to -0.05" },
+        { "path": "detailsOfElements[0].details.defaultSegment.railsModel.height", "approx": "${railsHeight}", "name": "refused item: added rails height unchanged" }
+      ]
+    },
+    {
+      "id": "reported case: the value read is written back",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultSegment": { "lateralOffset": "${readOffset}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "reported case: writing back the value read succeeds" }
+      ]
+    },
+    {
+      "id": "reported case: the railing did not move",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultSegment.referenceLineLocation", "eq": "Right", "name": "reported case: referenceLineLocation still Right" },
+        { "path": "detailsOfElements[0].details.defaultSegment.lateralOffset", "approx": -0.05, "name": "reported case: lateralOffset still -0.05" }
+      ]
+    }
+  ]
+}

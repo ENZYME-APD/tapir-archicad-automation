@@ -54,6 +54,7 @@
     'Grasshopper coverage': 'Grasshopper 覆盖率',
     'API limits': 'API 限制',
     'Tutorials': '教程',
+    'How Tapir works': 'Tapir 的工作原理',
     'How fixes happen': '问题如何被修复',
     'Roadmap': '路线图',
     'About Tapir': '关于 Tapir',

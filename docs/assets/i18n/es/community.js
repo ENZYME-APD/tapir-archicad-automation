@@ -188,9 +188,6 @@
     'See the roadmap': 'Ver la hoja de ruta',
     'Code': 'Código',
     'Write a command': 'Escribir un comando',
-    'The add-on is C++ on the Archicad API. The development guide shows how to add a command.':
-        'El add-on está escrito en C++ sobre la API de Archicad. La guía de desarrollo muestra cómo añadir un comando.',
-    'Read the guide': 'Leer la guía',
     'Get involved': 'Participe',
     'We\'re building a motivated, diverse community around Archicad automation.':
         'Estamos construyendo una comunidad motivada y diversa en torno a la automatización de Archicad.',
@@ -246,5 +243,10 @@
     'Where Tapir came from': 'De dónde viene Tapir',
     'Why it exists, how it started, the people behind it and how to support it.':
         'Por qué existe, cómo empezó, las personas que lo hacen y cómo apoyarlo.',
-    'Read the story': 'Leer la historia'
+    'Read the story': 'Leer la historia',
+    // Links to How Tapir works (dev/), the page for developers
+    'The add-on is C++ on the Archicad API. How Tapir works shows where its code lives, how to build it and how to add a command.':
+        'El add-on es C++ sobre la API de Archicad. Cómo funciona Tapir muestra dónde está su código, cómo compilarlo y cómo añadir un comando.',
+    'For developers':
+        'Para desarrolladores',
 });

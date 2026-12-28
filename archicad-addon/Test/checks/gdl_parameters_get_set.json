@@ -18,7 +18,7 @@
         "libraryParts": [
           {
             "name": "Tapir Check GDL Parameters 1928",
-            "parentId": "${objectParent}",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
             "path": "TapirCheckGDLParameters/Tapir Check GDL Parameters 1928.gsm",
             "a": 1.0,

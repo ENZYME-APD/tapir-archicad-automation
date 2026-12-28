@@ -1,6 +1,6 @@
 {
   "title": "GetSurfaceTypesOfElements answers for a window and a door (surface type 0) and with a section window active (#3573)",
-  "minTapir": "2.1.1",
+  "minTapir": "3.0.1",
   "minArchicad": "28",
   "requiresEmpty": [ "CutPlane", "Wall", "Window", "Door" ],
   "steps": [
@@ -81,8 +81,19 @@
           { "startCoordinate": { "x": 974.0, "y": 965.0 }, "endCoordinate": { "x": 974.0, "y": 975.0 }, "depth": 3.0, "name": "TapirCheck surface types section", "floorIndex": 0 }
         ]
       },
+      "save": { "sectionGuid": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the section's own database, read from the section (another check can leave a Section database behind)",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionGuid}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" }
       ]
     },
     {
@@ -90,9 +101,8 @@
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
       "expect": [
-        { "path": "databases[0].databaseId.guid", "exists": true }
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the section's own database is among the Section databases" }
       ]
     },
     {

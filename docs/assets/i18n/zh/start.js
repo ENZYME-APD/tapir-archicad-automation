@@ -115,12 +115,12 @@
         '<em>Tapir &gt; Manage Script Shortcuts...</em> 可以把最多六个脚本放进 Tapir 菜单，名为 <em>Run Script Shortcut 1</em> 到 <em>6</em>。',
     'Show the text to paste':
         '显示要粘贴的文本',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。在 Archicad 中安装它们：选择 <em>Tapir &gt; Script Manager...</em>，打开 <em>Get scripts</em> 选项卡，选一个脚本并点击 <em>Install</em>。之后它会出现在面板列表的 <em>Marketplace</em> 下。',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Marketplace</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。在 Archicad 中安装它们：选择 <em>Tapir &gt; Script Manager...</em>，打开 <em>Marketplace</em> 选项卡，选一个脚本并点击 <em>Install</em>。之后它会出现在面板列表的 <em>Marketplace</em> 下。',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         '你的 Tapir 还没有 <em>Script Manager...</em>？它从 Tapir 2.0.1 开始提供：在 <em>Tapir</em> 菜单中选择 <em>Check for Updates...</em>。',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>安装。</strong>在 <em>Tapir &gt; Script Manager...</em> 中，<em>Get scripts</em> 选项卡列出脚本页面上的脚本。选一个并点击 <em>Install</em>。',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Marketplace</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>安装。</strong>在 <em>Tapir &gt; Script Manager...</em> 中，<em>Marketplace</em> 选项卡列出脚本页面上的脚本。选一个并点击 <em>Install</em>。',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>从面板运行。</strong>脚本出现在面板列表的 <em>Marketplace</em> 下。',
     'A script from somewhere else, or a folder of your own':
