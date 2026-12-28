@@ -50772,9 +50772,9 @@
             "showMarkerAtBeginning": { "type": "boolean", "description": "Put marker on the beginning point." },
             "showMarkerAtEnd": { "type": "boolean", "description": "Put marker on the end point." },
             "useElementPens": { "type": "boolean", "description": "Use the pens defined in the cut elements instead of sectionLinePenIndex/sectionFillPenIndex/sectionFillBackgroundPenIndex." },
-            "showLineAtBeginning": { "type": "boolean", "description": "Show line at the beginning point." },
-            "showLineAtMiddle": { "type": "boolean", "description": "Show line at the middle point." },
-            "showLineAtEnd": { "type": "boolean", "description": "Show line at the end point." },
+            "showLineAtBeginning": { "type": "boolean", "description": "Show the beginning of the line. It counts only while the line is segmented (continuous false): a continuous line is shown as a whole." },
+            "showLineAtMiddle": { "type": "boolean", "description": "Show the line at its bends (a straight line has nothing to show there). As showLineAtBeginning, it counts only while the line is segmented." },
+            "showLineAtEnd": { "type": "boolean", "description": "Show the end of the line. As showLineAtBeginning, it counts only while the line is segmented." },
             "lineLength": { "type": "number", "description": "Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
             "textSize": { "type": "number", "description": "Text size [mm] of the marker text." },
             "fontIndex": { "type": "integer", "description": "Font index of the marker text." },
@@ -50786,7 +50786,7 @@
             "shadowFillBackgroundPenIndex": { "type": "integer", "description": "Background pen index of the shadow's fill." },
             "limitLineTypeId": { "$ref": "#/AttributeId", "description": "Line type attribute of the horizontal limit line." },
             "limitLinePenIndex": { "type": "integer", "description": "Pen index of the horizontal limit line." },
-            "continuous": { "type": "boolean", "description": "Continuous line if true, otherwise segmented." },
+            "continuous": { "type": "boolean", "description": "Continuous line if true, otherwise segmented: a segmented line shows only the parts turned on with showLineAtBeginning, showLineAtMiddle and showLineAtEnd." },
             "sunAzimuth": { "type": "number", "description": "Custom sun azimuth relative to the cut plane." },
             "sunAltitude": { "type": "number", "description": "Custom sun altitude relative to the cut plane." },
             "useOneModelPen": { "type": "boolean", "description": "Use one pen for all elements in the Section/Elevation view (Model Effects)." },
@@ -50977,15 +50977,15 @@
             },
             "showLineAtBeginning": {
                 "type": "boolean",
-                "description": "Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+                "description": "Show line at the beginning point. It counts only while the line is segmented (continuous false)."
             },
             "showLineAtMiddle": {
                 "type": "boolean",
-                "description": "Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+                "description": "Show line at the middle point. It counts only while the line is segmented (continuous false)."
             },
             "showLineAtEnd": {
                 "type": "boolean",
-                "description": "Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+                "description": "Show line at the end point. It counts only while the line is segmented (continuous false)."
             },
             "lineLength": {
                 "type": "number",

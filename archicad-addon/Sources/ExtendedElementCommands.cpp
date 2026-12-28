@@ -31685,8 +31685,8 @@ GS::Optional<GS::UniString> SetSectionsAndElevationsDetailsCommand::GetRawRespon
 
 // Reads a Section or an Elevation back after ACAPI_Element_Change and names (each with a leading
 // space, with the value Archicad stored) the section line settings, story handle marker styles and
-// the markerReference fields given in details that it did not keep: Archicad 29 reports success for showLineAtBeginning,
-// showLineAtMiddle and showLineAtEnd but leaves them as they were (#3484).
+// the markerReference fields given in details that it did not keep: Archicad reports success for showLineAtBeginning,
+// showLineAtMiddle and showLineAtEnd of a continuous line but leaves them as they were (#3484).
 static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details, const API_Guid& guid, API_ElemTypeID typeID)
 {
     API_Element stored = {};
@@ -31746,6 +31746,18 @@ static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details,
     return notKept;
 }
 
+// Writes only the continuous flag of a Section's or an Elevation's line, from element. The parts of
+// the line (its beginning, middle and end) can be changed only once the line is segmented:
+// Archicad ignores them, without an error, while it is continuous, and also when continuous false
+// comes in the same change (#3484).
+static GSErrCode WriteSectionLineContinuous (API_Element element)
+{
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_CutPlaneType, segment.continuous);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
 GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> elementsWithDetails;
@@ -31788,8 +31800,20 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
                 continue;
             }
 
+            const bool becomesSegmented = original.cutPlane.segment.continuous && !elem.cutPlane.segment.continuous;
+            if (becomesSegmented) {
+                err = WriteSectionLineContinuous (elem);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the element.", err, elem.header)));
+                    continue;
+                }
+            }
             err = ACAPI_Element_Change (&elem, &mask, nullptr, 0, true);
             if (err != NoError) {
+                if (becomesSegmented && WriteSectionLineContinuous (original) != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to modify the element, and its line could not be made continuous again."));
+                    continue;
+                }
                 results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the element.", err, elem.header)));
                 continue;
             }
@@ -31813,6 +31837,9 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
             // the marker reference puts back all of it: Archicad may link the marker to another
             // viewpoint than the one written (#3672).
             API_Element restoreMask = mask;
+            if (!original.cutPlane.segment.continuous && elem.cutPlane.segment.continuous) {
+                WriteSectionLineContinuous (original);      // checked with the rest, by the read-back below
+            }
             if (details->Contains ("markerReference")) {
                 ClearViewOfMarkerLinkedToViewpoint (original);
                 MaskWholeMarkerReference (original.cutPlane.linkData, restoreMask.cutPlane.linkData);
@@ -31829,7 +31856,10 @@ GS::ObjectState SetSectionsAndElevationsDetailsCommand::Execute (const GS::Objec
                     notPutBack = compareWritten (original, back);
                 }
             }
-            results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "." +
+            const GS::UniString reason = (elem.cutPlane.segment.continuous && notKept.Contains ("showLineAt"))
+                ? " The line is continuous, and Archicad changes the parts of a segmented line only: give continuous false as well."
+                : "";
+            results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "." + reason +
                 (notPutBack.IsEmpty () ? GS::UniString (" The element was put back as it was.") : " It could not be put back as it was: " + notPutBack + ".")));
         }
     });
