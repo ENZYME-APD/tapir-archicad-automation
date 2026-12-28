@@ -2442,6 +2442,18 @@ GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
                 executionResults.Push (CreateFailedExecutionResult (err, "Failed to change the master layout of the layout."));
                 continue;
             }
+
+            // ACAPI_Database_ModifyDatabase answering NoError does not prove the change, so the
+            // master layout is read back. ACAPI_Navigator_ChangeLayoutSets, which failed on some
+            // layouts (#3109), is not called for an item that changes nothing else (#4206).
+            API_DatabaseInfo changedDbInfo = dbInfo;
+            err = ACAPI_Window_GetDatabaseInfo (&changedDbInfo);
+            if (err != NoError || !(changedDbInfo.masterLayoutUnId == requestedMasterLayoutUnId.Get ())) {
+                executionResults.Push (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, err != NoError
+                    ? "The master layout of the layout could not be read back after the change."
+                    : "Archicad did not change the master layout of the layout: ACAPI_Database_ModifyDatabase answered NoError, but the layout still has another one."));
+                continue;
+            }
         }
 
         // ACAPI_Navigator_ChangeLayoutSets does not modify the name of the layout (see its DevKit
