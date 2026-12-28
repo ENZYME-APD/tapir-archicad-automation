@@ -31,7 +31,8 @@ How it measures:
   route ends where it reaches one (a door's opening, a zone's or stair's outline);
 - the shortest routes run along a visibility graph over the corners of the walkable
   floor (exact shortest paths, solved with Dijkstra), and each zone is sampled on a
-  grid and at its corners for the point whose route is longest;
+  grid and at its corners, then in ever smaller steps from the farthest of these
+  points, for the point whose route is longest;
 - the one-way distance (dead end), when asked for, is how far a person walks from
   that point before the routes to the two nearest different exits part: until they
   head 45 degrees or more apart or a wall comes between them; with only one exit
@@ -77,8 +78,12 @@ EPSILON = 1e-6
 VISIBILITY_TOLERANCE = 1e-4
 # how far a door's opening reaches past the faces of its wall, so it joins the zones on both sides
 OPENING_OVERLAP = 0.03
+# a way narrower than this (m), between two walls or columns, is closed
+CLOSED_GAP = 0.01
+# the angle between the points along a curved edge
+ARC_STEP = math.radians(5.0)
 # the spacing of the points on the outline of an exit where a route may end
-EXIT_SAMPLE_STEP = 0.3
+EXIT_SAMPLE_STEP = 0.1
 # two routes part where they head this far apart (the 45 degrees many fire codes ask of alternative directions),
 # checked at least every this many metres
 PARTING_ANGLE = math.radians(45.0)
@@ -86,6 +91,9 @@ PARTING_STEP = 0.25
 # the grid on which each zone is searched for its farthest point, and the most points per zone
 GRID_STEP = 0.5
 MAX_POINTS_PER_ZONE = 600
+# the search goes on from this many of the farthest points, in ever smaller steps down to this (m)
+REFINED_POINTS = 4
+REFINED_STEP = 0.005
 # how far the corners of a zone are moved inside it to be searched too
 CORNER_INSET = 0.05
 # parts of the walkable floor smaller than this (m2) are left out
@@ -146,8 +154,27 @@ def _xy(point: dict) -> tuple[float, float]:
     return float(point["x"]), float(point["y"])
 
 
-def read_ring(coordinates) -> list[tuple[float, float]]:
-    points = [_xy(p) for p in coordinates or []]
+def arc_between(a, b, angle: float) -> list[tuple[float, float]]:
+    """ Points along the arc from a to b (angle in radians, counterclockwise when positive), without a and b. """
+    if abs(angle) < EPSILON or math.dist(a, b) < EPSILON:
+        return []
+    h = 0.5 / math.tan(angle / 2.0)
+    cx, cy = (a[0] + b[0]) / 2.0 - (b[1] - a[1]) * h, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) * h
+    dx, dy = a[0] - cx, a[1] - cy
+    steps = math.ceil(abs(angle) / ARC_STEP)
+    turns = [angle * i / steps for i in range(1, steps)]
+    return [(cx + dx * math.cos(t) - dy * math.sin(t), cy + dx * math.sin(t) + dy * math.cos(t)) for t in turns]
+
+
+def read_ring(coordinates, arcs=()) -> list[tuple[float, float]]:
+    """ The corners of an outline, with points along its curved edges. """
+    corners = [_xy(p) for p in coordinates or []]
+    angles = {int(arc["begIndex"]): float(arc["arcAngle"]) for arc in arcs or []}
+    points = []
+    for i, p in enumerate(corners):
+        points.append(p)
+        if i in angles:
+            points += arc_between(p, corners[(i + 1) % len(corners)], angles[i])
     if len(points) > 1 and math.dist(points[0], points[-1]) < EPSILON:
         points.pop()
     return points
@@ -185,6 +212,28 @@ def element_polygons(detail: dict):
     parts = [make_polygon(read_ring(item.get("coordinates"))) for item in detail.get("floorPlanPolygons") or []]
     parts = [p for p in parts if p is not None]
     return unary_union(parts) if parts else None
+
+
+def column_body(detail: dict):
+    """ The floor plan cut fill of a column, or None. Archicad gives a round one by its four outermost points only. """
+    body = element_polygons(detail)
+    d = detail.get("details") or {}
+    if body is None or not d.get("circleBased") or d.get("isSlanted"):
+        return body
+    x0, y0, x1, y1 = body.bounds
+    if abs((x1 - x0) - (y1 - y0)) > 1e-3:
+        return body
+    return shapely.Point((x0 + x1) / 2.0, (y0 + y1) / 2.0).buffer((x1 - x0) / 2.0)
+
+
+def without_slits(free):
+    """ The open floor without the ways through it that are narrower than CLOSED_GAP: walls that meet end to end or
+    at a corner leave gaps of a rounding error, through which a line would pass. Zones that meet stay joined; the
+    edges end up a fraction of a millimetre inside, so that parts meeting in one point are apart. """
+    joined, half = VISIBILITY_TOLERANCE, CLOSED_GAP / 2.0
+    for distance in (joined, -joined - half, half - 2.0 * VISIBILITY_TOLERANCE):
+        free = free.buffer(distance, join_style="mitre")
+    return free
 
 
 def arc_points(primitive: dict) -> list[tuple[float, float]]:
@@ -231,7 +280,7 @@ def outline_from_primitives(primitives: list[dict]):
         elif kind == "Poly":
             polygons = primitive.get("polygons") or []
             if polygons:
-                points += [_xy(p) for p in polygons[0].get("coordinates") or []]
+                points += read_ring(polygons[0].get("coordinates"), primitive.get("arcs"))
         elif kind == "Pict" and primitive.get("destBox"):
             b = primitive["destBox"]
             points += [(b["xMin"], b["yMin"]), (b["xMax"], b["yMax"]), (b["xMin"], b["yMax"]), (b["xMax"], b["yMin"])]
@@ -255,15 +304,67 @@ class Wall:
             if self.length > EPSILON else (1.0, 0.0)
         self.n = (-self.u[1], self.u[0])
         self.curved = abs(float(d.get("arcAngle") or 0.0)) > EPSILON
-        self.body = element_polygons(detail)
+        begin, finish = float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)
+        begin, finish = begin or finish or 0.3, finish or begin or 0.3
+        if self.curved and self.length > EPSILON:
+            self.body = self._arc_body(end, float(d["arcAngle"]), self._sides(d, max(begin, finish)), detail)
+        else:
+            self.body = element_polygons(detail)
         if self.body is None and self.length > EPSILON:
-            thickness = max(float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)) or 0.3
-            centered = d.get("referenceLineLocation") in ("Center", "CoreCenter")
-            low, high = (-thickness / 2, thickness / 2) if centered else (-thickness, thickness)
-            self.body = Polygon([self.world(0.0, low), self.world(self.length, low),
-                                 self.world(self.length, high), self.world(0.0, high)])
+            (low, high), (end_low, end_high) = self._sides(d, begin), self._sides(d, finish)
+            self.body = Polygon([self.world(0.0, low), self.world(self.length, end_low),
+                                 self.world(self.length, end_high), self.world(0.0, high)])
         local = [self.local(p) for poly in polygons_of(self.body) for p in poly.exterior.coords]
         self.s_range = (min(p[1] for p in local), max(p[1] for p in local)) if local else (-0.15, 0.15)
+
+    @staticmethod
+    def _sides(d: dict, thickness: float) -> tuple[float, float]:
+        """ Where the two faces of the wall lie on the s axis. """
+        location = d.get("referenceLineLocation")
+        if location in ("Center", "CoreCenter"):
+            return -thickness / 2.0, thickness / 2.0
+        if "flipped" not in d:
+            return -thickness, thickness
+        offset = float(d.get("offset") or 0.0)
+        low, high = (-offset, thickness - offset) if location in ("Outside", "CoreOutside") \
+            else (offset - thickness, offset)
+        return (low, high) if d["flipped"] else (-high, -low)
+
+    def _arc_body(self, end, angle: float, sides: tuple[float, float], detail: dict) -> Polygon:
+        """ The body of a curved wall, a sector of a ring. Of the cut fill Archicad gives only the corners of the
+        pieces between its doors and windows, not the curves: the corners give the radii and the ends. """
+        h = 0.5 / math.tan(angle / 2.0)
+        cx, cy = (self.beg[0] + end[0]) / 2.0 - (end[1] - self.beg[1]) * h, \
+            (self.beg[1] + end[1]) / 2.0 + (end[0] - self.beg[0]) * h
+        radius = math.dist((cx, cy), self.beg)
+        middle = math.atan2(self.beg[1] - cy, self.beg[0] - cx) + angle / 2.0
+        corners = [_xy(p) for item in detail.get("floorPlanPolygons") or [] for p in item.get("coordinates") or []]
+        if corners:
+            radii = [math.dist((cx, cy), p) for p in corners]
+            turns = [(math.atan2(p[1] - cy, p[0] - cx) - middle + math.pi) % (2.0 * math.pi) - math.pi
+                     for p in corners]
+        else:
+            radii = [radius - math.copysign(s, angle * s) for s in sides]
+            turns = [-abs(angle) / 2.0, abs(angle) / 2.0]
+        inner, outer, first, last = max(min(radii), 0.0), max(radii), min(turns), max(turns)
+        steps = max(1, math.ceil((last - first) / ARC_STEP))
+        rays = [middle + first + (last - first) * i / steps for i in range(steps + 1)]
+        return make_polygon([(cx + outer * math.cos(t), cy + outer * math.sin(t)) for t in rays]
+                            + [(cx + inner * math.cos(t), cy + inner * math.sin(t)) for t in reversed(rays)])
+
+    def close(self, center: float, width: float) -> None:
+        """ Closes the wall at a window (or a door that is no way through): its cut fill stops at both sides. """
+        if self.curved or self.body is None:
+            return
+        pieces = [[self.local(p)[0] for p in part.exterior.coords] for part in polygons_of(self.body)]
+        if any(min(ts) < center < max(ts) for ts in pieces):
+            return
+        low = max([max(ts) for ts in pieces if max(ts) <= center], default=center - width / 2.0)
+        high = min([min(ts) for ts in pieces if min(ts) >= center], default=center + width / 2.0)
+        s_low, s_high = self.s_range
+        gap = Polygon([self.world(low, s_low), self.world(high, s_low), self.world(high, s_high),
+                       self.world(low, s_high)])
+        self.body = unary_union([self.body, gap])
 
     def local(self, p) -> tuple[float, float]:
         dx, dy = p[0] - self.beg[0], p[1] - self.beg[1]
@@ -272,15 +373,23 @@ class Wall:
     def world(self, t: float, s: float) -> tuple[float, float]:
         return (self.beg[0] + self.u[0] * t + self.n[0] * s, self.beg[1] + self.u[1] * t + self.n[1] * s)
 
-    def opening(self, center: float, width: float) -> Polygon | None:
+    def opening(self, center: float, width: float, overlap: float = OPENING_OVERLAP) -> Polygon | None:
         """ The opening of a door in this wall: its width along the wall, across the wall's body and a little past
         both faces. """
         if width <= EPSILON or self.curved:
             return None
         low, high = center - width / 2.0, center + width / 2.0
-        s_low, s_high = self.s_range[0] - OPENING_OVERLAP, self.s_range[1] + OPENING_OVERLAP
+        s_low, s_high = self.s_range[0] - overlap, self.s_range[1] + overlap
         return Polygon([self.world(low, s_low), self.world(high, s_low), self.world(high, s_high),
                         self.world(low, s_high)])
+
+
+def stair_outline(detail: dict):
+    """ The floor plan outline of a stair, between its left and right boundary lines, or None. """
+    d = detail.get("details") or {}
+    left, right = (read_ring((d.get(side) or {}).get("points"), (d.get(side) or {}).get("arcs"))
+                   for side in ("leftBoundary", "rightBoundary"))
+    return make_polygon(left + right[::-1]) if left and right else None
 
 
 def reflex_vertices(free) -> list[tuple[float, float]]:
@@ -487,6 +596,11 @@ def parting_distance(first, second, sees) -> float:
     return shared + walked
 
 
+def grid_step(region) -> float:
+    """ The spacing of the grid on which a zone is searched. """
+    return max(GRID_STEP, math.sqrt(max(region.area, EPSILON) / MAX_POINTS_PER_ZONE))
+
+
 def search_points(region, free) -> list[tuple[float, float]]:
     """ The points of a zone searched for the one farthest from an exit: a grid, and the zone's corners moved a little
     inside it. """
@@ -496,7 +610,7 @@ def search_points(region, free) -> list[tuple[float, float]]:
         for ring in [polygon.exterior] + list(polygon.interiors):
             points += list(ring.coords)[:-1]
     x0, y0, x1, y1 = region.bounds
-    step = max(GRID_STEP, math.sqrt(max(region.area, EPSILON) / MAX_POINTS_PER_ZONE))
+    step = grid_step(region)
     xs, ys = np.meshgrid(np.arange(x0 + step / 2, x1, step), np.arange(y0 + step / 2, y1, step))
     xs, ys = xs.ravel(), ys.ravel()
     if len(xs):
@@ -506,6 +620,39 @@ def search_points(region, free) -> list[tuple[float, float]]:
         keep = shapely.contains_xy(free, np.array([p[0] for p in points]), np.array([p[1] for p in points]))
         points = [p for p, k in zip(points, keep) if k]
     return points
+
+
+def farthest_point(found: list[tuple], region, router: Router) -> tuple:
+    """ The (point, route) with the longest route, from those of the searched points: the farthest ones are moved on
+    in ever smaller steps while that makes the route longer, as a grid alone stops up to a step short. """
+    step = grid_step(region)
+    corners = [p for polygon in polygons_of(region.buffer(-REFINED_STEP, join_style="mitre"))
+               for ring in [polygon.exterior] + list(polygon.interiors) for p in list(ring.coords)[:-1]]
+    found = found + [(p, route) for p, route in ((p, router.route(p)) for p in corners) if route is not None]
+    starts = []
+    for point, route in sorted(found, key=lambda f: -f[1][0]):
+        if all(math.dist(point, other[0]) > 2.0 * step for other in starts):
+            starts.append((point, route))
+            if len(starts) == REFINED_POINTS:
+                break
+    best = starts[0]
+    shapely.prepare(region)
+    for point, route in starts:
+        if route[0] + step < best[1][0]:  # too far behind to catch up within a step
+            continue
+        size = step / 2.0
+        while size > REFINED_STEP:
+            turns = [math.pi / 4.0 * k for k in range(8)]
+            around = [(point[0] + size * math.cos(a), point[1] + size * math.sin(a)) for a in turns]
+            moved = [(p, router.route(p)) for p in around if shapely.contains_xy(region, *p)]
+            longest = max((m for m in moved if m[1] is not None), key=lambda m: m[1][0], default=None)
+            if longest is not None and longest[1][0] > route[0] + EPSILON:
+                point, route = longest
+            else:
+                size /= 2.0
+        if route[0] > best[1][0]:
+            best = (point, route)
+    return best
 
 
 class EscapeTravelDistances:
@@ -801,10 +948,10 @@ class EscapeTravelDistances:
                 result.append({**detail, "elementId": element_id["elementId"]})
         return result
 
-    def _object_outlines(self, floor: int) -> list:
-        objects = self._on_story("Object", floor, [])
+    @staticmethod
+    def _symbol_outlines(elements: list[dict]) -> list:
         outlines = []
-        for chunk in batched([{"elementId": o["elementId"]} for o in objects]):
+        for chunk in batched([{"elementId": e["elementId"]} for e in elements]):
             items = run_tapir("GetDrawingPrimitivesOfElements", {"elements": chunk}).get(
                 "drawingPrimitivesOfElements", [])
             for item in items:
@@ -823,8 +970,9 @@ class EscapeTravelDistances:
         zones = []
         for detail in self._on_story("Zone", floor, ["details"]):
             d = detail.get("details") or {}
-            polygon = make_polygon(read_ring(d.get("polygonOutline")),
-                                   [read_ring(h.get("polygonOutline")) for h in d.get("holes") or []])
+            polygon = make_polygon(read_ring(d.get("polygonOutline"), d.get("polygonArcs")),
+                                   [read_ring(h.get("polygonOutline"), h.get("polygonArcs"))
+                                    for h in d.get("holes") or []])
             if polygon is None:
                 continue
             zones.append({"elementId": detail["elementId"], "number": str(d.get("numberStr", "")),
@@ -838,10 +986,15 @@ class EscapeTravelDistances:
                 wall = Wall(detail)
                 if wall.body is not None:
                     walls[wall.guid] = wall
+        for detail in self._on_story("Window", floor, ["details"]):
+            d = detail.get("details") or {}
+            wall = walls.get((d.get("ownerElementId") or {}).get("guid"))
+            if wall is not None and "centerOffset" in d:
+                wall.close(float(d["centerOffset"]), float(d.get("width") or 0.0))
         solids = [w.body for w in walls.values()]
-        for kind in ("Column", "CurtainWall"):
-            for detail in self._on_story(kind, floor, ["floorPlanPolygons"]):
-                body = element_polygons(detail)
+        for kind, body_of in (("Column", column_body), ("CurtainWall", element_polygons)):
+            for detail in self._on_story(kind, floor, ["details", "floorPlanPolygons"]):
+                body = body_of(detail)
                 if body is not None:
                     solids.append(body)
 
@@ -856,14 +1009,17 @@ class EscapeTravelDistances:
             if opening is None:
                 skipped_doors += 1
                 continue
-            openings[detail["elementId"]["guid"]] = {"polygon": opening, "label": detail.get("id") or "Door"}
+            openings[detail["elementId"]["guid"]] = {
+                "polygon": opening, "label": detail.get("id") or "Door",
+                # the route ends at the face of the wall
+                "exit": wall.opening(float(d["centerOffset"]), float(d.get("width") or 0.0), 0.0)}
         if skipped_doors:
             notes.append(f"{skipped_doors} door(s) not in a straight wall are not walked through")
 
         if settings["objectsBlock"]:
             status("Reading the objects...")
             try:
-                solids += self._object_outlines(floor)
+                solids += self._symbol_outlines(self._on_story("Object", floor, []))
             except ArchicadError as e:
                 notes.append(f"objects not read ({e}); is the floor plan the current window?")
 
@@ -879,7 +1035,7 @@ class EscapeTravelDistances:
         else:
             walkable = unary_union([z["polygon"] for z in zones] + [door_space])
         free = walkable.difference(obstacles) if not obstacles.is_empty else walkable
-        free = unary_union([p for p in polygons_of(free) if p.area > MIN_AREA])
+        free = unary_union([p for p in polygons_of(without_slits(free)) if p.area > MIN_AREA])
 
         status("Finding the exits...")
         exits = []
@@ -889,7 +1045,7 @@ class EscapeTravelDistances:
         for guid, exit_ in stored.items():
             if exit_["type"] == "Door":
                 if guid in openings:
-                    exits.append((openings[guid]["label"], openings[guid]["polygon"]))
+                    exits.append((openings[guid]["label"], openings[guid]["exit"]))
                     exit_guids.add(guid)
                 else:
                     missing += 1
@@ -908,11 +1064,21 @@ class EscapeTravelDistances:
                 exits.append((f"{zone['number']} {zone['name']}".strip(), zone["polygon"]))
                 exit_guids.add(zone["elementId"]["guid"])
         if settings["stairsAreExits"]:
-            for detail in self._on_story("Stair", floor, ["id", "floorPlanPolygons"]):
-                body = element_polygons(detail)
-                if body is not None:
+            unread = 0
+            for detail in self._on_story("Stair", floor, ["id", "details", "floorPlanPolygons"]):
+                body = stair_outline(detail) or element_polygons(detail)
+                if body is None:  # a Tapir that does not give the boundary lines of a stair
+                    try:
+                        body = next(iter(self._symbol_outlines([detail])), None)
+                    except ArchicadError as e:
+                        print(f"The outline of a stair cannot be read: {e}")
+                if body is None:
+                    unread += 1
+                else:
                     exits.append((detail.get("id") or "Stair", body.buffer(0.05).buffer(-0.05)))
                     exit_guids.add(detail["elementId"]["guid"])
+            if unread:
+                notes.append(f"{unread} stair(s) have no outline on the floor plan and do not count as exits")
         return {"zones": zones, "free": free, "exits": exits, "exitGuids": exit_guids, "notes": notes,
                 "walls": len(walls)}
 
@@ -981,18 +1147,13 @@ class EscapeTravelDistances:
         if not points:
             row["result"] = "No walkable floor in the zone."
             return row
-        best = None
-        unreachable = 0
-        for point in points:
-            found = router.route(point)
-            if found is None:
-                unreachable += 1
-            elif best is None or found[0] > best[1][0]:
-                best = (point, found)
-        if best is None:
+        routes = [(point, router.route(point)) for point in points]
+        reached = [(point, found) for point, found in routes if found is not None]
+        unreachable = len(routes) - len(reached)
+        if not reached:
             row["result"] = "No route to an exit: is there a door into the zone?"
             return row
-        point, found = best
+        point, found = farthest_point(reached, region, router)
         row.update(distance=found[0], exit=router.exit_labels[found[1]], path=found[2])
         over = found[0] > settings["limit"] + 1e-6
         row["status"] = OVER if over else WITHIN
@@ -1146,17 +1307,18 @@ class EscapeTravelDistances:
             if layer_index is None:
                 self.window.set_status(f"The layer {name} cannot be found or created.", "error")
                 return
+            failed_deletions = []
             if old:
                 deleted = run_tapir("DeleteElements", {"elements": [{"elementId": o["elementId"]} for o in old]})
-                failed = [r for r in deleted.get("executionResults", []) if not r.get("success", True)]
-                if failed:
-                    print(f"{len(failed)} old element(s) were not deleted: {failed[:3]}")
+                failed_deletions = [r for r in deleted.get("executionResults", []) if not r.get("success", True)]
+                if failed_deletions:
+                    print(f"{len(failed_deletions)} old element(s) were not deleted: {failed_deletions[:3]}")
             polylines, texts = [], []
             for row in routes:
                 pen = self._pen(self.pen_over.get() if row["status"] == OVER else self.pen_within.get())
                 points = [row["path"][0]]
                 for p in row["path"][1:]:
-                    if math.dist(p, points[-1]) > 1e-4:
+                    if math.dist(p, points[-1]) > 2e-3:  # Archicad takes closer points for the same one
                         points.append(p)
                 if len(points) < 2:
                     continue
@@ -1182,7 +1344,11 @@ class EscapeTravelDistances:
         drawn = sum(1 for e in made if isinstance(e, dict) and "error" not in e)
         if failed:
             self.window.set_status(f"Drew {drawn} of {len(polylines)} route(s); {len(failed)} element(s) failed (see "
-                                   "the palette's output). The floor plan must be the current window.", "warning")
+                                   "the palette's output). The floor plan must be the current window and the layer "
+                                   "unlocked.", "warning")
+        elif failed_deletions:
+            self.window.set_status(f"Drew {drawn} route(s), but {len(failed_deletions)} old element(s) on the layer "
+                                   f"{name} could not be deleted (see the palette's output).", "warning")
         else:
             self.window.set_status(f"Drew {drawn} route(s) on the layer {name} of {story}.", "ok")
 
