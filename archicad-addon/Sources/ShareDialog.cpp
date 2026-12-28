@@ -285,6 +285,9 @@ static bool HttpExchange (HTTP::MessageHeader::Method::Id method, const GS::UniS
         const IO::URI::URI connectionUrl (origin);
         HTTP::Client::ClientConnection clientConnection (connectionUrl);
         clientConnection.SetTimeout (ShareRequestTimeoutMs);
+        // A connection of its own for every request: Archicad's HTTP client keeps a used one and sends the next request
+        // over it, also after the server closed it for being idle, and that request then fails (seen in Archicad 30).
+        clientConnection.SetKeepAlive (false);
         clientConnection.Connect ();
 
         HTTP::Client::Request request (method, pathAndQuery);
@@ -315,7 +318,7 @@ static bool HttpExchange (HTTP::MessageHeader::Method::Id method, const GS::UniS
             // End of input: the channel signalled it with an exception instead of returning 0.
         }
         clientConnection.FinishReceive ();
-        clientConnection.Close (false);
+        clientConnection.Close (true);
     } catch (...) {
         // A connection that broke after the answer began is a bad answer (-1), not a missing connection.
         if (statusCode == 0) {
