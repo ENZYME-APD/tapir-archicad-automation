@@ -2345,6 +2345,70 @@ static GS::UniString ShortSourceName (const GS::UniString& source)
     return cut == MaxUIndex || cut + 1 >= name.GetLength () ? source : name.GetSuffix (name.GetLength () - cut - 1);
 }
 
+// The Installed tab's source filters are the four families and, indented under a family of more than one place, its
+// places (#4435). A family's key is its name, a place's the family's name, a line break and the place.
+static GS::UniString SourceKey (const GS::UniString& family, const GS::UniString& place)
+{
+    return place.IsEmpty () ? family : family + "\n" + place;
+}
+
+static bool IsPlaceKey (const GS::UniString& key)
+{
+    return key.Contains ("\n");
+}
+
+// The place of a place's key; the family of a family's key
+static GS::UniString KeyPlace (const GS::UniString& key)
+{
+    const UIndex separator = key.FindFirst (GS::UniChar ('\n'));
+    return separator == MaxUIndex ? key : key.GetSuffix (key.GetLength () - separator - 1);
+}
+
+static bool MatchesSourceKey (const LocalScript& script, const GS::UniString& key)
+{
+    return IsPlaceKey (key) ? key == SourceKey (script.source, script.place) : key == script.source;
+}
+
+// The Source column: the family, an office script by its source's name (Office when it has none, #4435)
+static GS::UniString SourceColumnText (const LocalScript& script)
+{
+    if (script.kind == LocalScriptKind::LocalFolder && !script.place.IsEmpty () && script.source == LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE)) {
+        return script.place;
+    }
+    return script.source;
+}
+
+// Where exactly a script is, for its details: the folder or repository it comes from, the subfolder of the
+// custom-scripts folder, or the file's folder for a script added with Add scripts... (#4435)
+static GS::UniString SourceDetailText (const LocalScript& script)
+{
+    GS::UniString where;
+    if (script.kind == LocalScriptKind::Repository) {
+        where = script.repoOwner + "/" + script.repoName;
+        GS::UniString folder = script.repoFolder;
+        folder.Trim ();
+        while (folder.BeginsWith (GS::UniChar ('/'))) {
+            folder = GS::UniString (folder.GetSubstring (1, folder.GetLength () - 1));
+        }
+        if (!folder.IsEmpty ()) {
+            where += "/" + folder;
+        }
+    } else if (script.kind == LocalScriptKind::LocalFolder) {
+        where = !script.folderPath.IsEmpty () ? script.folderPath : script.place;
+    } else if (script.kind == LocalScriptKind::Custom) {
+        where = script.place;
+    } else if (script.kind == LocalScriptKind::Added) {
+        IO::Location folder = script.fileLocation;
+        folder.DeleteLastLocalName ();
+        folder.ToPath (&where);
+    }
+    const GS::UniString family = SourceColumnText (script);
+    if (where.IsEmpty () || where == family) {
+        return family;
+    }
+    return GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_FAMILY_AND_PLACE), family.ToPrintf (), where.ToPrintf ());
+}
+
 // Marketplace's one source, for its filters: Tapir's catalogue on GitHub, else the address
 // config.json gives
 static GS::UniString MarketplaceSourceName ()
@@ -2760,7 +2824,7 @@ static bool MatchesLocalSearch (const LocalScript& script, const GS::UniString& 
 {
     return lowerCasedSearch.IsEmpty () || ToLowerCased (script.name).Contains (lowerCasedSearch) ||
         ToLowerCased (script.fileName).Contains (lowerCasedSearch) || ToLowerCased (script.info.summary).Contains (lowerCasedSearch) ||
-        ToLowerCased (script.source).Contains (lowerCasedSearch);
+        ToLowerCased (script.source).Contains (lowerCasedSearch) || ToLowerCased (script.place).Contains (lowerCasedSearch);
 }
 
 std::vector<size_t> ScriptManager::GetScriptsOfTabAndSearch (bool withCreator) const
@@ -2805,7 +2869,7 @@ bool ScriptManager::MatchesFilter (size_t index, DGUserData filter) const
         }
         if (filter >= FilterSourceFirst && filter < FilterCategoryFirst) {
             const UIndex source = static_cast<UIndex> (filter - FilterSourceFirst);
-            return source < localSources.GetSize () && script.source == localSources[source];
+            return source < localSources.GetSize () && MatchesSourceKey (script, localSources[source]);
         }
         // The category of the script's own # /// tapir header, as on Marketplace; a script without one is in none.
         // None, the scripts without one of the categories
@@ -3228,7 +3292,10 @@ void ScriptManager::RefreshFilterList ()
     if (tab == Tab::Mine) {
         std::vector<std::pair<DGUserData, GS::UniString>> sources;
         for (UIndex i = 0; i < localSources.GetSize (); ++i) {
-            sources.push_back ({ FilterSourceFirst + static_cast<DGUserData> (i), ShortSourceName (localSources[i]) });
+            // A place indented under its family (#4435)
+            const GS::UniString& key = localSources[i];
+            sources.push_back ({ FilterSourceFirst + static_cast<DGUserData> (i),
+                IsPlaceKey (key) ? GS::UniString ("    ") + ShortSourceName (KeyPlace (key)) : key });
         }
         addGroup (FilterAllSources, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES), sources, true);
         addGroup (FilterAllCategories, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), categories, false);
@@ -4795,19 +4862,41 @@ void ScriptManager::LoadLocalScripts ()
 void ScriptManager::CollectLocalSources ()
 {
     localSources.Clear ();
-    const Int32 firstSources[] = { ID_LOCAL_SCRIPT_STRINGS_BUILT_IN, ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE, ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS };
+    // The four families (#4435), each followed by its places when it has more than one (its scripts of no place, such
+    // as those directly in the custom-scripts folder, are one of them, though not a filter of its own)
+    GS::Array<GS::UniString> families;
+    const Int32 firstSources[] = { ID_LOCAL_SCRIPT_STRINGS_BUILT_IN, ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE, ID_LOCAL_SCRIPT_STRINGS_OFFICE, ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS };
     for (Int32 index : firstSources) {
-        const GS::UniString source = FixedSourceName (index);   // as Tapir > Settings... renamed it
-        for (const LocalScript& script : localScripts) {
-            if (script.source == source) {
-                localSources.Push (source);
-                break;
-            }
-        }
+        families.Push (FixedSourceName (index));   // as Tapir > Settings... renamed it
     }
     for (const LocalScript& script : localScripts) {
-        if (!script.source.IsEmpty () && !localSources.Contains (script.source)) {
-            localSources.Push (script.source);
+        if (!script.source.IsEmpty () && !families.Contains (script.source)) {
+            families.Push (script.source);
+        }
+    }
+    for (const GS::UniString& family : families) {
+        bool hasScript = false;
+        bool hasNoPlace = false;
+        GS::Array<GS::UniString> places;
+        for (const LocalScript& script : localScripts) {
+            if (script.source != family) {
+                continue;
+            }
+            hasScript = true;
+            if (script.place.IsEmpty ()) {
+                hasNoPlace = true;
+            } else if (!places.Contains (script.place)) {
+                places.Push (script.place);
+            }
+        }
+        if (!hasScript) {
+            continue;
+        }
+        localSources.Push (family);
+        if (places.GetSize () + (hasNoPlace ? 1 : 0) > 1) {
+            for (const GS::UniString& place : places) {
+                localSources.Push (SourceKey (family, place));
+            }
         }
     }
     // A selected source whose scripts are all gone (a folder or repository removed) is no longer selected; when it was
@@ -4928,7 +5017,7 @@ void ScriptManager::RefreshLocalScriptList ()
         const auto keyOf = [this, &palette] (size_t index) {
             const LocalScript& script = localScripts[static_cast<UIndex> (index)];
             if (mineSortOrder == MineSortOrder::Source) {
-                return std::string (ToLowerCased (script.source).ToCStr (CC_UTF8).Get ());
+                return std::string (ToLowerCased (SourceColumnText (script)).ToCStr (CC_UTF8).Get ());
             }
             if (mineSortOrder == MineSortOrder::Shown) {
                 return std::string (script.isHidden ? "1" : "0");
@@ -5025,7 +5114,7 @@ void ScriptManager::RefreshLocalScriptList ()
 
         const Script* marketplaceScript = GetMarketplaceScript (script);
         const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
-        GS::UniString source = script.source;
+        GS::UniString source = SourceColumnText (script);   // the family; the exact place is in the details (#4435)
         if (installed != nullptr && !installed->builtIn) {
             source = GS::UniString::Printf ("%T %T", source.ToPrintf (), installed->version.ToPrintf ());
         }
@@ -5254,7 +5343,7 @@ void ScriptManager::RefreshLocalDetails ()
         ShowLicence (marketplaceScript->license);
     } else {
         licenceLabel.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL));
-        licenceValue.SetText (script->source);
+        licenceValue.SetText (SourceDetailText (*script));   // the family and where in it (#4435)
     }
     const ScriptVersion* update = marketplaceScript != nullptr ? GetUpdate (*marketplaceScript) : nullptr;
     if (update != nullptr) {
@@ -5696,9 +5785,15 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
         if (code < FilterSourceFirst || code >= FilterCategoryFirst || static_cast<UIndex> (code - FilterSourceFirst) >= localSources.GetSize ()) {
             return;
         }
-        const GS::UniString source = localSources[static_cast<UIndex> (code - FilterSourceFirst)];
+        // A folder or repository of config.json, a place of Personal (#4435): the office's are the policy's
+        const GS::UniString key = localSources[static_cast<UIndex> (code - FilterSourceFirst)];
+        if (!IsPlaceKey (key)) {
+            return;
+        }
+        const GS::UniString source = KeyPlace (key);
         for (const LocalScript& script : localScripts) {
-            if (script.source == source && (script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository)) {
+            if (MatchesSourceKey (script, key) && script.source == FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS) &&
+                (script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository)) {
                 const LocalScript sourceScript = script;
                 const std::vector<std::pair<ULong, GS::UniString>> items = {
                     { RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), source.ToPrintf ()) }
@@ -5784,9 +5879,11 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
     if (removeText != 0) {
         items.emplace_back (0, GS::EmptyUniString);
         items.emplace_back (RemoveCommand, ManagerText (removeText));
-    } else if (script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository) {
+    } else if ((script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository) && !script.place.IsEmpty () &&
+        script.source == FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS)) {
+        // A folder or repository of config.json; the office's come from its policy (#4435)
         items.emplace_back (0, GS::EmptyUniString);
-        items.emplace_back (RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), script.source.ToPrintf ()));
+        items.emplace_back (RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), script.place.ToPrintf ()));
     }
     items.emplace_back (0, GS::EmptyUniString);
     items.emplace_back (ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS));
@@ -5995,7 +6092,7 @@ void ScriptManager::NewScript ()
 void ScriptManager::RemoveSource (const LocalScript& script)
 {
     const short response = DGAlert (DG_WARNING, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
-        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE_QUESTION), script.source.ToPrintf ()),
+        GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE_QUESTION), (script.place.IsEmpty () ? script.source : script.place).ToPrintf ()),
         GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE_DETAILS), LocationText (Config::GetConfigFileLocation ()).ToPrintf ()),
         ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE),
         ManagerText (ID_SCRIPT_MANAGER_STRINGS_CANCEL));
@@ -8412,7 +8509,7 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
         if (!isOnPaletteTab && GetCurrentTab () == Tab::Mine && row >= 1 && row <= categoryList.GetItemCount ()) {
             const DGUserData code = categoryList.GetItemValue (row);
             if (code >= FilterSourceFirst && code < FilterCategoryFirst && static_cast<UIndex> (code - FilterSourceFirst) < localSources.GetSize ()) {
-                *toolTipText = localSources[static_cast<UIndex> (code - FilterSourceFirst)];
+                *toolTipText = KeyPlace (localSources[static_cast<UIndex> (code - FilterSourceFirst)]);
             }
         }
         return;

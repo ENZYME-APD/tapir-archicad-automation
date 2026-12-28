@@ -682,8 +682,9 @@ private:
 
     // Installed
     void LoadLocalScripts ();
-    // The sources of localScripts: Built-in, Marketplace and My scripts first, then the subfolders of the
-    // custom-scripts folder, the added folders and repositories in the order of the list.
+    // The source filters of localScripts (#4435): the families Built-in, Marketplace, Office and Personal, each followed
+    // by its places (an office source, a subfolder of the custom-scripts folder, a folder or repository of config.json)
+    // when it has more than one; a place's key is the family, a line break and the place.
     void CollectLocalSources ();
     void RefreshLocalScriptList ();
     void RefreshLocalDetails ();

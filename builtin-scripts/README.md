@@ -49,12 +49,22 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   repository in its *Installed* tab to take it out of the list again (nothing is deleted).
 
   *Tapir > Settings...* lists them too, under *Script sources*, with Tapir's built-in scripts and
-  *My scripts* first: *Add folder...* and *Add GitHub repository...* add one, *Remove* takes one
+  *Personal* first: *Add folder...* and *Add GitHub repository...* add one, *Remove* takes one
   out of the list, and *Rename...* (or a double click) changes the name the palette and the Script
   Manager show for it, written as its `displayName` (left out when it is back to its default name).
-  The built-in scripts and *My scripts* are renamed with the optional top-level keys
+  The built-in scripts and *Personal* are renamed with the optional top-level keys
   `builtInScriptsDisplayName` and `myScriptsDisplayName`. A name is only shown: favourites,
   shortcuts and hidden scripts are kept by the script's file, so renaming a source keeps them.
+
+  The Script Manager's *Source* column, its source filters and the palette's headings sort every
+  script into one of four families: *Built-in* (the scripts that come with Tapir, also a kept copy
+  of one), *Marketplace* (installed from a marketplace catalogue, with its version), *Office* (the
+  `folder` sources of the office policy, shown by the source's `name`) and *Personal* (everything
+  you add: the `custom-scripts` folder and its subfolders, *Add scripts...*, and the folders and
+  repositories of `config.json`, also a server folder added to `localFolders` by hand). Where
+  exactly a script is (its folder, subfolder or repository) is in its details, and the source
+  filters list a family's places under it when it has more than one. A subfolder of
+  `custom-scripts` named like a family is not a place of its own.
 - The `Documents/Tapir/custom-scripts` folder and the scripts added with the Script Manager's
   *Add scripts... > A script file...* (or dropped on its list). *New script...* writes a new
   script there, the website's first tutorial script, and opens it in your editor. To organize your scripts, put them in subfolders of `custom-scripts`:

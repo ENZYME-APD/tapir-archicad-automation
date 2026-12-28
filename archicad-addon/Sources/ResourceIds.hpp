@@ -230,7 +230,7 @@
 #define ID_LOCAL_SCRIPT_STRINGS         32111
 #define ID_LOCAL_SCRIPT_STRINGS_BUILT_IN                  1
 #define ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE               2
-#define ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS                3
+#define ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS                3   // "Personal" (#4435)
 #define ID_LOCAL_SCRIPT_STRINGS_BY_AUTHOR                 4
 #define ID_LOCAL_SCRIPT_STRINGS_VERSION                   5
 #define ID_LOCAL_SCRIPT_STRINGS_INSTALL_UV                6
@@ -257,6 +257,9 @@
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_OPEN_ON_GITHUB       26
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_REMOVE               27
 #define ID_LOCAL_SCRIPT_STRINGS_MENU_ASSIGN_SHORTCUT_KEY  28
+// The family of the office policy's folder sources (#4435), and a family with its place in the details
+#define ID_LOCAL_SCRIPT_STRINGS_OFFICE                    29
+#define ID_LOCAL_SCRIPT_STRINGS_FAMILY_AND_PLACE          30
 
 #define ID_AUTOUPDATE_STRINGS           32011
 #define ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE 1
