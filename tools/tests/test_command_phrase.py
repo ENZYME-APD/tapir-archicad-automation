@@ -54,6 +54,10 @@ int main ()
         } else if (command == "reset") {
             pacer.Reset ();
         }
+        if (command == "busy") {
+            std::cout << pacer.BusyFor ().count () << "\n";
+            continue;
+        }
         std::cout << pacer.ShownPhrase () << "\n";
     }
     return 0;
@@ -169,6 +173,14 @@ class CommandPhraseTest (unittest.TestCase):
 
     def test_after_a_rest_the_next_command_is_named_at_once (self):
         self.assertEqual (self.Shown ('begin 0 GetLayers', 'end 5', 'reset 0', 'begin 100 GetStories'), 'Reading stories')
+
+    def test_a_command_that_kept_archicad_busy_says_so_the_next_time (self):
+        # The first time nobody knows; from then on the time of its last run counts.
+        self.assertEqual (self.Shown ('begin 0 CreateLibraryParts', 'busy 0'), '0')
+        self.assertEqual (self.Shown ('begin 0 CreateLibraryParts', 'end 12000', 'begin 13000 CreateLibraryParts', 'busy 0'), '12000')
+        self.assertEqual (self.Shown ('begin 0 CreateLibraryParts', 'end 12000', 'busy 0'), '0')
+        self.assertEqual (self.Shown ('begin 0 CreateLibraryParts', 'end 12000', 'begin 13000 GetLayers', 'busy 0'), '0')
+        self.assertEqual (self.Shown ('begin 0 CreateLibraryParts', 'end 2000', 'begin 13000 CreateLibraryParts', 'busy 0'), '0')
 
 
 KNOWN_RUNNING = {'ExecuteAppCommand', 'ExecuteCommands', 'InterpretGDLScript3D', 'RunActionCenterChecks'}

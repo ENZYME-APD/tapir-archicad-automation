@@ -183,6 +183,7 @@ public:
     CreateSkylightsCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GS::Optional<GS::ObjectState> CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
     virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
@@ -927,3 +928,13 @@ GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (const API_Element& el
                                                            const std::function<bool (API_Element& wanted, API_Element& mask)>& apply,
                                                            const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept,
                                                            ElementWrites& writes);
+
+class CreateWallEndsCommand : public CommandBase
+{
+public:
+    CreateWallEndsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};

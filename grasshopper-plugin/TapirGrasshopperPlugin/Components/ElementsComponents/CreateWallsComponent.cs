@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Walls tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateWallsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateWalls";
@@ -10,6 +14,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateWallsComponent()
             : base(
                 "CreateWalls",
+                "Replaced by the Walls component. " +
                 "Create Wall elements based on the given parameters. " +
                 "The Z coordinate of each line's start point is used as the wall's Z coordinate. " +
                 "Pens, line types, the floor plan display, the view depth limitation and the other " +
@@ -18,6 +23,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "wallsData";
 

@@ -1,0 +1,644 @@
+{
+  "title": "DeleteNavigatorItems deletes an empty Layout Book subset, and one that is not empty only with deleteSubsetContents, with the layouts and subsets in it; the layout of the subset beside it keeps its guid, name and ID (#1424)",
+  "minTapir": "3.1.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "Layout Book before: the map root holds the Layout Book item, which holds the subsets",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorMapId": "LayoutBook"
+      },
+      "save": {
+        "book": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.type",
+          "eq": "BookItem",
+          "name": "the Layout Book item"
+        }
+      ]
+    },
+    {
+      "id": "an empty subset, one to hold a layout and a subset, and one beside it that has to stay",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "subsetsData": [
+          {
+            "name": "Tapir check delete empty"
+          },
+          {
+            "name": "Tapir check delete outer"
+          },
+          {
+            "name": "Tapir check delete neighbour",
+            "ownPrefix": "TCN",
+            "addOwnPrefix": true,
+            "customNumbering": false,
+            "numberingStyle": "001",
+            "startAt": 4,
+            "continueNumbering": false,
+            "useUpperPrefix": false,
+            "includeToIDSequence": true
+          }
+        ]
+      },
+      "save": {
+        "empty": "navigatorItems[0].navigatorItemId.guid",
+        "outer": "navigatorItems[1].navigatorItemId.guid",
+        "neighbour": "navigatorItems[2].navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItems",
+          "len": 3,
+          "name": "one result per subset"
+        },
+        {
+          "path": "navigatorItems[2].navigatorItemId.guid",
+          "exists": true,
+          "name": "id of the last new subset"
+        }
+      ]
+    },
+    {
+      "id": "a subset in the outer subset",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "subsetsData": [
+          {
+            "name": "Tapir check delete inner",
+            "parentNavigatorItemId": {
+              "guid": "${outer}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "inner": "navigatorItems[0].navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItems[0].navigatorItemId.guid",
+          "exists": true,
+          "name": "id of the inner subset"
+        }
+      ]
+    },
+    {
+      "id": "a layout in the outer, the inner and the neighbour subset",
+      "command": "CreateLayout",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check delete layout outer",
+            "masterLayoutName": "Tapir check delete master",
+            "parentNavigatorItemId": {
+              "guid": "${outer}"
+            }
+          },
+          {
+            "layoutName": "Tapir check delete layout inner",
+            "masterLayoutName": "Tapir check delete master",
+            "parentNavigatorItemId": {
+              "guid": "${inner}"
+            }
+          },
+          {
+            "layoutName": "Tapir check delete layout neighbour",
+            "masterLayoutName": "Tapir check delete master",
+            "parentNavigatorItemId": {
+              "guid": "${neighbour}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "outerDb": "databases[0].databaseId.guid",
+        "innerDb": "databases[1].databaseId.guid",
+        "neighbourDb": "databases[2].databaseId.guid"
+      },
+      "expect": [
+        {
+          "path": "databases",
+          "len": 3,
+          "name": "one result per layout"
+        },
+        {
+          "path": "databases[0].error",
+          "exists": false,
+          "name": "outer layout: no error"
+        },
+        {
+          "path": "databases[1].error",
+          "exists": false,
+          "name": "inner layout: no error"
+        },
+        {
+          "path": "databases[2].error",
+          "exists": false,
+          "name": "neighbour layout: no error"
+        }
+      ]
+    },
+    {
+      "id": "the master of the layouts",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${neighbourDb}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "master": "layoutSettings[0].masterNavigatorItemId.guid"
+      }
+    },
+    {
+      "id": "the neighbour subset second in the Layout Book item",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorItemIdToMove": {
+          "guid": "${neighbour}"
+        },
+        "parentNavigatorItemId": {
+          "guid": "${book}"
+        },
+        "previousNavigatorItemId": {
+          "guid": "${bookFirst}"
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the neighbour's layout and its ID",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorMapId": "LayoutBook"
+      },
+      "save": {
+        "neighbourLayout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid",
+        "neighbourId": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.uiId"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid",
+          "eq": "${neighbour}",
+          "name": "second item is the neighbour subset"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name",
+          "contains": "Tapir check delete layout neighbour",
+          "name": "with its layout"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.uiId",
+          "contains": "TCN",
+          "name": "an ID with the subset's prefix"
+        }
+      ]
+    },
+    {
+      "id": "dry run, without deleteSubsetContents",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${empty}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          }
+        ],
+        "dryRun": true
+      },
+      "expect": [
+        {
+          "path": "dryRun",
+          "eq": true,
+          "name": "it was a dry run"
+        },
+        {
+          "path": "executionResults[0].wouldDelete",
+          "eq": true,
+          "name": "the empty subset would be deleted"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "the outer subset would not"
+        },
+        {
+          "path": "executionResults[1].error.message",
+          "contains": "2 layout(s) and 1 subset(s)",
+          "name": "and the answer says what it holds"
+        }
+      ]
+    },
+    {
+      "id": "dry run, with deleteSubsetContents",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          }
+        ],
+        "deleteSubsetContents": true,
+        "dryRun": true
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "passes the checks"
+        },
+        {
+          "path": "executionResults[0].wouldDelete",
+          "eq": true,
+          "name": "the outer subset would be deleted"
+        }
+      ]
+    },
+    {
+      "id": "the dry runs deleted nothing",
+      "command": "GetLayoutSubsetSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${empty}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${inner}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "subsetSettings[0].name",
+          "eq": "Tapir check delete empty",
+          "name": "the empty subset is there"
+        },
+        {
+          "path": "subsetSettings[1].name",
+          "eq": "Tapir check delete outer",
+          "name": "the outer subset is there"
+        },
+        {
+          "path": "subsetSettings[2].name",
+          "eq": "Tapir check delete inner",
+          "name": "the inner subset is there"
+        }
+      ]
+    },
+    {
+      "id": "delete both without deleteSubsetContents",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${empty}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 2,
+          "name": "one result per item"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the empty subset is deleted"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "the outer subset is refused"
+        },
+        {
+          "path": "executionResults[1].error.message",
+          "contains": "2 layout(s) and 1 subset(s)",
+          "name": "with what it holds"
+        }
+      ]
+    },
+    {
+      "id": "the empty subset is gone, the others stay in their parents",
+      "command": "GetNavigatorParentItems",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${empty}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${inner}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "parentItems[0].error.code",
+          "exists": true,
+          "name": "the empty subset is gone"
+        },
+        {
+          "path": "parentItems[1].type",
+          "eq": "BookItem",
+          "name": "the outer subset is in the Layout Book"
+        },
+        {
+          "path": "parentItems[2].navigatorItemId.guid",
+          "eq": "${outer}",
+          "name": "the inner subset is in the outer one"
+        }
+      ]
+    },
+    {
+      "id": "the layouts of the refused subset are still there",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${outerDb}"
+            }
+          },
+          {
+            "databaseId": {
+              "guid": "${innerDb}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "layoutSettings[0].layoutName",
+          "contains": "Tapir check delete layout outer",
+          "name": "outer layout"
+        },
+        {
+          "path": "layoutSettings[1].layoutName",
+          "contains": "Tapir check delete layout inner",
+          "name": "inner layout"
+        }
+      ]
+    },
+    {
+      "id": "open the inner layout: a layout in the front window is deleted too",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "databaseId": {
+          "guid": "${innerDb}"
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "delete the outer subset with its layouts and its subset",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          }
+        ],
+        "deleteSubsetContents": true
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "deleted"
+        },
+        {
+          "path": "dryRun",
+          "exists": false,
+          "name": "no dry run"
+        }
+      ]
+    },
+    {
+      "id": "the outer and the inner subset are gone",
+      "command": "GetNavigatorParentItems",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${inner}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "parentItems[0].error.code",
+          "exists": true,
+          "name": "the outer subset is gone"
+        },
+        {
+          "path": "parentItems[1].error.code",
+          "exists": true,
+          "name": "the inner subset is gone"
+        }
+      ]
+    },
+    {
+      "id": "their layouts are gone",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${outerDb}"
+            }
+          },
+          {
+            "databaseId": {
+              "guid": "${innerDb}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "layoutSettings[0].layoutName",
+          "exists": false,
+          "name": "no outer layout"
+        },
+        {
+          "path": "layoutSettings[1].layoutName",
+          "exists": false,
+          "name": "no inner layout"
+        }
+      ]
+    },
+    {
+      "id": "the subset beside it and its layout are as before",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": {
+        "navigatorMapId": "LayoutBook",
+        "includeChildCount": true
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid",
+          "eq": "${neighbour}",
+          "name": "the neighbour subset is still second"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.childCount",
+          "eq": 1,
+          "name": "with one layout"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid",
+          "eq": "${neighbourLayout}",
+          "name": "the same layout"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.uiId",
+          "eq": "${neighbourId}",
+          "name": "with the same ID"
+        }
+      ]
+    },
+    {
+      "id": "[a subset that is already gone]",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          }
+        ],
+        "deleteSubsetContents": true
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "an error, not a success"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${empty}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${outer}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${neighbour}"
+            }
+          },
+          {
+            "navigatorItemId": {
+              "guid": "${master}"
+            }
+          }
+        ],
+        "deleteSubsetContents": true
+      }
+    }
+  ]
+}

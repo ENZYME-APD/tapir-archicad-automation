@@ -6,7 +6,7 @@
 # /// tapir
 # category = "import-export"
 # archicad-versions = [25, 26, 27, 28, 29, 30]
-# min-tapir-version = "1.8.0"
+# min-tapir-version = "2.0.0"
 # changes = "model"
 # ///
 
@@ -23,24 +23,41 @@ The file needs a header row. The columns are:
   then one column per property, headed "<property group>: <property name>"
 An empty cell leaves the value as it is. Only cells that differ from the current value are
 listed. Nothing is written until the preview has been confirmed; then one
-SetPropertyValuesOfElements call writes all values in one Undo step.
+SetPropertyValuesOfElements call writes all values in one Undo step. Lengths, areas, volumes and
+angles are read in the project's calculation units, or in SI units for a file with precise numbers,
+and sent to Archicad in SI units, the only ones SetPropertyValuesOfElements reads.
 """
 
 import csv
 import io
+import math
 import os
 import re
 import zipfile
+import tkinter as tk
 import xml.etree.ElementTree as ET
-from tkinter import filedialog
+from decimal import Decimal
+from tkinter import filedialog, ttk
 
-from utilities.archicad import ArchicadError, batched, get_details_of_elements, get_elements, run_tapir
+from utilities.archicad import ArchicadError, batched, get_details_of_elements, get_elements, run_command, run_tapir
 from utilities.ui import ScriptWindow, make_tree, require_archicad
 
 SCRIPT_NAME = "Property Value Importer"
 FIXED_HEADERS = {"guid", "element id", "type", "story"}
-# the propertyValueType of GetAllProperties whose values compare as numbers
+# the propertyValueType of GetAllProperties whose values are read and compared as numbers
 NUMBER_TYPES = {"Integer", "Real"}
+UNDEFINED = "<Undefined>"  # what GetPropertyValuesOfElements, and so the exporter, gives for an undefined value
+# the units of GetCalculationUnits in m, m² and m³; the feet and inch lengths and the angles are read by their marks
+UNIT_FACTORS = {
+    "Meter": 1.0, "Decimeter": 0.1, "Centimeter": 0.01, "Millimeter": 0.001,
+    "SquareMeter": 1.0, "SquareCentimeter": 1e-4, "SquareMillimeter": 1e-6, "SquareFoot": 0.09290304,
+    "SquareInch": 0.00064516,
+    "CubicMeter": 1.0, "Liter": 1e-3, "CubicCentimeter": 1e-6, "CubicMillimeter": 1e-9, "CubicFoot": 0.028316846592,
+    "CubicInch": 1.6387064e-5, "CubicYard": 0.764554857984, "Gallon": 0.0037854,  # the gallon Archicad counts with
+}
+FOOT, INCH = 0.3048, 0.0254
+SI_UNITS = {"length": {"unit": "Meter"}, "area": {"unit": "SquareMeter"}, "volume": {"unit": "CubicMeter"},
+            "angle": {"unit": "DecimalDegree"}}
 MAX_PREVIEW_ROWS = 5000
 SPREADSHEET_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 RELATIONSHIP_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -73,7 +90,17 @@ def _column_index(reference: str) -> int:
 def _text_of(element: ET.Element | None) -> str:
     if element is None:
         return ""
-    return "".join(t.text or "" for t in element.iter(f"{SPREADSHEET_NS}t"))
+    # the text itself and its formatted runs, not the phonetic readings (rPh) Japanese Excel adds
+    runs = element.findall(f"{SPREADSHEET_NS}t") + element.findall(f"{SPREADSHEET_NS}r/{SPREADSHEET_NS}t")
+    return "".join(t.text or "" for t in runs)
+
+
+def _excel_number(value: str) -> str:
+    """ A number cell as Excel shows it: 15 digits, no exponent (the file holds 1E-3 or 2.4500000000000002). """
+    try:
+        return format(Decimal(f"{float(value):.15g}"), "f")
+    except (ValueError, OverflowError):
+        return value
 
 
 def read_xlsx(path: str) -> list[list[str]]:
@@ -114,6 +141,8 @@ def read_xlsx(path: str) -> list[list[str]]:
                         value = shared[int(value)] if value.isdigit() and int(value) < len(shared) else ""
                     elif kind == "b":
                         value = "True" if value == "1" else "False"
+                    elif kind in (None, "n"):
+                        value = _excel_number(value)
                 cells[column] = value
             width = max(cells, default=-1) + 1
             rows.append([cells.get(i, "") for i in range(width)])
@@ -126,23 +155,98 @@ def read_table(path: str) -> list[list[str]]:
 
 # ---- comparing values ----
 
-def _number(text: str) -> float | None:
-    """ The number in text, with '.' or ',' as the decimal separator, or None. """
-    cleaned = text.strip().replace(" ", "")
-    if not re.fullmatch(r"[-+]?(\d+([.,]\d*)?|[.,]\d+)", cleaned):
+def _number(text: str, decimals: int | None = None) -> float | None:
+    """ The number in text, with '.' or ',' as the decimal separator, or None. The other one, or one that repeats,
+    groups the thousands. So does a single one before three digits when Archicad shows no decimals (decimals 0). """
+    cleaned = re.sub(r"[\s']", "", text).replace("−", "-")
+    if not re.fullmatch(r"[-+]?(\d+([.,]\d+)*[.,]?|[.,]\d+)([eE][-+]?\d+)?", cleaned):
         return None
+    decimal = cleaned[max(cleaned.rfind("."), cleaned.rfind(","))] if re.search(r"[.,]", cleaned) else ""
+    other = {".": ",", ",": ".", "": ""}[decimal]
+    if decimal and other in cleaned:
+        if cleaned.count(decimal) > 1:
+            return None
+        cleaned = cleaned.replace(other, "")
+    elif decimal and (cleaned.count(decimal) > 1
+                      or (decimals == 0 and re.fullmatch(r"[-+]?[1-9]\d{0,2}[.,]\d{3}", cleaned))):
+        return float(cleaned.replace(decimal, ""))
     return float(cleaned.replace(",", "."))
 
 
-def same_value(current: str, new: str, value_type: str | None) -> bool:
+def _feet_and_inches(text: str, unit: str) -> float | None:
+    """ The meters in 4'-1 1/2", 4.05' or 49"; a number without a mark is in feet, or in inches in an inch unit. """
+    match = re.fullmatch(r"""([-+]?)\s*(?:([\d.,]+)\s*')?\s*-?\s*(?:([\d.,]+)?(?:\s*(?<![\d.,])(\d+)/(\d+))?\s*")?""", text.strip())
+    if not match or not any(match.groups()[1:]):
+        number = _number(text)
+        return None if number is None else number * (INCH if unit in ("FracInch", "DecInch") else FOOT)
+    sign, feet, inches, top, bottom = match.groups()
+    numbers = [_number(part or "0", 0 if unit.endswith("FracInch") else None) for part in (feet, inches)]
+    if None in numbers or bottom and not int(bottom):
+        return None
+    meters = numbers[0] * FOOT + (numbers[1] + (int(top) / int(bottom) if top else 0)) * INCH
+    return -meters if sign == "-" else meters
+
+
+def _degrees(text: str, unit: str) -> float | None:
+    """ The decimal degrees in 12.5°, 12° 30' 36", 13.9G, 0.2183R or N 77° 29' 24" E. """
+    text = text.strip()
+    bearing = re.fullmatch(r"([NS])(.*)([EW])", text, re.IGNORECASE) if unit == "Surveyors" else None
+    if bearing:
+        angle = _degrees(bearing.group(2), "DegreeMinSec")
+        if angle is None:
+            return None
+        north, east = bearing.group(1).upper() == "N", bearing.group(3).upper() == "E"
+        return (90 - angle if east else 90 + angle) if north else (270 + angle if east else 270 - angle)
+    match = re.fullmatch(r"""([-+]?)\s*([\d.,]+)\s*°(?:\s*([\d.,]+)\s*')?(?:\s*([\d.,]+)\s*")?""", text)
+    if match:
+        parts = [_number(part or "0") for part in match.groups()[1:]]
+        if None in parts:
+            return None
+        angle = parts[0] + parts[1] / 60 + parts[2] / 3600
+        return -angle if match.group(1) == "-" else angle
+    mark, factor = {"Grad": ("G", 0.9), "Radian": ("R", 180 / math.pi)}.get(unit, ("", 1.0))
+    number = _number(text[:-1] if mark and text.upper().endswith(mark) else text)
+    return None if number is None else number * factor
+
+
+def si_numbers(text: str, prop: dict, units: dict) -> list[float] | None:
+    """ The numbers of a value in m, m², m³ or degrees, read in the given units: one, or those of a list.
+    None when the text is not such a value. """
+    measure = prop.get("propertyMeasureType", "").lower()
+    unit, decimals = units.get(measure, {}).get("unit", ""), units.get(measure, {}).get("decimals")
+    is_list = prop.get("propertyCollectionType") == "List"
+    numbers = []
+    for part in text.split(";") if is_list else [text]:
+        if measure == "angle":
+            number = _degrees(part, unit)
+        elif measure == "length" and unit not in UNIT_FACTORS:
+            number = _feet_and_inches(part, unit)
+        else:
+            number = _number(part, 0 if prop.get("propertyValueType") == "Integer" else decimals)
+            if number is not None:
+                number *= UNIT_FACTORS.get(unit, 1.0)
+        if number is None or prop.get("propertyValueType") == "Integer" and number != round(number):
+            return None
+        numbers.append(number)
+    return numbers
+
+
+def is_number_property(prop: dict) -> bool:
+    return prop.get("propertyValueType") in NUMBER_TYPES and prop.get("propertyCollectionType", "Single") in ("Single", "List")
+
+
+def same_value(current: str, new: str, prop: dict, units: dict) -> bool:
     """ Whether writing new would change nothing. Only number properties compare as numbers ("2,50" is 2.5); in a
     text, "007" and "7" are different values. """
     if current.strip() == new.strip():
         return True
-    if value_type not in NUMBER_TYPES:
+    if prop.get("propertyValueType") == "Boolean":
+        return current.strip().lower() == new.strip().lower()  # Excel writes TRUE for True
+    if not is_number_property(prop):
         return False
-    a, b = _number(current), _number(new)
-    return a is not None and b is not None and abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
+    a, b = si_numbers(current, prop, units), si_numbers(new, prop, units)
+    return a is not None and b is not None and len(a) == len(b) and all(
+        abs(x - y) <= 1e-9 * max(1.0, abs(x), abs(y)) for x, y in zip(a, b))
 
 
 class PropertyValueImporter:
@@ -155,6 +259,7 @@ class PropertyValueImporter:
             min_width=860, min_height=560)
         self.properties: list[dict] = []
         self.changes: list[dict] = []
+        self.path = ""
         self.file_name = ""
         self._build_body()
         self.window.add_button("Open file...", self.open_file)
@@ -170,6 +275,10 @@ class PropertyValueImporter:
         self.tree.container.grid(row=0, column=0, sticky="nsew")
         self.tree.tag_configure("problem", foreground="#b00020")
         self.tree.tag_configure("done", foreground="#1b7f3b")
+        self.si_units = tk.BooleanVar(value=False)
+        ttk.Checkbutton(body, text="The file was exported with Precise numbers (SI units: m, m², m³, degrees)",
+                        variable=self.si_units, command=self.window.guarded(self.read_file)).grid(
+            row=1, column=0, sticky="w", pady=(8, 0))
 
     def load_properties(self) -> None:
         with self.window.busy("Reading the properties..."):
@@ -189,7 +298,7 @@ class PropertyValueImporter:
         current: dict[str, list[dict | None]] = {}
         with_availability = True
         for chunk in batched([{"elementId": {"guid": g}} for g in guids], 500):
-            parameters = {"elements": chunk, "properties": property_ids}
+            parameters = {"elements": chunk, "properties": property_ids, "useSIUnits": self.si_units.get()}
             if with_availability:
                 try:
                     result = run_tapir("GetPropertyValuesOfElements", {**parameters, "includeAvailability": True})
@@ -215,6 +324,42 @@ class PropertyValueImporter:
     def open_file(self) -> None:
         path = filedialog.askopenfilename(parent=self.window.root, title="Open the property values",
                                           filetypes=[("Excel or CSV", "*.xlsx *.csv"), ("All files", "*.*")])
+        if path:
+            self.path = path
+            self.read_file()
+
+    def _options_of(self, props: list[dict]) -> dict[str, set[str]]:
+        """ The options of the multiple choice properties, by property GUID. """
+        chosen = [p for p in props if p.get("propertyCollectionType") == "MultipleChoiceEnumeration"]
+        if not chosen:
+            return {}
+        details = run_command("GetDetailsOfProperties", {
+            "properties": [{"propertyId": p["propertyId"]} for p in chosen]}).get("propertyDefinitions", [])
+        return {p["propertyId"]["guid"]: {o["enumValue"].get("displayValue", "") for o in
+                                          d["propertyDefinition"].get("possibleEnumValues", [])}
+                for p, d in zip(chosen, details) if "propertyDefinition" in d}
+
+    def _value_to_write(self, prop: dict, new: str, units: dict, options: dict[str, set[str]]) -> tuple[dict, str]:
+        """ The value fields of the SetPropertyValuesOfElements item for new, or ({}, why it cannot be written). """
+        if new == UNDEFINED:
+            return {"valueStatus": "UserUndefined"}, ""
+        if is_number_property(prop):
+            numbers = si_numbers(new, prop, units)
+            if numbers is None:
+                whole = "whole " if prop.get("propertyValueType") == "Integer" else ""
+                unit = units.get(prop.get("propertyMeasureType", "").lower(), {}).get("unit")
+                return {}, f"Not a {whole}number" + (f" in the unit {unit}" if unit else "")
+            is_integer = prop.get("propertyValueType") == "Integer"
+            return {"propertyValue": {"value": "; ".join(str(int(n)) if is_integer else repr(n) for n in numbers)}}, ""
+        known = options.get(prop["propertyId"]["guid"])
+        if known and new not in known:
+            unknown = [part.strip() for part in new.split(";") if part.strip() not in known]
+            if unknown:
+                return {}, f"No such option: {', '.join(unknown)}"
+        return {"propertyValue": {"value": new}}, ""
+
+    def read_file(self) -> None:
+        path = self.path
         if not path:
             return
         self.write_button.state(["disabled"])
@@ -231,27 +376,27 @@ class PropertyValueImporter:
             return
 
         # the columns
-        by_header = {}
+        by_header: dict[str, list[dict]] = {}  # Archicad has some built-in properties with the same heading
         for prop in self.properties:
-            by_header.setdefault(property_header(prop).strip().lower(), prop)
+            by_header.setdefault(property_header(prop).strip().lower(), []).append(prop)
         header = [cell.strip() for cell in table[0]]
         guid_column = next((i for i, h in enumerate(header) if h.lower() == "guid"), None)
         id_column = next((i for i, h in enumerate(header) if h.lower() == "element id"), None)
         if guid_column is None and id_column is None:
             self.window.set_status(f"{self.file_name} needs a GUID or an Element ID column.", "error")
             return
-        property_columns: list[tuple[int, dict]] = []
+        property_columns: list[tuple[int, list[dict]]] = []
         unknown: list[str] = []
         seen: set[str] = set()
         for index, name in enumerate(header):
             if not name or name.lower() in FIXED_HEADERS:
                 continue
-            prop = by_header.get(name.lower())
-            if prop is None or prop["propertyId"]["guid"] in seen:
+            props = by_header.get(name.lower())
+            if props is None or name.lower() in seen:
                 unknown.append(name)
                 continue
-            seen.add(prop["propertyId"]["guid"])
-            property_columns.append((index, prop))
+            seen.add(name.lower())
+            property_columns.append((index, props))
         for name in unknown:
             print(f"Column skipped (no such property, or the column is repeated): {name}")
         if not property_columns:
@@ -260,6 +405,9 @@ class PropertyValueImporter:
             return
 
         with self.window.busy("Reading the elements..."):
+            units = SI_UNITS if self.si_units.get() else run_tapir("GetCalculationUnits")
+            all_props = [prop for _, props in property_columns for prop in props]
+            options = self._options_of(all_props)
             elements = get_elements("project")
             details = get_details_of_elements(elements, ["id"])
             guid_ids = {e["elementId"]["guid"]: d.get("id", "") for e, d in zip(elements, details)}
@@ -279,7 +427,7 @@ class PropertyValueImporter:
                 label = element_id or guid
                 if guid and guid in guid_ids:
                     target = guid
-                elif guid and not element_id:
+                elif guid:
                     rows_out.append(((label, "", "", "", f"Row {number}: no element with this GUID"), "problem"))
                     continue
                 elif element_id:
@@ -300,25 +448,35 @@ class PropertyValueImporter:
                 used.add(target)
                 matched.append((target, guid_ids[target] or label, row))
 
-            property_ids = [{"propertyId": prop["propertyId"]} for _, prop in property_columns]
+            property_ids = [{"propertyId": prop["propertyId"]} for prop in all_props]
             current = self._read_current([m[0] for m in matched], property_ids) if matched else {}
 
             changes: list[dict] = []
             change_rows: list[tuple] = []
             unchanged = 0
             for guid, label, row in matched:
-                values = current.get(guid, [None] * len(property_columns))
-                for (column, prop), now in zip(property_columns, values):
+                values = iter(current.get(guid, [None] * len(all_props)))
+                for column, props in property_columns:
+                    available = [(prop, now) for prop, now in zip(props, [next(values) for _ in props])
+                                 if now is not None and now["available"]]
                     new = cell(row, column)
                     if not new:
                         continue
-                    name = property_header(prop)
-                    if now is None or not now["available"]:
+                    name = property_header(props[0])
+                    if not available:
                         rows_out.append(((label, name, "", new, "Property not available for this element"), "problem"))
-                    elif same_value(now["value"], new, prop.get("propertyValueType")):
+                        continue
+                    if len(available) > 1:
+                        rows_out.append(((label, name, "", new, "Several properties of this element have this name"), "problem"))
+                        continue
+                    prop, now = available[0]
+                    fields, reason = self._value_to_write(prop, new, units, options)
+                    if same_value(now["value"], new, prop, units):
                         unchanged += 1
+                    elif reason:
+                        rows_out.append(((label, name, now["value"], new, reason), "problem"))
                     else:
-                        changes.append({"guid": guid, "property": prop, "new": new, "row": len(change_rows)})
+                        changes.append({"guid": guid, "property": prop, "fields": fields, "row": len(change_rows)})
                         change_rows.append(((label, name, now["value"], new, "Will change"), ""))
 
         self.changes = changes
@@ -348,7 +506,7 @@ class PropertyValueImporter:
             return
         parameters = {"elementPropertyValues": [
             {"elementId": {"guid": c["guid"]}, "propertyId": c["property"]["propertyId"],
-             "propertyValue": {"value": c["new"]}} for c in self.changes]}
+             **c["fields"]} for c in self.changes]}
         with self.window.busy("Writing the values..."):
             results = run_tapir("SetPropertyValuesOfElements", parameters).get("executionResults", [])
         succeeded = failed = 0

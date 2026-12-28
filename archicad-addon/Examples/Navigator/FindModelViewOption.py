@@ -1,6 +1,7 @@
-"""Finds the first named model view option combination by its name with FindModelViewOption, then by its id.
+"""Finds the first named model view option combination by its name with FindModelViewOption, and by its id when it has one.
 
-Requires Archicad 27 or later.
+Requires Archicad 27 or later. Archicad gives a combination no id of its own, so modelViewOptionId is usually missing:
+find a combination by its name.
 """
 import aclib
 
@@ -11,4 +12,5 @@ if not names:
 
 found = aclib.RunTapirCommand ('FindModelViewOption', {'name': names[0]})
 aclib.PrintJson (found)
-aclib.PrintJson (aclib.RunTapirCommand ('FindModelViewOption', {'modelViewOptionId': found['modelViewOptionId']}))
+if 'modelViewOptionId' in found:
+    aclib.PrintJson (aclib.RunTapirCommand ('FindModelViewOption', {'modelViewOptionId': found['modelViewOptionId']}))

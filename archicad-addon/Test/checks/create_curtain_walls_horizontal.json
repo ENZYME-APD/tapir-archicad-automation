@@ -1,0 +1,600 @@
+{
+  "title": "CreateCurtainWalls makes a horizontal curtain wall from angle 0, such as a tiled ceiling",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [
+    "CurtainWall"
+  ],
+  "steps": [
+    {
+      "id": "horizontal curtain walls: X along x 2.7 m up, D diagonal, U on story 1 with its panels 0.25 m above the reference line",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              {
+                "x": 960.0,
+                "y": 900.0
+              },
+              {
+                "x": 966.0,
+                "y": 900.0
+              }
+            ],
+            "zCoordinate": 2.7,
+            "floorIndex": 0,
+            "height": 3.0,
+            "angle": 0.0,
+            "offset": 0.0,
+            "flipped": false,
+            "primaryPattern": {
+              "sizes": [
+                1.5
+              ],
+              "logic": "FixedSizes",
+              "origin": "StartWithPattern"
+            },
+            "secondaryPattern": {
+              "sizes": [
+                1.5
+              ],
+              "logic": "FixedSizes",
+              "origin": "StartWithPattern"
+            }
+          },
+          {
+            "coordinates": [
+              {
+                "x": 960.0,
+                "y": 910.0
+              },
+              {
+                "x": 963.0,
+                "y": 914.0
+              }
+            ],
+            "zCoordinate": 2.7,
+            "floorIndex": 0,
+            "height": 3.0,
+            "angle": 0.0,
+            "offset": 0.0,
+            "flipped": false,
+            "primaryPattern": {
+              "sizes": [
+                1.5
+              ],
+              "logic": "FixedSizes",
+              "origin": "StartWithPattern"
+            },
+            "secondaryPattern": {
+              "sizes": [
+                1.5
+              ],
+              "logic": "FixedSizes",
+              "origin": "StartWithPattern"
+            }
+          },
+          {
+            "coordinates": [
+              {
+                "x": 960.0,
+                "y": 920.0
+              },
+              {
+                "x": 966.0,
+                "y": 920.0
+              }
+            ],
+            "zCoordinate": 10.0,
+            "floorIndex": 1,
+            "height": 4.5,
+            "angle": 0.0,
+            "offset": 0.25,
+            "flipped": false,
+            "primaryPattern": {
+              "sizes": [
+                1.5
+              ],
+              "logic": "FixedSizes",
+              "origin": "StartWithPattern"
+            },
+            "secondaryPattern": {
+              "sizes": [
+                1.5
+              ],
+              "logic": "FixedSizes",
+              "origin": "StartWithPattern"
+            }
+          }
+        ]
+      },
+      "save": {
+        "x": "elements[0].elementId.guid",
+        "d": "elements[1].elementId.guid",
+        "u": "elements[2].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "X created"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "D created"
+        },
+        {
+          "path": "elements[2].elementId.guid",
+          "exists": true,
+          "name": "U created"
+        }
+      ]
+    },
+    {
+      "id": "angle, depth, elevation and reference line",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${x}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${d}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${u}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.angle",
+          "approx": 0.0,
+          "tol": 0.001,
+          "name": "X is horizontal"
+        },
+        {
+          "path": "detailsOfElements[1].details.angle",
+          "approx": 0.0,
+          "tol": 0.001,
+          "name": "D is horizontal"
+        },
+        {
+          "path": "detailsOfElements[2].details.angle",
+          "approx": 0.0,
+          "tol": 0.001,
+          "name": "U is horizontal"
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 3.0,
+          "tol": 0.001,
+          "name": "X is 3 m deep"
+        },
+        {
+          "path": "detailsOfElements[2].details.height",
+          "approx": 4.5,
+          "tol": 0.001,
+          "name": "U is 4.5 m deep"
+        },
+        {
+          "path": "detailsOfElements[0].details.zCoordinate",
+          "approx": 2.7,
+          "tol": 0.001,
+          "name": "X lies at 2.7 m"
+        },
+        {
+          "path": "detailsOfElements[2].details.zCoordinate",
+          "approx": 10.0,
+          "tol": 0.001,
+          "name": "U lies at 10 m"
+        },
+        {
+          "path": "detailsOfElements[2].floorIndex",
+          "eq": 1,
+          "name": "U is homed on story 1"
+        },
+        {
+          "path": "detailsOfElements[1].details.referenceLine[0].x",
+          "approx": 960.0,
+          "tol": 0.001,
+          "name": "D starts at x 960"
+        },
+        {
+          "path": "detailsOfElements[1].details.referenceLine[0].y",
+          "approx": 910.0,
+          "tol": 0.001,
+          "name": "D starts at y 910"
+        },
+        {
+          "path": "detailsOfElements[1].details.referenceLine[1].x",
+          "approx": 963.0,
+          "tol": 0.001,
+          "name": "D ends at x 963"
+        },
+        {
+          "path": "detailsOfElements[1].details.referenceLine[1].y",
+          "approx": 914.0,
+          "tol": 0.001,
+          "name": "D ends at y 914"
+        }
+      ]
+    },
+    {
+      "id": "segments and panels",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${x}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${d}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${u}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "xs": "subelements[0].cWallSegments[0].elementId.guid",
+        "ds": "subelements[1].cWallSegments[0].elementId.guid",
+        "us": "subelements[2].cWallSegments[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "subelements[0].cWallSegments",
+          "len": 1,
+          "name": "X has one segment"
+        },
+        {
+          "path": "subelements[0].cWallPanels",
+          "len": 8,
+          "name": "X has 4 x 2 panels of 1.5 m"
+        }
+      ]
+    },
+    {
+      "id": "the segments lie flat, to the left of the reference line",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${xs}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${ds}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${us}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "xz": "detailsOfElements[0].details.begCoordinate.z",
+        "uz": "detailsOfElements[2].details.begCoordinate.z"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.extrusionVector.x",
+          "approx": 0.0,
+          "tol": 0.001,
+          "name": "X: across the reference line"
+        },
+        {
+          "path": "detailsOfElements[0].details.extrusionVector.y",
+          "approx": 3.0,
+          "tol": 0.001,
+          "name": "X: 3 m to the left"
+        },
+        {
+          "path": "detailsOfElements[0].details.extrusionVector.z",
+          "approx": 0.0,
+          "tol": 0.001,
+          "name": "X: not up"
+        },
+        {
+          "path": "detailsOfElements[1].details.extrusionVector.x",
+          "approx": -2.4,
+          "tol": 0.001,
+          "name": "D: 3 m to the left, x"
+        },
+        {
+          "path": "detailsOfElements[1].details.extrusionVector.y",
+          "approx": 1.8,
+          "tol": 0.001,
+          "name": "D: 3 m to the left, y"
+        },
+        {
+          "path": "detailsOfElements[1].details.extrusionVector.z",
+          "approx": 0.0,
+          "tol": 0.001,
+          "name": "D: not up"
+        },
+        {
+          "path": "detailsOfElements[2].details.extrusionVector.y",
+          "approx": 4.5,
+          "tol": 0.001,
+          "name": "U: 4.5 m to the left"
+        }
+      ]
+    },
+    {
+      "id": "the space they take in 3D",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${x}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${u}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "xy0": "boundingBoxes3D[0].boundingBox3D.yMin",
+        "xy1": "boundingBoxes3D[0].boundingBox3D.yMax",
+        "xz0": "boundingBoxes3D[0].boundingBox3D.zMin",
+        "xz1": "boundingBoxes3D[0].boundingBox3D.zMax",
+        "uy0": "boundingBoxes3D[1].boundingBox3D.yMin",
+        "uy1": "boundingBoxes3D[1].boundingBox3D.yMax",
+        "uz0": "boundingBoxes3D[1].boundingBox3D.zMin",
+        "uz1": "boundingBoxes3D[1].boundingBox3D.zMax"
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.zMin",
+          "gt": 2.2,
+          "name": "X is flat at 2.7 m: bottom"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.zMax",
+          "lt": 3.2,
+          "name": "X is flat at 2.7 m: top"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.yMin",
+          "approx": 900.0,
+          "tol": 0.15,
+          "name": "X starts at its reference line"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.yMax",
+          "approx": 903.0,
+          "tol": 0.15,
+          "name": "X ends 3 m to the left"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.zMin",
+          "gt": 9.7,
+          "name": "U is flat at 10.25 m: bottom"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.zMax",
+          "lt": 10.8,
+          "name": "U is flat at 10.25 m: top"
+        }
+      ]
+    },
+    {
+      "id": "U with its panels raised by its offset",
+      "command": "GetCurtainWallAbsoluteBottoms",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${x}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${u}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "expr": "((${uz0} + ${uz1}) - (${xz0} + ${xz1})) / 2",
+          "approx": 7.55,
+          "tol": 0.001,
+          "name": "the middle of U is 10.25 - 2.7 m above the middle of X"
+        }
+      ]
+    },
+    {
+      "id": "T from X as template",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "templateElementId": {
+              "guid": "${x}"
+            },
+            "coordinates": [
+              {
+                "x": 960.0,
+                "y": 930.0
+              },
+              {
+                "x": 964.5,
+                "y": 930.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "t": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "T created"
+        }
+      ]
+    },
+    {
+      "id": "recreate X 4.5 m deep",
+      "command": "RecreateCurtainWalls",
+      "params": {
+        "curtainWalls": [
+          {
+            "elementId": {
+              "guid": "${x}"
+            },
+            "height": 4.5
+          }
+        ]
+      },
+      "save": {
+        "x2": "results[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "results[0].elementId.guid",
+          "exists": true,
+          "name": "X recreated"
+        }
+      ]
+    },
+    {
+      "id": "T and the new X",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${x2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.angle",
+          "approx": 0.0,
+          "tol": 0.001,
+          "name": "T is horizontal as its template"
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 3.0,
+          "tol": 0.001,
+          "name": "T is 3 m deep as its template"
+        },
+        {
+          "path": "detailsOfElements[0].details.zCoordinate",
+          "approx": 2.7,
+          "tol": 0.001,
+          "name": "T lies at 2.7 m as its template"
+        },
+        {
+          "path": "detailsOfElements[1].details.angle",
+          "approx": 0.0,
+          "tol": 0.001,
+          "name": "the new X is horizontal"
+        },
+        {
+          "path": "detailsOfElements[1].details.height",
+          "approx": 4.5,
+          "tol": 0.001,
+          "name": "the new X is 4.5 m deep"
+        },
+        {
+          "path": "detailsOfElements[1].details.zCoordinate",
+          "approx": 2.7,
+          "tol": 0.001,
+          "name": "the new X lies at 2.7 m"
+        }
+      ]
+    },
+    {
+      "id": "a horizontal curtain wall with a bent reference line is refused",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              {
+                "x": 960.0,
+                "y": 940.0
+              },
+              {
+                "x": 966.0,
+                "y": 940.0
+              },
+              {
+                "x": 966.0,
+                "y": 944.0
+              }
+            ],
+            "zCoordinate": 2.7,
+            "floorIndex": 0,
+            "height": 3.0,
+            "angle": 0.0,
+            "offset": 0.0,
+            "flipped": false,
+            "primaryPattern": {
+              "sizes": [
+                1.5
+              ],
+              "logic": "FixedSizes",
+              "origin": "StartWithPattern"
+            },
+            "secondaryPattern": {
+              "sizes": [
+                1.5
+              ],
+              "logic": "FixedSizes",
+              "origin": "StartWithPattern"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.code",
+          "exists": true,
+          "name": "3 coordinates with angle 0 refused"
+        }
+      ]
+    }
+  ]
+}
