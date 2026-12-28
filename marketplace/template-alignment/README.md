@@ -74,9 +74,9 @@ Save the project first, or work on a copy.
    column (the decisions as the list names them, in English or German) and *Replacement / new name*
    (the replacement, or for *Rename (prefix)* the new name; empty takes the prefix), save, and
    *Read from Excel...*. Rows are found by their *GUID*, else by *Type* and name; rows that do not fit
-    are listed in the *Report* tab. A replacement name that is in neither the project nor the template
-    is reported with the names close to it.
-   A row left on *Import (suggested)* stays a suggestion; *Import* confirms it.
+   are listed in the *Report* tab. A replacement name that is in neither the project nor the template
+   is reported with the names close to it. A row left on *Import (suggested)* stays a suggestion;
+   *Import* confirms it.
 7. *Preview* lists every change *Apply...* would make in the *Report* tab, and changes nothing: it asks
    Archicad with the dry runs of the commands (`dryRun`), so each row says *would be done*, *would fail*
    (with the reason: a name not found in the template file, a Composite or Profile reference the
@@ -128,9 +128,9 @@ the index just above the highest one of the project and of the template. To move
 index, Archicad first fills every free index below it with a temporary attribute, so a start far
 above the indexes in use (like 1000 when they end near 250) makes every move create and delete
 hundreds of them, and the moved attributes keep that high index for good. Type a number to choose
-the start yourself: *Apply...* then warns, per type, when it is not above the template's highest
-index (the attributes in the way skip the template's indexes but fill the gaps between them) or more
-than 50 above the highest index in use.
+the start yourself: the preview then lists as *check*, per type, a start that is not above the
+template's highest index (the attributes in the way skip the template's indexes but fill the gaps
+between them) or more than 50 above the highest index in use.
 
 ### Properties
 
@@ -143,8 +143,8 @@ the new property keeps it, unless you tick *Overwrite values*. An option of an o
 the option of the same non-localized value, else the same text, in the new property; an element
 whose option the new property does not have keeps its value in the old property, and the
 confirmation names those options. An element the new property is not available for (by its
-classification) keeps its value in the old property, and the report names it. With *Delete the old property* (on by default) the old property is deleted only when every
-value was moved.
+classification) keeps its value in the old property, and the report names it. With *Delete the old
+property* (on by default) the old property is deleted only when every value was moved.
 
 ### Classifications
 
@@ -153,9 +153,9 @@ press *Move elements...*: every element classified in the old system gets the it
 the new one (or, with *Match an item without the same ID by its name*, the item of the same name, when
 only one item of the new system has that name; the confirmation and the report name each item matched
 by its name). An item whose name several items of the new system have (as "Other" or "General" often
-are, in different branches) is not guessed: it is listed with the IDs of those items. The
-items without a match, and those whose elements could not be read, are listed in the report and left alone. *Delete the old system* deletes it
-only when every element was moved.
+are, in different branches) is not guessed: it is listed with the IDs of those items. The items
+without a match, and those whose elements could not be read, are listed in the report and left alone.
+*Delete the old system* deletes it only when every element was moved.
 
 ## Settings
 
@@ -253,4 +253,4 @@ the Tapir palette provides; nothing needs to be copied next to it (see
 
 Requested by @weltmaister in #4173, written with the Tapir issue bot. Version 1.1.0 follows their
 test on a real project in #4185, version 1.2.0 their second test in #4218, with their German wording,
-CREDITLINE
+and version 1.3.0 their review of the script in #4256 to #4258 and #4260 to #4264.
