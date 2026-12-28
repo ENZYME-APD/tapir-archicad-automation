@@ -90,6 +90,11 @@ NOT_ON_ELEMENTS = {"LayerCombination", "OperationProfile"}
 REINDEXABLE = ["Line", "Fill", "Surface", "BuildingMaterial", "ZoneCategory", "Layer"]
 # Index 1 (the Archicad Layer, the solid line, ...) is never moved.
 LOWEST_INDEX_TO_MOVE = 2
+# "free indexes from" left on this (or empty): per type, just above the highest index of the project and the template,
+# so moving an attribute out of the way fills no temporary attributes but the gaps already below it (#4262).
+AUTO_START = "auto"
+# A typed start this far above the highest index in use is warned about: each move fills every free index below it.
+FAR_ABOVE = 50
 
 # What the template has for a row of the project.
 SAME, SIMILAR, NONE, TEMPLATE_ONLY, NOT_READ = "same", "similar", "none", "template only", "template not read"
@@ -623,7 +628,7 @@ class TemplateAlignment:
         ttk.Checkbutton(indexes, variable=self.keep_indexes, text=tr(
             "Give the template's attributes the template's index, and move the project's attributes in their way "
             "to free indexes from:")).pack(side="left")
-        self.index_start = tk.StringVar(value="1000")
+        self.index_start = tk.StringVar(value=AUTO_START)
         ttk.Entry(indexes, textvariable=self.index_start, width=7).pack(side="left", padx=(6, 0))
 
     def _build_properties_tab(self) -> None:
@@ -1352,7 +1357,7 @@ class TemplateAlignment:
         DECISIONS_FOLDER.mkdir(parents=True, exist_ok=True)
         data = {"project": self.project_name, "template": self.template_path.get().strip(),
                 "prefix": self.prefix.get(), "referencesByIndex": self.by_index.get(),
-                "keepTemplateIndexes": self.keep_indexes.get(), "indexStart": self.index_start.get().strip(),
+                "keepTemplateIndexes": self.keep_indexes.get(), "indexFrom": self.index_start.get().strip(),
                 "ignorePrefixes": self.ignore_prefixes.get(), "officePrefixes": self.office_prefixes.get(),
                 "saved": datetime.datetime.now().isoformat(timespec="seconds"),
                 "decisions": {r["key"]: {"decision": r["decision"], "target": r["target"]}
@@ -1389,9 +1394,15 @@ class TemplateAlignment:
                               ("ignorePrefixes", self.ignore_prefixes)):
             if isinstance(data.get(key), bool):
                 variable.set(data[key])
-        for key, variable in (("indexStart", self.index_start), ("officePrefixes", self.office_prefixes)):
-            if isinstance(data.get(key), str):
-                variable.set(data[key])
+        if isinstance(data.get("officePrefixes"), str):
+            self.office_prefixes.set(data["officePrefixes"])
+        # Up to version 1.2.0 the start was saved as indexStart, always, with 1000 as the default: only a start
+        # typed by hand is taken from there, so the default becomes "auto".
+        start = data.get("indexFrom")
+        if not isinstance(start, str) and isinstance(data.get("indexStart"), str) and data["indexStart"] != "1000":
+            start = data["indexStart"]
+        if isinstance(start, str):
+            self.index_start.set(start or AUTO_START)
 
     def _load_decisions(self) -> int:
         data = self._saved()
@@ -1612,9 +1623,25 @@ class TemplateAlignment:
                             name=row["name"], target=row["target"]))
         return lines
 
-    def _index_start(self) -> int | None:
+    def _index_start(self) -> tuple[bool, int | None]:
+        """ Whether the typed start can be used, and the start: None for "auto" (or empty). """
         text = self.index_start.get().strip()
-        return int(text) if text.isdigit() and int(text) >= LOWEST_INDEX_TO_MOVE else None
+        if text.casefold() in ("", AUTO_START):
+            return True, None
+        if text.isdigit() and int(text) >= LOWEST_INDEX_TO_MOVE:
+            return True, int(text)
+        return False, None
+
+    @staticmethod
+    def _highest_index(attributes: list[dict]) -> int:
+        return max([a["index"] for a in attributes if isinstance(a.get("index"), int)] + [0])
+
+    def _free_start(self, attributes: list[dict], template: dict[str, int], start: int | None) -> int:
+        """ The first index the attributes in the way may go to: the typed start, or with "auto" the index after
+        the highest of the project and of the template, so a move fills no temporary attributes but the gaps. """
+        if start is not None:
+            return start
+        return max([self._highest_index(attributes), LOWEST_INDEX_TO_MOVE - 1] + list(template.values())) + 1
 
     @staticmethod
     def _types_to_reindex(plan: dict) -> list[str]:
@@ -1624,10 +1651,11 @@ class TemplateAlignment:
                    {r["type"] for r in plan["delete"] + plan["rename"]})
         return [t for t in REINDEXABLE if t in decided] if decided else list(REINDEXABLE)
 
-    def _index_lines(self, plan: dict, start: int) -> tuple[list[str], int]:
+    def _index_lines(self, plan: dict, start: int | None) -> tuple[list[str], list[str], int]:
         """ What giving the template's indexes will about do, per type, from the attributes as they are now, and
-        about how many attributes it moves. """
-        lines, total = [], 0
+        about how many attributes it moves: the lines, the warnings about a typed start among the template's
+        indexes or far above the highest index in use, and the number of attributes. """
+        lines, warnings, total = [], [], 0
         for attribute_type in self._types_to_reindex(plan):
             label = tr(TYPE_LABELS[attribute_type])
             template = self.template_indexes.get(attribute_type)
@@ -1645,15 +1673,35 @@ class TemplateAlignment:
             imported = len(plan["import"].get(attribute_type, ()))
             if moving or away or imported:
                 total += moving + away + imported
+                free = self._free_start(attributes, template, start)
                 lines.append(tr("{type}: about {moving} attribute(s) and {imported} imported one(s) to the template's "
                                 "index, {away} in the way to index {start} and up", type=label, moving=moving,
-                                imported=imported, away=away, start=start))
-        return lines, total
+                                imported=imported, away=away, start=free))
+                warnings += self._start_warnings(label, attributes, template, start)
+        return lines, warnings, total
 
-    def _prepare(self) -> tuple[dict, int | None, list[str]] | None:
-        """ The plan of the decisions, the index from which attributes in the way go (None: the indexes are not
-        kept) and the types given the template's indexes; None, with the reason in the status line, when there
-        is nothing to do. """
+    def _start_warnings(self, label: str, attributes: list[dict], template: dict[str, int],
+                        start: int | None) -> list[str]:
+        """ A warning when a typed start lies among the template's indexes, or far above the highest index in use. """
+        if start is None:
+            return []
+        auto = self._free_start(attributes, template, None)
+        highest_template = max(template.values())
+        highest_used = self._highest_index(attributes)
+        if start <= highest_template:
+            return [tr("Warning: {type}: index {start} is not above the template's highest index {highest}; the "
+                       "attributes in the way skip the template's indexes but fill the gaps among them. With 'auto' "
+                       "they go to {auto} and up.", type=label, start=start, highest=highest_template, auto=auto)]
+        if start > highest_used + FAR_ABOVE:
+            return [tr("Warning: {type}: index {start} is {gap} above the highest index in use ({highest}), so each "
+                       "move first fills about {gap} temporary attributes. With 'auto' they go to {auto} and up.",
+                       type=label, start=start, gap=start - highest_used, highest=highest_used, auto=auto)]
+        return []
+
+    def _prepare(self) -> tuple[dict, bool, int | None, list[str]] | None:
+        """ The plan of the decisions, whether the template's indexes are kept, the index from which attributes in
+        the way go then (None: "auto") and the types given the template's indexes; None, with the reason in the
+        status line, when there is nothing to do. """
         if not self.rows:
             self.window.set_status(tr("Compare first."), "warning")
             return None
@@ -1662,13 +1710,14 @@ class TemplateAlignment:
         plan = self._plan()
         lines = self._plan_lines(plan)
         reindexed = self._types_to_reindex(plan)
-        start = None
-        if self.keep_indexes.get():
-            start = self._index_start()
-            if start is None:
-                self.window.set_status(tr("Type the index from which the attributes in the way go, 2 or more."), "warning")
+        keep_indexes, start = self.keep_indexes.get(), None
+        if keep_indexes:
+            valid, start = self._index_start()
+            if not valid:
+                self.window.set_status(tr("Type the index from which the attributes in the way go, 2 or more, or "
+                                          "'auto'."), "warning")
                 return None
-            index_lines, moving = self._index_lines(plan, start)
+            index_lines, _warnings, moving = self._index_lines(plan, start)
             if moving or lines:
                 lines += index_lines
         if not lines:
@@ -1679,7 +1728,7 @@ class TemplateAlignment:
                                     count=len(plan["problems"]), name=row["name"] or row["template"], problem=problem)
             self.window.set_status(message, "warning")
             return None
-        return plan, start, reindexed
+        return plan, keep_indexes, start, reindexed
 
     def _clear_report(self) -> None:
         self.tabs.select(self.report_tab)
@@ -1710,8 +1759,8 @@ class TemplateAlignment:
         prepared = self._prepare()
         if prepared is None:
             return
-        plan, start, reindexed = prepared
-        self._run_preview(plan, start, reindexed)
+        plan, keep_indexes, start, reindexed = prepared
+        self._run_preview(plan, keep_indexes, start, reindexed)
         counts = self._preview_counts()
         message = tr("The Report tab lists every change Apply would make: {would} would be done, {failed} would fail "
                      "and {check} need a look (an attribute of another name taken by index, hotlinked elements, "
@@ -1721,7 +1770,7 @@ class TemplateAlignment:
             row, problem = plan["problems"][0]
             message += tr("{count} decision(s) cannot be carried out and are left out, e.g. {name}: {problem}",
                           count=len(plan["problems"]), name=row["name"] or row["template"], problem=problem) + "\n\n"
-        if start is not None:
+        if keep_indexes:
             message += tr("Moving attributes to other indexes rewrites every element, view and Favorite that uses them, "
                           "and can take long in a large project.") + "\n\n"
         message += tr("Archicad gets one Undo step per attribute type imported, one per type replaced, one for the "
@@ -1736,7 +1785,7 @@ class TemplateAlignment:
             self._report(f"{tr(TYPE_LABELS[row['type']])} '{row['name'] or row['template']}'", tr(row["decision"]),
                          SKIPPED, problem)
         with self.window.busy(tr("Importing from the template...")):
-            if start is not None:
+            if keep_indexes:
                 self.window.set_status(tr("Moving the project's attributes to the template's indexes..."))
                 self._apply_template_indexes(start, self._leaving_guids(), final=False, types=reindexed)
                 self._refresh_row_ids()
@@ -1748,7 +1797,7 @@ class TemplateAlignment:
             self.window.set_status(tr("Deleting and renaming..."))
             self._apply_deletions(plan)
             self._apply_renames(plan)
-            if start is not None:
+            if keep_indexes:
                 self.window.set_status(tr("Moving the imported attributes to the template's indexes..."))
                 self._apply_template_indexes(start, set(), final=True, types=reindexed)
             self._read_project_attributes()
@@ -1907,10 +1956,10 @@ class TemplateAlignment:
 
     # ---- the preview: the commands' dry runs ----
 
-    def _run_preview(self, plan: dict, start: int | None, reindexed: list[str]) -> None:
+    def _run_preview(self, plan: dict, keep_indexes: bool, start: int | None, reindexed: list[str]) -> None:
         """ Fills the Report tab with what Apply would do, from the commands' dry runs, without changing anything. """
         self._clear_report()
-        moved = self._moving_names(reindexed) if start is not None else {}
+        moved = self._moving_names(reindexed) if keep_indexes else {}
         for row, problem in plan["problems"]:
             self._report(f"{tr(TYPE_LABELS[row['type']])} '{row['name'] or row['template']}'", tr(row["decision"]),
                          SKIPPED, problem)
@@ -1919,9 +1968,12 @@ class TemplateAlignment:
             self._preview_replacements(plan, importable)
             self._preview_deletions(plan)
             self._preview_renames(plan, importable)
-            if start is not None:
-                for line in self._index_lines(plan, start)[0]:
+            if keep_indexes:
+                lines, warnings, _moving = self._index_lines(plan, start)
+                for line in lines:
                     self._report(tr("Indexes"), tr("Move to the template's index"), WOULD, line)
+                for warning in warnings:
+                    self._report(tr("Indexes"), tr("Move to the template's index"), CHECK, warning)
 
     def _preview_imports(self, plan: dict, moved: dict[str, set[str]]) -> dict[str, set[str]]:
         """ The import and overwrite rows of the preview, from one dry run of ImportAttributesFromProject for every
@@ -2208,11 +2260,12 @@ class TemplateAlignment:
         missing = {"error": {"message": tr("Archicad gave no answer for it")}}
         return list(answers[:len(moves)]) + [missing] * (len(moves) - len(answers))
 
-    def _apply_template_indexes(self, start: int, leaving: set[str], final: bool, types: list[str]) -> None:
+    def _apply_template_indexes(self, start: int | None, leaving: set[str], final: bool, types: list[str]) -> None:
         """ Gives the attributes of the given types that have a name of the template the template's index. The
-        attributes in the way first move to free indexes from start on. Before the import (final False) the
-        attributes that leave later are left alone, and an index one of them holds waits for the second pass,
-        after the import. """
+        attributes in the way first move to free indexes from start on (None: "auto", above the highest index of
+        the project and the template), never to one of the template's indexes, which a later import may want.
+        Before the import (final False) the attributes that leave later are left alone, and an index one of them
+        holds waits for the second pass, after the import. """
         for attribute_type in types:
             label = tr(TYPE_LABELS[attribute_type])
             template = self.template_indexes.get(attribute_type)
@@ -2244,8 +2297,8 @@ class TemplateAlignment:
             if not targets:
                 continue
             in_the_way = [a for a in attributes if a.get("index") in wanted]
-            taken = {a.get("index") for a in attributes} | wanted
-            moves_out, next_index = [], start
+            taken = {a.get("index") for a in attributes} | wanted | set(template.values())
+            moves_out, next_index = [], self._free_start(attributes, template, start)
             for attribute in in_the_way:
                 while next_index in taken:
                     next_index += 1
@@ -2885,8 +2938,17 @@ GERMAN = {
     "index {start} and up":
         "{type}: etwa {moving} vorhandene und {imported} importierte Attribute auf den Index der Vorlage, {away} "
         "belegende ab Index {start}",
-    "Type the index from which the attributes in the way go, 2 or more.":
-        "Startindex für verdrängte Attribute eingeben (2 oder höher).",
+    "Type the index from which the attributes in the way go, 2 or more, or 'auto'.":
+        "Startindex für verdrängte Attribute eingeben (2 oder höher) oder 'auto'.",
+    "Warning: {type}: index {start} is not above the template's highest index {highest}; the attributes in the way "
+    "skip the template's indexes but fill the gaps among them. With 'auto' they go to {auto} and up.":
+        "Achtung: {type}: Index {start} liegt nicht über dem höchsten Index der Vorlage ({highest}); verdrängte "
+        "Attribute überspringen die Indizes der Vorlage, füllen aber die Lücken dazwischen. Mit 'auto' wandern sie "
+        "ab Index {auto}.",
+    "Warning: {type}: index {start} is {gap} above the highest index in use ({highest}), so each move first fills "
+    "about {gap} temporary attributes. With 'auto' they go to {auto} and up.":
+        "Achtung: {type}: Index {start} liegt {gap} über dem höchsten belegten Index ({highest}); jedes Umnummerieren "
+        "legt zuerst etwa {gap} temporäre Attribute an. Mit 'auto' wandern sie ab Index {auto}.",
     "No row has a decision that changes something.": "Keine Zeile hat eine Entscheidung, die etwas ändert.",
     "Preview: {would} change(s) would be done, {failed} would fail, {check} to check, {skipped} decision(s) left out. "
     "Nothing was changed; Export... writes the list.":
