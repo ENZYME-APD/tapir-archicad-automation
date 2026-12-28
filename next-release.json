@@ -2,25 +2,12 @@
  "version": 1,
  "since": "3.2.0",
  "next": {
-  "version": "3.2.0",
-  "kind": "minor"
+  "version": "3.2.1",
+  "kind": "patch"
  },
  "date": "2027-01-04",
- "groups": [
-  {
-   "key": "scripts",
-   "lines": [
-    {
-     "text": "The marketplace script Daylight Factor Heatmap computes the daylight factor of the selected zones with Radiance and draws it as a coloured heatmap on the floor plan.",
-     "highlight": false
-    }
-   ],
-   "count": 1
-  }
- ],
+ "groups": [],
  "fixes": [],
- "newScripts": [
-  "Daylight Factor Heatmap"
- ],
+ "newScripts": [],
  "newCommands": []
 }
