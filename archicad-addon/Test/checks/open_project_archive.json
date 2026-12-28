@@ -201,6 +201,22 @@
       ]
     },
     {
+      "id": "the runner's dialog auto close off, which would answer a dialog and so hide it",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "enabled": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "off"
+        }
+      ]
+    },
+    {
       "id": "open the archive",
       "command": "OpenProject",
       "creates": false,
@@ -213,6 +229,36 @@
           "path": "success",
           "eq": true,
           "name": "opened, with nobody to answer a dialog"
+        }
+      ]
+    },
+    {
+      "id": "the auto close is off again after OpenProject",
+      "command": "GetDialogAutoClose",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "enabled",
+          "eq": false,
+          "name": "as before the command"
+        }
+      ]
+    },
+    {
+      "id": "the auto close on again, as the runner has it",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "enabled": true
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "on"
         }
       ]
     },
@@ -292,6 +338,12 @@
     }
   ],
   "teardown": [
+    {
+      "command": "SetDialogAutoClose",
+      "params": {
+        "enabled": true
+      }
+    },
     {
       "command": "NewProject",
       "params": {}
