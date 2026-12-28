@@ -248,6 +248,7 @@ private:
     DG::IconButton runScriptButton;
     DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
     DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
+    DG::IconButton moreButton;            // the three dots: what Tapir did, and the setting of its lights
     DG::IconButton editButton;            // opens the selected script in an editor; only for the user's own scripts
     // The spinner (#2193): hidden unless Archicad works through Tapir. The text item covers the script pop-up and
     // draws the ring at its right end; the Stop item covers the Run button.
@@ -297,7 +298,7 @@ private:
     void EndSpinnerWait ();      // no next command is expected: the spinner ends now, unless something runs
     void TakeCommandText ();     // commandText and commandName from the pacer
     void EndSummary ();          // the script list comes back
-    void ShowActivityMenu ();    // the logo's: what Tapir did
+    void ShowMoreMenu ();        // the three dots': what Tapir did
     void RequestScriptStop ();   // Stop or Esc for a script: asks it, and ends it a second later (ForceScriptStop)
     void ForceScriptStop ();
     void StartProgressTimer ();

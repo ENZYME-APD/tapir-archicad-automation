@@ -24,8 +24,8 @@
 
 namespace {
 
-constexpr short DefaultWidth = 418;   // ID_PALETTE's in the resources
-constexpr short MinWidth = 248;       // the script list still shows a short name
+constexpr short DefaultWidth = 446;   // ID_PALETTE's in the resources
+constexpr short MinWidth = 276;       // the script list still shows a short name
 constexpr short MaxWidth = 1000;
 
 #if defined (WINDOWS)
@@ -334,7 +334,7 @@ void TapirPalette::SetPaletteWidth (short width)
     for (DG::Item* item : { static_cast<DG::Item*> (&scriptSelectionPopUp), static_cast<DG::Item*> (&progressTextItem) }) {
         item->SetWidth (static_cast<short> (item->GetWidth () + gained));
     }
-    DG::Item* const moved[] = { &runScriptButton, &progressStopItem, &favouriteButton, &editButton, &scriptManagerButton, &resizeHandleItem };
+    DG::Item* const moved[] = { &runScriptButton, &progressStopItem, &favouriteButton, &editButton, &scriptManagerButton, &moreButton, &resizeHandleItem };
     for (DG::Item* item : moved) {
         item->Move (gained, 0);
     }
