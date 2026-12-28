@@ -9,7 +9,7 @@ choose a value.
 1. Open the project and run the script. It reads the Building Materials and the custom
    properties that are available for them.
 2. Pick the property in the *Property* list. The window lists every Building Material with its
-   folder and its value: an empty value in red, `(not available)` in grey when the property is
+   folder and its value: an empty value in red (nothing set, or an empty text), `(not available)` in grey when the property is
    not available for that material. *Only materials with an empty value* hides the others.
 3. To fill in a value, type it in *New value* and press *Set value...*. It goes to the selected
    rows, or, with no row selected, to every listed material with an empty value. The script
@@ -23,7 +23,8 @@ choose a value.
 
 - *Property*: the custom property to check; the first one in the list at the start.
 - *Only materials with an empty value*: off.
-- *New value*: empty.
+- *New value*: empty. A length, area, volume or angle is typed in m, m², m³ or degrees, whatever the
+  project's units; the window shows the unit next to the field.
 
 ## What it changes
 
