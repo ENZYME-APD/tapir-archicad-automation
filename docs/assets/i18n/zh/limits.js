@@ -211,6 +211,10 @@
         '更改已放置的梁、柱、网面或区域的主楼层链接创建模式（linkToSettings.newCreationMode）',
     'It is an instruction for creating an element. Set the home story with <code>linkToSettings.homeStoryDifference</code> in <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>, <a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>, <a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a> or <a href="../archicad-addon/#ModifyZones">ModifyZones</a>, which Archicad keeps. These commands fail an item that gives <code>newCreationMode</code>, naming it, and put the element back.':
         '它是创建元素时的指令。请用 <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>、<a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>、<a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a> 或 <a href="../archicad-addon/#ModifyZones">ModifyZones</a> 的 <code>linkToSettings.homeStoryDifference</code> 设置主楼层，Archicad 会保留它。这些命令会使给出 <code>newCreationMode</code> 的项失败并指出它，并将元素恢复原样。',
+    'Always show the reference axis of a beam on the floor plan, whatever the Model View Options say':
+        '无论 Model View Options 如何设置，始终在平面图上显示梁的参考轴',
+    'Show the axis through the Model View Options, and hide it on single beams with <code>showReferenceAxis</code> <code>HideAlways</code> of <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>. <code>ShowAlways</code> fails, naming the setting.':
+        '通过 Model View Options 显示参考轴，并用 <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> 的 <code>showReferenceAxis</code> <code>HideAlways</code> 在个别梁上隐藏它。<code>ShowAlways</code> 会失败并指出该设置。',
     'Set the junction order (sequence) of a beam': '设置梁的连接顺序（sequence）',
     'Archicad numbers it itself. <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> fails an item that gives <code>junctionSequence</code>, naming it, and puts the beam back; set the junction priority of the beams\' building materials instead.':
         'Archicad 会自行编号。<a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> 会使给出 <code>junctionSequence</code> 的项失败并指出它，并将梁恢复原样；请改为设置建筑材料的相交优先级。',

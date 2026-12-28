@@ -53581,7 +53581,7 @@
             },
             "showReferenceAxis": {
                 "$ref": "#/BeamVisibleLines",
-                "description": "Whether the reference axis of the beam is shown on the floor plan."
+                "description": "Whether the reference axis of the beam is shown on the floor plan: ByMVO or HideAlways, as the Beam Settings dialog offers only Always Hide Reference Axis. Archicad does not keep ShowAlways, and the item then fails naming it."
             },
             "cutContourLinePen": {
                 "type": "integer",

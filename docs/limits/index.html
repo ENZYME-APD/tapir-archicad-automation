@@ -567,6 +567,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Always show the reference axis of a beam on the floor plan, whatever the Model View Options say</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Show the axis through the Model View Options, and hide it on single beams with <code>showReferenceAxis</code> <code>HideAlways</code> of <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>. <code>ShowAlways</code> fails, naming the setting.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_BeamType::showReferenceAxis</code> takes an <code>API_BeamVisibleLinesID</code>, which has <code>APIBeamLineShowAlways</code> (<code>APIdefs_Elements.h</code>, AC26&ndash;AC30), and nothing in the header says that the axis does not take it. In Archicad 29 (AUT) a beam that got it with <code>ACAPI_Element_Change</code> read back <code>APIBeamLineByMVO</code>, while <code>APIBeamLineHideAlways</code> was kept, as was <code>APIBeamLineShowAlways</code> for <code>showContourLines</code> (#3424). The Beam Settings dialog has only a checkbox to always hide the axis.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3424">#3424</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the junction order (sequence) of a beam</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Archicad numbers it itself. <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> fails an item that gives <code>junctionSequence</code>, naming it, and puts the beam back; set the junction priority of the beams' building materials instead.</td>
