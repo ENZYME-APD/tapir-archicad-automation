@@ -120,10 +120,6 @@
     'Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge': '为圆弧、圆、弧形墙或弧形楼板边缘创建半径标注',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         '在 Archicad 中放置半径标注，再用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取它，它会返回 Archicad 存储该标注的方式。创建命令需要的正是这些读数。',
-    'Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile':
-        '设置使用轮廓的墙、梁或柱的轮廓修改器值，或其拉伸后的宽度和高度',
-    'Read them with <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. To change them, change the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad.':
-        '用 <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a> 读取它们。要更改它们，请用 <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> 修改轮廓（为这些构件建一个副本，或修改轮廓本身），或在 Archicad 中构件的设置里设置。',
     'Move a window or door into another wall': '把窗或门移到另一面墙中',
     'Delete it and create it in the other wall with <a href="../archicad-addon/#CreateWindows">CreateWindows</a> or <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; a favorite (<code>favoriteName</code>) gives it the same settings.':
         '删除它，然后用 <a href="../archicad-addon/#CreateWindows">CreateWindows</a> 或 <a href="../archicad-addon/#CreateDoors">CreateDoors</a> 在另一面墙中重新创建；收藏夹（<code>favoriteName</code>）可赋予它相同的设置。',
@@ -273,6 +269,10 @@
     'Change, rename or create a stored Model View Options combination': '修改、重命名或新建已保存的 Model View Options 组合',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '用 <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 读取这些组合；用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 修改当前窗口的选项。',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        '用重命名后仍保持不变的 ID 来识别 Model View Options 组合',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        '请使用其名称：<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 和 <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> 接受名称，并返回 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 使用的索引。由于没有 ID，它们不返回 <code>modelViewOptionId</code>。',
     'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
         '更改平面图中显示的栏杆组件（Model View Options &gt; Railing Options）',
     'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
@@ -304,6 +304,9 @@
         '更改 Layout Book 中现有子集的设置（前缀、编号样式、起始值、...）',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         '用 <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> 读取子集，用 <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> 按新设置创建子集，再用 <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> 把布图移入其中。旧的空子集需在 Archicad 中删除。',
+    'Rename a master layout': '重命名主布图',
+    'Rename it by hand in the Navigator’s Layout Book. <a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> fails and names the name it kept; it does change the master’s size and margins, and the names of layouts. <a href="../archicad-addon/#CreateLayout">CreateLayout</a> gives a new master layout its name (<code>masterLayoutName</code>).':
+        '请在导航器的 Layout Book 中手动重命名。<a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> 会失败，并说明保留的名称；它可以更改主布图的尺寸和页边距以及布图的名称。<a href="../archicad-addon/#CreateLayout">CreateLayout</a> 可为新的主布图命名（<code>masterLayoutName</code>）。',
     'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
         '在 Project Map 中新建文件夹，或将剖面、立面、工作表或详图移入其中（Archicad 30）',
     'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
@@ -335,8 +338,8 @@
     'Back the project up as an archive with <a href="../archicad-addon/#SaveProjectAsArchive">SaveProjectAsArchive</a>, which keeps the shared project open; with <code>includeLibraryParts</code> false the archive leaves out the full library and stays small, and on Archicad 27 it still held every library part placed in the project (151 MB instead of 1049 MB, in about 45 s). Do not use <a href="../archicad-addon/#SaveProject">SaveProject</a> with <code>projectPath</code> in a Teamwork project: the window switches to the new .pln while Archicad still behaves and reports as Teamwork, and the shared project has to be opened again from BIMcloud by hand. Open shared projects in Archicad, with Open/Join Teamwork Project.':
         '用 <a href="../archicad-addon/#SaveProjectAsArchive">SaveProjectAsArchive</a> 将项目备份为存档，共享项目会保持打开；<code>includeLibraryParts</code> 为 false 时，存档不包含完整的库、文件较小，而在 Archicad 27 中它仍包含项目中放置的所有库部件（151 MB 而不是 1049 MB，约 45 秒）。不要在 Teamwork 项目中使用带 <code>projectPath</code> 的 <a href="../archicad-addon/#SaveProject">SaveProject</a>：窗口会切换到新的 .pln，而 Archicad 仍按 Teamwork 运行并如此报告，必须手动从 BIMcloud 重新打开共享项目。请在 Archicad 中用 Open/Join Teamwork Project 打开共享项目。',
     'Open an archive (.pla) from a script without a dialog': '从脚本打开存档（.pla）而不出现对话框',
-    'Open the archive with <a href="../archicad-addon/#OpenProject">OpenProject</a> while someone is at Archicad to answer its dialog for the archive\'s library parts (read them from the archive, extract them into a folder, or pick a library).':
-        '在有人守在 Archicad 前、能回答其关于存档库部件的对话框（从存档读取、解压到文件夹或选择一个库）时，用 <a href="../archicad-addon/#OpenProject">OpenProject</a> 打开存档。',
+    '<a href="../archicad-addon/#OpenProject">OpenProject</a> opened archives without a dialog, with the library parts inside the archive, in Archicad 30 on Windows. Other versions and macOS are not tested with these settings: have someone at Archicad there who can answer its dialog for the archive’s library parts, if it appears.':
+        '在 Windows 版 Archicad 30 中，<a href="../archicad-addon/#OpenProject">OpenProject</a> 使用存档内的库部件打开了存档，没有出现对话框。其他版本和 macOS 尚未用这些设置测试：在那里请安排有人守在 Archicad 前，以便在出现关于存档库部件的对话框时作答。',
     'Delete one offset modifier of a profile': '删除轮廓的某一个偏移修改器',
     'Rebuild the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a>\' <code>replaceSkins</code> and <code>newSkins</code>, which drops every modifier, then add the ones to keep again with <code>newProfileModifiers</code> (Archicad 27 and later).':
         '用 <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> 的 <code>replaceSkins</code> 和 <code>newSkins</code> 重建轮廓（这会删除所有修改器），然后用 <code>newProfileModifiers</code> 重新添加要保留的修改器（Archicad 27 及以后）。',

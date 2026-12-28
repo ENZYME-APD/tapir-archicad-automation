@@ -17,6 +17,7 @@
 
 
 #include "AboutDialog.hpp"
+#include "ModelActivity.hpp"
 #include "TapirPalette.hpp"
 #include "ScriptUIPalette.hpp"
 #include "ScriptManager.hpp"
@@ -230,6 +231,8 @@ GSErrCode RegisterInterface (void)
     // after its redrawCountLimit or disabled input turned it off.
     RegisterTapirNotificationBubble ();
 
+    err |= ModelActivity::Register ();
+
     return err;
 }
 
@@ -262,6 +265,7 @@ GSErrCode Initialize (void)
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_RUNSCRIPT_5, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_RUNSCRIPT_6, MenuCommandHandler);
     err |= TapirPalette::RegisterPaletteControlCallBack ();
+    err |= ModelActivity::Install ();
     err |= ScriptUIPalette::RegisterPaletteControlCallBack ();
     err |= ScriptManager::RegisterPaletteControlCallBack ();
     // The add-on's one project event handler: drops the element states of CaptureElementState when
@@ -614,7 +618,7 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<OpenProjectCommand> (
             projectCommands, "1.0.7",
             "Opens the given project. The unsaved changes of the open project are discarded without asking: Archicad has no query for them, "
-            "so call SaveProject first when they must be kept."
+            "so call SaveProject first when they must be kept. An archive (.pla) is opened with the library parts inside it, in Archicad 30 on Windows without a dialog."
         );
         err |= RegisterCommand<NewProjectCommand> (
             projectCommands, "1.7.3",
@@ -1688,7 +1692,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetProfileValuesOfElementsCommand> (
             elementCommands, "2.0.1",
-            "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch."
+            "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile, its nominal and stretch zone sizes and the value of each profile modifier (one item per Profile wall, one per Profile segment of a beam or column). They are read from the element's own properties, as the element's settings in Archicad show them. A width or height Archicad has no property for is measured on the stretched profile of the element, or, when Archicad returns no profile of a beam or column segment, on the profile attribute (measuredOnProfileAttribute). SetProfileValuesOfElements changes the values."
         );
         err |= RegisterCommand<GetRenovationStatusOfElementsCommand> (
             elementCommands, "3.1.0",
@@ -1701,6 +1705,10 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<CreateWallEndsCommand> (
             elementCommands, "3.1.1",
             "Places wall ends at the beginning or the end of straight walls: with the settings of the Wall End tool, or with the library part and the GDL parameters given. A wall end is as high as its wall, whatever height the tool has, and is on the layer of its wall. Curved and polygonal walls, and an end that has a wall end already, are refused. Wall ends are Window elements: GetConnectedElements lists them for a wall, ChangeLibraryPartOfElements and SetGDLParametersOfElements change them."
+        );
+        err |= RegisterCommand<SetProfileValuesOfElementsCommand> (
+            elementCommands, "3.1.1",
+            "Sets the values walls, beams and columns give their custom profile: the values of the profile modifiers, and the total, nominal or stretch zone width and height, for one Profile wall or one Profile segment of a beam or column per item. Only that element or segment changes, not the profile attribute or the other elements that use it. A modifier can be reset to the value of the profile. The height of a Profile wall is the height of its profile. Every value is read back: when Archicad does not keep one, such as a width the profile cannot be stretched to, the item is a failed execution result and the element gets its earlier values back. GetProfileValuesOfElements reads the values."
         );
         AddCommandGroup (elementCommands);
     }

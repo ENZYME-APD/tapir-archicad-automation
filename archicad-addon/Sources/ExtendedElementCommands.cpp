@@ -23938,11 +23938,9 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     if (std::fabs (element.curtainWall.angle - 90.0) > 1e-6) {
         const char* refusedField = item.Contains ("coordinates") ? "coordinates" : (item.Contains ("height") ? "height" : (item.Contains ("zCoordinate") ? "zCoordinate" : nullptr));
         if (refusedField != nullptr) {
-            const bool horizontal = std::fabs (std::sin (element.curtainWall.angle * std::acos (-1.0) / 180.0)) < 1e-6;
             return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf (
-                "%s cannot be changed on a curtain wall that is not vertical (its angle is %.4f degrees, not 90): Archicad takes it in the plane of the curtain wall, so it would move or distort it. %s Nothing was changed.",
-                refusedField, element.curtainWall.angle,
-                horizontal ? "A horizontal curtain wall cannot be changed this way, nor recreated with RecreateCurtainWalls yet." : "Use RecreateCurtainWalls for a new reference line or height, or CreateCurtainWalls with it as templateElementId for a new zCoordinate."));
+                "%s cannot be changed on a curtain wall that is not vertical (its angle is %.4f degrees, not 90): Archicad takes it in the plane of the curtain wall, so it would move or distort it. Use RecreateCurtainWalls for a new reference line or height, or CreateCurtainWalls with it as templateElementId for a new zCoordinate. Nothing was changed.",
+                refusedField, element.curtainWall.angle));
         }
     }
 

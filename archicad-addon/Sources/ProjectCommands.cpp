@@ -3875,7 +3875,7 @@ GS::Optional<GS::UniString> OpenProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer."
+                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. In Archicad 30 on Windows this showed no dialog; other versions and macOS are not tested, and Archicad may show its dialog for the archive's library parts there, which someone has to answer."
             }
         },
         "additionalProperties": false,
@@ -3916,7 +3916,10 @@ GS::ObjectState OpenProjectCommand::Execute (const GS::ObjectState& parameters, 
     }
 
     openPars.libGiven = false;
-    openPars.useStoredLib = true;
+    // For an archive useStoredLib true brings up the dialog that asks for the library folder
+    // (APIdefs_Automate.h). With false Archicad 30 on Windows opened archives without any dialog
+    // and used the library parts inside the archive.
+    openPars.useStoredLib = openPars.fileTypeID != APIFType_A_PlanFile;
 #ifndef ServerMainVers_2900
     openPars.enableSaveAlert = false;
 #endif

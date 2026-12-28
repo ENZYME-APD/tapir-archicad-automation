@@ -206,7 +206,8 @@
         "description": "The settings of a layout or master layout.",
         "properties": {
             "layoutName": {
-                "type": "string"
+                "type": "string",
+                "description": "The name of the layout or master layout: its database name, as CreateLayout and SetLayoutSettings take it, without the layout number the Layout Book shows in front of it."
             },
             "horizontalSize": {
                 "type": "number"
@@ -6588,7 +6589,7 @@
     },
     "ElementProfileValues": {
         "type": "object",
-        "description": "The profile values of one wall, beam or column, measured on the stretched profile the element uses: the profile after the element's own stretch and modifier values.",
+        "description": "The profile values of one wall, beam or column: the sizes and modifier values the element gives its profile.",
         "properties": {
             "elementId": {
                 "$ref": "#/ElementId"
@@ -6621,26 +6622,42 @@
             },
             "width": {
                 "type": "number",
-                "description": "Width of the stretched profile (its bounding box): the element's own width where the profile stretches horizontally."
+                "description": "The total width of the profile on this element, after its stretch and modifiers."
             },
             "height": {
                 "type": "number",
-                "description": "Height of the stretched profile (its bounding box): the element's own height where the profile stretches vertically."
+                "description": "The total height of the profile on this element, after its stretch and modifiers."
+            },
+            "nominalWidth": {
+                "type": "number",
+                "description": "The nominal width of the profile on this element. Absent when Archicad gives none."
+            },
+            "nominalHeight": {
+                "type": "number",
+                "description": "The nominal height of the profile on this element. Absent when Archicad gives none."
+            },
+            "widthStretch": {
+                "type": "number",
+                "description": "The width of the horizontal stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone."
+            },
+            "heightStretch": {
+                "type": "number",
+                "description": "The height of the vertical stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone."
             },
             "profileModifiers": {
                 "type": "array",
-                "description": "The offset modifiers of the profile with the values this element has, measured the way GetProfiles measures them on the profile attribute: on the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, on the element's original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
+                "description": "The offset modifiers of the profile with the values this element has, as its settings in Archicad show them. The edges and anchors, and the value of a modifier Archicad gives no element value for, are those of the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, of its original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
                 "items": {
                     "$ref": "#/ProfileModifier"
                 }
             },
             "modifiersIncludeStretch": {
                 "type": "boolean",
-                "description": "True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers."
+                "description": "True when profileModifiers were read from the stretched profile, false when they were read from the element's original (unstretched) profile. It matters for a value that had to be measured there: only on the stretched profile does it include the stretch. Absent when neither profile carries modifiers."
             },
             "measuredOnProfileAttribute": {
                 "type": "boolean",
-                "description": "True when Archicad returned no profile of this beam or column segment, or one without its profile attribute and modifiers, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
+                "description": "True when Archicad returned neither the profile of this beam or column segment nor its total width or height, so the missing one was measured on the profile attribute itself, as GetProfiles measures it, without the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
             }
         },
         "additionalProperties": false,
@@ -7929,7 +7946,7 @@
             },
             "height": {
                 "type": "number",
-                "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
+                "description": "Optional height of the curtain wall. With angle 0 it is the depth of the horizontal curtain wall, to the left of the reference line. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
                 "minimum": 0.0,
                 "not": {
                     "enum": [
@@ -7947,14 +7964,11 @@
             },
             "angle": {
                 "type": "number",
-                "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
+                "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. 0 is horizontal, e.g. a tiled ceiling: the curtain wall lies at zCoordinate, to the left of the reference line, and height is its depth; for the other side give the coordinates in the opposite order. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
                 "minimum": 0.0,
                 "maximum": 180.0,
                 "not": {
-                    "enum": [
-                        0.0,
-                        180.0
-                    ]
+                    "enum": [180.0]
                 }
             },
             "primaryPattern": {
@@ -17858,7 +17872,7 @@
             },
             "zAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction."
+                "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction. For a Skylight it is not the normal of the roof surface: Archicad 30 returned the same axis, with no lean, for skylights on every sloping plane of a hip roof (#4069); the plane a skylight sits on shows in azimuthAngle and anchorLevel of GetDetailsOfElements."
             },
             "determinant": {
                 "type": "number",
@@ -52510,7 +52524,7 @@
             },
             "layoutName": {
                 "type": "string",
-                "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead."
+                "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead. Archicad 28 and later refuse a new name for a master layout: the item then fails, and the master layout keeps its name."
             },
             "horizontalSize": {
                 "type": "number"

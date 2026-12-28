@@ -7902,6 +7902,7 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     double cosA = 0.0;
     double dirX = 1.0;
     double dirY = 0.0;
+    bool horizontal = false;
     if (slanted) {
         const API_Coord endC = Get2DCoordinateFromObjectState (coordinates[1]);
         const double length = std::hypot (endC.x - begC.x, endC.y - begC.y);
@@ -7910,10 +7911,11 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         const double angleRad = angle * std::acos (-1.0) / 180.0;
         sinA = std::sin (angleRad);
         cosA = std::cos (angleRad);
-        // A horizontal plane (angle 0 or 180, e.g. the slant of a template drawn flat on the floor
-        // plan) has no vertical height, and the base offset below would be divided by zero (#3011).
-        if (std::fabs (sinA) < 1e-6) {
-            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A horizontal curtain wall (angle %.4f degrees) cannot be created: height and zCoordinate are measured vertically, and a horizontal plane has no vertical extent. With a horizontal templateElementId, give an angle above 0 and below 180 to override its slant.", angle));
+        // A horizontal plane (e.g. a tiled ceiling) has no vertical extent: height is its depth to
+        // the left of the reference line, and the base offset below cannot be stretched along it (#3011).
+        horizontal = std::fabs (sinA) < 1e-6;
+        if (horizontal && cosA < 0.0) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A curtain wall cannot be created with an angle of %.4f degrees. Give angle 0 and the coordinates in the opposite order for a horizontal curtain wall on the other side of the reference line.", angle));
         }
     }
     API_Tranmat& planeMatrix = element.curtainWall.planeMatrix;
@@ -7932,14 +7934,18 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         // left, in Archicad 29). The offset is stretched along the plane and the origin is moved
         // back by its sideways part, so the reference line stays where it was given, at the
         // given elevation.
+        // On a horizontal plane planeOffset only shifts it sideways, so the elevation is given by the
+        // origin instead.
         const double baseOffset = element.curtainWall.planeOffset;
-        const double sideways = baseOffset * cosA / sinA;
-        element.curtainWall.planeOffset = baseOffset / sinA;
+        const double sideways = horizontal ? 0.0 : baseOffset * cosA / sinA;
+        element.curtainWall.planeOffset = horizontal ? 0.0 : baseOffset / sinA;
         planeMatrix.tmx[0] = dirX;  planeMatrix.tmx[1] = normalX * sinA; planeMatrix.tmx[2] = normalX * cosA;  planeMatrix.tmx[3] = begC.x - normalX * sideways;
         planeMatrix.tmx[4] = dirY;  planeMatrix.tmx[5] = normalY * sinA; planeMatrix.tmx[6] = normalY * cosA;  planeMatrix.tmx[7] = begC.y - normalY * sideways;
-        planeMatrix.tmx[8] = 0.0;   planeMatrix.tmx[9] = -cosA;          planeMatrix.tmx[10] = sinA;           planeMatrix.tmx[11] = 0.0;
+        planeMatrix.tmx[8] = 0.0;   planeMatrix.tmx[9] = -cosA;          planeMatrix.tmx[10] = sinA;           planeMatrix.tmx[11] = horizontal ? baseOffset : 0.0;
         // height is the vertical height; Archicad measures it along the plane.
-        element.curtainWall.height /= sinA;
+        if (!horizontal) {
+            element.curtainWall.height /= sinA;
+        }
     } else if (hasAngle) {
         planeMatrix.tmx[0] = 1.0;
         planeMatrix.tmx[5] = 1.0;
