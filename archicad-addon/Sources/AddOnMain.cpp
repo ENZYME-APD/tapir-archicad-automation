@@ -618,7 +618,7 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<OpenProjectCommand> (
             projectCommands, "1.0.7",
             "Opens the given project. The unsaved changes of the open project are discarded without asking: Archicad has no query for them, "
-            "so call SaveProject first when they must be kept."
+            "so call SaveProject first when they must be kept. An archive (.pla) is opened with the library parts inside it, in Archicad 30 on Windows without a dialog."
         );
         err |= RegisterCommand<NewProjectCommand> (
             projectCommands, "1.7.3",
