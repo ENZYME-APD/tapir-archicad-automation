@@ -1,6 +1,6 @@
 {
   "title": "SetOpeningDetails gives a polygonal Opening an arched outline with polygonArcs, and GetOpeningDetails reads the arc back (#3860)",
-  "minTapir": "2.2.1",
+  "minTapir": "3.1.1",
   "minArchicad": "29",
   "requiresEmpty": ["Wall", "Opening"],
   "steps": [
@@ -192,6 +192,82 @@
           "approx": 9.8696,
           "tol": 0.01,
           "name": "the arc is a half circle (arcAngle of pi in size)"
+        }
+      ]
+    },
+    {
+      "id": "arcs on the closing edge, and on another edge given backwards",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygon": [
+              { "x": 0.0, "y": 0.0 },
+              { "x": 1.0, "y": 0.0 },
+              { "x": 1.0, "y": 1.0 },
+              { "x": 0.0, "y": 1.0 }
+            ],
+            "polygonArcs": [
+              { "begIndex": 2, "endIndex": 1, "arcAngle": -1.5707963267948966 },
+              { "begIndex": 3, "endIndex": 0, "arcAngle": 1.5707963267948966 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the outline with two curved sides is set"
+        }
+      ]
+    },
+    {
+      "id": "read the polygon with two curved sides",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "expect": [
+        {
+          "path": "openings[0].geometry.polygon",
+          "len": 4,
+          "name": "four vertices with two curved sides"
+        },
+        {
+          "path": "openings[0].geometry.polygonArcs",
+          "len": 2,
+          "name": "two curved edges"
+        },
+        {
+          "path": "openings[0].geometry.polygonArcs[0].begIndex",
+          "eq": 1,
+          "name": "the backwards arc is on the edge 1 -> 2"
+        },
+        {
+          "path": "openings[0].geometry.polygonArcs[0].arcAngle",
+          "approx": 1.5708,
+          "tol": 0.001,
+          "name": "the backwards arc is turned round with its angle"
+        },
+        {
+          "path": "openings[0].geometry.polygonArcs[1].begIndex",
+          "eq": 3,
+          "name": "the closing edge starts at the last vertex"
+        },
+        {
+          "path": "openings[0].geometry.polygonArcs[1].endIndex",
+          "eq": 0,
+          "name": "the closing edge ends at the first vertex"
+        },
+        {
+          "path": "openings[0].geometry.polygonArcs[1].arcAngle",
+          "approx": 1.5708,
+          "tol": 0.001,
+          "name": "the closing edge keeps its angle"
         }
       ]
     }

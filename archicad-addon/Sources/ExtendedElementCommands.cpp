@@ -19793,6 +19793,8 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
             polygonCorners.Push (Point2D (coord.x, coord.y));
         }
         // Each arc goes on the edge it names, forward (i -> i+1, 0-based), at most one per edge.
+        // Polygon2D::Create takes the edge from begIndex alone and closes the contour itself, so the closing edge
+        // (n-1 -> n here) needs no repeated first vertex in polygonCorners.
         GS::Array<PolyArcRec> polygonArcs;
         GS::Array<GS::ObjectState> polygonArcItems;
         data.Get ("polygonArcs", polygonArcItems);
