@@ -2,6 +2,7 @@
 #include <fstream>
 #include <cstdlib>
 #include "ScriptManager.hpp"
+#include "AddOnIds.hpp"
 #include "SettingsDialog.hpp"
 #include "ResourceIds.hpp"
 #include "AddOnVersion.hpp"
@@ -232,8 +233,6 @@ static void SortByName (std::vector<size_t>& indexes, NameOf nameOf, CategoryOf 
 
 // The commands of the Scripts tab's right-click menu. Each is a DG::Command of Tapir's 'MDID' (RFIX/AddOnFix.grc), so
 // that it is never taken for a command of Archicad or another add-on.
-static constexpr ULong TapirDeveloperId = 826567491;
-static constexpr ULong TapirLocalId = 368333322;
 enum LocalMenuCommand : ULong {
     RunCommand = 1,
     StopCommand,
@@ -1694,8 +1693,7 @@ bool ParseRepositoryAddress (const GS::UniString& address, GS::UniString& owner,
     return true;
 }
 
-// Shows a menu at the mouse and returns the command chosen, 0 when none was. An item with the command 0 is a separator.
-static ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items)
+ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked)
 {
     DG::Menu menu ("-");
     DG::CommandTable commandTable;
@@ -1705,7 +1703,11 @@ static ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>
             continue;
         }
         const DG::Command command (item.first, TapirDeveloperId, TapirLocalId);
-        commandTable.Add (command, new DG::CommandDescriptor (command, item.second));
+        DG::CommandDescriptor* const descriptor = new DG::CommandDescriptor (command, item.second);
+        if (std::find (checked.begin (), checked.end (), item.first) != checked.end ()) {
+            descriptor->Check ();
+        }
+        commandTable.Add (command, descriptor);
         menu.AddMenuItem (DG::MenuSimpleItem (command));
     }
 

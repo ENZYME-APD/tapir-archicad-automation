@@ -273,6 +273,10 @@
     'Change, rename or create a stored Model View Options combination': '修改、重命名或新建已保存的 Model View Options 组合',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '用 <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 读取这些组合；用 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 修改当前窗口的选项。',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        '用重命名后仍保持不变的 ID 来识别 Model View Options 组合',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        '请使用其名称：<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> 和 <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> 接受名称，并返回 <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> 使用的索引。由于没有 ID，它们不返回 <code>modelViewOptionId</code>。',
     'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
         '更改平面图中显示的栏杆组件（Model View Options &gt; Railing Options）',
     'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
@@ -304,6 +308,9 @@
         '更改 Layout Book 中现有子集的设置（前缀、编号样式、起始值、...）',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. Then delete the old, empty subset with <a href="../archicad-addon/#DeleteNavigatorItems">DeleteNavigatorItems</a> (from Archicad 29 on; in older versions delete it in Archicad).':
         '用 <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> 读取子集，用 <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> 按新设置创建子集，再用 <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> 把布图移入其中。然后用 <a href="../archicad-addon/#DeleteNavigatorItems">DeleteNavigatorItems</a> 删除旧的空子集（Archicad 29 起；更早的版本请在 Archicad 中删除）。',
+    'Rename a master layout': '重命名主布图',
+    'Rename it by hand in the Navigator’s Layout Book. <a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> fails and names the name it kept; it does change the master’s size and margins, and the names of layouts. <a href="../archicad-addon/#CreateLayout">CreateLayout</a> gives a new master layout its name (<code>masterLayoutName</code>).':
+        '请在导航器的 Layout Book 中手动重命名。<a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> 会失败，并说明保留的名称；它可以更改主布图的尺寸和页边距以及布图的名称。<a href="../archicad-addon/#CreateLayout">CreateLayout</a> 可为新的主布图命名（<code>masterLayoutName</code>）。',
     'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
         '在 Project Map 中新建文件夹，或将剖面、立面、工作表或详图移入其中（Archicad 30）',
     'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':

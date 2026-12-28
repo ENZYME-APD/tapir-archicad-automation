@@ -2,6 +2,7 @@
 #include "DeveloperTools.hpp"
 #include "MigrationHelper.hpp"
 #include "SchemaDefinitions.hpp"
+#include "ModelActivity.hpp"
 #include "TapirPalette.hpp"
 
 #include "ObjectStateJSONConversion.hpp"
@@ -674,6 +675,7 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
         }
     };
 
+    ModelActivity::BatchScope activity;
     bool bodyRan = false;
     bool commandFailed = false;
     bool allCommandsSucceeded = false;
@@ -711,7 +713,9 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
             GS::UniString reason;
             TapirPalette::NameBatchCommand (item.name);
             try {
+                ModelActivity::CommandWatch watch (item.command->GetName (), itemParameters);
                 commandResponse = item.command->Execute (itemParameters, processControl);
+                watch.Finish (commandResponse);
             } catch (const GS::Exception& exception) {
                 reason = "the command stopped with an exception: " + GetExceptionText (exception);
             } catch (const std::exception& exception) {
@@ -760,6 +764,7 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
     response.Add ("success", success);
     AddResults (response, results);
     if (success) {
+        activity.Succeeded ();
         return response;
     }
     if (!bodyRan) {

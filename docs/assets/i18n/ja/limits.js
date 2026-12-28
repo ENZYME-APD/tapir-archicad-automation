@@ -284,6 +284,10 @@
         '保存済みの Model View Options の組み合わせを変更、名前変更、または作成する',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '組み合わせは <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> で読み取れます。現在のウィンドウのオプションは <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> で変更できます。',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        '名前を変更しても変わらない ID で Model View Options の組み合わせを識別する',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        '名前を使ってください。<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> と <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> は名前を受け取り、<a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> が使うインデックスを返します。ID は存在しないため、<code>modelViewOptionId</code> は返しません。',
     'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
         '平面図に表示する手摺りの構成要素を変更する（Model View Options &gt; Railing Options）',
     'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
@@ -315,6 +319,9 @@
         '既存の Layout Book のサブセットの設定（接頭辞、番号スタイル、開始番号、...）を変更する',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. Then delete the old, empty subset with <a href="../archicad-addon/#DeleteNavigatorItems">DeleteNavigatorItems</a> (from Archicad 29 on; in older versions delete it in Archicad).':
         '<a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> でサブセットを読み取り、<a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> で新しい設定のサブセットを作成して、<a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> でレイアウトをそこに移動してください。その後、古い空のサブセットを <a href="../archicad-addon/#DeleteNavigatorItems">DeleteNavigatorItems</a> で削除してください（Archicad 29 以降。それより前のバージョンでは Archicad で削除します）。',
+    'Rename a master layout': 'マスターレイアウトの名前を変更する',
+    'Rename it by hand in the Navigator’s Layout Book. <a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> fails and names the name it kept; it does change the master’s size and margins, and the names of layouts. <a href="../archicad-addon/#CreateLayout">CreateLayout</a> gives a new master layout its name (<code>masterLayoutName</code>).':
+        'ナビゲータの Layout Book で手動で変更してください。<a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> は失敗し、残った名前を伝えます。マスターのサイズと余白、レイアウトの名前は変更できます。新しいマスターレイアウトの名前は <a href="../archicad-addon/#CreateLayout">CreateLayout</a> で付けられます（<code>masterLayoutName</code>）。',
     'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
         'Project Map にフォルダを作る、または断面図・立面図・ワークシート・詳細図をフォルダに移動する（Archicad 30）',
     'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':

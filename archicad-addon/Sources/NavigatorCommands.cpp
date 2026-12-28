@@ -821,7 +821,8 @@ GS::Optional<GS::UniString> FindModelViewOptionCommand::GetInputParametersSchema
         "description": "The model view option combination to find, given by id or by name.",
         "properties": {
             "modelViewOptionId": {
-                "$ref": "#/ModelViewOptionId"
+                "$ref": "#/ModelViewOptionId",
+                "description": "The id an earlier answer gave, when Archicad gives the combination one; give the name otherwise."
             },
             "name": {
                 "type": "string",
@@ -933,7 +934,7 @@ GS::ObjectState FindModelViewOptionCommand::Execute (const GS::ObjectState& para
 
     if (err != NoError) {
         if (modelViewOptionIdOS != nullptr) {
-            return CreateErrorResponse (err, "No model view option combination has the given modelViewOptionId.");
+            return CreateErrorResponse (err, "No model view option combination has the given modelViewOptionId. Archicad gives a combination no id of its own: give its name instead.");
         }
         return CreateErrorResponse (err, "No model view option combination is named '" + nameToSearch + "'.");
     }
@@ -951,7 +952,7 @@ GS::ObjectState FindModelViewOptionCommand::Execute (const GS::ObjectState& para
     ACAPI_FreeGDLModelViewOptionsPtr (&modelViewOption.modelViewOpt.gdlOptions);
     const API_Guid foundGuid = GetModelViewOptionGuid (modelViewOption.head, name);
     if (guidToSearch != APINULLGuid && foundGuid != guidToSearch) {
-        return CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId.");
+        return CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId. Archicad gives a combination no id of its own: give its name instead.");
     }
 
     GS::ObjectState response;
@@ -1388,7 +1389,7 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetInputParameters
                 "properties": {
                     "modelViewOptionId": {
                         "$ref": "#/ModelViewOptionId",
-                        "description": "The identifier of the model view option combination (see FindModelViewOption)."
+                        "description": "The identifier of the model view option combination (see FindModelViewOption), when Archicad gives it one; give the name otherwise."
                     },
                     "name": {
                         "type": "string",
@@ -1537,7 +1538,7 @@ GS::ObjectState GetModelViewOptionDetailsCommand::Execute (const GS::ObjectState
 
         if (found == nullptr) {
             if (guidToFind != APINULLGuid) {
-                detailsAdder (CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId."));
+                detailsAdder (CreateErrorResponse (APIERR_BADID, "No model view option combination has the given modelViewOptionId. Archicad gives a combination no id of its own: give its name instead."));
             } else {
                 detailsAdder (CreateErrorResponse (APIERR_BADNAME, "No model view option combination is named '" + nameToFind + "'."));
             }
