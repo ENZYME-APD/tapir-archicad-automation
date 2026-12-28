@@ -37,18 +37,21 @@ products you will build. Have an acoustician check the rooms that matter.
 - **Volume and total surface:** from the zone's own 3D body (Get3DGeometryOfElements). When the zone has
   no 3D body (zones are often filtered out of the 3D window), from its net floor area × its height.
 - **Surfaces:** the zone's boundaries as Archicad works them out (GetZoneBoundaries, the same as for
-  Energy Evaluation): every part of the zone's 3D body that touches a wall, slab, roof, column, curtain
-  wall, beam or object, with its area. A face leaning less than about 70° from horizontal is a floor in
+  Energy Evaluation): every part of the zone's 3D body that touches a wall, slab, roof or curtain wall,
+  with its area. Archicad leaves columns out of them, so the script finds the zone's faces that lie
+  against the faces of a column itself. A face leaning less than about 70° from horizontal is a floor in
   the lower half of the room and a ceiling in the upper half; the others are walls.
 - **What faces the room:** the surface attribute of the face of the touching element's 3D model that lies
   in the same plane as the boundary. So an overridden surface, and the outer skin of a composite on the
   room side, count as they show in 3D. A face whose surface is not a project attribute (some objects)
   gets the element's type as its name (e.g. `Object`).
+- **Curtain walls:** their whole area, shared out over the surfaces of their panels and frames in the
+  proportion of their faces along the wall (Archicad leaves the glazed panels out of the boundary).
 - **Doors and windows** in straight walls: the part of their width × height that lies in front of the
   room's wall boundary. Their name for the table is `Door: <library part>` or `Window: <library part>`.
   When Archicad already left the opening out of the wall boundary, it is not taken off twice.
 - **Open boundary:** what is left of the zone's total surface with no element at all (an open side to
-  another room, a virtual boundary, a missing ceiling) is one surface, `Open boundary (no element)`, when
+  another room, also where the two zones touch, a virtual boundary, a missing ceiling) is one surface, `Open boundary (no element)`, when
   it is more than 1 % of the surface and more than 0.1 m². The default table gives it an absorption of 1:
   sound that leaves through an open side does not come back. Change that row for rooms open to a
   reverberant hall.
@@ -65,24 +68,26 @@ material in *Source*:
 
 | Row | Matches names containing | pyroomacoustics material (the first the installed version has) |
 | --- | --- | --- |
-| Acoustic ceiling tile | acoustic; ceiling tile; mineral fibre; mineral fiber; absorber | ceiling_fissured_tile, ceiling_perforated_gypsum_board, ceiling_fibre_absorber |
-| Carpet | carpet; rug | carpet_tufted_9.5mm, carpet_cotton, carpet_thin |
+| Acoustic ceiling tile | acoustic; ceiling tile; ceiling - tile; mineral fibre; mineral fiber; fibreglass; fiberglass; absorber | ceiling_fissured_tile, ceiling_perforated_gypsum_board, ceiling_fibre_absorber |
+| Carpet | carpet | carpet_tufted_9.5mm, carpet_cotton, carpet_thin |
 | Curtain | curtain; drape; textile; fabric; velour | curtains_cotton_0.5, curtains_densely_woven, studio_curtains |
 | Glass | window; glass; glazing | glass_window, glass_3mm |
 | Wooden door | door | wooden_door |
 | Plasterboard | plasterboard; gypsum board; gypsum; drywall | plasterboard |
-| Wood | wood; timber; parquet; oak; pine; beech; plywood | wooden_lining, wood_16mm, wood_1.6cm |
-| Linoleum | linoleum; vinyl; pvc; rubber | linoleum_on_concrete |
+| Wood | wood; timber; parquet; floorboard; oak; pine; beech; plywood | wooden_lining, wood_16mm, wood_1.6cm |
+| Linoleum | lino; vinyl; pvc; rubber | linoleum_on_concrete |
 | Ceramic tiles | tile; ceramic; marble; stone; granite; terrazzo | ceramic_tiles, marble_floor |
 | Brickwork | brick; masonry; block | brickwork, brick_wall_rough |
 | Concrete | concrete | rough_concrete, unpainted_concrete, concrete_floor |
 | Plaster | plaster; paint; render; stucco | rough_lime_wash, hard_surface |
-| Hard surface | metal; steel; aluminium; aluminum | hard_surface |
+| Hard surface | metal; steel; aluminium; aluminum; corrugated | hard_surface |
 | Open boundary | open boundary | 1 in every band (not from the database) |
 
 A row whose materials the installed pyroomacoustics does not have is left out, and the Materials tab
 names it. The words fit the surface names of the international Archicad template (`Paint - ...`,
-`Concrete - ...`, `Glass - ...`); with another language or template, add rows for your names.
+`Concrete - ...`, `Glass - ...`); with another language or template, add rows for your names. A table
+saved by version 1.0.0 keeps its old words (`Ceiling - Tile 60x60` then counts as ceramic tiles): press
+*Reset to defaults*, or add `ceiling - tile` to the ceiling tile row.
 
 - **Unmapped materials are listed, not guessed.** A surface no row matches absorbs nothing in the
   calculation, and the room's notes say how many m² that is: its reverberation time is then too long.
@@ -99,16 +104,16 @@ the surfaces, A_o the people and furniture, and m the air absorption:
 - **Sabine:** T = 0.161 V / (A + A_o + 4 m V)
 - **Eyring:** T = 0.161 V / (−S ln(1 − A / S) + A_o + 4 m V), shorter than Sabine and closer to the truth
   in rooms with a lot of absorption.
-- **Air absorption** (on by default): m from ISO 9613-1 at 20 °C and 50 % relative humidity (0.4, 1.0,
-  1.9, 3.7, 9.7 and 32.8 dB/km from 125 to 4000 Hz). It matters at 2000 and 4000 Hz in large rooms.
+- **Air absorption** (on by default): m from ISO 9613-1 at 20 °C and 50 % relative humidity (0.45,
+  1.32, 2.73, 4.66, 9.86 and 29.4 dB/km from 125 to 4000 Hz). It matters at 2000 and 4000 Hz in large rooms.
 - **People and furniture** (off by default): A_o = floor area × the m² per m² of floor you give per band.
   The defaults (0.05, 0.10, 0.20, 0.30, 0.35, 0.35) are a rough guess for people seated about one per
   2 m² on light chairs; replace them with the values of your standard.
 - **Simulation** (pyroomacoustics): the zone's plan outline extruded to its height (volume / floor area),
   each wall edge with the area-weighted absorption of the wall, door and window surfaces found along it
   (an edge with none takes the open boundary's coefficients when the room has an open side, else the
-  mean of its walls), the floor and the ceiling with theirs, a scattering of 0.1, air absorption when it
-  is on. Image sources up to order 3 and ray tracing give the impulse response at 16 kHz between a source
+  mean of its walls), the floor and the ceiling with theirs (a missing one also takes the open
+  boundary's), a scattering of 0.1, air absorption when it is on (pyroomacoustics' own values). Image sources up to order 3 and ray tracing give the impulse response at 16 kHz between a source
   at the room's centre and a listener 2/3 of the way from the centre to the corner farthest from it. From
   each octave band of it (a 4th-order Butterworth filter): the reverberation time from the Schroeder decay
   between −5 and −25 dB (T20; −5 to −20 dB, T15, when the decay is shorter), and, counted from the direct
@@ -190,12 +195,14 @@ override the slabs' top and bottom and both faces of the walls with them. In the
 rows: `Test floor` 0.10, `Test ceiling` 0.60 and `Test wall` 0.05 in every band.
 Untick *Air absorption*, select the zone and press *Calculate*. The script's Sabine value must be 0.63 s
 and its Eyring value 0.55 s in every band. The air absorption, ticked again, takes them down at 2000 and
-4000 Hz only (at 4000 Hz, 4 m V = 7.3 m², so Sabine gives 0.56 s).
+4000 Hz only by more than a hundredth or two (at 4000 Hz, 4 m V = 6.5 m², so Sabine gives 0.57 s).
 
-How close the **simulation** comes has not been measured yet: this script was written without running
-pyroomacoustics. In a room like this one, with most of its absorption on the ceiling, a simulation often
-gives a longer reverberation time than Eyring, because sound bouncing between the hard walls decays
-slowly. The first run's values will be written here.
+The **simulation** (measured with pyroomacoustics 0.11.1, 20 runs, no air absorption): in a cube of 6 m
+with the same absorption everywhere, where Eyring's formula holds, it gives 1.55 s for a coefficient of
+0.1 (Eyring 1.53 s), 0.74 s for 0.2 (0.72 s) and 0.33 s for 0.4 (0.32 s). In the 10 × 8 × 3 m room above
+it gives 1.44 s, more than twice Sabine and Eyring, because sound bouncing between the hard walls hardly
+meets the absorbing ceiling and decays slowly. Its rays start at random, so pressing *Calculate* again
+gives slightly other values: in this room 1.15 to 1.65 s, C50 1.8 ± 0.5 dB and D50 60 ± 3 %.
 
 ## Limits
 
