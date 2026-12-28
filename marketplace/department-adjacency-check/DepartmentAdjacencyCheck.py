@@ -82,6 +82,10 @@ EPSILON = 1e-6
 VISIBILITY_TOLERANCE = 1e-4
 # how far a door's opening reaches past the faces of its wall, so it joins the zones on both sides
 OPENING_OVERLAP = 0.03
+# a way narrower than this (m), between two walls or columns, is closed
+CLOSED_GAP = 0.01
+# how far (m) the straight pieces that follow a curved edge may lie from it
+CURVE_ERROR = 0.005
 # how far past a face of the wall the zone on that side of a door is looked for
 SIDE_PROBE = 0.3
 # parts of the walkable floor smaller than this (m2) are left out
@@ -206,11 +210,8 @@ def read_tables(path: str) -> dict[str, list[list[str]]]:
         return named if named else sections_from_rows(sheets[0][1] if sheets else [])
     with open(path, newline="", encoding="utf-8-sig") as file:
         text = file.read()
-    try:
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
-    except csv.Error:
-        dialect = csv.excel
-    rows = [[cell_text(c) for c in row] for row in csv.reader(text.splitlines(), dialect)]
+    separator = max(",;\t", key=text.count)
+    rows = [[cell_text(c) for c in row] for row in csv.reader(text.splitlines(), delimiter=separator)]
     return sections_from_rows(rows)
 
 
@@ -275,6 +276,7 @@ def parse_brief(tables: dict[str, list[list[str]]]) -> Brief:
     adjacency = parse_matrix(tables.get("adjacency", []))
     for row, column, value in adjacency:
         department(column)
+    given: dict[tuple[int, int], str] = {}
     for row, column, value in adjacency:
         i, j = department(row), department(column)
         if i is None or j is None or i == j:
@@ -285,6 +287,11 @@ def parse_brief(tables: dict[str, list[list[str]]]) -> Brief:
             continue
         pair = (min(i, j), max(i, j))
         old = brief.adjacency.get(pair, NEUTRAL)
+        if value and pair in given and given[pair] != code and NEUTRAL in (code, given[pair]):
+            stated = code if given[pair] == NEUTRAL else given[pair]
+            brief.notes.append(f"{row} / {column} is both {given[pair]} and {code}; {stated} is used")
+        if value:
+            given.setdefault(pair, code)
         if code == NEUTRAL or old == code:
             continue
         if old != NEUTRAL:
@@ -408,8 +415,32 @@ def _xy(point: dict) -> tuple[float, float]:
     return float(point["x"]), float(point["y"])
 
 
-def read_ring(coordinates) -> list[tuple[float, float]]:
-    points = [_xy(p) for p in coordinates or []]
+def arc_step(radius: float) -> float:
+    """ The angle between the points along an arc, for straight pieces at most CURVE_ERROR away from it. """
+    return min(math.pi / 6.0, 2.0 * math.acos(1.0 - min(CURVE_ERROR / max(radius, EPSILON), 1.0)))
+
+
+def arc_between(a, b, angle: float) -> list[tuple[float, float]]:
+    """ Points along the arc from a to b (angle in radians, counterclockwise when positive), without a and b. """
+    if abs(angle) < EPSILON or math.dist(a, b) < EPSILON:
+        return []
+    h = 0.5 / math.tan(angle / 2.0)
+    cx, cy = (a[0] + b[0]) / 2.0 - (b[1] - a[1]) * h, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) * h
+    dx, dy = a[0] - cx, a[1] - cy
+    steps = math.ceil(abs(angle) / arc_step(math.hypot(dx, dy)))
+    turns = [angle * i / steps for i in range(1, steps)]
+    return [(cx + dx * math.cos(t) - dy * math.sin(t), cy + dx * math.sin(t) + dy * math.cos(t)) for t in turns]
+
+
+def read_ring(coordinates, arcs=()) -> list[tuple[float, float]]:
+    """ The corners of an outline, with points along its curved edges. """
+    corners = [_xy(p) for p in coordinates or []]
+    angles = {int(arc["begIndex"]): float(arc["arcAngle"]) for arc in arcs or []}
+    points = []
+    for i, p in enumerate(corners):
+        points.append(p)
+        if i in angles:
+            points += arc_between(p, corners[(i + 1) % len(corners)], angles[i])
     if len(points) > 1 and math.dist(points[0], points[-1]) < EPSILON:
         points.pop()
     return points
@@ -449,6 +480,29 @@ def element_polygons(detail: dict):
     return unary_union(parts) if parts else None
 
 
+def column_body(detail: dict):
+    """ The floor plan cut fill of a column, or None. Archicad gives a round one by its four outermost points only. """
+    body = element_polygons(detail)
+    d = detail.get("details") or {}
+    if body is None or not d.get("circleBased") or d.get("isSlanted"):
+        return body
+    x0, y0, x1, y1 = body.bounds
+    if abs((x1 - x0) - (y1 - y0)) > 1e-3:
+        return body
+    radius = (x1 - x0) / 2.0
+    return shapely.Point((x0 + x1) / 2.0, (y0 + y1) / 2.0).buffer(
+        radius, quad_segs=math.ceil(math.pi / 2.0 / arc_step(radius)))
+
+
+def without_slits(free):
+    """ The open floor without the ways through it that are narrower than CLOSED_GAP: walls that meet end to end or
+    at a corner leave gaps of a rounding error, through which a line would pass. Zones that meet stay joined. The
+    corners of rooms are cut by a few millimetres, so that parts meeting in one point are apart. """
+    half = CLOSED_GAP / 2.0
+    grown = free.buffer(VISIBILITY_TOLERANCE, join_style="mitre")
+    return grown.buffer(-VISIBILITY_TOLERANCE - half, join_style="mitre").buffer(half, join_style="bevel")
+
+
 class Wall:
     """ A wall: its reference line (begCoordinate to endCoordinate) as the t axis, its left normal as the s axis, and
     its body, the floor plan cut fill, or a rectangle around the reference line when Archicad gives none. """
@@ -463,15 +517,74 @@ class Wall:
             if self.length > EPSILON else (1.0, 0.0)
         self.n = (-self.u[1], self.u[0])
         self.curved = abs(float(d.get("arcAngle") or 0.0)) > EPSILON
-        self.body = element_polygons(detail)
+        begin, finish = float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)
+        begin, finish = begin or finish or 0.3, finish or begin or 0.3
+        if self.curved and self.length > EPSILON:
+            self.body = self._arc_body(end, float(d["arcAngle"]), self._sides(d, max(begin, finish)), detail)
+        else:
+            self.body = element_polygons(detail)
         if self.body is None and self.length > EPSILON:
-            thickness = max(float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)) or 0.3
-            centered = d.get("referenceLineLocation") in ("Center", "CoreCenter")
-            low, high = (-thickness / 2, thickness / 2) if centered else (-thickness, thickness)
-            self.body = Polygon([self.world(0.0, low), self.world(self.length, low),
-                                 self.world(self.length, high), self.world(0.0, high)])
+            (low, high), (end_low, end_high) = self._sides(d, begin), self._sides(d, finish)
+            self.body = Polygon([self.world(0.0, low), self.world(self.length, end_low),
+                                 self.world(self.length, end_high), self.world(0.0, high)])
         local = [self.local(p) for poly in polygons_of(self.body) for p in poly.exterior.coords]
         self.s_range = (min(p[1] for p in local), max(p[1] for p in local)) if local else (-0.15, 0.15)
+
+    @staticmethod
+    def _sides(d: dict, thickness: float) -> tuple[float, float]:
+        """ Where the two faces of the wall lie on the s axis. """
+        location = d.get("referenceLineLocation")
+        if location in ("Center", "CoreCenter"):
+            return -thickness / 2.0, thickness / 2.0
+        if "flipped" not in d:
+            return -thickness, thickness
+        offset = float(d.get("offset") or 0.0)
+        low, high = (-offset, thickness - offset) if location in ("Outside", "CoreOutside") \
+            else (offset - thickness, offset)
+        return (low, high) if d["flipped"] else (-high, -low)
+
+    def _arc_body(self, end, angle: float, sides: tuple[float, float], detail: dict) -> Polygon:
+        """ The body of a curved wall, a sector of a ring. Of the cut fill Archicad gives only the corners of the
+        pieces between its doors and windows, not the curves: the corners give the radii and the ends. """
+        h = 0.5 / math.tan(angle / 2.0)
+        cx, cy = (self.beg[0] + end[0]) / 2.0 - (end[1] - self.beg[1]) * h, \
+            (self.beg[1] + end[1]) / 2.0 + (end[0] - self.beg[0]) * h
+        radius = math.dist((cx, cy), self.beg)
+        middle = math.atan2(self.beg[1] - cy, self.beg[0] - cx) + angle / 2.0
+        corners = [_xy(p) for item in detail.get("floorPlanPolygons") or [] for p in item.get("coordinates") or []]
+        if corners:
+            radii = [math.dist((cx, cy), p) for p in corners]
+            turns = [(math.atan2(p[1] - cy, p[0] - cx) - middle + math.pi) % (2.0 * math.pi) - math.pi
+                     for p in corners]
+        else:
+            radii = [radius - math.copysign(s, angle * s) for s in sides]
+            turns = [-abs(angle) / 2.0, abs(angle) / 2.0]
+        inner, outer, first, last = max(min(radii), 0.0), max(radii), min(turns), max(turns)
+        self.arc = (cx, cy, radius, angle, inner, outer)
+        steps = max(1, math.ceil((last - first) / arc_step(outer)))
+        rays = [middle + first + (last - first) * i / steps for i in range(steps + 1)]
+        return make_polygon([(cx + outer * math.cos(t), cy + outer * math.sin(t)) for t in rays]
+                            + [(cx + inner * math.cos(t), cy + inner * math.sin(t)) for t in reversed(rays)])
+
+    def across(self, center: float, distance: float) -> list[tuple[float, float]]:
+        """ The points this far past the two faces of a curved wall, at a place along its reference line. """
+        cx, cy, radius, angle, inner, outer = self.arc
+        t = math.atan2(self.beg[1] - cy, self.beg[0] - cx) + math.copysign(center / radius, angle)
+        return [(cx + r * math.cos(t), cy + r * math.sin(t)) for r in (max(inner - distance, 0.0), outer + distance)]
+
+    def close(self, center: float, width: float) -> None:
+        """ Closes the wall at a window (or a door that is no way through): its cut fill stops at both sides. """
+        if self.curved or self.body is None:
+            return
+        pieces = [[self.local(p)[0] for p in part.exterior.coords] for part in polygons_of(self.body)]
+        if any(min(ts) < center < max(ts) for ts in pieces):
+            return
+        low = max([max(ts) for ts in pieces if max(ts) <= center], default=center - width / 2.0)
+        high = min([min(ts) for ts in pieces if min(ts) >= center], default=center + width / 2.0)
+        s_low, s_high = self.s_range
+        gap = Polygon([self.world(low, s_low), self.world(high, s_low), self.world(high, s_high),
+                       self.world(low, s_high)])
+        self.body = unary_union([self.body, gap])
 
     def local(self, p) -> tuple[float, float]:
         dx, dy = p[0] - self.beg[0], p[1] - self.beg[1]
@@ -530,13 +643,19 @@ class Story:
         self.zones = zones
         self.notes: list[str] = []
         self.doors: list[dict] = []
+        self.relations: list[tuple[str, str, str]] = []
         openings = []
         skipped = 0
         for door in doors:
+            self.relations += [(a, b, door["label"]) for a, b in door.get("relations") or []]
             wall = walls.get(door.get("wall"))
             opening = wall.opening(door["center"], door["width"]) if wall is not None else None
             if opening is None:
                 skipped += 1
+                if wall is not None and wall.curved:
+                    sides = self._zone_at(wall.across(door["center"], SIDE_PROBE))
+                    if None not in sides:
+                        self.relations.append((sides[0]["guid"], sides[1]["guid"], door["label"]))
                 continue
             s_low, s_high = wall.s_range
             c = door["center"]
@@ -553,7 +672,7 @@ class Story:
         self.obstacles = unary_union(solids).difference(door_space) if solids else Polygon()
         walkable = unary_union([z["polygon"] for z in zones] + [door_space])
         free = walkable.difference(self.obstacles) if not self.obstacles.is_empty else walkable
-        self.free = unary_union([p for p in polygons_of(free) if p.area > MIN_AREA])
+        self.free = unary_union([p for p in polygons_of(without_slits(free)) if p.area > MIN_AREA])
         self._find_sides()
 
     def _zone_at(self, points: list[tuple[float, float]]) -> list[dict | None]:
@@ -583,14 +702,14 @@ class Story:
         polygons = [z["polygon"] for z in self.zones]
         tree = shapely.STRtree(polygons)
         pairs = tree.query(polygons, predicate="dwithin", distance=MEET_DISTANCE)
-        blocked = self.obstacles.buffer(0.02) if not self.obstacles.is_empty else None
+        # the door openings are left out: a door joins the zones by itself
+        blocked = unary_union([self.obstacles] + [d["opening"] for d in self.doors]).buffer(0.02)
         result = []
         for a, b in zip(*pairs):
             if a >= b:
                 continue
             shared = polygons[a].boundary.intersection(polygons[b].buffer(MEET_DISTANCE))
-            if blocked is not None:
-                shared = shared.difference(blocked)
+            shared = shared.difference(blocked)
             if shared.length >= OPEN_EDGE:
                 result.append((self.zones[a], self.zones[b]))
         return result
@@ -725,7 +844,8 @@ def walk_departments(stories: dict[int, Story], members: dict[int, list[dict]], 
         for door in story.doors:
             low = dept_of.get((door["lowZone"] or {}).get("guid"))
             high = dept_of.get((door["highZone"] or {}).get("guid"))
-            if low == high:
+            # a door to where there is no zone (outside) is no way to another department
+            if low == high or door["lowZone"] is None or door["highZone"] is None:
                 continue
             # the department on one side leaves it through the face on the other side
             if low is not None:
@@ -733,8 +853,8 @@ def walk_departments(stories: dict[int, Story], members: dict[int, list[dict]], 
             if high is not None:
                 entrances[high].append((floor, door["low"]))
             touch(low, high, f"door {door['label']}")
-            for guid_a, guid_b in door.get("relations") or []:
-                touch(dept_of.get(guid_a), dept_of.get(guid_b), f"door {door['label']}")
+        for guid_a, guid_b, label in story.relations:
+            touch(dept_of.get(guid_a), dept_of.get(guid_b), f"door {label}")
 
     network = Network(speed, story_time, progress)
     centres: dict[int, tuple[int, tuple[float, float]] | None] = {}
@@ -771,6 +891,7 @@ def walk_departments(stories: dict[int, Story], members: dict[int, list[dict]], 
 
     shafts = 0
     for lower, upper in zip(story_order, story_order[1:]):
+        # (a story that is not measured leaves its place empty: a stair is only followed story by story)
         for zone_a, point_a in vertical.get(lower, []):
             for zone_b, point_b in vertical.get(upper, []):
                 overlap = zone_a["polygon"].intersection(zone_b["polygon"]).area
@@ -1292,8 +1413,9 @@ class DepartmentAdjacencyCheck:
         zones = []
         for detail in self._elements("Zone", ["details"]):
             d = detail.get("details") or {}
-            polygon = make_polygon(read_ring(d.get("polygonOutline")),
-                                   [read_ring(h.get("polygonOutline")) for h in d.get("holes") or []])
+            polygon = make_polygon(read_ring(d.get("polygonOutline"), d.get("polygonArcs")),
+                                   [read_ring(h.get("polygonOutline"), h.get("polygonArcs"))
+                                    for h in d.get("holes") or []])
             if polygon is None:
                 continue
             zones.append({"elementId": detail["elementId"], "guid": detail["elementId"]["guid"].lower(),
@@ -1359,11 +1481,17 @@ class DepartmentAdjacencyCheck:
                 wall = Wall(detail)
                 if wall.body is not None:
                     walls.setdefault(floor, {})[wall.guid] = wall
-                    solids.setdefault(floor, []).append(wall.body)
-        for kind in ("Column", "CurtainWall"):
-            for detail in self._elements(kind, ["floorPlanPolygons"]):
+        for detail in self._elements("Window", ["details"]):
+            d = detail.get("details") or {}
+            wall = walls.get(int(detail.get("floorIndex", 0)), {}).get((d.get("ownerElementId") or {}).get("guid"))
+            if wall is not None and "centerOffset" in d:
+                wall.close(float(d["centerOffset"]), float(d.get("width") or 0.0))
+        for floor, by_guid in walls.items():
+            solids[floor] = [wall.body for wall in by_guid.values()]
+        for kind, body_of in (("Column", column_body), ("CurtainWall", element_polygons)):
+            for detail in self._elements(kind, ["details", "floorPlanPolygons"]):
                 floor = int(detail.get("floorIndex", 0))
-                body = element_polygons(detail)
+                body = body_of(detail)
                 if floor in floors and body is not None:
                     solids.setdefault(floor, []).append(body)
 
@@ -1434,7 +1562,7 @@ class DepartmentAdjacencyCheck:
                 floors = {f for f in floors if low <= f <= high}
             stories = self._read_plan(floors)
             members = {i: [z for z in self.members.get(i, [])] for i in range(n)}
-            walked = walk_departments(stories, members, [f for f in self.story_order if f in floors], vertical,
+            walked = walk_departments(stories, members, self.story_order, vertical,
                                       numbers["speed"], numbers["storyTime"], self._measure(),
                                       progress=self.window.set_status)
             if self.open_edges.get():
@@ -1640,8 +1768,14 @@ class DepartmentAdjacencyCheck:
         with self.window.busy(f"Looking for a better arrangement of {len(places)} departments..."):
             perm, cost, how = best_arrangement(flows, cost_matrix, allowed)
         now = travel_cost(flows, cost_matrix, np.arange(len(places)))
-        now_length = travel_cost(flows, lengths, np.arange(len(places)))
-        new_length = travel_cost(flows, lengths, perm)
+        if cost > now - 1e-6:
+            perm = np.arange(len(places))
+        # the totals shown leave out the trips with no route, as those of Check do
+        no_route = (~np.isfinite(seconds)).astype(float)
+        cost_matrix, lengths = np.where(no_route > 0, 0.0, cost_matrix), np.where(no_route > 0, 0.0, lengths)
+        now, cost = (travel_cost(flows, cost_matrix, p) for p in (np.arange(len(places)), perm))
+        now_length, new_length = (travel_cost(flows, lengths, p) for p in (np.arange(len(places)), perm))
+        lost_now, lost_new = (travel_cost(flows, no_route, p) for p in (np.arange(len(places)), perm))
         moves = [(places[a], places[int(perm[a])]) for a in range(len(places))]
         self.suggestion = {"moves": moves, "now": now, "cost": cost, "nowLength": now_length, "newLength": new_length,
                            "how": how, "tolerance": numbers["tolerance"]}
@@ -1654,9 +1788,11 @@ class DepartmentAdjacencyCheck:
             return
         saving = 100.0 * (now - cost) / now if now > 0 else 0.0
         self.window.set_status(
-            f"{moved} department(s) change place: the daily walking time falls from {now / 3600.0:.1f} to "
-            f"{cost / 3600.0:.1f} hours ({saving:.0f}% less), the distance from {now_length / 1000.0:.1f} to "
-            f"{new_length / 1000.0:.1f} km ({how}). A suggestion only: nothing is moved in the model.", "ok")
+            f"{moved} department(s) change place: the daily walking time goes from {now / 3600.0:.1f} to "
+            f"{cost / 3600.0:.1f} hours" + (f" ({saving:.0f}% less)" if saving > 0 else "") + f", the distance from {now_length / 1000.0:.1f} to "
+            f"{new_length / 1000.0:.1f} km ({how})."
+            + (f" Left out: trips with no route, {lost_now:g} a day now and {lost_new:g} then." if lost_now or lost_new
+               else "") + " A suggestion only: nothing is moved in the model.", "ok")
 
     # ---- files ----
 

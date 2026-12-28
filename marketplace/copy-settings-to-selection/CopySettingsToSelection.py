@@ -6,7 +6,7 @@
 # /// tapir
 # category = "element-data-properties"
 # archicad-versions = [25, 26, 27, 28, 29, 30]
-# min-tapir-version = "1.8.0"
+# min-tapir-version = "2.0.1"
 # changes = "model"
 # ///
 
@@ -26,7 +26,7 @@ import uuid
 import tkinter as tk
 from tkinter import ttk
 
-from utilities.archicad import ArchicadError, get_details_of_elements, item_errors, run_tapir
+from utilities.archicad import ArchicadError, batched, get_details_of_elements, item_errors, run_tapir
 from utilities.ui import ScriptWindow, make_tree, require_archicad
 
 SCRIPT_NAME = "Copy Settings to Selection"
@@ -42,6 +42,23 @@ KEEP_OPENING_SIZE = ["width", "height", "sillHeight"]  # a Skylight has no sillH
 KEEP_REFERENCE_LINE = ["referenceLineLocation"]
 HEIGHT_AND_TOP_TYPES = {"Wall", "Column"}
 OPENING_TYPES = {"Window", "Door", "Skylight"}
+# The fields of a placed element that say where it is. The Favorite applies the source's values of these too, so
+# they are read before and written back after it (GetElementFields, SetElementFields).
+POSITION_FIELDS = {
+    "Wall": ["bottomOffset", "flipped"],  # flipped: the side of the reference line the wall is on
+    "Column": ["bottomOffset", "axisRotationAngle"],
+    "Beam": ["level"],
+    "Slab": ["level"],
+    "Roof": ["shellBase.level"],
+    "Shell": ["shellBase.level"],
+    "Mesh": ["level"],
+    "Morph": ["level"],
+    "Object": ["level", "angle", "reflected"],
+    "Lamp": ["level", "angle", "reflected"],
+    "Zone": ["roomBaseLev"],
+    "Stair": ["basePlane.basePoint.z", "baselinePosition", "totalHeight", "stepNum", "riserHeight", "treadDepth",
+              "relativeTopStory", "topOffset"],
+}
 REFERENCE_LINE_TYPES = {"Wall"}
 
 
@@ -207,6 +224,44 @@ class CopySettingsToSelection:
         lines += ["", "Kept: " + (", ".join(keep) if keep else "nothing")]
         return self.window.ask_ok_cancel(SCRIPT_NAME, "\n".join(lines))
 
+    @staticmethod
+    def _read_fields(elements: list[dict], fields: list[str]) -> list[dict]:
+        """ The values of the fields of each element. """
+        items = []
+        for chunk in batched(elements):
+            items += run_tapir("GetElementFields", {
+                "elements": [{"elementId": e["elementId"]} for e in chunk], "fields": fields}).get("elementFields", [])
+        return [item.get("fields", {}) for item in items]
+
+    def _read_positions(self) -> list[dict]:
+        """ The POSITION_FIELDS values of each target; {} for one that has none. """
+        fields = POSITION_FIELDS.get(self.source["type"])
+        if not fields or not self.apply_settings.get():
+            return [{} for _ in self.targets]
+        if self.source["type"] in HEIGHT_AND_TOP_TYPES and self.keep_height_and_top.get():
+            fields = fields + KEEP_HEIGHT_AND_TOP
+        return self._read_fields(self.targets, fields)
+
+    def _restore_positions(self, positions: list[dict], results: list[dict]) -> list[dict]:
+        """ The results with the error of each changed target whose position could not be written back. """
+        if self.source["type"] in HEIGHT_AND_TOP_TYPES and not self.keep_height_and_top.get() and any(positions):
+            # raising the bottom alone would raise a top linked to a story as well: write the source's top offset too
+            source, *targets = self._read_fields([self.source] + self.targets, ["bottomOffset"] + KEEP_HEIGHT_AND_TOP)
+            for before, now in zip(positions, targets):
+                if before and now.get("relativeTopStory"):
+                    top = now["bottomOffset"] + now["height"] - now["topOffset"] + source["topOffset"]
+                    before["topOffset"] = source["topOffset"]
+                    before["height"] = top - before["bottomOffset"]
+        changed = [i for i, result in enumerate(results) if positions[i] and not item_errors([result])]
+        results = list(results)
+        for chunk in batched(changed):
+            written = run_tapir("SetElementFields", {"elementsWithFields": [
+                {"elementId": self.targets[i]["elementId"], "fields": positions[i]} for i in chunk]}).get("executionResults", [])
+            for i, result in zip(chunk, written):
+                if item_errors([result]):
+                    results[i] = result
+        return results
+
     def apply(self) -> None:
         if not self.source or not self.targets:
             return
@@ -217,6 +272,7 @@ class CopySettingsToSelection:
 
         favorite = f"Tapir temporary {uuid.uuid4().hex[:8]}"
         with self.window.busy("Copying the settings..."):
+            positions = self._read_positions()
             created = run_tapir("CreateFavoritesFromElements", {
                 "favoritesFromElements": [{"elementId": self.source["elementId"], "favorite": favorite}],
             }).get("executionResults", [])
@@ -233,6 +289,7 @@ class CopySettingsToSelection:
                     "applyProperties": self.apply_properties.get(),
                     "keepFields": self._keep_fields(),
                 }).get("executionResults", [])
+                results = self._restore_positions(positions, results)
             finally:
                 deleted = item_errors(run_tapir("DeleteFavorites", {"favorites": [favorite]}).get("executionResults", []))
                 if deleted:
