@@ -9,6 +9,493 @@
             ],
             "reason": "which inner post of a placed pattern a panel or baluster set starts at; in the pattern model (defPattern) it is not a setting, and Archicad 30 INT keeps no other value written there",
             "note": "APIdefs_Elements.h (AC30), API_RailingFrameData: placeIndex 'Index of the left Inner Post.' Written 1 through ModifyRailings (ACAPI_Element_Change with its mask byte) on defSegment.defPattern and on a segment's defPattern of a one-panel pattern, read back 0 (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingBalusterSetType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingBalusterSetType::owner: 'GUID of the Railing Pattern element owning this Baluster Set.'"
+        },
+        {
+            "struct": "API_RailingBalusterType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingBalusterType::owner: 'GUID of the Baluster Set owning this element.'"
+        },
+        {
+            "struct": "API_RailingFinishType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingFinishType::owner: 'GUID of the Rail End element owning this Finish.'"
+        },
+        {
+            "struct": "API_RailingHandrailType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingHandrailType::owner: 'GUID of the Railing Segment element owning this Handrail.'"
+        },
+        {
+            "struct": "API_RailingInnerPostType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingInnerPostType::owner: 'GUID of the Railing Pattern element owning this Inner Post.'"
+        },
+        {
+            "struct": "API_RailingPanelType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingPanelType::owner: 'GUID of the Railing Segment element owning this Railing Panel.'"
+        },
+        {
+            "struct": "API_RailingPatternType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingPatternType::owner: 'The owner railing this pattern belongs to.'"
+        },
+        {
+            "struct": "API_RailingPostType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingPostType::owner: 'GUID of the Railing Node element owning this Railing Post.'"
+        },
+        {
+            "struct": "API_RailingRailConnectionType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingRailConnectionType::owner: 'GUID of the Railing Node element owning this Rail Connection.'"
+        },
+        {
+            "struct": "API_RailingRailEndType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingRailEndType::owner: 'GUID of the Railing Node element owning this Rail End.'"
+        },
+        {
+            "struct": "API_RailingRailType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingRailType::owner: 'GUID of the Railing Segment element owning this Rail.'"
+        },
+        {
+            "struct": "API_RailingToprailType",
+            "paths": [
+                "owner"
+            ],
+            "reason": "the GUID of the railing element the component belongs to, which Archicad sets when it makes the component",
+            "note": "APIdefs_Elements.h (AC30), API_RailingToprailType::owner: 'GUID of the Railing Segment element owning this Toprail.'"
+        },
+        {
+            "struct": "API_RailingBalusterSetType",
+            "paths": [
+                "nBalusters"
+            ],
+            "reason": "a count of the balusters Archicad places in the set from its distribution",
+            "note": "APIdefs_Elements.h (AC30): API_RailingBalusterSetType::nBalusters 'The amount of Balusters in the Baluster Set.'; API_RailingPatternType::nPanels 'Amount of Railing Panels in the Railing Pattern.', nBalusterSets 'Amount of Baluster Sets in the Railing Pattern.', nInnerPosts 'Amount of Inner Posts in the Railing Pattern.'"
+        },
+        {
+            "struct": "API_RailingPatternType",
+            "paths": [
+                "nPanels",
+                "nBalusterSets",
+                "nInnerPosts",
+                "defBalusterSet.nBalusters"
+            ],
+            "reason": "counts of the panels, baluster sets, inner posts and balusters Archicad places in the pattern",
+            "note": "APIdefs_Elements.h (AC30): API_RailingBalusterSetType::nBalusters 'The amount of Balusters in the Baluster Set.'; API_RailingPatternType::nPanels 'Amount of Railing Panels in the Railing Pattern.', nBalusterSets 'Amount of Baluster Sets in the Railing Pattern.', nInnerPosts 'Amount of Inner Posts in the Railing Pattern.'"
+        },
+        {
+            "struct": "API_RailingSegmentType",
+            "paths": [
+                "defPattern.nPanels",
+                "defPattern.nBalusterSets",
+                "defPattern.nInnerPosts",
+                "defPattern.defBalusterSet.nBalusters"
+            ],
+            "reason": "counts of the panels, baluster sets, inner posts and balusters of the segment's pattern model",
+            "note": "APIdefs_Elements.h (AC30): API_RailingBalusterSetType::nBalusters 'The amount of Balusters in the Baluster Set.'; API_RailingPatternType::nPanels 'Amount of Railing Panels in the Railing Pattern.', nBalusterSets 'Amount of Baluster Sets in the Railing Pattern.', nInnerPosts 'Amount of Inner Posts in the Railing Pattern.'"
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defPattern.nPanels",
+                "defSegment.defPattern.nBalusterSets",
+                "defSegment.defPattern.nInnerPosts",
+                "defSegment.defPattern.defBalusterSet.nBalusters",
+                "nNodes",
+                "nSegments"
+            ],
+            "reason": "counts: of the parts of the default segment's pattern model, and of the railing's nodes and segments (one per polyline vertex and edge)",
+            "note": "APIdefs_Elements.h (AC30): API_RailingBalusterSetType::nBalusters 'The amount of Balusters in the Baluster Set.'; API_RailingPatternType::nPanels 'Amount of Railing Panels in the Railing Pattern.', nBalusterSets 'Amount of Baluster Sets in the Railing Pattern.', nInnerPosts 'Amount of Inner Posts in the Railing Pattern.'; API_RailingType::nNodes 'The amount of Nodes in the Railing.', nSegments 'The amount of Segments in the Railing.'"
+        },
+        {
+            "struct": "API_RailingSegmentType",
+            "paths": [
+                "defPattern.defPanel.frame.placeIndex",
+                "defPattern.defBalusterSet.frame.placeIndex"
+            ],
+            "reason": "which inner post of a placed pattern a panel or baluster set starts at, an index into the pattern's inner posts; in the pattern model (defPattern) it is not a setting, and Archicad 30 INT keeps no other value written there",
+            "note": "APIdefs_Elements.h (AC30), API_RailingFrameData: placeIndex 'Index of the left Inner Post.' Written 1 through ModifyRailings (ACAPI_Element_Change with its mask byte) on a segment's defPattern of a one-panel pattern, read back 0 (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingPatternType",
+            "paths": [
+                "defPanel.frame.placeIndex",
+                "defBalusterSet.frame.placeIndex"
+            ],
+            "reason": "which inner post of the pattern a panel or baluster set starts at, an index into the pattern's inner posts",
+            "note": "APIdefs_Elements.h (AC30), API_RailingFrameData: placeIndex 'Index of the left Inner Post.'"
+        }
+    ],
+    "refused": [
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defNode.defHandrailConnection.directFillet"
+            ],
+            "reason": "Archicad keeps no direct fillet written to a rail connection model: it reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the direct fillet of a railing node’s rail connection models",
+            "check": {
+                "file": "modify_railings_refused_write_fields.json",
+                "row": "defaultNode.handrailConnections[0].directFillet unchanged"
+            },
+            "note": "Both handrail connection models (index 0 and 1) written 0.012 and 0.014: read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defNode.defRailConnection.directFillet"
+            ],
+            "reason": "Archicad keeps no direct fillet written to a rail connection model: it reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the direct fillet of a railing node’s rail connection models",
+            "check": {
+                "file": "modify_railings_refused_models.json",
+                "row": "directFillet and symbolId of the default node's models: the error names directFillet of the rail connection model of the default node"
+            },
+            "note": "Written 0.012: read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defNode.defToprailConnection.directFillet"
+            ],
+            "reason": "Archicad keeps no direct fillet written to a rail connection model: it reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the direct fillet of a railing node’s rail connection models",
+            "check": {
+                "file": "modify_railings_default_node_settings.json",
+                "row": "directFillet of the top rail connection model unchanged"
+            },
+            "note": "Written 0.012: read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingNodeType",
+            "paths": [
+                "defRailConnection.directFillet",
+                "defHandrailConnection.directFillet"
+            ],
+            "reason": "Archicad keeps no direct fillet written to a rail connection model: it reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the direct fillet of a railing node’s rail connection models",
+            "check": {
+                "file": "modify_railings_refused_write_fields.json",
+                "row": "nodes[1].railConnection.directFillet unchanged"
+            },
+            "note": "Node 1: the rail connection model and both handrail connection models written 0.016, 0.012 and 0.014: read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingNodeType",
+            "paths": [
+                "defToprailConnection.directFillet"
+            ],
+            "reason": "Archicad keeps no direct fillet written to a rail connection model: it reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the direct fillet of a railing node’s rail connection models",
+            "check": {
+                "file": "modify_railings_refused_models.json",
+                "row": "directFillet of the top rail connection model of node 1: the error names directFillet of the top rail connection model of node 1"
+            },
+            "note": "Node 1: written 0.012: read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingRailConnectionType",
+            "paths": [
+                "directFillet"
+            ],
+            "reason": "a placed rail connection keeps no direct fillet written to it: SetElementFields fails the item and it reads back as it was",
+            "limits": "Set the direct fillet of a railing node’s rail connection models",
+            "check": {
+                "file": "modify_railings_refused_stored_fields.json",
+                "row": "directFillet of the top rail connection unchanged"
+            },
+            "note": "SetElementFields on the placed top rail connection of node 1: ACAPI_Element_Change refused, read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingSegmentType",
+            "paths": [
+                "defHandrails.doubleHandrail",
+                "defHandrails.horizontalOffset",
+                "defHandrails.visible"
+            ],
+            "reason": "the added handrails and rails models follow the segment's handrail and rail models: a value written to them alone reads back the default model's, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_write_fields.json",
+                "row": "segments[0].handrailsModel.horizontalOffset unchanged"
+            },
+            "note": "Segment 0: doubleHandrail true, horizontalOffset 0.035, visible true written: each read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingSegmentType",
+            "paths": [
+                "defRails.relative",
+                "defRails.horizontalOffset",
+                "defRails.visible"
+            ],
+            "reason": "the added handrails and rails models follow the segment's handrail and rail models: a value written to them alone reads back the default model's, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_write_fields.json",
+                "row": "segments[0].railsModel.horizontalOffset unchanged"
+            },
+            "note": "Segment 0: relative true, horizontalOffset 0.035, visible true written: each read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingSegmentType",
+            "paths": [
+                "defHandrails.height",
+                "defRails.height"
+            ],
+            "reason": "the added handrails and rails models follow the segment's handrail and rail models: a value written to them alone reads back the default model's, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_models.json",
+                "row": "added handrails height unchanged"
+            },
+            "note": "Segment 0: heights 0.66 and 0.33 written: read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingSegmentType",
+            "paths": [
+                "defHandrails.symbID",
+                "defRails.symbID"
+            ],
+            "reason": "the added handrails and rails models follow the segment's handrail and rail models: a value written to them alone reads back the default model's, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_model_symbols.json",
+                "row": "added handrails symbol unchanged"
+            },
+            "note": "Segment 0: the check's own rail library part written to the added models alone: read back unchanged; given with the default models' it reads back theirs (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingSegmentType",
+            "paths": [
+                "defDefaultHandrail.visible",
+                "defDefaultRail.visible"
+            ],
+            "reason": "Archicad keeps the handrail and rail models of a segment hidden: visible written true reads back false, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_models.json",
+                "row": "handrail model visible unchanged"
+            },
+            "note": "Segment 0: visible true written to handrailModel and railModel: read back false (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defDefaultHandrail.doubleHandrail",
+                "defSegment.defDefaultHandrail.horizontalOffset",
+                "defSegment.defDefaultHandrail.visible",
+                "defSegment.defDefaultHandrail.symbID"
+            ],
+            "reason": "Archicad keeps no field of the default segment's handrail model, and the added handrails and rails models of the default segment follow its handrail and rail models: a value written reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_write_fields.json",
+                "row": "defaultSegment.handrailModel.horizontalOffset unchanged"
+            },
+            "note": "Default segment: doubleHandrail true, horizontalOffset 0.035, visible true and the check's own rail library part written: each read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defDefaultHandrail.height"
+            ],
+            "reason": "Archicad keeps no field of the default segment's handrail model, and the added handrails and rails models of the default segment follow its handrail and rail models: a value written reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_models.json",
+                "row": "the handrail models and added rails model of the default segment: the error names height of the handrail model of the default segment"
+            },
+            "note": "Default segment: height 0.85 written: read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defDefaultRail.visible"
+            ],
+            "reason": "Archicad keeps the default segment's rail model hidden: visible written true reads back false, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_write_fields.json",
+                "row": "defaultSegment.railModel.visible unchanged"
+            },
+            "note": "Default segment: visible true written: read back false (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defHandrails.doubleHandrail",
+                "defSegment.defHandrails.horizontalOffset",
+                "defSegment.defHandrails.visible",
+                "defSegment.defHandrails.symbID"
+            ],
+            "reason": "Archicad keeps no field of the default segment's handrail model, and the added handrails and rails models of the default segment follow its handrail and rail models: a value written reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_write_fields.json",
+                "row": "defaultSegment.handrailsModel.horizontalOffset unchanged"
+            },
+            "note": "Default segment: doubleHandrail true, horizontalOffset 0.035, visible true and the check's own rail library part written: each read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defRails.relative",
+                "defSegment.defRails.horizontalOffset",
+                "defSegment.defRails.visible",
+                "defSegment.defRails.symbID"
+            ],
+            "reason": "Archicad keeps no field of the default segment's handrail model, and the added handrails and rails models of the default segment follow its handrail and rail models: a value written reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_write_fields.json",
+                "row": "defaultSegment.railsModel.horizontalOffset unchanged"
+            },
+            "note": "Default segment: relative true, horizontalOffset 0.035, visible true and the check's own rail library part written: each read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defHandrails.height",
+                "defSegment.defRails.height"
+            ],
+            "reason": "Archicad keeps no field of the default segment's handrail model, and the added handrails and rails models of the default segment follow its handrail and rail models: a value written reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model",
+            "check": {
+                "file": "modify_railings_refused_models.json",
+                "row": "added handrails height unchanged"
+            },
+            "note": "Default segment: heights 0.7 and 0.3 written: read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingSegmentType",
+            "paths": [
+                "defPattern.defPanel.frame.zTopOffset",
+                "defPattern.defPanel.frame.zBottomOffset",
+                "defPattern.defBalusterSet.frame.zTopOffset",
+                "defPattern.defBalusterSet.frame.zBottomOffset"
+            ],
+            "reason": "Archicad keeps no top or bottom offset written to the frame of the panel and baluster set models of a pattern: it reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, the inner post model of a railing’s default segment, or inner posts that do not stretch with their pattern",
+            "check": {
+                "file": "modify_railings_pattern_fields.json",
+                "row": "segment 0 kept its panel.frame.topOffset"
+            },
+            "note": "Segment 0: written through segments[].pattern, read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defPattern.defPanel.frame.zTopOffset",
+                "defSegment.defPattern.defPanel.frame.zBottomOffset",
+                "defSegment.defPattern.defBalusterSet.frame.zTopOffset",
+                "defSegment.defPattern.defBalusterSet.frame.zBottomOffset"
+            ],
+            "reason": "Archicad keeps no top or bottom offset written to the frame of the panel and baluster set models of a pattern: it reads back as it was, and ModifyRailings fails the item naming it and puts the railing back",
+            "limits": "Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, the inner post model of a railing’s default segment, or inner posts that do not stretch with their pattern",
+            "check": {
+                "file": "modify_railings_pattern_fields.json",
+                "row": "the default segment kept its panel.frame.topOffset"
+            },
+            "note": "Default segment: written through defaultSegment.pattern, read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingPatternType",
+            "paths": [
+                "defPanel.*",
+                "defBalusterSet.*",
+                "defInnerPost.*",
+                "distribution.*"
+            ],
+            "reason": "Archicad makes a placed pattern from its segment's pattern model and refuses a change to it: SetElementFields fails the item naming the field and it reads back as it was; change segments[].pattern instead",
+            "limits": "Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position",
+            "check": {
+                "file": "modify_railings_refused_stored_fields.json",
+                "row": "defPanel.frame.yOffset of the pattern unchanged"
+            },
+            "note": "Every field of defPanel, defBalusterSet, defInnerPost and distribution written one by one through SetElementFields (ACAPI_Element_Change with the field's and its structs' mask bytes): each change refused, each read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingPostType",
+            "paths": [
+                "symbID"
+            ],
+            "reason": "Archicad makes placed posts and balusters from the node's post model and the segment's pattern and refuses a change to them: SetElementFields fails the item naming the field and it reads back as it was",
+            "limits": "Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position",
+            "check": {
+                "file": "modify_railings_refused_stored_fields.json",
+                "row": "symbID of a post unchanged"
+            },
+            "note": "SetElementFields of the check's own post library part: ACAPI_Element_Change refused, read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingBalusterType",
+            "paths": [
+                "symbID",
+                "horizontalPosition.position",
+                "horizontalPosition.isStretchable"
+            ],
+            "reason": "Archicad makes placed posts and balusters from the node's post model and the segment's pattern and refuses a change to them: SetElementFields fails the item naming the field and it reads back as it was",
+            "limits": "Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position",
+            "check": {
+                "file": "modify_railings_refused_stored_fields.json",
+                "row": "horizontalPosition.position of a baluster unchanged"
+            },
+            "note": "SetElementFields of a baluster library part, position 0.0313 and isStretchable true: each refused by ACAPI_Element_Change, read back unchanged (Archicad 30 INT build 3001)."
+        },
+        {
+            "struct": "API_RailingNodeType",
+            "paths": [
+                "isStatic"
+            ],
+            "reason": "Archicad keeps no isStatic written to a node: a static railing's node written false reads back true",
+            "limits": "Switch a railing node between static and associative (isStatic)",
+            "check": {
+                "file": "modify_railings_refused_stored_fields.json",
+                "row": "isStatic of node 1 unchanged"
+            },
+            "note": "SetElementFields isStatic false on node 1 of a railing CreateRailings made: read back true (Archicad 30 INT build 3001)."
         }
     ]
 }

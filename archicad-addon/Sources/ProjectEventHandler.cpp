@@ -2,10 +2,47 @@
 #include "ElementChangeTrackingCommands.hpp"
 #include "NotificationCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "ModelActivity.hpp"
+#include "ToolbarReflow.hpp"
 #include "NavigatorCommands.hpp"
+#include "TapirPalette.hpp"
+
+static bool showPaletteWhenProjectOpens = false;
+
+void ShowPaletteWhenProjectOpens ()
+{
+    showPaletteWhenProjectOpens = true;
+}
+
+static void ShowPaletteIfAsked ()
+{
+    if (!showPaletteWhenProjectOpens) {
+        return;
+    }
+    showPaletteWhenProjectOpens = false;
+    // The palette is a convenience: a failure to show it must not reach Archicad's notification.
+    try {
+        TapirPalette& palette = TapirPalette::Instance ();
+        if (!palette.IsVisible ()) {
+            palette.Show ();
+        }
+    } catch (...) {
+    }
+}
 
 static GSErrCode ProjectEventHandler (API_NotifyEventID notifID, Int32 param)
 {
+    switch (notifID) {
+        case APINotify_New:
+        case APINotify_NewAndReset:
+        case APINotify_Open:
+        case APINotify_ChangeWindow:
+            ShowPaletteIfAsked ();
+            break;
+        default:
+            break;
+    }
+
     switch (notifID) {
         case APINotify_New:
         case APINotify_Open:
@@ -15,6 +52,10 @@ static GSErrCode ProjectEventHandler (API_NotifyEventID notifID, Int32 param)
             ReleaseAllElementStates ();
             // So does SetMasterLayoutContext's layout context (NavigatorCommands.hpp).
             ReleaseMasterLayoutContext ();
+            // And what Tapir did in it.
+            ModelActivity::ProjectChanged ();
+            // Archicad may quit after it: the toolbars are still open now.
+            ToolbarReflow::KeepOrder ();
             break;
         default:
             break;

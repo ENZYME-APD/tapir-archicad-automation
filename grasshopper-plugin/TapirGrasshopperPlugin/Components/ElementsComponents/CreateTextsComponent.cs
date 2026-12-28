@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Texts tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateTextsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateTexts";
@@ -10,6 +14,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateTextsComponent()
             : base(
                 "CreateTexts",
+                "Replaced by the Texts component. " +
                 "Create Text elements based on the given parameters. " +
                 "Multi-run content, the further style settings (effects, frame, anchor, etc.) and a box width " +
                 "that turns word wrap on can be given through the AdditionalSettings input (runs, style, width); " +
@@ -17,6 +22,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "textsData";
 

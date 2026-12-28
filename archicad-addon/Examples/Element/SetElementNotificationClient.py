@@ -7,6 +7,9 @@ Modifications are observed only for the columns (elementTypesToObserve) and for 
 (elementsToObserve, here the first wall of the project, if there is one): attaching an observer to
 every element blocks Archicad for minutes on a project with thousands of elements, while a list of
 elements takes time only for the listed ones.
+
+Each message also holds the clientId given here, so a server several Archicads send their events to
+can tell them apart.
 """
 import aclib
 import json
@@ -33,6 +36,7 @@ walls = aclib.RunCommand ('API.GetElementsByType', {'elementType': 'Wall'})['ele
 parameters = {
     'host': HOST,
     'port': PORT,
+    'clientId': 'my Archicad',
     'notifyOnNewElement': True,
     'notifyOnModificationOfAnElement': True,
     'elementTypesToObserve': ['Column'],

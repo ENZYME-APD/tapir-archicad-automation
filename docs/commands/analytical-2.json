@@ -1,0 +1,1795 @@
+{
+ "version": 1,
+ "groups": [
+  "Analytical Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 2,
+ "parts": 2,
+ "groupIndex": "https://archicad-api.com/commands/analytical.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "GetAnalyticalLinks",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the settings, the connected member parts and the geometry of the given analytical links. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "analyticalModelId": {
+      "$ref": "#/GuidId",
+      "description": "The identifier of the Structural Analytical Model the geometry is read from. The model of the current view is used when it is omitted; in Archicad 26 it is required."
+     },
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "links": {
+      "type": "array",
+      "description": "The link and its geometry for each element, in the order of the input. An element that is not an analytical link, or whose link cannot be got, is represented by an error object.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/AnalyticalLinkDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "links"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAnalyticalLinksComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Analytical/GetAnalyticalLinks.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Analytical/GetAnalyticalLinks.py",
+    "description": "Links the first two curve members with a rigid link and prints it with GetAnalyticalLinks. Needs at least two analytical curve members. Deletes the link at the end. Requires Archicad 27 or later (the command itself works from Archicad 26).",
+    "code": "\"\"\"Links the first two curve members with a rigid link and prints it with GetAnalyticalLinks.\n\nNeeds at least two analytical curve members. Deletes the link at the end.\nRequires Archicad 27 or later (the command itself works from Archicad 26).\n\"\"\"\nimport aclib\n\ncurveMembers = aclib.RunTapirCommand ('GetAnalyticalMembers', {})['curveMembers']\nif len (curveMembers) < 2:\n    raise SystemExit ('Fewer than two analytical curve members in the current view.')\nlinks = aclib.RunTapirCommand ('CreateAnalyticalLinks', {\n    'links': [{\n        'linkSettings': {\n            'geometry': 'Link1D',\n            'type': 'Rigid',\n            'rigidSettings': {'startConnectionType': 'RigidConnection', 'endConnectionType': 'HingeConnection'},\n            'springSettings': {\n                'direction': 'Global',\n                'translation': {'kxType': 'Rigid', 'kyType': 'Rigid', 'kzType': 'Rigid'},\n                'rotation': {'kxxType': 'Rigid', 'kyyType': 'Rigid', 'kzzType': 'Rigid'}\n            }\n        },\n        'startElementPartRef': {'elemGuid': curveMembers[0]['elementId'], 'partRefType': 'EndVertex'},\n        'endElementPartRef': {'elemGuid': curveMembers[1]['elementId'], 'partRefType': 'BegVertex'}\n    }]\n})['elements']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAnalyticalLinks', {\n    'elements': links\n}))\n\naclib.RunTapirCommand ('DeleteElements', {'elements': links})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAnalyticalLinks"
+  },
+  {
+   "name": "CreateAnalyticalSupports",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates analytical supports from their settings and supported member part, as GetAnalyticalSupports returns them, in one undo step. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "supports": {
+      "type": "array",
+      "description": "The supports to create, as GetAnalyticalSupports returns them. Each is created from the defaults of the Analytical Support tool.",
+      "items": {
+       "$ref": "#/AnalyticalSupport"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "supports"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateAnalyticalSupportsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Analytical/CreateAnalyticalSupports.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Analytical/CreateAnalyticalSupports.py",
+    "description": "Places a fixed point support at the start of the first curve member with CreateAnalyticalSupports. Needs at least one analytical curve member. Requires Archicad 27 or later (the command itself works from Archicad 26).",
+    "code": "\"\"\"Places a fixed point support at the start of the first curve member with CreateAnalyticalSupports.\n\nNeeds at least one analytical curve member. Requires Archicad 27 or later (the command itself works from Archicad 26).\n\"\"\"\nimport aclib\n\ncurveMembers = aclib.RunTapirCommand ('GetAnalyticalMembers', {})['curveMembers']\nif not curveMembers:\n    raise SystemExit ('No analytical curve member in the current view.')\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAnalyticalSupports', {\n    'supports': [{\n        'supportSettings': {\n            'supportType': 'SimplePoint',\n            'supportValues': {\n                'xType': 'Rigid', 'yType': 'Rigid', 'zType': 'Rigid',\n                'rxType': 'Rigid', 'ryType': 'Rigid', 'rzType': 'Rigid'\n            },\n            'coordinateSystem': 'Global'\n        },\n        'supportedMemberPartRef': {'elemGuid': curveMembers[0]['elementId'], 'partRefType': 'BegVertex'}\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAnalyticalSupports"
+  },
+  {
+   "name": "CreateAnalyticalLinks",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates analytical links from their settings and connected member parts, as GetAnalyticalLinks returns them, in one undo step. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "links": {
+      "type": "array",
+      "description": "The links to create, as GetAnalyticalLinks returns them. Each is created from the defaults of the Analytical Link tool.",
+      "items": {
+       "$ref": "#/AnalyticalLink"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "links"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateAnalyticalLinksComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Analytical/CreateAnalyticalLinks.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Analytical/CreateAnalyticalLinks.py",
+    "description": "Connects the end of the first curve member to the start of the second one with a rigid link using CreateAnalyticalLinks. Needs at least two analytical curve members. Requires Archicad 27 or later (the command itself works from Archicad 26).",
+    "code": "\"\"\"Connects the end of the first curve member to the start of the second one with a rigid link using CreateAnalyticalLinks.\n\nNeeds at least two analytical curve members. Requires Archicad 27 or later (the command itself works from Archicad 26).\n\"\"\"\nimport aclib\n\ncurveMembers = aclib.RunTapirCommand ('GetAnalyticalMembers', {})['curveMembers']\nif len (curveMembers) < 2:\n    raise SystemExit ('Fewer than two analytical curve members in the current view.')\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAnalyticalLinks', {\n    'links': [{\n        'linkSettings': {\n            'geometry': 'Link1D',\n            'type': 'Rigid',\n            'rigidSettings': {'startConnectionType': 'RigidConnection', 'endConnectionType': 'RigidConnection'},\n            'springSettings': {\n                'direction': 'Global',\n                'translation': {'kxType': 'Rigid', 'kyType': 'Rigid', 'kzType': 'Rigid'},\n                'rotation': {'kxxType': 'Rigid', 'kyyType': 'Rigid', 'kzzType': 'Rigid'}\n            }\n        },\n        'startElementPartRef': {'elemGuid': curveMembers[0]['elementId'], 'partRefType': 'EndVertex'},\n        'endElementPartRef': {'elemGuid': curveMembers[1]['elementId'], 'partRefType': 'BegVertex'}\n    }]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAnalyticalLinks"
+  },
+  {
+   "name": "ConvertAnalyticalLinksToNonShortest",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Converts the given shortest analytical links (associative to a curve member or a surface member edge) to links connected to a fixed coordinate, in one undo step, and returns the converted links. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "analyticalModelId": {
+      "$ref": "#/GuidId",
+      "description": "The identifier of the Structural Analytical Model. The model of the current view is used when it is omitted; in Archicad 26 it is required."
+     },
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "links": {
+      "type": "array",
+      "description": "The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ConvertedAnalyticalLink"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "links"
+    ]
+   },
+   "grasshopperComponents": [
+    "ConvertAnalyticalLinksToNonShortestComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Analytical/ConvertAnalyticalLinksToNonShortest.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Analytical/ConvertAnalyticalLinksToNonShortest.py",
+    "description": "Converts a shortest link to the axis of a curve member into a link to a fixed point with ConvertAnalyticalLinksToNonShortest. Needs at least two analytical curve members. Creates the shortest link from the end of the first member to the axis (edge) of the second one, then converts it; the converted link stays in the project. Requires Archicad 27 or later (the command itself works from Archicad 26).",
+    "code": "\"\"\"Converts a shortest link to the axis of a curve member into a link to a fixed point with ConvertAnalyticalLinksToNonShortest.\n\nNeeds at least two analytical curve members. Creates the shortest link from the end of the first member to the axis\n(edge) of the second one, then converts it; the converted link stays in the project.\nRequires Archicad 27 or later (the command itself works from Archicad 26).\n\"\"\"\nimport aclib\n\ncurveMembers = aclib.RunTapirCommand ('GetAnalyticalMembers', {})['curveMembers']\nif len (curveMembers) < 2:\n    raise SystemExit ('Fewer than two analytical curve members in the current view.')\nlinks = aclib.RunTapirCommand ('CreateAnalyticalLinks', {\n    'links': [{\n        'linkSettings': {\n            'geometry': 'Link1D',\n            'type': 'Rigid',\n            'rigidSettings': {'startConnectionType': 'RigidConnection', 'endConnectionType': 'RigidConnection'},\n            'springSettings': {\n                'direction': 'Global',\n                'translation': {'kxType': 'Rigid', 'kyType': 'Rigid', 'kzType': 'Rigid'},\n                'rotation': {'kxxType': 'Rigid', 'kyyType': 'Rigid', 'kzzType': 'Rigid'}\n            }\n        },\n        'startElementPartRef': {'elemGuid': curveMembers[0]['elementId'], 'partRefType': 'EndVertex'},\n        'endElementPartRef': {'elemGuid': curveMembers[1]['elementId'], 'partRefType': 'Edge'}\n    }]\n})['elements']\n\naclib.PrintJson (aclib.RunTapirCommand ('ConvertAnalyticalLinksToNonShortest', {\n    'elements': links\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ConvertAnalyticalLinksToNonShortest"
+  },
+  {
+   "name": "GetAnalyticalLoads",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the settings, the loaded member part, the custom data (the curve of an edge load, the contour of a surface load) and the geometry of the given analytical point, edge and surface loads. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "analyticalModelId": {
+      "$ref": "#/GuidId",
+      "description": "The identifier of the Structural Analytical Model the geometry is read from. The model of the current view is used when it is omitted; in Archicad 26 it is required."
+     },
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "loads": {
+      "type": "array",
+      "description": "The load of each element, in the order of the input, with its geometry in the Structural Analytical Model and, for an edge or a surface load, its custom data (the curve or contour stored with a load on a CustomEdge or CustomSurface part, an empty list for a load on any other part). The geometry of a load is in the model once it is updated after the load was created (UpdateAnalyticalModel); before that, reading it can fail with an error object. An element that is not an analytical point, edge or surface load, or whose load cannot be got, is represented by an error object.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/AnalyticalPointLoadDetails"
+        },
+        {
+         "$ref": "#/AnalyticalEdgeLoadDetails"
+        },
+        {
+         "$ref": "#/AnalyticalSurfaceLoadDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "loads"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAnalyticalLoadsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Analytical/GetAnalyticalLoads.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Analytical/GetAnalyticalLoads.py",
+    "description": "Puts a 10 kN point load on the start of the first curve member and prints it with GetAnalyticalLoads. Needs at least one analytical curve member and one load case. Deletes the load at the end. Requires Archicad 27 or later (the command itself works from Archicad 26).",
+    "code": "\"\"\"Puts a 10 kN point load on the start of the first curve member and prints it with GetAnalyticalLoads.\n\nNeeds at least one analytical curve member and one load case. Deletes the load at the end.\nRequires Archicad 27 or later (the command itself works from Archicad 26).\n\"\"\"\nimport aclib\n\ncurveMembers = aclib.RunTapirCommand ('GetAnalyticalMembers', {})['curveMembers']\nloadCases = [c for c in aclib.RunTapirCommand ('GetAnalyticalLoadCases', {})['loadCases'] if 'error' not in c]\nif not curveMembers or not loadCases:\n    raise SystemExit ('No analytical curve member in the current view or no load case in the project.')\nloads = aclib.RunTapirCommand ('CreateAnalyticalLoads', {\n    'loads': [{\n        'pointLoad': {\n            'loadSettings': {\n                'loadCaseId': loadCases[0]['loadCaseId'],\n                'loadForceType': 'Force',\n                'coordinateSystemType': 'Global',\n                'xValue': 0.0, 'yValue': 0.0, 'zValue': -10000.0\n            },\n            'loadedMemberPartRef': {'elemGuid': curveMembers[0]['elementId'], 'partRefType': 'BegVertex'}\n        }\n    }]\n})['elements']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAnalyticalLoads', {\n    'elements': loads\n}))\n\naclib.RunTapirCommand ('DeleteElements', {'elements': loads})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAnalyticalLoads"
+  },
+  {
+   "name": "CreateAnalyticalLoads",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates analytical point, edge and surface loads from their settings, loaded member part and custom data, as GetAnalyticalLoads returns them, in one undo step. A load on an element that is not a member of the Structural Analytical Model of the current view (run UpdateAnalyticalModel first) is not created and answers an error item. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "loads": {
+      "type": "array",
+      "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created as the DevKit's example creates loads, not from the defaults of its tool, whose reading makes Archicad exit (#3650). A load goes on its layerIndex, else on the layer of its loaded member; a load Archicad puts on another layer than the one asked for is deleted again and reported as an error item. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface and is created without custom data (#3650), so a curve or contour given for it is refused (an error item).",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "layerIndex": {
+           "type": "integer",
+           "minimum": 1,
+           "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+          },
+          "pointLoad": {
+           "$ref": "#/AnalyticalPointLoad"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "pointLoad"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "layerIndex": {
+           "type": "integer",
+           "minimum": 1,
+           "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+          },
+          "edgeLoad": {
+           "$ref": "#/AnalyticalEdgeLoad"
+          },
+          "customData": {
+           "$ref": "#/AnalyticalEdgeLoadCustomData"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "edgeLoad"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "layerIndex": {
+           "type": "integer",
+           "minimum": 1,
+           "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
+          },
+          "surfaceLoad": {
+           "$ref": "#/AnalyticalSurfaceLoad"
+          },
+          "customData": {
+           "$ref": "#/AnalyticalSurfaceLoadCustomData"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "surfaceLoad"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "loads"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateAnalyticalLoadsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Analytical/CreateAnalyticalLoads.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Analytical/CreateAnalyticalLoads.py",
+    "description": "Puts a 10 kN point load and a 5 kN/m line load on the first curve member with CreateAnalyticalLoads. Needs at least one analytical curve member and one load case; the loads go into the first load case. Forces are in newtons, downward along the global z axis. The line load follows the member's own edge, so it has no customData (only a load on a CustomEdge part takes a curve there). Requires Archicad 27 or later (the command itself works from Archicad 26).",
+    "code": "\"\"\"Puts a 10 kN point load and a 5 kN/m line load on the first curve member with CreateAnalyticalLoads.\n\nNeeds at least one analytical curve member and one load case; the loads go into the first load case. Forces are in\nnewtons, downward along the global z axis. The line load follows the member's own edge, so it has no customData\n(only a load on a CustomEdge part takes a curve there). Requires Archicad 27 or later (the command itself works from Archicad 26).\n\"\"\"\nimport aclib\n\ncurveMembers = aclib.RunTapirCommand ('GetAnalyticalMembers', {})['curveMembers']\nloadCases = [c for c in aclib.RunTapirCommand ('GetAnalyticalLoadCases', {})['loadCases'] if 'error' not in c]\nif not curveMembers or not loadCases:\n    raise SystemExit ('No analytical curve member in the current view or no load case in the project.')\nmemberId = curveMembers[0]['elementId']\nloadCaseId = loadCases[0]['loadCaseId']\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAnalyticalLoads', {\n    'loads': [\n        {\n            'pointLoad': {\n                'loadSettings': {\n                    'loadCaseId': loadCaseId,\n                    'loadForceType': 'Force',\n                    'coordinateSystemType': 'Global',\n                    'xValue': 0.0, 'yValue': 0.0, 'zValue': -10000.0\n                },\n                'loadedMemberPartRef': {'elemGuid': memberId, 'partRefType': 'BegVertex'}\n            }\n        },\n        {\n            'edgeLoad': {\n                'loadSettings': {\n                    'loadCaseId': loadCaseId,\n                    'loadForceType': 'Force',\n                    'loadDistributionType': 'Uniform',\n                    'coordinateSystemType': 'Global',\n                    'startValue': {'x': 0.0, 'y': 0.0, 'z': -5000.0},\n                    'endValue': {'x': 0.0, 'y': 0.0, 'z': -5000.0}\n                },\n                'loadedMemberPartRef': {'elemGuid': memberId, 'partRefType': 'Edge'}\n            }\n        }\n    ]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAnalyticalLoads"
+  },
+  {
+   "name": "CreateElementsFromAnalyticalMembers",
+   "group": "Analytical Commands",
+   "version": "2.0.0",
+   "description": "Creates elements (beams, columns, walls, slabs, roofs) from the given curve, surface or segmented surface members, in the form GetAnalyticalMemberDetails returns them, optionally with the settings of a favorite, in one undo step. Returns the new elements and, from Archicad 26, the mapping of their edges and vertices to member parts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "members": {
+      "type": "array",
+      "description": "The analytical members to create elements from, in the form GetAnalyticalMemberDetails returns them, so a member read there can be passed on as it is. The elemGuid of a member is ignored. A curve member needs analyticalMemberType and curve, a surface member (or segment) analyticalMemberType and contour; the other fields are zero when left out.",
+      "items": {
+       "$ref": "#/ElementFromAnalyticalMemberData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "members"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "description": "The new element of each member, in the order of the input. A member no element could be created from is represented by an error object.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ElementFromAnalyticalMember"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateElementsFromAnalyticalMembersComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Analytical/CreateElementsFromAnalyticalMembers.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Analytical/CreateElementsFromAnalyticalMembers.py",
+    "description": "Creates a copy of the first curve member's element from its analytical member with CreateElementsFromAnalyticalMembers. Needs at least one analytical curve member; the member is passed on as GetAnalyticalMemberDetails returns it, so the new beam or column lies on top of the original. Reading the members of the current view requires Archicad 27 or later.",
+    "code": "\"\"\"Creates a copy of the first curve member's element from its analytical member with CreateElementsFromAnalyticalMembers.\n\nNeeds at least one analytical curve member; the member is passed on as GetAnalyticalMemberDetails returns it, so the\nnew beam or column lies on top of the original. Reading the members of the current view requires Archicad 27 or later.\n\"\"\"\nimport aclib\n\ncurveMembers = aclib.RunTapirCommand ('GetAnalyticalMembers', {})['curveMembers']\nif not curveMembers:\n    raise SystemExit ('No analytical curve member in the current view.')\ndetails = aclib.RunTapirCommand ('GetAnalyticalMemberDetails', {'elements': curveMembers[:1]})['analyticalMembers'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateElementsFromAnalyticalMembers', {\n    'members': [{'curveMember': details['curveMember']}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateElementsFromAnalyticalMembers"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "GuidId": {
+   "type": "object",
+   "description": "Identifier.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Coordinate3D": {
+   "type": "object",
+   "description": "3D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    },
+    "z": {
+     "type": "number",
+     "description": "Z value of the coordinate. 0 when left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "ConvertedAnalyticalLink": {
+   "type": "object",
+   "properties": {
+    "link": {
+     "$ref": "#/AnalyticalLink"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "link"
+   ]
+  },
+  "AnalyticalLinkDetails": {
+   "type": "object",
+   "properties": {
+    "link": {
+     "$ref": "#/AnalyticalLink"
+    },
+    "geometry": {
+     "$ref": "#/AnalyticalLinkGeometry"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "link",
+    "geometry"
+   ]
+  },
+  "AnalyticalSurfaceLoadDetails": {
+   "type": "object",
+   "properties": {
+    "layerIndex": {
+     "type": "integer",
+     "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+    },
+    "surfaceLoad": {
+     "$ref": "#/AnalyticalSurfaceLoad"
+    },
+    "customData": {
+     "$ref": "#/AnalyticalSurfaceLoadCustomData"
+    },
+    "geometry": {
+     "$ref": "#/AnalyticalSurfaceLoadCustomData"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "layerIndex",
+    "surfaceLoad",
+    "customData",
+    "geometry"
+   ]
+  },
+  "AnalyticalEdgeLoadDetails": {
+   "type": "object",
+   "properties": {
+    "layerIndex": {
+     "type": "integer",
+     "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+    },
+    "edgeLoad": {
+     "$ref": "#/AnalyticalEdgeLoad"
+    },
+    "customData": {
+     "$ref": "#/AnalyticalEdgeLoadCustomData"
+    },
+    "geometry": {
+     "$ref": "#/AnalyticalEdgeLoadCustomData"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "layerIndex",
+    "edgeLoad",
+    "customData",
+    "geometry"
+   ]
+  },
+  "AnalyticalPointLoadDetails": {
+   "type": "object",
+   "properties": {
+    "layerIndex": {
+     "type": "integer",
+     "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+    },
+    "pointLoad": {
+     "$ref": "#/AnalyticalPointLoad"
+    },
+    "geometry": {
+     "$ref": "#/AnalyticalPointLoadGeometry"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "layerIndex",
+    "pointLoad",
+    "geometry"
+   ]
+  },
+  "ElementFromAnalyticalMemberData": {
+   "type": "object",
+   "properties": {
+    "curveMember": {
+     "$ref": "#/AnalyticalCurveMember",
+     "description": "A curve member, creating a beam or a column."
+    },
+    "surfaceMember": {
+     "$ref": "#/AnalyticalSurfaceMember",
+     "description": "A surface member, creating a wall, a slab or a roof."
+    },
+    "segmentedSurfaceMembers": {
+     "type": "array",
+     "description": "The segments of a segmented surface member (a curved wall), creating one element.",
+     "items": {
+      "$ref": "#/AnalyticalSurfaceMember"
+     },
+     "minItems": 1
+    },
+    "favoriteName": {
+     "type": "string",
+     "description": "The name of the favorite whose settings the new element gets."
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "curveMember"
+     ]
+    },
+    {
+     "required": [
+      "surfaceMember"
+     ]
+    },
+    {
+     "required": [
+      "segmentedSurfaceMembers"
+     ]
+    }
+   ]
+  },
+  "ElementFromAnalyticalMember": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "idMapping": {
+     "$ref": "#/AnalyticalImportIdMapping"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "AnalyticalMemberType": {
+   "type": "string",
+   "description": "The analytical member type of an element.",
+   "enum": [
+    "Unknown",
+    "Beam",
+    "Column",
+    "Roof",
+    "Slab",
+    "Wall"
+   ]
+  },
+  "AnalyticalNode": {
+   "type": "object",
+   "description": "A node of the Structural Analytical Model.",
+   "properties": {
+    "nodeId": {
+     "type": "integer",
+     "description": "The identifier of the node."
+    },
+    "coord": {
+     "$ref": "#/Coordinate3D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "nodeId",
+    "coord"
+   ]
+  },
+  "AnalyticalCurve": {
+   "type": "object",
+   "description": "A curve of the Structural Analytical Model.",
+   "properties": {
+    "type": {
+     "$ref": "#/AnalyticalCurveType"
+    },
+    "begNode": {
+     "$ref": "#/AnalyticalNode"
+    },
+    "endNode": {
+     "$ref": "#/AnalyticalNode"
+    },
+    "midCoords": {
+     "type": "array",
+     "description": "The points between the start and the end of the curve.",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begNode",
+    "endNode",
+    "midCoords"
+   ]
+  },
+  "AnalyticalCrossSectionType": {
+   "type": "string",
+   "enum": [
+    "Rectangle",
+    "Circle",
+    "Attribute",
+    "Custom"
+   ]
+  },
+  "AnalyticalProfileParameter": {
+   "type": "object",
+   "properties": {
+    "parameterId": {
+     "$ref": "#/GuidId"
+    },
+    "value": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "parameterId",
+    "value"
+   ]
+  },
+  "AnalyticalCrossSectionAlignment": {
+   "type": "string",
+   "description": "The alignment of the cross section. Archicad 26 and newer.",
+   "enum": [
+    "TopLeft",
+    "Top",
+    "TopRight",
+    "Left",
+    "Center",
+    "Right",
+    "BottomLeft",
+    "Bottom",
+    "BottomRight",
+    "None"
+   ]
+  },
+  "AnalyticalCurveType": {
+   "type": "string",
+   "description": "The type of the curve. Bezier exists from Archicad 26.",
+   "enum": [
+    "Line",
+    "Arc",
+    "Spline",
+    "Bezier",
+    "Ellipse"
+   ]
+  },
+  "AnalyticalCurveMemberFEMType": {
+   "type": "string",
+   "enum": [
+    "Standard",
+    "AxialForceOnly",
+    "CompressionOnly",
+    "TensionOnly"
+   ]
+  },
+  "AnalyticalVaryingSegment": {
+   "type": "object",
+   "properties": {
+    "begProfile": {
+     "$ref": "#/AnalyticalCrossSection"
+    },
+    "endProfile": {
+     "$ref": "#/AnalyticalCrossSection",
+     "description": "Only for a tapered segment."
+    },
+    "span": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begProfile",
+    "span"
+   ]
+  },
+  "AnalyticalEdgeLoadSettings": {
+   "type": "object",
+   "properties": {
+    "loadCaseId": {
+     "$ref": "#/GuidId",
+     "description": "The load case the load belongs to."
+    },
+    "loadForceType": {
+     "$ref": "#/AnalyticalLoadForceType"
+    },
+    "loadDistributionType": {
+     "$ref": "#/AnalyticalLoadDistributionType"
+    },
+    "coordinateSystemType": {
+     "$ref": "#/AnalyticalCoordSysDirection"
+    },
+    "startValue": {
+     "$ref": "#/Coordinate3D"
+    },
+    "endValue": {
+     "$ref": "#/Coordinate3D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "loadCaseId",
+    "loadForceType",
+    "loadDistributionType",
+    "coordinateSystemType",
+    "startValue",
+    "endValue"
+   ]
+  },
+  "AnalyticalLoadDistributionType": {
+   "type": "string",
+   "description": "Whether the load is the same along the edge or changes from the start value to the end value.",
+   "enum": [
+    "Uniform",
+    "Trapezoid"
+   ]
+  },
+  "AnalyticalElementPartId": {
+   "type": "object",
+   "properties": {
+    "memberGuid": {
+     "$ref": "#/GuidId"
+    },
+    "contourIndex": {
+     "type": "integer"
+    },
+    "edgeOrVertexIndex": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "memberGuid",
+    "contourIndex",
+    "edgeOrVertexIndex"
+   ]
+  },
+  "AnalyticalLinkSettings": {
+   "type": "object",
+   "properties": {
+    "geometry": {
+     "$ref": "#/AnalyticalLinkGeometryType"
+    },
+    "type": {
+     "$ref": "#/AnalyticalLinkType"
+    },
+    "rigidSettings": {
+     "$ref": "#/AnalyticalRigidLinkSettings"
+    },
+    "springSettings": {
+     "$ref": "#/AnalyticalSpringLinkSettings"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "geometry",
+    "type",
+    "rigidSettings",
+    "springSettings"
+   ]
+  },
+  "AnalyticalLinkGeometryType": {
+   "type": "string",
+   "enum": [
+    "Link1D",
+    "Link2D"
+   ]
+  },
+  "AnalyticalLinkType": {
+   "type": "string",
+   "enum": [
+    "Rigid",
+    "Spring"
+   ]
+  },
+  "AnalyticalRigidLinkSettings": {
+   "type": "object",
+   "properties": {
+    "startConnectionType": {
+     "$ref": "#/AnalyticalLinkConnectionType"
+    },
+    "endConnectionType": {
+     "$ref": "#/AnalyticalLinkConnectionType"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "startConnectionType",
+    "endConnectionType"
+   ]
+  },
+  "AnalyticalLinkConnectionType": {
+   "type": "string",
+   "enum": [
+    "RigidConnection",
+    "HingeConnection"
+   ],
+   "description": "The connection type at an end of an analytical rigid link."
+  },
+  "AnalyticalSpringLinkSettings": {
+   "type": "object",
+   "properties": {
+    "direction": {
+     "$ref": "#/AnalyticalCoordSysDirection"
+    },
+    "translation": {
+     "$ref": "#/AnalyticalSpringTranslation"
+    },
+    "rotation": {
+     "$ref": "#/AnalyticalSpringRotation"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "direction",
+    "translation",
+    "rotation"
+   ]
+  },
+  "AnalyticalSpringTranslation": {
+   "type": "object",
+   "properties": {
+    "kxType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "kxValue": {
+     "type": "number"
+    },
+    "kyType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "kyValue": {
+     "type": "number"
+    },
+    "kzType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "kzValue": {
+     "type": "number"
+    },
+    "resistanceFx": {
+     "type": "boolean"
+    },
+    "fxValue": {
+     "type": "number"
+    },
+    "resistanceFy": {
+     "type": "boolean"
+    },
+    "fyValue": {
+     "type": "number"
+    },
+    "resistanceFz": {
+     "type": "boolean"
+    },
+    "fzValue": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kxType",
+    "kyType",
+    "kzType"
+   ]
+  },
+  "AnalyticalSpringRotation": {
+   "type": "object",
+   "properties": {
+    "kxxType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "kxxValue": {
+     "type": "number"
+    },
+    "kyyType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "kyyValue": {
+     "type": "number"
+    },
+    "kzzType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "kzzValue": {
+     "type": "number"
+    },
+    "resistanceMx": {
+     "type": "boolean"
+    },
+    "mxValue": {
+     "type": "number"
+    },
+    "resistanceMy": {
+     "type": "boolean"
+    },
+    "myValue": {
+     "type": "number"
+    },
+    "resistanceMz": {
+     "type": "boolean"
+    },
+    "mzValue": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kxxType",
+    "kyyType",
+    "kzzType"
+   ]
+  },
+  "AnalyticalMemberPartRefType": {
+   "type": "string",
+   "enum": [
+    "BegVertex",
+    "EndVertex",
+    "CustomVertex",
+    "Edge",
+    "RatioEdge",
+    "Surface",
+    "CustomSurface",
+    "CustomEdge"
+   ]
+  },
+  "AnalyticalCustomVertexData": {
+   "type": "object",
+   "description": "The point of a CustomVertex.",
+   "properties": {
+    "customVertexCoord": {
+     "$ref": "#/Coordinate3D"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalRatioEdgeData": {
+   "type": "object",
+   "description": "The part of the edge of a RatioEdge.",
+   "properties": {
+    "ratioStart": {
+     "type": "number"
+    },
+    "ratioEnd": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalPointLoadSettings": {
+   "type": "object",
+   "properties": {
+    "loadCaseId": {
+     "$ref": "#/GuidId",
+     "description": "The load case the load belongs to."
+    },
+    "loadForceType": {
+     "$ref": "#/AnalyticalLoadForceType"
+    },
+    "coordinateSystemType": {
+     "$ref": "#/AnalyticalCoordSysDirection"
+    },
+    "xValue": {
+     "type": "number"
+    },
+    "yValue": {
+     "type": "number"
+    },
+    "zValue": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "loadCaseId",
+    "loadForceType",
+    "coordinateSystemType",
+    "xValue",
+    "yValue",
+    "zValue"
+   ]
+  },
+  "AnalyticalSupportSettings": {
+   "type": "object",
+   "properties": {
+    "supportType": {
+     "$ref": "#/AnalyticalSupportType"
+    },
+    "supportValues": {
+     "$ref": "#/AnalyticalSupportValues"
+    },
+    "coordinateSystem": {
+     "$ref": "#/AnalyticalCoordSysDirection"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "supportType",
+    "supportValues",
+    "coordinateSystem"
+   ]
+  },
+  "AnalyticalSupportType": {
+   "type": "string",
+   "enum": [
+    "SimplePoint",
+    "SingleLine",
+    "Surface"
+   ]
+  },
+  "AnalyticalSupportValues": {
+   "type": "object",
+   "description": "The rigidity and the value of the three translations and the three rotations.",
+   "properties": {
+    "xType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "xValue": {
+     "type": "number"
+    },
+    "yType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "yValue": {
+     "type": "number"
+    },
+    "zType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "zValue": {
+     "type": "number"
+    },
+    "rxType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "rxValue": {
+     "type": "number"
+    },
+    "ryType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "ryValue": {
+     "type": "number"
+    },
+    "rzType": {
+     "$ref": "#/AnalyticalRigidityType"
+    },
+    "rzValue": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "xType",
+    "yType",
+    "zType",
+    "rxType",
+    "ryType",
+    "rzType"
+   ]
+  },
+  "AnalyticalSurfaceLoadSettings": {
+   "type": "object",
+   "properties": {
+    "loadCaseId": {
+     "$ref": "#/GuidId",
+     "description": "The load case the load belongs to."
+    },
+    "coordinateSystemType": {
+     "$ref": "#/AnalyticalCoordSysDirection"
+    },
+    "xValue": {
+     "type": "number"
+    },
+    "yValue": {
+     "type": "number"
+    },
+    "zValue": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "loadCaseId",
+    "coordinateSystemType",
+    "xValue",
+    "yValue",
+    "zValue"
+   ]
+  },
+  "AnalyticalSurface": {
+   "type": "object",
+   "properties": {
+    "surfaceType": {
+     "$ref": "#/AnalyticalSurfaceType"
+    },
+    "planeSurface": {
+     "$ref": "#/AnalyticalPlaneSurface"
+    },
+    "cylinderSurface": {
+     "$ref": "#/AnalyticalCylinderSurface"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalSurfaceType": {
+   "type": "string",
+   "enum": [
+    "Plane",
+    "Cylinder"
+   ]
+  },
+  "AnalyticalPlaneSurface": {
+   "type": "object",
+   "properties": {
+    "basePoint": {
+     "$ref": "#/Coordinate3D"
+    },
+    "normalVector": {
+     "$ref": "#/Coordinate3D"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalCylinderSurface": {
+   "type": "object",
+   "properties": {
+    "basePoint": {
+     "$ref": "#/Coordinate3D"
+    },
+    "axisDirection": {
+     "$ref": "#/Coordinate3D"
+    },
+    "referenceRay": {
+     "$ref": "#/Coordinate3D"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalHoleContour": {
+   "type": "object",
+   "properties": {
+    "contour": {
+     "type": "array",
+     "items": {
+      "$ref": "#/AnalyticalCurve"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "contour"
+   ]
+  },
+  "AnalyticalSurfaceMemberFEMType": {
+   "type": "string",
+   "enum": [
+    "Plate",
+    "Wall",
+    "Shell"
+   ]
+  },
+  "AnalyticalPointLoadGeometry": {
+   "type": "object",
+   "properties": {
+    "coordinate": {
+     "$ref": "#/Coordinate3D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinate"
+   ]
+  },
+  "AnalyticalImportMapping": {
+   "type": "object",
+   "properties": {
+    "elemPartId": {
+     "$ref": "#/AnalyticalElementPartId"
+    },
+    "memberPartRef": {
+     "$ref": "#/AnalyticalMemberPartRef"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elemPartId",
+    "memberPartRef"
+   ]
+  },
+  "AnalyticalCrossSection": {
+   "type": "object",
+   "description": "The cross section of a curve member. The profile image of Archicad 26 and newer is not returned.",
+   "properties": {
+    "crossSectionType": {
+     "$ref": "#/AnalyticalCrossSectionType"
+    },
+    "width": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number"
+    },
+    "veneerThickness": {
+     "type": "number"
+    },
+    "profileAttrIndex": {
+     "type": "integer",
+     "description": "The attribute index of the profile."
+    },
+    "materialAttrIndices": {
+     "type": "array",
+     "description": "The attribute indices of the materials of the cross section.",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "profileParameters": {
+     "type": "array",
+     "description": "The parameters of the profile.",
+     "items": {
+      "$ref": "#/AnalyticalProfileParameter"
+     }
+    },
+    "alignment": {
+     "$ref": "#/AnalyticalCrossSectionAlignment"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalCurveMember": {
+   "type": "object",
+   "description": "A curve member (beam, column) of the Structural Analytical Model.",
+   "properties": {
+    "analyticalMemberType": {
+     "$ref": "#/AnalyticalMemberType"
+    },
+    "elemGuid": {
+     "$ref": "#/GuidId"
+    },
+    "crossSection": {
+     "$ref": "#/AnalyticalCrossSection"
+    },
+    "curve": {
+     "$ref": "#/AnalyticalCurve"
+    },
+    "internalNodes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/AnalyticalNode"
+     }
+    },
+    "rotationAngle": {
+     "type": "number"
+    },
+    "ey": {
+     "type": "number"
+    },
+    "eyVector": {
+     "$ref": "#/Coordinate3D"
+    },
+    "ez": {
+     "type": "number"
+    },
+    "ezVector": {
+     "$ref": "#/Coordinate3D"
+    },
+    "layerAttrIndex": {
+     "type": "integer",
+     "description": "The attribute index of the layer."
+    },
+    "FEMType": {
+     "$ref": "#/AnalyticalCurveMemberFEMType"
+    },
+    "varyingSegmentList": {
+     "type": "array",
+     "description": "The segments of a member with varying cross section. Archicad 26 and newer.",
+     "items": {
+      "$ref": "#/AnalyticalVaryingSegment"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalSurfaceMember": {
+   "type": "object",
+   "description": "A surface member (wall, slab, roof) or a segment of one of the Structural Analytical Model.",
+   "properties": {
+    "analyticalMemberType": {
+     "$ref": "#/AnalyticalMemberType"
+    },
+    "elemGuid": {
+     "$ref": "#/GuidId"
+    },
+    "surface": {
+     "$ref": "#/AnalyticalSurface"
+    },
+    "contour": {
+     "type": "array",
+     "description": "The curves of the outer contour.",
+     "items": {
+      "$ref": "#/AnalyticalCurve"
+     }
+    },
+    "holeContours": {
+     "type": "array",
+     "description": "The contours of the holes.",
+     "items": {
+      "$ref": "#/AnalyticalHoleContour"
+     }
+    },
+    "internalNodes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/AnalyticalNode"
+     }
+    },
+    "thickness": {
+     "type": "number"
+    },
+    "lcsXVector": {
+     "$ref": "#/Coordinate3D",
+     "description": "The X axis of the local coordinate system. Archicad 26 and newer."
+    },
+    "ez": {
+     "type": "number"
+    },
+    "ezVector": {
+     "$ref": "#/Coordinate3D"
+    },
+    "materialAttrIndex": {
+     "type": "integer",
+     "description": "The attribute index of the material."
+    },
+    "layerAttrIndex": {
+     "type": "integer",
+     "description": "The attribute index of the layer."
+    },
+    "FEMType": {
+     "$ref": "#/AnalyticalSurfaceMemberFEMType"
+    },
+    "groupId": {
+     "$ref": "#/GuidId"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalInternalMemberPartId": {
+   "type": "object",
+   "description": "Identifies a part of an analytical member by its contour, edge or vertex and edge fragment.",
+   "properties": {
+    "contourIdx": {
+     "type": "integer"
+    },
+    "edgeOrVertexIdx": {
+     "type": "integer"
+    },
+    "edgeFragmentIndex": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AnalyticalMemberPartRef": {
+   "type": "object",
+   "description": "A reference to a part (vertex, edge or surface) of an analytical member. partId, customVertexData and ratioEdgeData are zero when left out.",
+   "properties": {
+    "elemGuid": {
+     "$ref": "#/GuidId",
+     "description": "The element of the analytical member."
+    },
+    "partRefType": {
+     "$ref": "#/AnalyticalMemberPartRefType"
+    },
+    "partId": {
+     "$ref": "#/AnalyticalInternalMemberPartId"
+    },
+    "customVertexData": {
+     "$ref": "#/AnalyticalCustomVertexData"
+    },
+    "ratioEdgeData": {
+     "$ref": "#/AnalyticalRatioEdgeData"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elemGuid",
+    "partRefType"
+   ]
+  },
+  "AnalyticalRigidityType": {
+   "type": "string",
+   "description": "The rigidity of a degree of freedom of a release.",
+   "enum": [
+    "Free",
+    "Rigid",
+    "Custom",
+    "RigidCompressionOnly",
+    "RigidTensionOnly",
+    "CustomCompressionOnly",
+    "CustomTensionOnly"
+   ]
+  },
+  "AnalyticalCoordSysDirection": {
+   "type": "string",
+   "description": "Whether the values are in the global or in the local coordinate system.",
+   "enum": [
+    "Global",
+    "Local"
+   ]
+  },
+  "AnalyticalSupport": {
+   "type": "object",
+   "description": "An analytical support: its settings and the member part it supports. Every rigidity type is required; a value left out is 0.",
+   "properties": {
+    "supportSettings": {
+     "$ref": "#/AnalyticalSupportSettings"
+    },
+    "supportedMemberPartRef": {
+     "$ref": "#/AnalyticalMemberPartRef"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "supportSettings",
+    "supportedMemberPartRef"
+   ]
+  },
+  "AnalyticalLink": {
+   "type": "object",
+   "description": "An analytical link: its settings and the member parts it connects. The rigid and the spring settings are both required, whichever type the link has. Every rigidity type is required; a value left out is 0 and a resistance left out is false.",
+   "properties": {
+    "linkSettings": {
+     "$ref": "#/AnalyticalLinkSettings"
+    },
+    "startElementPartRef": {
+     "$ref": "#/AnalyticalMemberPartRef"
+    },
+    "endElementPartRef": {
+     "$ref": "#/AnalyticalMemberPartRef"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "linkSettings",
+    "startElementPartRef",
+    "endElementPartRef"
+   ]
+  },
+  "AnalyticalLinkGeometry": {
+   "type": "object",
+   "description": "The geometry of an analytical link in a Structural Analytical Model.",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "$ref": "#/Coordinate3D"
+     }
+    },
+    "translationStiffnessVector": {
+     "$ref": "#/Coordinate3D"
+    },
+    "rotationStiffnessVector": {
+     "$ref": "#/Coordinate3D"
+    },
+    "curves": {
+     "type": "array",
+     "items": {
+      "$ref": "#/AnalyticalCurve"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates",
+    "translationStiffnessVector",
+    "rotationStiffnessVector",
+    "curves"
+   ]
+  },
+  "AnalyticalLoadForceType": {
+   "type": "string",
+   "description": "Whether the load is a force or a moment.",
+   "enum": [
+    "Force",
+    "Moment"
+   ]
+  },
+  "AnalyticalPointLoad": {
+   "type": "object",
+   "description": "An analytical point load: its settings and the member part it loads.",
+   "properties": {
+    "loadSettings": {
+     "$ref": "#/AnalyticalPointLoadSettings"
+    },
+    "loadedMemberPartRef": {
+     "$ref": "#/AnalyticalMemberPartRef"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "loadSettings",
+    "loadedMemberPartRef"
+   ]
+  },
+  "AnalyticalEdgeLoad": {
+   "type": "object",
+   "description": "An analytical edge load: its settings and the member part it loads.",
+   "properties": {
+    "loadSettings": {
+     "$ref": "#/AnalyticalEdgeLoadSettings"
+    },
+    "loadedMemberPartRef": {
+     "$ref": "#/AnalyticalMemberPartRef"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "loadSettings",
+    "loadedMemberPartRef"
+   ]
+  },
+  "AnalyticalSurfaceLoad": {
+   "type": "object",
+   "description": "An analytical surface load: its settings and the member part it loads.",
+   "properties": {
+    "loadSettings": {
+     "$ref": "#/AnalyticalSurfaceLoadSettings"
+    },
+    "loadedMemberPartRef": {
+     "$ref": "#/AnalyticalMemberPartRef"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "loadSettings",
+    "loadedMemberPartRef"
+   ]
+  },
+  "AnalyticalEdgeLoadCustomData": {
+   "type": "object",
+   "description": "The curve of an analytical edge load on a CustomEdge part. CreateAnalyticalLoads needs at least one curve for such a load, and refuses a curve or contour for a load on any other part, which it creates without custom data (#3650).",
+   "properties": {
+    "curve": {
+     "type": "array",
+     "items": {
+      "$ref": "#/AnalyticalCurve"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "curve"
+   ]
+  },
+  "AnalyticalSurfaceLoadCustomData": {
+   "type": "object",
+   "description": "The contour of an analytical surface load on a CustomSurface part. CreateAnalyticalLoads needs at least one curve for such a load, and refuses a curve or contour for a load on any other part, which it creates without custom data (#3650).",
+   "properties": {
+    "contour": {
+     "type": "array",
+     "items": {
+      "$ref": "#/AnalyticalCurve"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "contour"
+   ]
+  },
+  "AnalyticalImportMappingTable": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/AnalyticalImportMapping"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "items"
+   ]
+  },
+  "AnalyticalImportIdMapping": {
+   "type": "object",
+   "description": "Maps the edges and vertices of the given surface member to the parts of the new element. Archicad 26 and newer.",
+   "properties": {
+    "edges": {
+     "$ref": "#/AnalyticalImportMappingTable"
+    },
+    "vertices": {
+     "$ref": "#/AnalyticalImportMappingTable"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "edges",
+    "vertices"
+   ]
+  }
+ }
+}

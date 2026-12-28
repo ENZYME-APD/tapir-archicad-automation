@@ -59,7 +59,9 @@ ELEMENT_ID = "Element ID"
 
 def clockwise_from_north(origin: tuple[float, float], point: tuple[float, float]) -> float:
     """ The angle of point seen from origin, 0 to the north (+y), growing clockwise. """
-    return math.atan2(point[0] - origin[0], point[1] - origin[1]) % (2 * math.pi)
+    angle = math.atan2(point[0] - origin[0], point[1] - origin[1]) % (2 * math.pi)
+    # a point exactly to the north can come out a rounding error to the west of it, which would make it the last
+    return 0.0 if 2 * math.pi - angle < 1e-6 else angle
 
 
 def fill_pattern(pattern: str, values: dict[str, str]) -> str:

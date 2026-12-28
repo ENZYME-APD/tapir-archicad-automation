@@ -1,0 +1,269 @@
+{
+  "title": "ModifyCurtainWallClasses: add panel classes with a library part, as for door panels, change the library part of a class, read back on the panels (#4467); Archicad keeps no Generic panel class, so that is refused and put back (#4546)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "create a one-segment curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [{"x": 1467.0, "y": 1467.0}, {"x": 1473.0, "y": 1467.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [1.5], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [1.5], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "its panel classes as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "save": {
+        "classNamesBefore": "detailsOfElements[0].details.panelClasses[*].className",
+        "firstClassName": "detailsOfElements[0].details.panelClasses[0].className",
+        "firstLib": "detailsOfElements[0].details.panelClasses[0].libraryPartIndex",
+        "firstLibName": "detailsOfElements[0].details.panelClasses[0].libraryPartName"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].hasLibraryPart", "eq": true, "name": "panel class 1 is a library part panel" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].libraryPartIndex", "gt": 0, "name": "GetDetailsOfElements gives the index of its library part" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].libraryPartName", "exists": true, "name": "and the name of its library part" }
+      ]
+    },
+    {
+      "id": "its panels",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "save": { "p0": "subelements[0].cWallPanels[0].elementId.guid", "p1": "subelements[0].cWallPanels[1].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallPanels[1].elementId.guid", "exists": true, "name": "the curtain wall has two panels or more" }
+      ]
+    },
+    {
+      "id": "the subtype of the library part of class 1",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [{"index": "${firstLib}"}] },
+      "save": { "panelSubtype": "libraryParts[0].parentUnId" },
+      "expect": [
+        { "path": "libraryParts[0].parentUnId", "exists": true, "name": "the curtain wall panel subtype" }
+      ]
+    },
+    {
+      "id": "a panel library part of the check's own",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [{"name": "Tapir Check Panel 4467", "parentId": "${panelSubtype}", "path": "TapirCheckPanel4467/Tapir Check Panel 4467.gsm", "script3D": "BLOCK A, 0.03, ZZYZX"}],
+        "overwriteExisting": true
+      },
+      "save": { "ownLib": "libraryParts[0].index" },
+      "expect": [
+        { "path": "libraryParts[0].index", "gt": 0, "name": "the library part is created and loaded" }
+      ]
+    },
+    {
+      "id": "Archicad keeps no Generic panel class: adding one and changing one is refused",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "addPanelClasses": [{"newClassName": "Tapir Generic Panel 4467", "copyOfClassIndex": 1, "panelType": "Generic", "thickness": 0.03}]
+          },
+          { "elementId": {"guid": "${cw}"}, "panelClasses": [{"classIndex": 1, "panelType": "Generic"}] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the added class is refused" },
+        { "path": "executionResults[0].error.message", "contains": "did not keep the panel type Generic", "name": "the added class: the error names the panel type" },
+        { "path": "executionResults[0].error.message", "contains": "The curtain wall was put back as it was.", "name": "the added class: the curtain wall is put back" },
+        { "path": "executionResults[1].success", "eq": false, "name": "the changed class is refused" },
+        { "path": "executionResults[1].error.message", "contains": "did not keep the panel type Generic", "name": "the changed class: the error names the panel type" },
+        { "path": "executionResults[1].error.message", "contains": "The curtain wall was put back as it was.", "name": "the changed class: the curtain wall is put back" }
+      ]
+    },
+    {
+      "id": "the refused Generic classes changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses", "len": "count(${classNamesBefore})", "name": "no panel class more" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].className", "eq": "${firstClassName}", "name": "class 1 keeps its name" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].hasLibraryPart", "eq": true, "name": "class 1 is still a library part panel" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].libraryPartIndex", "eq": "${firstLib}", "name": "of the same library part" }
+      ]
+    },
+    {
+      "id": "the reported case: add a panel class with a library part given by its name, 30 mm",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "addPanelClasses": [{"newClassName": "Tapir Own Part Panel 4467", "copyOfClassIndex": 1, "libraryPartName": "Tapir Check Panel 4467", "thickness": 0.03}]
+          }
+        ]
+      },
+      "save": { "ownIdx": "executionResults[0].addedPanelClasses[0].classIndex" },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the class is added and read back" },
+        { "path": "executionResults[0].addedPanelClasses[0].className", "eq": "Tapir Own Part Panel 4467", "name": "the answer names the new class" },
+        { "path": "executionResults[0].addedPanelClasses[0].classIndex", "gt": 1, "name": "numbered after class 1" }
+      ]
+    },
+    {
+      "id": "the panel classes after the class was added",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses", "len": "count(${classNamesBefore}) + 1", "name": "one panel class more" },
+        { "path": "detailsOfElements[0].details.panelClasses[*].className", "contains": "Tapir Own Part Panel 4467", "name": "the new class is listed by its name" },
+        { "path": "detailsOfElements[0].details.panelClasses[*].libraryPartName", "contains": "Tapir Check Panel 4467", "name": "with its library part" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].className", "eq": "${firstClassName}", "name": "class 1 keeps its name" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].libraryPartIndex", "eq": "${firstLib}", "name": "class 1 keeps its library part" }
+      ]
+    },
+    {
+      "id": "put the first panel in the new class",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p0}"}, "classIndex": "${ownIdx}"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the new class index is taken by a panel" }
+      ]
+    },
+    {
+      "id": "the first panel in the new class",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p0}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classIndex", "eq": "${ownIdx}", "name": "the panel is in the new class" },
+        { "path": "detailsOfElements[0].details.className", "eq": "Tapir Own Part Panel 4467", "name": "with its name" },
+        { "path": "detailsOfElements[0].details.hasLibraryPart", "eq": true, "name": "the panel is a library part object" },
+        { "path": "detailsOfElements[0].details.libraryPartIndex", "eq": "${ownLib}", "name": "of the library part of the class" }
+      ]
+    },
+    {
+      "id": "add a second class: copy of the new class by its name, with the library part of class 1 by its index",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "addPanelClasses": [{"newClassName": "Tapir Library Part Panel 4467", "copyOfClassName": "Tapir Own Part Panel 4467", "libraryPartIndex": "${firstLib}"}]
+          }
+        ]
+      },
+      "save": { "libIdx": "executionResults[0].addedPanelClasses[0].classIndex" },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the second class is added and read back" },
+        { "path": "executionResults[0].addedPanelClasses[0].classIndex", "gt": "${ownIdx}", "name": "numbered after the first one" }
+      ]
+    },
+    {
+      "id": "put the second panel in the library part class",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p1}"}, "classIndex": "${libIdx}"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the library part class index is taken by a panel" }
+      ]
+    },
+    {
+      "id": "the second panel in the library part class",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classIndex", "eq": "${libIdx}", "name": "the panel is in the library part class" },
+        { "path": "detailsOfElements[0].details.className", "eq": "Tapir Library Part Panel 4467", "name": "with its name" },
+        { "path": "detailsOfElements[0].details.hasLibraryPart", "eq": true, "name": "the panel is a library part object" },
+        { "path": "detailsOfElements[0].details.libraryPartIndex", "eq": "${firstLib}", "name": "of the library part given" }
+      ]
+    },
+    {
+      "id": "change the library part of the first new class by its name",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [{"elementId": {"guid": "${cw}"}, "panelClasses": [{"classIndex": "${ownIdx}", "libraryPartName": "${firstLibName}"}]}]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the library part of the class is changed and read back" }
+      ]
+    },
+    {
+      "id": "the first panel after its class got another library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p0}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classIndex", "eq": "${ownIdx}", "name": "the panel is still in its class" },
+        { "path": "detailsOfElements[0].details.hasLibraryPart", "eq": true, "name": "the panel is still a library part object" },
+        { "path": "detailsOfElements[0].details.libraryPartIndex", "eq": "${firstLib}", "name": "of the new library part of its class" }
+      ]
+    },
+    {
+      "id": "the class itself after the change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "save": { "classNamesAfter": "detailsOfElements[0].details.panelClasses[*].className" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses", "len": "count(${classNamesBefore}) + 2", "name": "two panel classes more" },
+        { "path": "detailsOfElements[0].details.panelClasses[*].libraryPartName", "contains": "${firstLibName}", "name": "the library part is listed by its name" }
+      ]
+    },
+    {
+      "id": "bad inputs",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": {"guid": "${cw}"}, "addPanelClasses": [{"newClassName": "Tapir Missing Part 4467", "libraryPartName": "No Such Panel Part 4467"}] },
+          { "elementId": {"guid": "${cw}"}, "addPanelClasses": [{"newClassName": "${firstClassName}"}] },
+          { "elementId": {"guid": "${cw}"}, "addPanelClasses": [{"newClassName": "Tapir Twice 4467"}, {"newClassName": "Tapir Twice 4467"}] },
+          { "elementId": {"guid": "${cw}"}, "addPanelClasses": [{"newClassName": "Tapir Bad Copy 4467", "copyOfClassIndex": 99}] },
+          { "elementId": {"guid": "${cw}"}, "addPanelClasses": [{"newClassName": "Tapir Both 4467", "panelType": "Generic", "libraryPartIndex": "${firstLib}"}] },
+          { "elementId": {"guid": "${cw}"}, "panelClasses": [{"classIndex": 1, "libraryPartName": "No Such Panel Part 4467"}] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a library part that is not loaded refused" },
+        { "path": "executionResults[0].error.message", "contains": "No Such Panel Part 4467", "name": "the error names it" },
+        { "path": "executionResults[1].success", "eq": false, "name": "a class name the curtain wall has refused" },
+        { "path": "executionResults[2].success", "eq": false, "name": "the same new name twice refused" },
+        { "path": "executionResults[3].success", "eq": false, "name": "a class to copy the curtain wall does not have refused" },
+        { "path": "executionResults[4].success", "eq": false, "name": "a Generic class with a library part refused" },
+        { "path": "executionResults[5].success", "eq": false, "name": "a change to a library part that is not loaded refused" }
+      ]
+    },
+    {
+      "id": "the refused items changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses", "len": "count(${classNamesAfter})", "name": "no panel class added by a refused item" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].libraryPartIndex", "eq": "${firstLib}", "name": "class 1 keeps its library part" }
+      ]
+    }
+  ]
+}

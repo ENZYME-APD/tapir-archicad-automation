@@ -215,11 +215,16 @@ namespace TapirGrasshopperPlugin.Components.DesignToolsComponents
             }
         }
 
+        // The options lists of its plain inputs (FavoriteName lists the tool's favorites).
+        public override string OptionsCommand => CreateCommand;
+
+        public override string OptionsElementType => Table.ElementType;
+
         private IReadOnlyList<string> Groups => JsonGroups;
 
         private int FirstGroupIndex => FirstGeometryIndex + GeometryInputCount;
 
-        protected static string GroupParamName(
+        internal static string GroupParamName(
             string group)
         {
             // "Floor Plan and Section" -> FloorPlanAndSection_JSON

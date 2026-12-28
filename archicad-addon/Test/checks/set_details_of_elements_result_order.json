@@ -1,0 +1,68 @@
+{
+  "title": "SetDetailsOfElements returns its results in the order of the input, also with a door it has to handle first",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "a host wall and a wall of its own",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 706, "y": 700},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {"x": 700, "y": 705},
+            "endCoordinate": {"x": 706, "y": 705},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {"w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid"}
+    },
+    {
+      "id": "a door",
+      "command": "CreateDoors",
+      "params": {
+        "doorsData": [{"ownerWallId": {"guid": "${w1}"}, "centerOffset": 3.0, "sillHeight": 0, "width": 0.9, "height": 2.1}]
+      },
+      "save": {"door": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "the door and the wall change in one call: a wrong drawIndex, the door, an element that does not exist, a wall",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {"elementId": {"guid": "${w2}"}, "details": {"drawIndex": 99}},
+          {"elementId": {"guid": "${door}"}, "details": {"drawIndex": 0}},
+          {"elementId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}, "details": {"drawIndex": 3}},
+          {"elementId": {"guid": "${w2}"}, "details": {"drawIndex": 3}}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults", "len": 4, "name": "one result per item"},
+        {"path": "executionResults[0].success", "eq": false, "name": "item 1, the wrong drawIndex, is the error"},
+        {"path": "executionResults[1].success", "eq": true, "name": "item 2, the door, is the success"},
+        {
+          "path": "executionResults[2].success",
+          "eq": false,
+          "name": "item 3, the element that does not exist, is the error"
+        },
+        {"path": "executionResults[3].success", "eq": true, "name": "item 4, the wall, is the success"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "title": "Stairs: a placed tread cannot be made custom: SetElementFields fails naming isCustom, which reads back false (docs/limits, field coverage #3117). Archicad 29 and later, as GetElementFields and SetElementFields have no field table before",
+  "minTapir": "3.0.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "create a straight stair",
+      "command": "CreateStairs",
+      "params": { "stairsData": [{"baseLinePoints": [{"x": 800.0, "y": 810.0}, {"x": 806.0, "y": 810.0}], "zCoordinate": 0.0, "floorIndex": 0, "totalHeight": 2.8, "flightWidth": 1.2}] },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "its placed tread, riser and structure",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "save": { "t": "subelements[0].stairTreads[0].elementId.guid", "r": "subelements[0].stairRisers[0].elementId.guid", "st": "subelements[0].stairStructures[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].stairTreads[0].elementId.guid", "exists": true, "name": "the stair has treads" },
+        { "path": "subelements[0].stairRisers[0].elementId.guid", "exists": true, "name": "the stair has risers" },
+        { "path": "subelements[0].stairStructures[0].elementId.guid", "exists": true, "name": "the stair has structures" }
+      ]
+    },
+    {
+      "id": "SetElementFields: a placed tread cannot be made custom",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [{"elementId": {"guid": "${t}"}, "fields": {"isCustom": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "isCustom refused" },
+        { "path": "executionResults[0].error.message", "contains": "isCustom is false", "name": "placed tread: isCustom refused, the error names the field" }
+      ]
+    },
+    {
+      "id": "the placed tread is still not custom",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${t}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.isCustom", "eq": false, "name": "placed tread isCustom kept false"}]
+    }
+  ]
+}

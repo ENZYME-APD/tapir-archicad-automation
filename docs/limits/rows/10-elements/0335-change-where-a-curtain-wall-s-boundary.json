@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Change where a curtain wall&rsquo;s boundary frames sit or how its junctions are placed",
+    "de": "Die Lage der Randrahmen einer Vorhangfassade oder die Platzierung ihrer Verbindungselemente ändern",
+    "es": "Cambiar dónde se sitúan los montantes de borde de un muro cortina o cómo se colocan sus juntas",
+    "fr": "Changer la position des cadres de bordure d’un mur-rideau ou le placement de ses jonctions",
+    "hi": "किसी curtain wall के boundary frames की जगह या उसके junctions की placement बदलना",
+    "it": "Cambiare dove stanno i telai di bordo di una facciata continua o come sono posati i suoi giunti",
+    "ja": "カーテンウォールの境界フレームの位置やジャンクションの配置方法を変更する",
+    "zh": "修改幕墙边界框架的位置或其连接件的放置方式"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Change them in the curtain wall&rsquo;s settings in Archicad; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> reads them.",
+    "de": "Ändern Sie sie in den Einstellungen der Vorhangfassade in Archicad; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> liest sie.",
+    "es": "Cámbielos en la configuración del muro cortina en Archicad; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> los lee.",
+    "fr": "Changez-les dans les paramètres du mur-rideau dans Archicad ; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> les lit.",
+    "hi": "इन्हें Archicad में curtain wall की settings में बदलें; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> इन्हें पढ़ता है।",
+    "it": "Cambiateli nelle impostazioni della facciata continua in Archicad; <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> li legge.",
+    "ja": "Archicad のカーテンウォールの設定で変更してください。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> で読み取れます。",
+    "zh": "请在 Archicad 的幕墙设置中修改；<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 可读取它们。"
+  },
+  "evidence": "<code>boundaryFramePosition</code> and <code>placementMethod</code> of <code>API_CurtainWallType</code> (<code>APIdefs_Elements.h</code>) are not kept: on Archicad 30 neither <code>ACAPI_Element_Change</code> with their mask nor <code>ACAPI_Element_ChangeParameters</code> changed them, read back from the stored curtain wall, and the Curtain Wall tool defaults did not keep a new value either; Archicad 27 did not keep a new boundary frame position either. Written together with the boundary frames&rsquo; contour, the borders or the junction&rsquo;s library part they were not kept either. <a href=\"../archicad-addon/#ModifyCurtainWalls\">ModifyCurtainWalls</a> fails such an item naming the field.",
+  "issues": []
+}

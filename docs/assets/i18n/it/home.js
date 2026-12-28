@@ -201,5 +201,8 @@
     'Before': 'Prima',
     'After': 'Dopo',
     // What to do with each code box
-    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Salva come CountWalls.py in Documents/Tapir/custom-scripts'
+    'Save as CountWalls.py in Documents/Tapir/custom-scripts': 'Salva come CountWalls.py in Documents/Tapir/custom-scripts',
+    // Links to How Tapir works (dev/), the page for developers
+    'Working on Tapir itself? <a href="dev/">How Tapir works</a> follows each of these pieces into its code.':
+        'Lavori su Tapir stesso? <a href="dev/">Come funziona Tapir</a> segue ciascuno di questi pezzi fino al suo codice.',
 });

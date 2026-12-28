@@ -43,7 +43,7 @@ def describe(ac: dict) -> str:
     except RuntimeError as exc:
         loaded = str(exc)
     template = ac["blankTemplate"] or "NO TEMPLATE FOUND"
-    return f"  Archicad {ac['version']}: {ac['archicadExe']}\n    template: {template}\n    your Tapir: {loaded}"
+    return f"  Archicad {r.ac_id(ac)}: {ac['archicadExe']}\n    template: {template}\n    your Tapir: {loaded}"
 
 
 def pick_template(ac: dict, stored: str, yes: bool) -> str:
@@ -146,14 +146,18 @@ def run(config_path: Path | str, yes: bool, claude_skill: bool) -> int:
     for ac in found:
         print(describe(ac))
     usable = [a for a in found if a["blankTemplate"]]
-    chosen = ask("Which versions should the runner test? (comma-separated)",
-                 ",".join(a["version"] for a in usable), yes).replace(" ", "").split(",")
-    previous = {str(a["version"]): a for a in cfg.get("archicads", [])}
+    # "30", or "30 INT" and "30 GER" for one version in two languages (#4003); "30" picks both of those
+    chosen = {" ".join(c.upper().split()) for c in
+              ask("Which versions should the runner test? (comma-separated)",
+                  ", ".join(r.ac_id(a) for a in usable), yes).split(",")}
+    previous = {r.ac_id(a): a for a in cfg.get("archicads", [])}
     archicads = []
     for ac in usable:
-        if ac["version"] in chosen:
+        if ac["version"] in chosen or r.ac_id(ac) in chosen:
             entry = dict(ac, startTimeout=300, quitTimeout=180)
-            entry.update({k: v for k, v in previous.get(ac["version"], {}).items() if k not in ("archicadExe",)})
+            # an entry setup wrote before, with or without the language this Archicad now has
+            before = previous.get(r.ac_id(ac)) or (previous.get(ac["version"]) if not ac.get("language") else None)
+            entry.update({k: v for k, v in (before or {}).items() if k not in ("archicadExe", "language")})
             entry["blankTemplate"] = pick_template(ac, entry.get("blankTemplate") or "", yes)
             try:
                 swap = [] if entry.get("addonFile") else host.addon_list(ac).swap_files()

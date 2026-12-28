@@ -1,0 +1,24 @@
+{
+    "slug": "cut-and-fill",
+    "name": "Cut and Fill",
+    "summary": "Cut, fill and net volumes between the existing terrain and the proposed surface, per zone or area, drawn on the plan and saved to Excel or CSV.",
+    "category": "quantities-scheduling",
+    "tags": ["terrain", "mesh", "cut-and-fill", "excavation", "volumes", "site", "excel", "csv"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "CutAndFill.py",
+    "versions": [
+        {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.7.2",
+            "changelog": "A circle or part of a circle drawn as a polyline of two points and an arc is measured as a boundary; before, it was left out, and with other boundaries picked nothing said so. The status line now tells when a boundary without a closed outline is left out. Grid points that fall exactly on the line between two faces of a mesh always get the height of its top; at some positions of the site a row of them was measured to the underside of the mesh, which added a few cubic metres (12 m³ on a site of 20 x 20 m). Equal cut and fill are shown as balanced, not as -0.0 m³ of soil to take away."
+        },
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.7.2",
+            "changelog": "First version."
+        }
+    ]
+}

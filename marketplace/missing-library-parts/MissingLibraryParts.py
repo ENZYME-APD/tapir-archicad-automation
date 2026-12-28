@@ -36,12 +36,9 @@ CONFIRM_LIST_LENGTH = 25
 
 
 def _name_variants(name: str) -> set[str]:
-    """ A library part name as it is, in lowercase, and without its file extension. """
+    """ A library part name in lowercase, as it is and without its file extension ("Table 1.5" has none). """
     name = name.strip().lower()
-    variants = {name}
-    if "." in name:
-        variants.add(name.rsplit(".", 1)[0])
-    return variants
+    return {name, name.removesuffix(".gsm")}
 
 
 class MissingLibraryParts:
