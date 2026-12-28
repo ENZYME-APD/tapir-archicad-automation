@@ -1,0 +1,32 @@
+{
+ "title": "OpenSettingsDialog refuses an element type Archicad does not know with an error and opens no dialog (the dialogs themselves are untested: they wait for a user)",
+ "minTapir": "2.0.0",
+ "minArchicad": "28",
+ "steps": [
+  {
+   "id": "the settings dialog of an element type Archicad does not know opens nothing",
+   "command": "OpenSettingsDialog",
+   "creates": false,
+   "timeout": 15,
+   "params": {
+    "elementType": "Unknown"
+   },
+   "expect": [
+    {
+     "path": "error.code",
+     "exists": true,
+     "name": "refused"
+    },
+    {
+     "path": "error.message",
+     "eq": "Unknown elementType: Unknown."
+    },
+    {
+     "path": "cancelled",
+     "exists": false,
+     "name": "no dialog was shown"
+    }
+   ]
+  }
+ ]
+}

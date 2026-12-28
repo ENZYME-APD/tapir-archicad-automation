@@ -1,0 +1,143 @@
+{
+  "title": "A wrong item in the input oneOf of GetLibraryPartScripts, Get/SetLinkedPropertyObjectsOfElements and GetClassificationItemVisibility is refused by the schema, and Archicad keeps running; right items still pass the schema (#3210)",
+  "minTapir": "2.0.3",
+  "minArchicad": "28",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "GetLibraryPartScripts with a 'name' key (crashed Archicad 30 in #3210)",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "libraryParts": [{ "name": "TapirCheck3210 Part" }]
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
+      ]
+    },
+    {
+      "id": "Archicad still answers after it",
+      "command": "GetAddOnVersion",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "version", "exists": true, "name": "still running" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "GetLibraryPartScripts by libraryPartName, a part that is not loaded",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [{ "libraryPartName": "TapirCheck3210NoSuchPart.gsm" }]
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "passes the schema, one item" },
+        { "path": "libraryParts[0].error", "exists": true, "name": "an error for the missing part" }
+      ]
+    },
+    {
+      "id": "GetLibraryPartScripts by elementId, an element that does not exist",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [{ "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }]
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "passes the schema, one item" },
+        { "path": "libraryParts[0].error", "exists": true, "name": "an error for the missing element" }
+      ]
+    },
+    {
+      "id": "GetLinkedPropertyObjectsOfElements with a wrong key",
+      "command": "GetLinkedPropertyObjectsOfElements",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "elements": [{ "name": "TapirCheck3210" }]
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
+      ]
+    },
+    {
+      "id": "GetLinkedPropertyObjectsOfElements with [missing element, wall defaults]",
+      "command": "GetLinkedPropertyObjectsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } },
+          { "elementType": "Wall" }
+        ]
+      },
+      "expect": [
+        { "path": "linkedPropertyObjectsOfElements", "len": 2, "name": "passes the schema, two items" },
+        { "path": "linkedPropertyObjectsOfElements[0].error", "exists": true, "name": "an error for the missing element" },
+        { "path": "linkedPropertyObjectsOfElements[1].linkByCriteria", "exists": true, "name": "the links of the wall defaults" }
+      ]
+    },
+    {
+      "id": "SetLinkedPropertyObjectsOfElements with a wrong key",
+      "command": "SetLinkedPropertyObjectsOfElements",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "elementsWithLinkedPropertyObjects": [{ "name": "TapirCheck3210", "linkByCriteria": true }]
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
+      ]
+    },
+    {
+      "id": "SetLinkedPropertyObjectsOfElements on a missing element",
+      "command": "SetLinkedPropertyObjectsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLinkedPropertyObjects": [
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "linkByCriteria": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "passes the schema, one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "fails for the missing element" }
+      ]
+    },
+    {
+      "id": "GetClassificationItemVisibility with a wrong key",
+      "command": "GetClassificationItemVisibility",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "targets": [{ "name": "TapirCheck3210" }],
+        "classificationItemIds": []
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
+      ]
+    },
+    {
+      "id": "GetClassificationItemVisibility of a missing element",
+      "command": "GetClassificationItemVisibility",
+      "creates": false,
+      "params": {
+        "targets": [{ "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }],
+        "classificationItemIds": []
+      },
+      "expect": [
+        { "path": "classificationItemVisibilities", "len": 1, "name": "passes the schema, one item" },
+        { "path": "classificationItemVisibilities[0].error", "exists": true, "name": "an error for the missing element" }
+      ]
+    },
+    {
+      "id": "Archicad still answers at the end",
+      "command": "GetAddOnVersion",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "version", "exists": true, "name": "still running" }
+      ]
+    }
+  ]
+}

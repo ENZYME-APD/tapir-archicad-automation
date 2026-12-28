@@ -1,0 +1,203 @@
+{
+  "title": "CreateMEPRoutingElements and ModifyMEPRoutingElements size a circular duct given only crossSectionWidth by the table row with that diameter, and refuse a width or a reference id no row has instead of keeping the default size",
+  "minTapir": "2.0.2",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "circular duct table",
+      "command": "GetMEPPreferenceTables",
+      "creates": false,
+      "params": {
+        "domain": "Ventilation"
+      },
+      "save": {
+        "table": "tables[0].guid",
+        "d1": "tables[0].rows[1].diameter",
+        "r1": "tables[0].rows[1].referenceId",
+        "d2": "tables[0].rows[2].diameter",
+        "r2": "tables[0].rows[2].referenceId"
+      },
+      "expect": [
+        {"path": "tables[0].rows[1].isValid", "eq": true, "name": "row 1 usable"},
+        {"path": "tables[0].rows[2].isValid", "eq": true, "name": "row 2 usable"}
+      ]
+    },
+    {
+      "id": "circular duct by the width of row 1",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {"x": 0.0, "y": -70.0, "z": 3.0},
+              {"x": 4.0, "y": -70.0, "z": 3.0}
+            ],
+            "crossSectionShape": "Circular",
+            "preferenceTableId": "${table}",
+            "crossSectionWidth": "${d1}"
+          }
+        ]
+      },
+      "save": {
+        "duct": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "duct created"}
+      ]
+    },
+    {
+      "id": "the duct has row 1's size",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${duct}"}}]
+      },
+      "expect": [
+        {"path": "routingElements[0].segments[0].crossSectionShape", "eq": "Circular"},
+        {"path": "routingElements[0].segments[0].crossSectionReferenceId", "eq": "${r1}", "name": "row 1's reference id, not the default's"},
+        {"path": "routingElements[0].segments[0].crossSectionWidth", "approx": "${d1}", "tol": 0.0005, "name": "row 1's diameter"}
+      ]
+    },
+    {
+      "id": "circular duct by a width no row has",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {"x": 0.0, "y": -72.0, "z": 3.0},
+              {"x": 4.0, "y": -72.0, "z": 3.0}
+            ],
+            "crossSectionShape": "Circular",
+            "preferenceTableId": "${table}",
+            "crossSectionWidth": 0.1234
+          }
+        ]
+      },
+      "expect": [
+        {"path": "elements[0].elementId", "exists": false, "name": "refused"},
+        {"path": "elements[0].error.message", "contains": "0.1234", "name": "names the width"}
+      ]
+    },
+    {
+      "id": "circular duct by a reference id no row has",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {"x": 0.0, "y": -74.0, "z": 3.0},
+              {"x": 4.0, "y": -74.0, "z": 3.0}
+            ],
+            "crossSectionShape": "Circular",
+            "preferenceTableId": "${table}",
+            "crossSectionReferenceId": 9999
+          }
+        ]
+      },
+      "expect": [
+        {"path": "elements[0].elementId", "exists": false, "name": "refused"},
+        {"path": "elements[0].error.message", "contains": "9999", "name": "names the reference id"}
+      ]
+    },
+    {
+      "id": "routes after the refused create",
+      "command": "GetMEPElements",
+      "creates": false,
+      "params": {
+        "elementTypes": ["RoutingElement"]
+      },
+      "expect": [
+        {"path": "elements", "len": 1, "name": "nothing was placed"}
+      ]
+    },
+    {
+      "id": "the duct to the width of row 2",
+      "command": "ModifyMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElementsData": [
+          {"elementId": {"guid": "${duct}"}, "crossSectionWidth": "${d2}"}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true}
+      ]
+    },
+    {
+      "id": "the duct has row 2's size",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${duct}"}}]
+      },
+      "expect": [
+        {"path": "routingElements[0].segments[0].crossSectionReferenceId", "eq": "${r2}", "name": "row 2's reference id"},
+        {"path": "routingElements[0].segments[0].crossSectionWidth", "approx": "${d2}", "tol": 0.0005, "name": "row 2's diameter"}
+      ]
+    },
+    {
+      "id": "the duct to a width no row has",
+      "command": "ModifyMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElementsData": [
+          {"elementId": {"guid": "${duct}"}, "crossSectionWidth": 0.1234}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused"},
+        {"path": "executionResults[0].error.message", "contains": "0.1234", "name": "names the width"}
+      ]
+    },
+    {
+      "id": "row 1's width with row 2's reference id",
+      "command": "ModifyMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElementsData": [
+          {"elementId": {"guid": "${duct}"}, "crossSectionWidth": "${d1}", "crossSectionReferenceId": "${r2}"}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused, they disagree"}
+      ]
+    },
+    {
+      "id": "the duct to a reference id no row has",
+      "command": "ModifyMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElementsData": [
+          {"elementId": {"guid": "${duct}"}, "crossSectionReferenceId": 9999}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused"}
+      ]
+    },
+    {
+      "id": "the duct after the refused changes",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${duct}"}}]
+      },
+      "expect": [
+        {"path": "routingElements[0].segments[0].crossSectionReferenceId", "eq": "${r2}", "name": "unchanged"}
+      ]
+    }
+  ]
+}

@@ -117,7 +117,7 @@ class AddOnListTest(unittest.TestCase):
         self.assertEqual(self.list.swap_files(), [self.folder_tapir])  # Archicad 29 on macOS too
 
     def test_an_archicad_never_started_is_said_plainly(self):
-        with self.assertRaisesRegex(RuntimeError, "start it once"):
+        with self.assertRaisesRegex(RuntimeError, "open Options > Add-On Manager once"):
             rm.AddOnList("30", self.addons, self.prefs, Path(self.tmp.name)).install(self.build)
 
     def test_urls_round_trip(self):
@@ -146,6 +146,24 @@ class FindArchicadsTest(unittest.TestCase):
             self.assertEqual(found, [{"version": "29", "archicadExe": str(app / "MacOS" / "Archicad"),
                                       "blankTemplate": str(folder / "Defaults" / "Archicad" / "Archicad 29 Template.tpl")}])
             self.assertEqual(rm.addon_list(found[0]).addons_folder, folder / "Add-Ons")
+
+
+class VersionTest(unittest.TestCase):
+    """The version a bundle carries, on any system."""
+
+    def bundle(self, version: str) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        bundle = Path(tmp.name) / "TapirAddOn_AC29_Mac.bundle"
+        (bundle / "Contents").mkdir(parents=True)
+        (bundle / "Contents" / "Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": version}))
+        return bundle
+
+    def test_reads_the_tapir_version(self):
+        self.assertEqual(rm.addon_version(self.bundle("2.0.3")), "2.0.3")
+
+    def test_an_archicad_build_number_is_no_tapir_version(self):
+        self.assertIsNone(rm.addon_version(self.bundle("29.0.0.3000")))
 
 
 @unittest.skipUnless(sys.platform == "darwin", "ditto and xattr are macOS tools")
@@ -193,6 +211,18 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(bundle, dest / "TapirAddOn_AC29_Mac.bundle")
         self.assertEqual((bundle / "Contents" / "MacOS" / "TapirAddOn_AC29_Mac").read_bytes(), b"build")
 
+
+
+class LaunchAgentTest(unittest.TestCase):
+    def test_opens_the_window_at_login(self):
+        import runner_setup
+        script = Path("/Users/t/tapir/tools/community-test-runner/tapir_test_runner.py")
+        plist = runner_setup.launch_agent_plist("/usr/local/bin/python3", script, Path("/Users/t/.local/share/TapirRunner/runner.json"))
+        self.assertEqual(plist["ProgramArguments"], ["/usr/local/bin/python3", str(script), "gui", "--config",
+                                                     "/Users/t/.local/share/TapirRunner/runner.json"])
+        self.assertTrue(plist["RunAtLoad"])
+        self.assertEqual(plist["Label"], "com.enzyme-apd.tapir-test-runner")
+        self.assertEqual(plistlib.loads(plistlib.dumps(plist)), plist)
 
 if __name__ == "__main__":
     unittest.main()

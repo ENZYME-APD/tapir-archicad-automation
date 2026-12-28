@@ -1,0 +1,181 @@
+{
+  "title": "GetFavoritePreviewImage returns a png or jpg image of a Favorite and refuses a missing Favorite, and ReadFavoritesFile reads the name, element type and folder of every Favorite of an exported .prefs file without importing it",
+  "minTapir": "2.0.0",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "params": { "folderTypes": ["Temporary"] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [{ "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" }]
+    },
+    {
+      "id": "the spline Favorites of the template, before anything is made",
+      "command": "GetFavoritesByType",
+      "creates": false,
+      "params": { "elementType": "Spline" },
+      "save": { "splineFavorites0": "favorites" },
+      "expect": [{ "path": "favorites", "exists": true, "name": "a list, empty or not" }]
+    },
+    {
+      "id": "wall for a Favorite",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1600.0, "y": 1600.0 },
+            "endCoordinate": { "x": 1605.0, "y": 1600.0 },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "structureType": "Basic",
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }]
+    },
+    {
+      "id": "spline for a Favorite",
+      "command": "CreateSplines",
+      "params": {
+        "splinesData": [
+          {
+            "coordinates": [{ "x": 1600.0, "y": 1610.0 }, { "x": 1602.0, "y": 1613.0 }, { "x": 1604.0, "y": 1610.0 }]
+          }
+        ]
+      },
+      "save": { "spline": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "spline created" }]
+    },
+    {
+      "id": "a wall Favorite and a spline Favorite",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${wall}" }, "favorite": "Tapir check read file wall" },
+          { "elementId": { "guid": "${spline}" }, "favorite": "Tapir check read file spline" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall Favorite created" },
+        { "path": "executionResults[1].success", "eq": true, "name": "spline Favorite created" }
+      ]
+    },
+    {
+      "id": "preview image of the wall Favorite with the default settings (3D, png)",
+      "command": "GetFavoritePreviewImage",
+      "creates": false,
+      "params": { "favorite": "Tapir check read file wall" },
+      "expect": [
+        { "path": "previewImage", "exists": true, "name": "a base64 text" },
+        {
+          "path": "previewImage",
+          "contains": "iVBORw0KGgo",
+          "name": "a PNG image (89 50 4E 47 0D 0A 1A 0A in base64)"
+        },
+        { "path": "error", "exists": false, "name": "no error" }
+      ]
+    },
+    {
+      "id": "preview image of the wall Favorite as jpg, 3D, 200 x 100",
+      "command": "GetFavoritePreviewImage",
+      "creates": false,
+      "params": { "favorite": "Tapir check read file wall", "imageType": "3D", "format": "jpg", "width": 200, "height": 100 },
+      "expect": [{ "path": "previewImage", "contains": "/9j/", "name": "a JPEG image (FF D8 FF in base64)" }]
+    },
+    {
+      "id": "preview image of the spline Favorite in 2D, png, 64 x 64",
+      "command": "GetFavoritePreviewImage",
+      "creates": false,
+      "params": { "favorite": "Tapir check read file spline", "imageType": "2D", "format": "png", "width": 64, "height": 64 },
+      "expect": [{ "path": "previewImage", "contains": "iVBORw0KGgo", "name": "a PNG image" }]
+    },
+    {
+      "id": "a Favorite that does not exist has no preview image",
+      "command": "GetFavoritePreviewImage",
+      "creates": false,
+      "params": { "favorite": "Tapir check no such favorite" },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "previewImage", "exists": false, "name": "no image" }
+      ]
+    },
+    {
+      "id": "an image type the schema does not know",
+      "command": "GetFavoritePreviewImage",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": { "favorite": "Tapir check read file wall", "imageType": "Floor" },
+      "expect": [{ "path": "__envelopeError__", "exists": true, "name": "refused by the schema" }]
+    },
+    {
+      "id": "export the two Favorites to a prefs file",
+      "command": "ExportFavorites",
+      "creates": false,
+      "params": {
+        "path": "${tmp}/TapirCheckReadFavorites.prefs",
+        "names": ["Tapir check read file wall", "Tapir check read file spline"],
+        "format": "prefs",
+        "overwrite": true
+      },
+      "expect": [{ "path": "success", "eq": true, "name": "exported" }]
+    },
+    {
+      "id": "delete the two Favorites, the file is the only place that has them now",
+      "command": "DeleteFavorites",
+      "creates": false,
+      "params": { "favorites": ["Tapir check read file wall", "Tapir check read file spline"] },
+      "expect": [{ "path": "executionResults[0].success", "eq": true }, { "path": "executionResults[1].success", "eq": true }]
+    },
+    {
+      "id": "read the file without importing it",
+      "command": "ReadFavoritesFile",
+      "creates": false,
+      "params": { "path": "${tmp}/TapirCheckReadFavorites.prefs" },
+      "expect": [
+        { "path": "favorites", "len": 2, "name": "both Favorites of the file" },
+        { "path": "favorites[*].name", "contains": "Tapir check read file wall", "name": "the wall Favorite is read" },
+        {
+          "path": "favorites[*].name",
+          "contains": "Tapir check read file spline",
+          "name": "the spline Favorite is read"
+        },
+        { "path": "favorites[*].elementType", "contains": "Wall", "name": "one of them is a Wall" },
+        { "path": "favorites[*].elementType", "contains": "Spline", "name": "one of them is a Spline" },
+        { "path": "favorites[0].folder", "len": 0, "name": "in the root folder" },
+        { "path": "favorites[1].folder", "len": 0, "name": "in the root folder" }
+      ]
+    },
+    {
+      "id": "the spline Favorites of the project are the template's again: nothing was imported",
+      "command": "GetFavoritesByType",
+      "creates": false,
+      "params": { "elementType": "Spline" },
+      "expect": [{ "path": "favorites", "eq": "${splineFavorites0}", "name": "the list is the one before the test" }]
+    },
+    {
+      "id": "a file that does not exist gives no Favorite",
+      "command": "ReadFavoritesFile",
+      "creates": false,
+      "params": { "path": "${tmp}/TapirCheckNoSuchFavorites.prefs" },
+      "expect": [{ "path": "favorites[0].name", "exists": false, "name": "no Favorite read" }]
+    },
+    {
+      "id": "an empty path is refused",
+      "command": "ReadFavoritesFile",
+      "creates": false,
+      "params": { "path": "" },
+      "expect": [{ "path": "error.message", "eq": "path is required" }]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": { "favorites": ["Tapir check read file wall", "Tapir check read file spline"] }
+    }
+  ]
+}

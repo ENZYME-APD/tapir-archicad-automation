@@ -1,0 +1,605 @@
+{
+ "version": 1,
+ "groups": [
+  "Project Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/project-1.json",
+   "markdown": "https://archicad-api.com/commands/project-1.md",
+   "commands": [
+    "GetProjectInfo",
+    "GetProjectInfoFields",
+    "SetProjectInfoField",
+    "CreateProjectInfoFields",
+    "DeleteProjectInfoFields",
+    "RenameProjectInfoFields",
+    "MoveProjectInfoFields",
+    "GetProjectInfoGroups",
+    "CreateProjectInfoGroups",
+    "RenameProjectInfoGroups",
+    "DeleteProjectInfoGroups",
+    "MoveProjectInfoGroups",
+    "GetStories",
+    "SetStories",
+    "InsertStory",
+    "DeleteStory",
+    "ModifyStory",
+    "GetAutoTextKeys",
+    "GetAutoTextName",
+    "GetAllAutoTextKeys",
+    "InterpretAutoTexts",
+    "GetNoteAutotexts",
+    "GetNoteAutoTextKeywords",
+    "GetHotlinks",
+    "CreateHotlinkNodes",
+    "CreateHotlinkInstances",
+    "ChangeHotlinkInstances",
+    "UpdateHotlinks",
+    "ChangeHotlinkNodes"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/project-2.json",
+   "markdown": "https://archicad-api.com/commands/project-2.md",
+   "commands": [
+    "BreakHotlinkNodes",
+    "DeleteHotlinkNodes",
+    "MergeFile",
+    "GetHotlinkOwnersOfElements",
+    "GetHotlinkProxyElementTable",
+    "GetHotlinkSourceStatus",
+    "OpenProject",
+    "NewProject",
+    "CloseProject",
+    "SaveProject",
+    "SaveAsModuleFile",
+    "SaveProjectAsArchive",
+    "GetRenderingScenes",
+    "SetCurrentRenderingScene",
+    "PhotoRender",
+    "SaveCurrentWindowAsImage",
+    "GetCurrentViewImage",
+    "GetCalculationUnits",
+    "GetDimensionStandards",
+    "GetExportTolerance",
+    "GetLast3DDefaultLevels",
+    "SetLast3DDefaultLevels",
+    "GetProjectPreferences"
+   ]
+  },
+  {
+   "part": 3,
+   "json": "https://archicad-api.com/commands/project-3.json",
+   "markdown": "https://archicad-api.com/commands/project-3.md",
+   "commands": [
+    "SetProjectPreferences",
+    "ConvertUnitValues",
+    "GetRenovationStatusNames",
+    "GetGeoLocation",
+    "GetSurveyPointTransformation",
+    "SetGeoLocation",
+    "SetPlaceSettings",
+    "FindDimensionStandard",
+    "GetProjectNotes",
+    "SetProjectNotes",
+    "GetSunSettings",
+    "CalculateSunPosition",
+    "GetCoordinateOrigins",
+    "PrintView",
+    "RebuildView",
+    "GetAutoIntersect",
+    "SetAutoIntersect",
+    "ResolveNames"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "GetProjectInfo",
+   "group": "Project Commands",
+   "version": "0.1.0",
+   "description": "Retrieves information about the currently loaded project.",
+   "part": 1
+  },
+  {
+   "name": "GetProjectInfoFields",
+   "group": "Project Commands",
+   "version": "0.1.2",
+   "description": "Retrieves the names and values of all project info fields.",
+   "part": 1
+  },
+  {
+   "name": "SetProjectInfoField",
+   "group": "Project Commands",
+   "version": "0.1.2",
+   "description": "Sets the value of a project info field.",
+   "part": 1
+  },
+  {
+   "name": "CreateProjectInfoFields",
+   "group": "Project Commands",
+   "version": "1.5.2",
+   "description": "Creates one or more custom project info fields.",
+   "part": 1
+  },
+  {
+   "name": "DeleteProjectInfoFields",
+   "group": "Project Commands",
+   "version": "1.5.4",
+   "description": "Deletes one or more custom project info fields, by their autotext keys or, from Archicad 30, by the ids of the fields of the Project Info groups.",
+   "part": 1
+  },
+  {
+   "name": "RenameProjectInfoFields",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Renames custom fields of the Project Info groups.",
+   "part": 1
+  },
+  {
+   "name": "MoveProjectInfoFields",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Moves fields of the Project Info groups to a group, before another field of it or to its end.",
+   "part": 1
+  },
+  {
+   "name": "GetProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the Project Info groups in their order, each with its fields: id, name, value and, when exactly one project info autotext has the name of the field, the autotext key that SetProjectInfoField takes.",
+   "part": 1
+  },
+  {
+   "name": "CreateProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Creates Project Info groups with the given names, at the end of the group list.",
+   "part": 1
+  },
+  {
+   "name": "RenameProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Renames Project Info groups.",
+   "part": 1
+  },
+  {
+   "name": "DeleteProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Deletes Project Info groups.",
+   "part": 1
+  },
+  {
+   "name": "MoveProjectInfoGroups",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Moves Project Info groups before another group, or to the end of the group list when no other group is given.",
+   "part": 1
+  },
+  {
+   "name": "GetStories",
+   "group": "Project Commands",
+   "version": "1.1.5",
+   "description": "Retrieves information about the story structure of the currently loaded project: index, floor id, name, level, height and, from Archicad 28, the IFC GlobalId of each story.",
+   "part": 1
+  },
+  {
+   "name": "SetStories",
+   "group": "Project Commands",
+   "version": "1.1.5",
+   "description": "Sets the story structure of the currently loaded project to the given list of stories.",
+   "part": 1
+  },
+  {
+   "name": "InsertStory",
+   "group": "Project Commands",
+   "version": "2.0.1",
+   "description": "Inserts one new story directly above or below an existing story, with its name, height and level line display, and returns the new story as GetStories reports it.",
+   "part": 1
+  },
+  {
+   "name": "DeleteStory",
+   "group": "Project Commands",
+   "version": "2.0.1",
+   "description": "Deletes one story.",
+   "part": 1
+  },
+  {
+   "name": "ModifyStory",
+   "group": "Project Commands",
+   "version": "2.0.1",
+   "description": "Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it.",
+   "part": 1
+  },
+  {
+   "name": "GetAutoTextKeys",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Retrieves the available autotext keys (name and embeddable key): the Project Info, layout, drawing, date and other autotexts Archicad lists, and the property based ones, optionally for a specific element.",
+   "part": 1
+  },
+  {
+   "name": "GetAutoTextName",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Retrieves the display names of one or more autotext keys (as returned inside a '<...>' embedded key), with a direct guid lookup for property-based keys instead of enumerating every property definition.",
+   "part": 1
+  },
+  {
+   "name": "GetAllAutoTextKeys",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Retrieves the autotext keys Archicad resolves without a context (Project Info, date and similar autotexts), each with its current value.",
+   "part": 1
+  },
+  {
+   "name": "InterpretAutoTexts",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Resolves one or more autotexts (e.g. '<LAYOUTID>') to their values, optionally in the context of an element, so a key can be tested before it is written into a Text or Label.",
+   "part": 1
+  },
+  {
+   "name": "GetNoteAutotexts",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the autotexts available in the notes of an element type (e.g. a Dimension), each with the element types it is available for.",
+   "part": 1
+  },
+  {
+   "name": "GetNoteAutoTextKeywords",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Retrieves the keywords of note autotexts (the autotexts of dimension, label and other element notes) by their numeric API_NoteAutotextID values.",
+   "part": 1
+  },
+  {
+   "name": "GetHotlinks",
+   "group": "Project Commands",
+   "version": "0.1.0",
+   "description": "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node.",
+   "part": 1
+  },
+  {
+   "name": "CreateHotlinkNodes",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Creates hotlink module nodes from source files.",
+   "part": 1
+  },
+  {
+   "name": "CreateHotlinkInstances",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Places instances of hotlink module nodes at an origin, rotation and mirroring.",
+   "part": 1
+  },
+  {
+   "name": "ChangeHotlinkInstances",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Moves, rotates or mirrors placed hotlink instances by changing their transformation.",
+   "part": 1
+  },
+  {
+   "name": "UpdateHotlinks",
+   "group": "Project Commands",
+   "version": "1.7.1",
+   "description": "Re-reads the source files of hotlink module nodes and refreshes their cached content in the project, as the Hotlink Manager's Update button does.",
+   "part": 1
+  },
+  {
+   "name": "ChangeHotlinkNodes",
+   "group": "Project Commands",
+   "version": "1.7.1",
+   "description": "Repoints hotlink module nodes at other source files, as the Hotlink Manager's Relink button does.",
+   "part": 1
+  },
+  {
+   "name": "BreakHotlinkNodes",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file.",
+   "part": 2
+  },
+  {
+   "name": "DeleteHotlinkNodes",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Deletes the placed instances of hotlink nodes with their elements, as the Hotlink Manager's Delete does.",
+   "part": 2
+  },
+  {
+   "name": "MergeFile",
+   "group": "Project Commands",
+   "version": "2.0.1",
+   "description": "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on).",
+   "part": 2
+  },
+  {
+   "name": "GetHotlinkOwnersOfElements",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Tells for each element whether it comes from a hotlinked module, and returns the hotlink element that contains it and the hotlink instance it belongs to.",
+   "part": 2
+  },
+  {
+   "name": "GetHotlinkProxyElementTable",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Maps the proxy elements of placed hotlink instances to the elements of the source file they were made from, so an element seen in a hotlinked module can be traced back to its source element.",
+   "part": 2
+  },
+  {
+   "name": "GetHotlinkSourceStatus",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Tells for each source file of a hotlink of the project (the locations GetHotlinks returns) whether it is available, missing, not accessible, incompatible or offline; any other path gets an error item.",
+   "part": 2
+  },
+  {
+   "name": "OpenProject",
+   "group": "Project Commands",
+   "version": "1.0.7",
+   "description": "Opens the given project.",
+   "part": 2
+  },
+  {
+   "name": "NewProject",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Starts a new, untitled project from the template set in Archicad's New Project settings, as File > New does; with newAndReset also the working environment is reset, as New and Reset All does.",
+   "part": 2
+  },
+  {
+   "name": "CloseProject",
+   "group": "Project Commands",
+   "version": "1.3.1",
+   "description": "Closes the currently opened project.",
+   "part": 2
+  },
+  {
+   "name": "SaveProject",
+   "group": "Project Commands",
+   "version": "1.3.1",
+   "description": "Saves the currently opened project, in place or to a given path.",
+   "part": 2
+  },
+  {
+   "name": "SaveAsModuleFile",
+   "group": "Project Commands",
+   "version": "1.5.9",
+   "description": "Saves the given elements, or the current selection, as a hotlink module (.mod) file.",
+   "part": 2
+  },
+  {
+   "name": "SaveProjectAsArchive",
+   "group": "Project Commands",
+   "version": "1.6.0",
+   "description": "Saves the open project as an archive (.pla) file, with the library parts it uses inside.",
+   "part": 2
+  },
+  {
+   "name": "GetRenderingScenes",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the names of the rendering scenes of the project (the Scene list of the PhotoRendering Settings palette), the most recently used first, and the name of the current scene.",
+   "part": 2
+  },
+  {
+   "name": "SetCurrentRenderingScene",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Makes the given rendering scene the current one, as selecting it in the PhotoRendering Settings palette does.",
+   "part": 2
+  },
+  {
+   "name": "PhotoRender",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Renders the 3D model with the current rendering scene, or with the given one, as Document > Creative Imaging > PhotoRender Projection does, and saves the image to a file (png, jpg, bmp, tiff or gif).",
+   "part": 2
+  },
+  {
+   "name": "SaveCurrentWindowAsImage",
+   "group": "Project Commands",
+   "version": "1.7.2",
+   "description": "Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does with a picture format.",
+   "part": 2
+  },
+  {
+   "name": "GetCurrentViewImage",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Returns what the 3D window, or the PhotoRendering window, shows as a base64 encoded png or jpg image with its size in pixels, without writing a file.",
+   "part": 2
+  },
+  {
+   "name": "GetCalculationUnits",
+   "group": "Project Commands",
+   "version": "1.4.0",
+   "description": "Gets the project calculation units.",
+   "part": 2
+  },
+  {
+   "name": "GetDimensionStandards",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the dimension standards of the project (Options > Project Preferences > Dimensions) with their name and the unit, decimals and rounding of each dimension type, optionally only the one with the given name.",
+   "part": 2
+  },
+  {
+   "name": "GetExportTolerance",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the export tolerance: the largest distance allowed between an arc and the straight segments that replace it when curves are segmented for export.",
+   "part": 2
+  },
+  {
+   "name": "GetLast3DDefaultLevels",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the last 3D default levels of the given element types' defaults.",
+   "part": 2
+  },
+  {
+   "name": "SetLast3DDefaultLevels",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Sets the last 3D default levels of the given element types' defaults.",
+   "part": 2
+  },
+  {
+   "name": "GetProjectPreferences",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Gets pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the calculation rules (conditional element rules and insulation and air fills), the zones, the reference levels, the legacy settings, the layouts settings and the data safety settings (the temporary folder), the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment.",
+   "part": 2
+  },
+  {
+   "name": "SetProjectPreferences",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Changes pages of the project preferences (Options > Project Preferences): the working units, the dimensions, the calculation units, the calculation rules, the zones, the reference levels, the legacy settings and the layouts settings, the Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work Environment.",
+   "part": 3
+  },
+  {
+   "name": "ConvertUnitValues",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Formats lengths, areas, volumes and angles (given in meters, square meters, cubic meters and radians) as Archicad shows them with the unit and rounding of the given Project Preference, returning the text, its extra accuracy decimals and the unit.",
+   "part": 3
+  },
+  {
+   "name": "GetRenovationStatusNames",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the names the running Archicad shows for the renovation statuses Existing, New and Demolished (localized).",
+   "part": 3
+  },
+  {
+   "name": "GetGeoLocation",
+   "group": "Project Commands",
+   "version": "1.1.6",
+   "description": "Gets the project location details: the project location, and the survey point's position, geo-referencing parameters, visibility and lock state (the lock from Archicad 26).",
+   "part": 3
+  },
+  {
+   "name": "GetSurveyPointTransformation",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Gets the 3x4 matrix that transforms points from the Project Origin coordinate system into the Survey Point coordinate system, row by row, and its inverse when it is invertible.",
+   "part": 3
+  },
+  {
+   "name": "SetGeoLocation",
+   "group": "Project Commands",
+   "version": "1.2.9",
+   "description": "Sets the project location details: the project location, and the survey point's position, geo-referencing parameters, visibility and lock state (the lock from Archicad 26).",
+   "part": 3
+  },
+  {
+   "name": "SetPlaceSettings",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Changes the place settings of the project: location (longitude and latitude in degrees, altitude in meters, north in radians), date, time, summer time and time zone.",
+   "part": 3
+  },
+  {
+   "name": "FindDimensionStandard",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Finds a dimension standard (Options > Project Preferences > Dimensions) by its name and returns its index, name and guid.",
+   "part": 3
+  },
+  {
+   "name": "GetProjectNotes",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.",
+   "part": 3
+  },
+  {
+   "name": "SetProjectNotes",
+   "group": "Project Commands",
+   "version": "1.7.3",
+   "description": "Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write.",
+   "part": 3
+  },
+  {
+   "name": "GetSunSettings",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets the project's date and time (Options > Project Preferences > Location Settings), the sun position Archicad calculates for them at the project location, and the sun and ambient light settings.",
+   "part": 3
+  },
+  {
+   "name": "CalculateSunPosition",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Calculates the sun position (azimuth and altitude in degrees; the azimuth counted counterclockwise, not clockwise like a compass bearing, and turned by the location's north) for a date and time, at the project location unless another one is given, without changing the project.",
+   "part": 3
+  },
+  {
+   "name": "GetCoordinateOrigins",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Gets the offset of the virtual coordinate system origin from the world origin, and the user origin of the current database.",
+   "part": 3
+  },
+  {
+   "name": "PrintView",
+   "group": "Project Commands",
+   "version": "1.3.1",
+   "description": "Prints from the current view.",
+   "part": 3
+  },
+  {
+   "name": "RebuildView",
+   "group": "Project Commands",
+   "version": "1.5.0",
+   "description": "Rebuilds the current view.",
+   "part": 3
+  },
+  {
+   "name": "GetAutoIntersect",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Gets whether Auto-Intersection (Options > Auto-Intersection) is on.",
+   "part": 3
+  },
+  {
+   "name": "SetAutoIntersect",
+   "group": "Project Commands",
+   "version": "1.8.0",
+   "description": "Turns Auto-Intersection on or off.",
+   "part": 3
+  },
+  {
+   "name": "ResolveNames",
+   "group": "Project Commands",
+   "version": "2.0.0",
+   "description": "Looks up words or phrases (for example from a user's question) among the names of the open project before they are passed to other commands: stories, layers, layer combinations, building materials, composites, profiles, surfaces, fills, lines, zone categories, element types (by API name and, from Archicad 27, by the name the Archicad interface shows), properties (by name, and by group and name together) and classifications (systems by name and version, items of every system by name and ID).",
+   "part": 3
+  }
+ ]
+}

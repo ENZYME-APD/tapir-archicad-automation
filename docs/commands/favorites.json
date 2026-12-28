@@ -1,0 +1,254 @@
+{
+ "version": 1,
+ "groups": [
+  "Favorites Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/favorites-1.json",
+   "markdown": "https://archicad-api.com/commands/favorites-1.md",
+   "commands": [
+    "GetFavoritesByType",
+    "GetAllFavorites",
+    "GetFavoritePreviewImage",
+    "GetFavoriteDetails",
+    "ApplyFavoritesToElementDefaults",
+    "CreateFavoritesFromElements",
+    "ImportFavorites",
+    "ExportFavorites",
+    "ApplyFavoritesToElements",
+    "UpdateFavoritesFromElements",
+    "RenameFavorites",
+    "DeleteFavorites",
+    "GetFavoriteFolders",
+    "ReadFavoritesFile",
+    "CreateFavoriteFolder",
+    "RenameFavoriteFolder",
+    "DeleteFavoriteFolder",
+    "GetFavoriteSettings",
+    "CreateFavorite",
+    "ChangeFavorite",
+    "ApplyFavoriteToToolDefault",
+    "MoveFavoriteFolder",
+    "GetFavoriteContents",
+    "DeleteFavoritesWithManager",
+    "MoveFavorites",
+    "GetFavoriteDefaults"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/favorites-2.json",
+   "markdown": "https://archicad-api.com/commands/favorites-2.md",
+   "commands": [
+    "SearchFavorites"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "GetFavoritesByType",
+   "group": "Favorites Commands",
+   "version": "1.2.2",
+   "description": "Returns a list of the names of all favorites with the given element type",
+   "part": 1
+  },
+  {
+   "name": "GetAllFavorites",
+   "group": "Favorites Commands",
+   "version": "1.7.3",
+   "description": "Returns every Favorite of the project, or only those of the given element type, with its name and element type.",
+   "part": 1
+  },
+  {
+   "name": "GetFavoritePreviewImage",
+   "group": "Favorites Commands",
+   "version": "1.2.7",
+   "description": "Returns the preview image of the given favorite.",
+   "part": 1
+  },
+  {
+   "name": "GetFavoriteDetails",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Returns the classifications, property values and element category values stored in the given favorites, so they can be audited before elements are placed.",
+   "part": 1
+  },
+  {
+   "name": "ApplyFavoritesToElementDefaults",
+   "group": "Favorites Commands",
+   "version": "1.1.2",
+   "description": "Apply the given favorites to element defaults.",
+   "part": 1
+  },
+  {
+   "name": "CreateFavoritesFromElements",
+   "group": "Favorites Commands",
+   "version": "1.1.2",
+   "description": "Create favorites from the given elements.",
+   "part": 1
+  },
+  {
+   "name": "ImportFavorites",
+   "group": "Favorites Commands",
+   "version": "1.5.0",
+   "description": "Import Favorites from a .prefs file or folder into the current project.",
+   "part": 1
+  },
+  {
+   "name": "ExportFavorites",
+   "group": "Favorites Commands",
+   "version": "1.5.0",
+   "description": "Export the project's Favorites to a .prefs file or folder.",
+   "part": 1
+  },
+  {
+   "name": "ApplyFavoritesToElements",
+   "group": "Favorites Commands",
+   "version": "1.5.4",
+   "description": "Apply the given favorites to existing elements.",
+   "part": 1
+  },
+  {
+   "name": "UpdateFavoritesFromElements",
+   "group": "Favorites Commands",
+   "version": "1.5.4",
+   "description": "Update existing favorites from the given elements.",
+   "part": 1
+  },
+  {
+   "name": "RenameFavorites",
+   "group": "Favorites Commands",
+   "version": "1.5.4",
+   "description": "Rename existing favorites.",
+   "part": 1
+  },
+  {
+   "name": "DeleteFavorites",
+   "group": "Favorites Commands",
+   "version": "1.5.4",
+   "description": "Delete existing favorites.",
+   "part": 1
+  },
+  {
+   "name": "GetFavoriteFolders",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Returns the folder tree of the Favorites palette from its root folder: the name and path of every folder and the names of the Favorites in it.",
+   "part": 1
+  },
+  {
+   "name": "ReadFavoritesFile",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Read the Favorites of a .prefs file or folder without importing them, returning the name, element type and folder of each.",
+   "part": 1
+  },
+  {
+   "name": "CreateFavoriteFolder",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Creates a folder in the Favorites palette, in the parent folder given by its path.",
+   "part": 1
+  },
+  {
+   "name": "RenameFavoriteFolder",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Renames a folder of the Favorites palette given by its path.",
+   "part": 1
+  },
+  {
+   "name": "DeleteFavoriteFolder",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Deletes a folder of the Favorites palette given by its path.",
+   "part": 1
+  },
+  {
+   "name": "GetFavoriteSettings",
+   "group": "Favorites Commands",
+   "version": "1.7.3",
+   "description": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, and the sub-elements.",
+   "part": 1
+  },
+  {
+   "name": "CreateFavorite",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Creates a Favorite in the given folder from the settings of another Favorite or of the current Opening tool default. conflictPolicy says what happens when the name is taken: fail, skip, overwrite the existing Favorite's settings or create the new one under a free name.",
+   "part": 1
+  },
+  {
+   "name": "ChangeFavorite",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Gives an existing Favorite the settings of another Favorite or of the current Opening tool default.",
+   "part": 1
+  },
+  {
+   "name": "ApplyFavoriteToToolDefault",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Makes the settings of the given Favorite the settings of its tool, and returns the element type of that tool.",
+   "part": 1
+  },
+  {
+   "name": "MoveFavoriteFolder",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Moves a folder of the Favorites palette, with its Favorites and subfolders, into another folder.",
+   "part": 1
+  },
+  {
+   "name": "GetFavoriteContents",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Returns the Favorites of a folder of the Favorites palette and of its subfolders (every Favorite when no folder is given), each with its folder path, classifications, element category values and property values, read through the Favorite manager.",
+   "part": 1
+  },
+  {
+   "name": "DeleteFavoritesWithManager",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Deletes the given Favorites through the Favorite manager, each found by name, optionally only in the given folder.",
+   "part": 1
+  },
+  {
+   "name": "MoveFavorites",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Moves Favorites given by their names into a folder of the Favorites palette given by its path.",
+   "part": 1
+  },
+  {
+   "name": "GetFavoriteDefaults",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Reads the element default stored in each given Favorite through the Favorite manager, without applying it or placing an element: the element type, the layer, the element ID, the folder, the library part and GDL parameters, the marker of every element type that has one, and the sub-elements with each of their kinds (Curtain Wall frames and panels, Stair treads and risers, Railing posts and rails, markers ...).",
+   "part": 1
+  },
+  {
+   "name": "SearchFavorites",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Searches project favorites by keyword (matching favorite name or folder) and/or element type.",
+   "part": 2
+  }
+ ]
+}

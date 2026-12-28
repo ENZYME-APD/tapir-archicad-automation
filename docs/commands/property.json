@@ -1,0 +1,294 @@
+{
+ "version": 1,
+ "groups": [
+  "Property Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/property-1.json",
+   "markdown": "https://archicad-api.com/commands/property-1.md",
+   "commands": [
+    "GetAllProperties",
+    "SearchProperties",
+    "GetPropertyValuesOfElements",
+    "GetTypedPropertyValuesOfElements",
+    "SetPropertyValuesOfElements",
+    "GetComponentsOfElements",
+    "GetPropertyDefinitionsOfElementComponents",
+    "GetPropertyValuesOfElementComponents",
+    "SetPropertyValuesOfElementDefaults",
+    "GetPropertyValuesOfAttributes",
+    "SetPropertyValuesOfAttributes",
+    "SetBuiltInPropertyValuesOfAttributes",
+    "SetPropertyValueOfAttributes",
+    "GetPropertyDefinitionsOfAttributes",
+    "GetPropertiesOfToolDefaults",
+    "AddPropertyToAttributes",
+    "RemovePropertyFromAttributes",
+    "CreatePropertyGroups",
+    "DeletePropertyGroups"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/property-2.json",
+   "markdown": "https://archicad-api.com/commands/property-2.md",
+   "commands": [
+    "CreatePropertyDefinitions",
+    "DeletePropertyDefinitions",
+    "UpdatePropertyDefinitions",
+    "UpdatePropertyGroups",
+    "ImportPropertiesXml",
+    "GetPropertyValuesOfElementDefaults",
+    "ModifyPropertyValueOfElements",
+    "GetPropertyExpressionReferences",
+    "CheckPropertyValues",
+    "GetPropertyEditability",
+    "GetPropertyAvailabilityOfDefaults",
+    "MakePropertyAvailableForElements",
+    "MakePropertyUnavailableForElements"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "GetAllProperties",
+   "group": "Property Commands",
+   "version": "1.1.3",
+   "description": "Returns all user defined and built-in properties.",
+   "part": 1
+  },
+  {
+   "name": "SearchProperties",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Searches properties by name or group substring with optional filtering by property type, value type, and collection type.",
+   "part": 1
+  },
+  {
+   "name": "GetPropertyValuesOfElements",
+   "group": "Property Commands",
+   "version": "1.0.6",
+   "description": "Returns the property values of the elements for the given property.",
+   "part": 1
+  },
+  {
+   "name": "GetTypedPropertyValuesOfElements",
+   "group": "Property Commands",
+   "version": "2.0.1",
+   "description": "Returns the property values of the elements in JSON's own types instead of display text: numbers, integers, booleans, strings, lists of them, and the chosen options of an option set as their identifiers (a list for a multiple choice).",
+   "part": 1
+  },
+  {
+   "name": "SetPropertyValuesOfElements",
+   "group": "Property Commands",
+   "version": "1.0.6",
+   "description": "Sets the property values of elements.",
+   "part": 1
+  },
+  {
+   "name": "GetComponentsOfElements",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Returns the components of the elements: the building material skins of composite walls, slabs, roofs and shells, and the parts of complex profile walls, beams and columns.",
+   "part": 1
+  },
+  {
+   "name": "GetPropertyDefinitionsOfElementComponents",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Returns the property definitions available on the given element components, optionally filtered to user defined or built-in ones.",
+   "part": 1
+  },
+  {
+   "name": "GetPropertyValuesOfElementComponents",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Returns the property values of the given element components for the given properties, in the shape of GetPropertyValuesOfElements.",
+   "part": 1
+  },
+  {
+   "name": "SetPropertyValuesOfElementDefaults",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Sets the property values of the tool defaults (the settings new elements get) of element types, so every element placed afterwards gets them, without saving and applying a favorite.",
+   "part": 1
+  },
+  {
+   "name": "GetPropertyValuesOfAttributes",
+   "group": "Property Commands",
+   "version": "1.1.8",
+   "description": "Returns the property values of the attributes for the given property.",
+   "part": 1
+  },
+  {
+   "name": "SetPropertyValuesOfAttributes",
+   "group": "Property Commands",
+   "version": "1.1.8",
+   "description": "Sets the property values of attributes.",
+   "part": 1
+  },
+  {
+   "name": "SetBuiltInPropertyValuesOfAttributes",
+   "group": "Property Commands",
+   "version": "1.8.0",
+   "description": "Sets built-in property values of attributes, writing the values of each attribute together.",
+   "part": 1
+  },
+  {
+   "name": "SetPropertyValueOfAttributes",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Sets one property value on several attributes (for example Building Materials) in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "GetPropertyDefinitionsOfAttributes",
+   "group": "Property Commands",
+   "version": "1.7.3",
+   "description": "Returns the property definitions of the given attributes (for example Building Materials): the user defined, the fundamental built-in, or all of them.",
+   "part": 1
+  },
+  {
+   "name": "GetPropertiesOfToolDefaults",
+   "group": "Property Commands",
+   "version": "1.8.0",
+   "description": "Returns the property definitions of the tool defaults (the settings new elements get) of the given element types, filtered by kind (all by default), and optionally the value of each property in the tool default.",
+   "part": 1
+  },
+  {
+   "name": "AddPropertyToAttributes",
+   "group": "Property Commands",
+   "version": "1.7.3",
+   "description": "Makes an existing custom property available for the given attributes (for example Building Materials), in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "RemovePropertyFromAttributes",
+   "group": "Property Commands",
+   "version": "1.7.3",
+   "description": "Makes a custom property unavailable for the given attributes (for example Building Materials), in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "CreatePropertyGroups",
+   "group": "Property Commands",
+   "version": "1.0.7",
+   "description": "Creates Property Groups based on the given parameters.",
+   "part": 1
+  },
+  {
+   "name": "DeletePropertyGroups",
+   "group": "Property Commands",
+   "version": "1.1.1",
+   "description": "Deletes the given Custom Property Groups.",
+   "part": 1
+  },
+  {
+   "name": "CreatePropertyDefinitions",
+   "group": "Property Commands",
+   "version": "1.1.1",
+   "description": "Creates Custom Property Definitions based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "DeletePropertyDefinitions",
+   "group": "Property Commands",
+   "version": "1.1.1",
+   "description": "Deletes the given Custom Property Definitions.",
+   "part": 2
+  },
+  {
+   "name": "UpdatePropertyDefinitions",
+   "group": "Property Commands",
+   "version": "1.5.4",
+   "description": "Updates existing Custom Property Definitions in place, keeping their guid: name, description, group, default value or expressions, availability, and enum options (add, rename, remove, reorder).",
+   "part": 2
+  },
+  {
+   "name": "UpdatePropertyGroups",
+   "group": "Property Commands",
+   "version": "1.6.0",
+   "description": "Updates the name and/or description of existing Custom Property Groups, keeping their guid.",
+   "part": 2
+  },
+  {
+   "name": "ImportPropertiesXml",
+   "group": "Property Commands",
+   "version": "1.6.0",
+   "description": "Imports a Property Manager XML export, with the given policy for names that already exist.",
+   "part": 2
+  },
+  {
+   "name": "GetPropertyValuesOfElementDefaults",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Returns the values of the given properties in the current tool default of an element type, which new elements of that type get.",
+   "part": 2
+  },
+  {
+   "name": "ModifyPropertyValueOfElements",
+   "group": "Property Commands",
+   "version": "1.8.0",
+   "description": "Sets one property value on all the given elements in a single step.",
+   "part": 2
+  },
+  {
+   "name": "GetPropertyExpressionReferences",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Returns the strings that refer to the given properties in property expressions.",
+   "part": 2
+  },
+  {
+   "name": "CheckPropertyValues",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Checks whether the given values are acceptable for the given property definitions, without changing anything.",
+   "part": 2
+  },
+  {
+   "name": "GetPropertyEditability",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Tells whether the values of the given properties can be modified, and whether the properties are visible, for the given elements.",
+   "part": 2
+  },
+  {
+   "name": "GetPropertyAvailabilityOfDefaults",
+   "group": "Property Commands",
+   "version": "1.8.0",
+   "description": "Tells whether the given properties are available and whether they are visible in the current tool default of an element type, before creating new elements.",
+   "part": 2
+  },
+  {
+   "name": "MakePropertyAvailableForElements",
+   "group": "Property Commands",
+   "version": "1.7.3",
+   "description": "Makes a property definition available for all the given elements.",
+   "part": 2
+  },
+  {
+   "name": "MakePropertyUnavailableForElements",
+   "group": "Property Commands",
+   "version": "1.7.3",
+   "description": "Makes a property definition unavailable for all the given elements.",
+   "part": 2
+  }
+ ]
+}

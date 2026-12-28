@@ -58,6 +58,19 @@ Configuration (environment variables):
                         newest one (the checkpoint), then exit. For marks
                         left by versions that marked every checked message.
                         Default: false.
+  PICKED_CHANNEL_ID, PICKED_MESSAGE_ID
+                        Set together: file this one message instead of
+                        scanning the channels - the message a person picked
+                        with "File as issue" in Discord's Apps menu (the
+                        /triage Worker sends them). It is filed whatever the
+                        classifier thinks of it and however short it is, as a
+                        person decided; the classifier only writes its title
+                        and summary. Only a channel the scan watches, or a
+                        public thread of one, is allowed: the text goes into a
+                        public issue. The 👀 checkpoint stays where it is, the
+                        daily cap does not apply, and a message filed before is
+                        not filed again.
+  PICKED_BY             The Discord name of that person, named in the issue.
 """
 
 import dataclasses
@@ -79,11 +92,31 @@ GITHUB_API = "https://api.github.com"
 PROCESSED_MARK = "\N{WHITE HEAVY CHECK MARK}"   # an issue was filed for this message
 SEEN_MARK = "\N{EYES}"                          # the last message checked in the channel
 ISSUE_MARKER_PREFIX = "discord-message-id:"
+SNOWFLAKE = re.compile(r"^\d{15,22}$")  # a Discord ID
+PUBLIC_THREAD_TYPES = (10, 11)  # announcement and public threads; 12 is a private thread
 # The only author the bot ever files issues as (issues created with the
 # workflow's GITHUB_TOKEN); dedupe hits from any other author are hostile
 # or at least not the bot's and must not suppress a report.
 BOT_ISSUE_AUTHOR = "github-actions[bot]"
 SEARCH_FAILED = object()  # the duplicate search errored; "unknown", not "no issue"
+
+# The share channel: a script posted there is not classified. It becomes an
+# issue labelled SHARE_LABEL that holds the whole file, which the issue bot
+# turns into a marketplace pull request (see CLAUDE.md, "Script marketplace").
+# A message there without a script is classified like any other channel's, so
+# a request for a new script ("Could the bot make a script that ...") is filed
+# as a feature request, which the issue bot writes into the marketplace too.
+SHARE_LABEL = "script-share"
+DEFAULT_SHARE_CHANNEL_NAME = "share-a-script"
+MAX_SCRIPT_FILES = 4
+# GitHub rejects an issue body over 65,536 characters; the rest of the body
+# (author, description, markers) needs well under 15,000 of them.
+MAX_SCRIPT_CHARS = 48000
+MAX_SCRIPT_BYTES = 4 * MAX_SCRIPT_CHARS
+# Attachments are only fetched from Discord's own CDN, never from a URL a
+# message could point anywhere else.
+ATTACHMENT_HOSTS = ("cdn.discordapp.com", "media.discordapp.net")
+MIN_PASTED_SCRIPT_LINES = 5
 
 CLASSIFIER_INSTRUCTIONS = """\
 You triage messages from the community Discord server of Tapir, an
@@ -99,7 +132,11 @@ Classify as actionable only when the message clearly describes:
 - a defect: something in Tapir misbehaving, crashing, returning wrong
   results, failing to install or load ("bug"), or
 - a concrete request for new or changed functionality in Tapir, such as a
-  new command, parameter or component ("feature").
+  new command, parameter or component ("feature"), or
+- a request for a new script for the Tapir Palette or its script marketplace
+  that describes a concrete task in Archicad it should do, such as "Could the
+  bot make a script that lists every drawing on my layouts and ..."
+  ("feature").
 
 Judge the substance, not the phrasing: a message worded as a question still
 counts when it points at something concrete that Tapir does not support or
@@ -197,6 +234,11 @@ class Config:
     min_message_length: int
     dry_run: bool
     cleanup_seen_marks: bool
+    share_channel_ids: list
+    share_channel_name: str
+    picked_channel_id: str = ""
+    picked_message_id: str = ""
+    picked_by: str = ""
 
     @staticmethod
     def from_env():
@@ -209,6 +251,9 @@ class Config:
         ) if not os.environ.get(name)]
         channel_ids = [c.strip() for c in
                        os.environ.get("DISCORD_CHANNEL_IDS", "").split(",") if c.strip()]
+        share_channel_ids = [c.strip() for c in
+                             os.environ.get("DISCORD_SHARE_CHANNEL_IDS", "").split(",")
+                             if c.strip()]
         if os.environ.get("DISCORD_CHANNEL_IDS") and not channel_ids:
             # A separator-only value ("," or whitespace) would scan nothing
             # forever while every run stays green - the silent state this
@@ -230,6 +275,12 @@ class Config:
             dry_run=os.environ.get("DRY_RUN", "").strip().lower() in ("1", "true", "yes"),
             cleanup_seen_marks=os.environ.get(
                 "CLEANUP_SEEN_MARKS", "").strip().lower() in ("1", "true", "yes"),
+            share_channel_ids=share_channel_ids,
+            share_channel_name=(os.environ.get("SHARE_CHANNEL_NAME", "").strip().lower()
+                                or DEFAULT_SHARE_CHANNEL_NAME),
+            picked_channel_id=os.environ.get("PICKED_CHANNEL_ID", "").strip(),
+            picked_message_id=os.environ.get("PICKED_MESSAGE_ID", "").strip(),
+            picked_by=os.environ.get("PICKED_BY", "").strip(),
         )
         return config, []
 
@@ -320,6 +371,15 @@ class DiscordClient:
             channel_id, response.status_code, response.text[:200]))
         return None
 
+    def get_message(self, channel_id, message_id):
+        """One message, or None when it cannot be read (gone, or no access)."""
+        response = self._request("GET", "/channels/{}/messages/{}".format(channel_id, message_id))
+        if response.ok:
+            return response.json()
+        log("WARNING: could not read message {} of channel {}: {} {}".format(
+            message_id, channel_id, response.status_code, response.text[:200]))
+        return None
+
     def recent_messages(self, channel_id, since, max_pages=20):
         """Messages in the channel newer than `since`, oldest first, or
         None when the channel could not be read at all.
@@ -368,6 +428,31 @@ class DiscordClient:
                     "there will not become issues.".format(channel_id, max_pages))
         messages.reverse()
         return messages
+
+    def download_attachment(self, url, max_bytes):
+        """The bytes of a message attachment, or None. Only Discord's CDN is
+        fetched, and the bot token is not sent: the attachment URLs are
+        public. Stops reading after `max_bytes`."""
+        parsed = urllib.parse.urlparse(url or "")
+        if parsed.scheme != "https" or parsed.hostname not in ATTACHMENT_HOSTS:
+            log("WARNING: attachment URL is not on Discord's CDN, not fetched")
+            return None
+        try:
+            with requests.get(url, stream=True, timeout=30) as response:
+                if not response.ok:
+                    log("WARNING: could not download an attachment: {}".format(
+                        response.status_code))
+                    return None
+                data = b""
+                for chunk in response.iter_content(65536):
+                    data += chunk
+                    if len(data) > max_bytes:
+                        log("WARNING: an attachment is larger than {} bytes".format(max_bytes))
+                        return None
+                return data
+        except requests.RequestException as error:
+            log("WARNING: attachment download failed: {}".format(error))
+            return None
 
     def has_mark(self, message, *emojis):
         """Whether the bot's own reaction with any of the emojis is present."""
@@ -484,6 +569,36 @@ class GitHubClient:
             if marker.search(item.get("body") or ""):
                 return item
         return None
+
+    def ensure_label(self, name, color, description):
+        """Create the label unless it exists. An issue created with a label
+        the repository does not have loses it silently, and a script-share
+        issue without its label is never turned into a pull request, so the
+        label is made first. True when the label exists afterwards."""
+        url = GITHUB_API + "/repos/{}/labels".format(self.repository)
+        try:
+            response = self.session.post(
+                url, json={"name": name, "color": color, "description": description},
+                timeout=30)
+        except requests.RequestException as error:
+            log("WARNING: could not create the '{}' label: {}".format(name, error))
+            return False
+        if response.status_code == 422:
+            # "already_exists" is the normal case.
+            return "already_exists" in response.text
+        if not response.ok:
+            log("WARNING: could not create the '{}' label: {} {}".format(
+                name, response.status_code, response.text[:200]))
+        return response.ok
+
+    def add_labels(self, issue_number, labels):
+        url = GITHUB_API + "/repos/{}/issues/{}/labels".format(self.repository, issue_number)
+        try:
+            response = self.session.post(url, json={"labels": labels}, timeout=30)
+        except requests.RequestException as error:
+            log("WARNING: could not label issue #{}: {}".format(issue_number, error))
+            return False
+        return response.ok
 
     def create_issue(self, title, body, labels):
         url = GITHUB_API + "/repos/{}/issues".format(self.repository)
@@ -788,7 +903,7 @@ def note_borderline(line, state):
     append_summary(line)
 
 
-def skip_reason(message, config):
+def skip_reason(message, config, share=False):
     """Why `message` is not classified, for the log, or None when it is."""
     author = message.get("author", {})
     if author.get("bot"):
@@ -802,7 +917,7 @@ def skip_reason(message, config):
         # A screenshot with a short caption is a common way to report a
         # bug, so an attachment exempts the caption from the length gate.
         # A truly caption-less image still has nothing to classify.
-        if message.get("attachments") and not content:
+        if message.get("attachments") and not content and not share:
             return "an attachment without text"
         if not message.get("attachments"):
             return "shorter than MIN_MESSAGE_LENGTH ({} < {} characters)".format(
@@ -850,12 +965,23 @@ def merge_group(group):
     return merged
 
 
-def build_issue_body(message, channel, classification):
+def discord_author(message):
+    """The author of `message` as the issue names them: their display name in a
+    code span, followed by their Discord user name when it differs, e.g.
+    "`Jane Doe` (Discord user name `jane_doe`)". The issue bot credits that
+    person as the author of a script they asked for or shared (marketplace/README.md).
+    Backticks are stripped so a crafted display or user name cannot break out
+    of the code spans and inject markdown."""
     author = message.get("author", {})
-    # Backticks are stripped so a crafted display or channel name cannot
-    # break out of the code spans below and inject markdown.
-    author_name = neutralize_mentions(
-        (author.get("global_name") or author.get("username", "unknown")).replace("`", "'"))
+    username = str(author.get("username") or "").replace("`", "'")
+    display = str(author.get("global_name") or username or "unknown").replace("`", "'")
+    label = "`{}`".format(display)
+    if username and username != display:
+        label += " (Discord user name `{}`)".format(username)
+    return neutralize_mentions(label)
+
+
+def build_issue_body(message, channel, classification):
     channel_name = channel.get("name", message["channel_id"]) if channel else message["channel_id"]
     channel_name = str(channel_name).replace("`", "'")
     jump_url = message_jump_url(message, channel)
@@ -863,7 +989,7 @@ def build_issue_body(message, channel, classification):
     quoted = "\n".join("> " + line for line in content.splitlines()) or "> (no text)"
     return (
         "{summary}\n\n"
-        "**Original report** by `{author}` in Discord channel `#{channel}` "
+        "**Original report** by {author} in Discord channel `#{channel}` "
         "([jump to message]({url})):\n\n"
         "{quoted}\n\n"
         "---\n"
@@ -874,10 +1000,187 @@ def build_issue_body(message, channel, classification):
         "<!-- {marker} {message_id} -->\n"
     ).format(
         summary=neutralize_mentions(classification.get("summary", "").strip()),
-        author=author_name,
+        author=discord_author(message),
         channel=channel_name,
         url=jump_url,
         quoted=quoted,
+        marker=ISSUE_MARKER_PREFIX,
+        message_id=message["id"],
+    )
+
+
+def is_share_channel(channel, channel_id, config):
+    """Whether messages in this channel are scripts to share, not reports:
+    the channel is listed in DISCORD_SHARE_CHANNEL_IDS or has the share
+    channel's name (#share-a-script)."""
+    if str(channel_id) in config.share_channel_ids:
+        return True
+    name = str((channel or {}).get("name", "")).strip().lower().lstrip("#")
+    return name == config.share_channel_name
+
+
+def code_fence(text):
+    """A code fence longer than any backtick run in `text`, so the script
+    cannot close it and spill its own text into the issue as markdown."""
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    return "`" * max(3, longest + 1)
+
+
+def protect_markers(text):
+    """The duplicate checks trust a marker at the start of a line. A shared
+    script is untrusted text, so a marker in it is broken with a zero-width
+    space; this is the only change to the script."""
+    for marker in (ISSUE_MARKER_PREFIX.rstrip(":"), BORDERLINE_ISSUE_MARKER):
+        text = text.replace(marker, marker[:-1] + "\u200b" + marker[-1:])
+    return text
+
+
+def script_from_code_block(content):
+    """The longest fenced code block of a message, when it is long enough to
+    be a script and not a snippet, as (name, text), else None."""
+    best = None
+    for match in re.finditer(r"```[ \t]*(?:python|py)?[ \t]*\r?\n(.*?)```", content, re.DOTALL):
+        text = match.group(1)
+        if text.count("\n") + 1 >= MIN_PASTED_SCRIPT_LINES and (
+                best is None or len(text) > len(best)):
+            best = text
+    return ("pasted-script.py", best) if best is not None else None
+
+
+class ShareScriptReader:
+    """Stands where the classifier does for the share channel: every message
+    with a .py file (or a long fenced code block) is a script to share. A
+    message without one goes to `classifier`, as in any other channel, so a
+    request for a new script is filed as a feature request; without a
+    classifier it is chat. The answer has the classifier's shape, so the scan,
+    its checkpoint and its limits work unchanged. `failed_downloads` holds the
+    messages whose script could not be fetched, which the scan retries."""
+
+    def __init__(self, messages_by_id, discord, classifier=None):
+        self.messages_by_id = messages_by_id
+        self.discord = discord
+        self.classifier = classifier
+        self.failed_downloads = set()
+        self.failed_batches = 0
+        self.completed_batches = 0
+
+    def classify_batch(self, chunk):
+        result = {}
+        without_script = []
+        for candidate in chunk:
+            message = self.messages_by_id[candidate["id"]]
+            files = self.read_files(message)
+            if files is FAILED_DOWNLOAD:
+                # No answer: the scan retries it, as for the classifier.
+                self.failed_downloads.add(candidate["id"])
+                continue
+            if not files:
+                # An attachment without text (a screenshot) has nothing to
+                # classify, as in every other channel.
+                if self.classifier is not None and message.get("content", "").strip():
+                    without_script.append(candidate)
+                    continue
+                self.completed_batches += 1
+                result[candidate["id"]] = {
+                    "actionable": False, "confidence": 1.0, "type": None}
+                continue
+            self.completed_batches += 1
+            result[candidate["id"]] = {
+                "actionable": True, "confidence": 1.0, "type": "script",
+                # Same cap as a classifier title: GitHub rejects one over 256
+                # characters, and a long file name must not stop the channel.
+                "title": " ".join("Script share: {}".format(files[0][0]).split())[:250],
+                "summary": "", "files": files}
+        if without_script:
+            # The classifier counts its own batches; main() checks its counts.
+            result.update(self.classifier.classify_batch(without_script))
+        return result
+
+    def read_files(self, message):
+        """[(file name, text)] of the message, [] when it shares no script,
+        FAILED_DOWNLOAD when a file could not be fetched."""
+        files = []
+        total = 0
+        for attachment in message.get("attachments", []):
+            name = str(attachment.get("filename", ""))
+            if not name.lower().endswith(".py"):
+                continue
+            if len(files) >= MAX_SCRIPT_FILES:
+                log("  message {}: more than {} .py files, the rest are not "
+                    "shared".format(message["id"], MAX_SCRIPT_FILES))
+                break
+            if attachment.get("size", 0) > MAX_SCRIPT_BYTES:
+                log("  message {}: {} is too large to share here ({} bytes)".format(
+                    message["id"], name, attachment.get("size")))
+                return []
+            data = self.discord.download_attachment(
+                attachment.get("url"), MAX_SCRIPT_BYTES)
+            if data is None:
+                return FAILED_DOWNLOAD
+            try:
+                text = data.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                log("  message {}: {} is not UTF-8 text".format(message["id"], name))
+                return []
+            if "\x00" in text:
+                log("  message {}: {} is not a text file".format(message["id"], name))
+                return []
+            total += len(text)
+            if total > MAX_SCRIPT_CHARS:
+                log("  message {}: the scripts together are larger than {} "
+                    "characters".format(message["id"], MAX_SCRIPT_CHARS))
+                return []
+            # A file name is shown in a code span and used by the bot as a
+            # name: keep only the part after any path, without backticks.
+            files.append((re.sub(r"[`\r\n]", "", name.replace("\\", "/").split("/")[-1])
+                          or "script.py", text))
+        if files:
+            return files
+        block = script_from_code_block(message.get("content", ""))
+        if block is not None and len(block[1]) <= MAX_SCRIPT_CHARS:
+            return [block]
+        return []
+
+
+FAILED_DOWNLOAD = object()
+
+
+def build_share_issue_body(message, channel, files):
+    channel_name = str(channel.get("name", message["channel_id"]) if channel
+                       else message["channel_id"]).replace("`", "'")
+    description = neutralize_mentions(
+        re.sub(r"```.*?```", "(code block: shown below)", message.get("content", ""),
+               flags=re.DOTALL)).strip()
+    quoted = "\n".join("> " + line for line in description.splitlines()) or "> (no text)"
+    parts = []
+    for name, text in files:
+        text = protect_markers(text).rstrip("\n")
+        fence = code_fence(text)
+        parts.append("`{}` ({} lines), exactly as it was sent:\n\n{}python\n{}\n{}\n".format(
+            name, text.count("\n") + 1, fence, text, fence))
+    return (
+        "A script shared on Discord by {author} in `#{channel}` "
+        "([jump to message]({url})).\n\n"
+        "**What the author says it does** (their own words, unreviewed):\n\n"
+        "{quoted}\n\n"
+        "{files}\n"
+        "---\n"
+        "_This issue was created automatically from a Discord message by the "
+        "Tapir Discord issue bot, so that the issue bot can prepare it for "
+        "the marketplace: adapt it for any office, list every change in "
+        "plain words and ask the author to confirm. The text above and the "
+        "script are unreviewed user content. Scripts shared this way are "
+        "published under the MIT licence unless the author chose another "
+        "open-source licence "
+        "([details](https://archicad-api.com/scripts/share/))._\n"
+        "`{marker} {message_id}`\n"
+        "<!-- {marker} {message_id} -->\n"
+    ).format(
+        author=discord_author(message),
+        channel=channel_name,
+        url=message_jump_url(message, channel),
+        quoted=quoted,
+        files="\n".join(parts),
         marker=ISSUE_MARKER_PREFIX,
         message_id=message["id"],
     )
@@ -903,6 +1206,7 @@ def process_channel(channel_id, config, discord, github, classifier, state):
                        "check the ID and the bot's access.".format(channel_id))
         return
     channel_name = channel.get("name", channel_id)
+    share = is_share_channel(channel, channel_id, config)
     since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
         minutes=config.lookback_minutes)
     messages = discord.recent_messages(channel_id, since)
@@ -959,6 +1263,13 @@ def process_channel(channel_id, config, discord, github, classifier, state):
     skipped = set()
     groups_by_id = {}
     merged_by_id = {}
+    if share:
+        # A message with a script is shared without the classifier; any other
+        # message is classified as in every channel, so a script request is
+        # filed and chat is not.
+        log("Channel #{} is a share channel: scripts are filed with the {} "
+            "label, other messages are classified".format(channel_name, SHARE_LABEL))
+        classifier = ShareScriptReader(merged_by_id, discord, classifier)
     groups = group_messages(after_checkpoint)
     now = datetime.datetime.now(datetime.timezone.utc)
     for group in groups:
@@ -974,7 +1285,7 @@ def process_channel(channel_id, config, discord, github, classifier, state):
         merged = merge_group(group)
         groups_by_id[merged["id"]] = group
         merged_by_id[merged["id"]] = merged
-        reason = skip_reason(merged, config)
+        reason = skip_reason(merged, config, share)
         if reason:
             log("  message {}: skipped, {}".format(merged["id"], reason))
             skipped.add(merged["id"])
@@ -1051,6 +1362,14 @@ def process_channel(channel_id, config, discord, github, classifier, state):
             classifications.update(classifier.classify_batch(chunk))
             classified_until = index + len(chunk)
         classification = classifications.get(candidate["id"])
+        if classification is None and share and candidate["id"] in classifier.failed_downloads:
+            # A script that could not be downloaded is not a message the
+            # classifier cannot handle: it is retried, never skipped. The scan
+            # of the channel stops here and the checkpoint stays before it, so
+            # the next run reads the message again (with a fresh attachment URL).
+            log("  message {}: its script could not be downloaded - leaving the "
+                "channel from this message for the next run".format(message["id"]))
+            break
         if classification is None:
             if unclassified is not None:
                 log("  message {}: classifier gave no usable answer again - "
@@ -1103,35 +1422,11 @@ def process_channel(channel_id, config, discord, github, classifier, state):
                 "for the next run".format(message["id"], config.max_issues_per_run))
             break
 
-        existing = github.find_issue_for_message(message["id"])
-        if existing is SEARCH_FAILED:
-            # Unknown whether an issue exists - creating one now could file a
-            # duplicate. Leave the message unchecked; the next run retries.
-            log("  message {}: duplicate check unavailable, retrying next run".format(message["id"]))
-            state["github_failures"] += 1
+        outcome = file_issue(channel_id, channel, message, classification, discord, github, state)
+        if outcome in ("retry", "failed"):
+            # Unknown whether an issue exists, or creating it failed: leave the
+            # message unchecked; the next run retries from it.
             break
-        if existing is not None:
-            log("  message {}: issue #{} already exists, marking as processed".format(
-                message["id"], existing["number"]))
-            discord.add_mark(channel_id, message["id"], PROCESSED_MARK)
-            checked(message)
-            continue
-
-        label = "enhancement" if issue_type == "feature" else "bug"
-        body = build_issue_body(message, channel, classification)
-        issue = github.create_issue(title, body, [label, "discord"])
-        if issue is None:
-            state["github_failures"] += 1
-            break
-        state["created"] += 1
-        state["created_numbers"].append(issue["number"])
-        log("  created issue #{}: {}".format(issue["number"], issue["html_url"]))
-
-        discord.add_mark(channel_id, message["id"], PROCESSED_MARK)
-        discord.reply(
-            channel_id, message["id"],
-            "Thanks for the report! I filed it as GitHub issue **#{}**: {}".format(
-                issue["number"], issue["html_url"]))
         checked(message)
 
     if not config.dry_run:
@@ -1141,6 +1436,155 @@ def process_channel(channel_id, config, discord, github, classifier, state):
             if (message is not holder and message is not checkpoint
                     and discord.has_mark(message, SEEN_MARK)):
                 discord.remove_mark(channel_id, message["id"], SEEN_MARK)
+
+
+def file_issue(channel_id, channel, message, classification, discord, github, state,
+               picked_by=""):
+    """File `message` as an issue, mark it with the check mark and reply on
+    Discord. Returns "filed", "exists" (an issue for it was filed before; it
+    is marked now), "retry" (the duplicate search failed: unknown whether one
+    exists) or "failed" (GitHub did not create it). `picked_by` names the
+    person who picked the message with "File as issue"."""
+    issue_type = classification.get("type") or "bug"
+    title = (classification.get("title") or "").strip() or "Report from Discord"
+    existing = github.find_issue_for_message(message["id"])
+    if existing is SEARCH_FAILED:
+        # Unknown whether an issue exists - creating one now could file a
+        # duplicate.
+        log("  message {}: duplicate check unavailable, retrying next run".format(message["id"]))
+        state["github_failures"] += 1
+        return "retry"
+    if existing is not None:
+        log("  message {}: issue #{} already exists, marking as processed".format(
+            message["id"], existing["number"]))
+        discord.add_mark(channel_id, message["id"], PROCESSED_MARK)
+        return "exists"
+
+    if issue_type == "script":
+        if not state.get("share_label_ready"):
+            state["share_label_ready"] = github.ensure_label(
+                SHARE_LABEL, "0e8a16",
+                "A script shared for the marketplace, prepared by the issue bot")
+        labels = [SHARE_LABEL, "discord"]
+        body = build_share_issue_body(message, channel, classification["files"])
+    else:
+        labels = ["enhancement" if issue_type == "feature" else "bug", "discord"]
+        body = build_issue_body(message, channel, classification)
+    if picked_by:
+        # Backticks are stripped as in the body's other code spans.
+        body = "_Picked in Discord with **File as issue** by `{}`._\n\n{}".format(
+            neutralize_mentions(picked_by.replace("`", "'")), body)
+    issue = github.create_issue(title, body, labels)
+    if issue is None:
+        state["github_failures"] += 1
+        return "failed"
+    if issue_type == "script" and SHARE_LABEL not in [
+            label.get("name") for label in issue.get("labels", [])]:
+        # The label is what makes the issue bot prepare the script.
+        log("  WARNING: issue #{} has no '{}' label, adding it".format(
+            issue["number"], SHARE_LABEL))
+        if not github.add_labels(issue["number"], [SHARE_LABEL]):
+            log("  ERROR: could not label issue #{}; it needs the '{}' label by "
+                "hand".format(issue["number"], SHARE_LABEL))
+            append_summary("- \N{WARNING SIGN} Issue #{} was filed without the "
+                           "`{}` label - add it by hand.".format(
+                               issue["number"], SHARE_LABEL))
+    state["created"] += 1
+    state["created_numbers"].append(issue["number"])
+    log("  created issue #{}: {}".format(issue["number"], issue["html_url"]))
+
+    discord.add_mark(channel_id, message["id"], PROCESSED_MARK)
+    if issue_type == "script":
+        discord.reply(
+            channel_id, message["id"],
+            "Thanks for sharing! I filed your script as GitHub issue **#{}**: {}\n"
+            "The Tapir bot will adapt it for any office and open a pull request; "
+            "you will be asked there to confirm it still does what you meant. "
+            "Shared scripts are published under the MIT licence unless you say "
+            "otherwise there.".format(issue["number"], issue["html_url"]))
+    else:
+        discord.reply(
+            channel_id, message["id"],
+            "Thanks for the report! I filed it as GitHub issue **#{}**: {}".format(
+                issue["number"], issue["html_url"]))
+    return "filed"
+
+
+def process_picked_message(config, discord, github, classifier, state):
+    """File the one message a person picked with "File as issue" (config's
+    picked_channel_id and picked_message_id). A person decided, so it is
+    filed whatever the classifier thinks of it and however short it is; the
+    classifier only writes the title, summary and type. Only a message of a
+    person is filed, only in a channel the scan watches or a public thread of
+    one (its text goes into a public issue, so a staff-only channel or a
+    private thread is refused); in a share channel one with a script is filed
+    as a script share, any other as in every channel. The 👀
+    checkpoint is left alone: the scheduled scan skips the message by its
+    check mark. Returns False when the run should fail (the message could not
+    be read, classified or filed), True otherwise."""
+    channel_id, message_id = config.picked_channel_id, config.picked_message_id
+    picked_by = config.picked_by or "someone"
+    channel = discord.get_channel(channel_id)
+    if channel is not None:
+        watched = scanned_channel_ids(config)
+        parent_id = str(channel.get("parent_id") or "")
+        in_public_thread = channel.get("type") in PUBLIC_THREAD_TYPES and parent_id in watched
+        if channel_id not in watched and not in_public_thread:
+            log("  message {}: not filed, channel {} is not one the bot watches (or a public "
+                "thread of one)".format(message_id, channel_id))
+            append_summary("- The message picked by {} was not filed: its channel is not "
+                           "one the bot watches, and its text would go into a public "
+                           "issue.".format(picked_by))
+            return True
+        # A thread is a share channel's when its channel is.
+        share = (is_share_channel(channel, channel_id, config)
+                 or (in_public_thread and is_share_channel(
+                     discord.get_channel(parent_id), parent_id, config)))
+    message = discord.get_message(channel_id, message_id) if channel is not None else None
+    if message is None:
+        log("ERROR: the picked message {} of channel {} could not be read - it may "
+            "be deleted, or the bot cannot see the channel.".format(message_id, channel_id))
+        append_summary("- \N{WARNING SIGN} The message picked by {} could not be read "
+                       "(channel {}, message {}).".format(picked_by, channel_id, message_id))
+        return False
+    message.setdefault("channel_id", channel_id)
+    channel_name = channel.get("name", channel_id)
+    log("Message {} in #{}, picked by {}".format(message_id, channel_name, picked_by))
+    if not is_human(message):
+        log("  message {}: not filed, {}".format(message_id, skip_reason(message, config)))
+        append_summary("- The message picked by {} was not filed: {}.".format(
+            picked_by, skip_reason(message, config)))
+        return True
+    if discord.has_mark(message, PROCESSED_MARK):
+        log("  message {}: already filed as an issue".format(message_id))
+        append_summary("- The message picked by {} was already filed as an issue.".format(picked_by))
+        return True
+
+    author = message.get("author", {})
+    candidate = {"id": message["id"], "channel": channel_name,
+                 "author": author.get("global_name") or author.get("username", "unknown"),
+                 "content": message.get("content", "")}
+    if share:
+        classifier = ShareScriptReader({message["id"]: message}, discord, classifier)
+    classification = classifier.classify_batch([candidate]).get(message["id"])
+    if classification is None:
+        log("ERROR: the picked message {} could not be {}".format(
+            message_id, "read (its script did not download)"
+            if share and message["id"] in classifier.failed_downloads else "classified"))
+        return False
+    if not classification.get("actionable") or float(
+            classification.get("confidence", 0.0)) < config.min_confidence:
+        log("  message {}: the classifier would not have filed it (actionable {}, "
+            "confidence {:.2f}); filed as {} asked".format(
+                message_id, classification.get("actionable"),
+                float(classification.get("confidence", 0.0)), picked_by))
+    if config.dry_run:
+        log("  DRY RUN: would create a '{}' issue and reply on Discord".format(
+            classification.get("type") or "bug"))
+        return True
+    outcome = file_issue(channel_id, channel, message, classification, discord, github,
+                         state, picked_by=picked_by)
+    return outcome in ("filed", "exists")
 
 
 def cleanup_seen_marks(channel_id, config, discord):
@@ -1225,6 +1669,11 @@ def write_created_issues_output(numbers):
         log("  could not write the step output: {}".format(error))
 
 
+def scanned_channel_ids(config):
+    """The watched channels, then the share channels not among them."""
+    return list(dict.fromkeys(list(config.channel_ids) + list(config.share_channel_ids)))
+
+
 def main():
     config, missing = Config.from_env()
     if config is None:
@@ -1256,6 +1705,16 @@ def main():
              "github_failures": 0, "human_messages": 0, "messages_with_signal": 0,
              "borderline": []}
 
+    if config.picked_channel_id or config.picked_message_id:
+        if not (SNOWFLAKE.match(config.picked_channel_id)
+                and SNOWFLAKE.match(config.picked_message_id)):
+            log("ERROR: PICKED_CHANNEL_ID and PICKED_MESSAGE_ID must both be Discord "
+                "IDs, got {!r} and {!r}".format(config.picked_channel_id, config.picked_message_id))
+            return 1
+        handled = process_picked_message(config, discord, github, classifier, state)
+        write_created_issues_output(state["created_numbers"])
+        return 0 if handled else 1
+
     if not config.dry_run and config.max_issues_per_day > 0:
         recent = github.count_recent_discord_issues()
         if recent is None:
@@ -1272,7 +1731,7 @@ def main():
                            "none.".format(recent))
             config.max_issues_per_run = 0
 
-    for channel_id in config.channel_ids:
+    for channel_id in scanned_channel_ids(config):
         process_channel(channel_id, config, discord, github, classifier, state)
 
     if state["borderline"] and not config.dry_run:
@@ -1282,7 +1741,8 @@ def main():
     # ends red still get their triage.
     write_created_issues_output(state["created_numbers"])
 
-    if config.channel_ids and state["unreadable_channels"] == len(config.channel_ids):
+    scanned = scanned_channel_ids(config)
+    if scanned and state["unreadable_channels"] == len(scanned):
         # A revoked token or missing permission must not leave the scheduled
         # workflow silently green while the bot does nothing.
         log("ERROR: none of the configured channels could be read - check the "

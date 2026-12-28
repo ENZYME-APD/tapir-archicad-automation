@@ -1,0 +1,89 @@
+{
+  "title": "SetDetailsOfElements with keepPosition moves a wall to story 1 and keeps the Opening cut into it at its height (#3161)",
+  "minTapir": "2.0.2",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "host wall on story 0",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 860, "y": 800 }, "endCoordinate": { "x": 866, "y": 800 }, "zCoordinate": 0, "height": 3.0, "thickness": 0.3, "floorIndex": 0 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "stopOnFail": true
+    },
+    {
+      "id": "opening in the wall",
+      "command": "CreateOpenings",
+      "params": {
+        "openingsData": [
+          { "ownerElementId": { "guid": "${wall}" }, "basePoint": { "x": 862, "y": 800, "z": 1.0 }, "width": 0.8, "height": 0.6 }
+        ]
+      },
+      "save": { "opening": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "opening created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "horizontal constraint, so the opening has an anchor altitude",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          { "elementId": { "guid": "${opening}" }, "extrusionParameters": { "constraint": "ForcedHorizontal", "anchor": "BottomLeft", "anchorAltitude": 1.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the opening's height before",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${opening}" } } ] },
+      "save": { "z1": "openings[0].geometry.anchorPoint.z" },
+      "expect": [
+        { "path": "openings[0].extrusionParameters.constraint", "eq": "ForcedHorizontal" }
+      ]
+    },
+    {
+      "id": "wall to story 1 with keepPosition",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${wall}" }, "details": { "floorIndex": 1, "keepPosition": true } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the wall stayed where it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].floorIndex", "eq": 1, "name": "wall is on story 1" },
+        { "path": "detailsOfElements[0].details.zCoordinate", "approx": 0.0, "name": "wall bottom still at 0" }
+      ]
+    },
+    {
+      "id": "the opening stayed at its height",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${opening}" } } ] },
+      "save": { "z2": "openings[0].geometry.anchorPoint.z" },
+      "expect": [
+        { "expr": "${z2} - ${z1}", "approx": 0.0, "name": "opening anchor kept its height" },
+        { "path": "openings[0].cutElements", "len": 1, "name": "still cuts the wall" }
+      ]
+    }
+  ]
+}

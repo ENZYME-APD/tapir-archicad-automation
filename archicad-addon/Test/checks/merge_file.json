@@ -1,0 +1,212 @@
+{
+  "title": "MergeFile merges a module file at an origin as ordinary elements and leaves no placed hotlink, only the file's node with no placed instance, which Archicad keeps; a later merge goes through that node, which GetHotlinks lists and DeleteHotlinkNodes reports as kept; it refuses a missing file and a file the project hotlinks with a placed instance, and DeleteHotlinkNodes removes that instance and reports the node Archicad keeps",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": [ "Temporary" ] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [ { "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" } ]
+    },
+    {
+      "id": "a wall to save as a module",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [ { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 704, "y": 700 }, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 } ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "save the wall as a module",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "moduleFilePath": "${tmp}/TapirCheckMergeFile.mod", "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [ { "path": "success", "eq": true, "name": "module saved" } ]
+    },
+    {
+      "id": "merge the module 10 m north",
+      "command": "MergeFile",
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod", "origin": { "x": 0, "y": 10 } },
+      "save": { "m1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one merged element, the wall" }
+      ]
+    },
+    {
+      "id": "two walls now",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [ { "path": "elements", "len": 2, "name": "the wall and the merged copy" } ]
+    },
+    {
+      "id": "the merged wall is 10 m north of the original",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${m1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Wall", "name": "a wall" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 700, "name": "x as saved" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 710, "name": "y moved by the origin" }
+      ]
+    },
+    {
+      "id": "no placed hotlink is left",
+      "command": "GetHotlinks",
+      "creates": false,
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
+      "save": { "unplaced": "hotlinks[0].hotlinkNodeId.guid" },
+      "expect": [
+        { "path": "hotlinks", "len": 1, "name": "only the file's node, which Archicad keeps (#3502)" },
+        { "path": "hotlinks[0].instances", "len": 0, "name": "the hotlink was broken, no placed instance" }
+      ]
+    },
+    {
+      "id": "the merged wall is not in a hotlink",
+      "command": "GetHotlinkOwnersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${m1}" } } ] },
+      "expect": [ { "path": "hotlinkOwners[0].isInHotlink", "eq": false, "name": "an ordinary element" } ]
+    },
+    {
+      "id": "[a file that does not exist]",
+      "command": "MergeFile",
+      "creates": false,
+      "params": { "sourceLocation": "${tmp}/TapirCheckNoSuchFile.mod" },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "an error" },
+        { "path": "elements", "exists": false, "name": "nothing merged" }
+      ]
+    },
+    {
+      "id": "still two walls",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [ { "path": "elements", "len": 2, "name": "the refused merge added nothing" } ]
+    },
+    {
+      "id": "hotlink node of the module: the one the merge left",
+      "command": "CreateHotlinkNodes",
+      "creates": false,
+      "params": { "hotlinkNodes": [ { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" } ] },
+      "expect": [
+        { "path": "hotlinkNodes[0].existing", "eq": true, "name": "the existing node" },
+        { "path": "hotlinkNodes[0].hotlinkNodeId.guid", "eq": "${unplaced}", "name": "the node GetHotlinks listed" }
+      ]
+    },
+    {
+      "id": "GetHotlinks lists the node that is not placed (#3502)",
+      "command": "GetHotlinks",
+      "creates": false,
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
+      "expect": [
+        { "path": "hotlinks", "len": 1, "name": "one node" },
+        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${unplaced}", "name": "the node the merge left" },
+        { "path": "hotlinks[0].instances", "len": 0, "name": "no placed instance" }
+      ]
+    },
+    {
+      "id": "[DeleteHotlinkNodes on the node that is not placed, which Archicad keeps]",
+      "command": "DeleteHotlinkNodes",
+      "creates": false,
+      "params": { "hotlinkNodes": [ { "hotlinkNodeId": { "guid": "${unplaced}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not a success while the node stays (#3502)" },
+        { "path": "executionResults[0].error.message", "contains": "kept", "name": "says Archicad kept it" }
+      ]
+    },
+    {
+      "id": "merge through the node that is not placed, 20 m north",
+      "command": "MergeFile",
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod", "origin": { "x": 0, "y": 20 } },
+      "save": { "m2": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements", "len": 1, "name": "merged, not refused (#3502)" } ]
+    },
+    {
+      "id": "the second merged wall is 20 m north of the original",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${m2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Wall", "name": "a wall" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 720, "name": "y moved by the origin" }
+      ]
+    },
+    {
+      "id": "the merge leaves the node unplaced",
+      "command": "GetHotlinks",
+      "creates": false,
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
+      "expect": [
+        { "path": "hotlinks", "len": 1, "name": "still the one node" },
+        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${unplaced}", "name": "the same node" },
+        { "path": "hotlinks[0].instances", "len": 0, "name": "no placed instance after the merge" }
+      ]
+    },
+    {
+      "id": "three walls",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [ { "path": "elements", "len": 3, "name": "the wall and two merged copies" } ]
+    },
+    {
+      "id": "a placed hotlink of the module",
+      "command": "CreateHotlinkNodes",
+      "creates": false,
+      "params": { "hotlinkNodes": [ { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" } ] },
+      "save": { "node": "hotlinkNodes[0].hotlinkNodeId.guid" },
+      "expect": [
+        { "path": "hotlinkNodes[0].existing", "eq": true, "name": "the existing node" },
+        { "path": "hotlinkNodes[0].hotlinkNodeId.guid", "eq": "${unplaced}", "name": "the node the merges went through" }
+      ]
+    },
+    {
+      "id": "place the node 30 m north",
+      "command": "CreateHotlinkInstances",
+      "creates": false,
+      "params": { "hotlinkInstances": [ { "hotlinkNodeId": { "guid": "${node}" }, "origin": { "x": 0, "y": 30 } } ] },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "instance placed, deleted with its node at the end" } ]
+    },
+    {
+      "id": "[a file the project already hotlinks]",
+      "command": "MergeFile",
+      "creates": false,
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
+      "expect": [
+        { "path": "error.message", "contains": "already hotlinked", "name": "refused, saying why" },
+        { "path": "elements", "exists": false, "name": "nothing merged" }
+      ]
+    },
+    {
+      "id": "[delete the placed hotlink node: its instance goes, Archicad keeps the node]",
+      "command": "DeleteHotlinkNodes",
+      "creates": false,
+      "params": { "hotlinkNodes": [ { "hotlinkNodeId": { "guid": "${node}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not a success, as Archicad keeps the node (#3520)" },
+        { "path": "executionResults[0].error.message", "contains": "Deleted: the 1 placed instance(s)", "name": "says the one instance was deleted" },
+        { "path": "executionResults[0].error.message", "contains": "Kept: the node itself", "name": "says Archicad kept the node" }
+      ]
+    },
+    {
+      "id": "no placed hotlink at the end",
+      "command": "GetHotlinks",
+      "creates": false,
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
+      "expect": [
+        { "path": "hotlinks", "len": 1, "name": "only the node, which Archicad keeps" },
+        { "path": "hotlinks[0].instances", "len": 0, "name": "the instance is gone" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteHotlinkNodes", "params": { "hotlinkNodes": [ { "hotlinkNodeId": { "guid": "${node}" } } ] } }
+  ]
+}

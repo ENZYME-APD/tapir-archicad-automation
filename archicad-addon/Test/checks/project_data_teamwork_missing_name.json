@@ -1,0 +1,78 @@
+{
+  "title": "ReserveProjectData, ReleaseProjectData, RequestProjectData and GrantProjectData refuse a name no project data has, before any Teamwork call; only the refusal is checked, the Teamwork effects need a Teamwork project",
+  "minTapir": "1.7.3",
+  "steps": [
+    {
+      "id": "[ReserveProjectData, project data that does not exist]",
+      "command": "ReserveProjectData",
+      "creates": false,
+      "params": { "names": [ "TapirCheck no such project data" ] },
+      "expect": [
+        { "path": "executionResult.success", "eq": false, "name": "refused" },
+        {
+          "path": "executionResult.error.message",
+          "contains": "There is no project data with the name",
+          "name": "and says which name is missing"
+        },
+        {
+          "path": "executionResult.error.message",
+          "contains": "TapirCheck no such project data",
+          "name": "naming it"
+        },
+        { "path": "conflicts", "exists": false, "name": "no conflicts answered" }
+      ]
+    },
+    {
+      "id": "[ReleaseProjectData, project data that does not exist]",
+      "command": "ReleaseProjectData",
+      "creates": false,
+      "params": { "names": [ "TapirCheck no such project data" ] },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        {
+          "path": "error.message",
+          "contains": "There is no project data with the name",
+          "name": "and says which name is missing"
+        },
+        { "path": "error.message", "contains": "TapirCheck no such project data", "name": "naming it" }
+      ]
+    },
+    {
+      "id": "[RequestProjectData, project data that does not exist]",
+      "command": "RequestProjectData",
+      "creates": false,
+      "params": { "names": [ "TapirCheck no such project data" ], "mailText": "Tapir check request" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        {
+          "path": "error.message",
+          "contains": "There is no project data with the name",
+          "name": "and says which name is missing"
+        },
+        { "path": "error.message", "contains": "TapirCheck no such project data", "name": "naming it" }
+      ]
+    },
+    {
+      "id": "[GrantProjectData, project data that does not exist]",
+      "command": "GrantProjectData",
+      "creates": false,
+      "params": { "names": [ "TapirCheck no such project data" ], "toUserId": 1 },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        {
+          "path": "error.message",
+          "contains": "There is no project data with the name",
+          "name": "and says which name is missing"
+        },
+        { "path": "error.message", "contains": "TapirCheck no such project data", "name": "naming it" }
+      ]
+    },
+    {
+      "id": "nothing was stored under that name",
+      "command": "GetProjectData",
+      "creates": false,
+      "params": { "names": [ "TapirCheck no such project data" ] },
+      "expect": [ { "path": "values[0].error", "exists": true, "name": "still no project data with that name" } ]
+    }
+  ]
+}

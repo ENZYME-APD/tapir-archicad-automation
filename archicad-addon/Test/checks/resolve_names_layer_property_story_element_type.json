@@ -1,0 +1,215 @@
+{
+  "title": "ResolveNames finds a layer, a property, a story and an element type by their exact name, ranks close names best first by how they differ, limits them with maxCloseMatches and answers notFound for a name the project has nothing close to",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "two layers with close names",
+      "command": "CreateLayers",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "layerDataArray": [ { "name": "Tapir check resolve layer" }, { "name": "Tapir check resolve layer two" } ] },
+      "save": { "layer1": "attributeIds[0].attributeId.guid", "layer2": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer 1 created" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "layer 2 created" }
+      ]
+    },
+    {
+      "id": "a property group",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "propertyGroups": [ { "propertyGroup": { "name": "Tapir check resolve group", "description": "" } } ] },
+      "save": { "grp": "propertyGroupIds[0].propertyGroupId.guid" },
+      "expect": [ { "path": "propertyGroupIds[0].propertyGroupId.guid", "exists": true, "name": "group created" } ]
+    },
+    {
+      "id": "a property in it",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check resolve property",
+              "description": "",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": { "propertyGroupId": { "guid": "${grp}" } },
+              "defaultValue": { "basicDefaultValue": { "type": "string", "status": "normal", "value": "abc" } }
+            }
+          }
+        ]
+      },
+      "save": { "prop": "propertyIds[0].propertyId.guid" },
+      "expect": [ { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "property created" } ]
+    },
+    {
+      "id": "the stories of the project",
+      "command": "GetStories",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "storyName": "stories[0].name", "storyIndex": "stories[0].index" },
+      "expect": [ { "path": "stories[0].name", "exists": true, "name": "the template has a story" } ]
+    },
+    {
+      "id": "layers: an exact name, a name that differs only in case and separators, a name with an extra word, a name nothing is close to; and the exact name among every kind",
+      "command": "ResolveNames",
+      "creates": false,
+      "params": {
+        "names": [
+          { "name": "Tapir check resolve layer", "kind": "Layer" },
+          { "name": "tapir_check-resolve LAYER", "kind": "Layer" },
+          { "name": "Tapir check resolve layer extra", "kind": "Layer" },
+          { "name": "qzxqzxqzx", "kind": "Layer" },
+          { "name": "Tapir check resolve layer" }
+        ]
+      },
+      "expect": [
+        { "path": "results", "len": 5, "name": "one result per name, in order" },
+        { "path": "results[0].name", "eq": "Tapir check resolve layer", "name": "the name as given" },
+        { "path": "results[0].status", "eq": "found", "name": "the exact name is found" },
+        { "path": "results[0].found", "len": 1, "name": "by one layer only" },
+        { "path": "results[0].found[0].kind", "eq": "Layer", "name": "a layer" },
+        { "path": "results[0].found[0].name", "eq": "Tapir check resolve layer", "name": "named so" },
+        { "path": "results[0].found[0].match", "eq": "exact", "name": "an exact match" },
+        { "path": "results[0].found[0].score", "approx": 1, "name": "with score 1" },
+        {
+          "path": "results[0].found[0].attributeId.guid",
+          "eq": "${layer1}",
+          "name": "the id of the layer CreateLayers made"
+        },
+        { "path": "results[0].found[0].attributeIndex", "gt": 0, "name": "and its index" },
+        { "path": "results[0].closeMatches", "len": 0, "name": "no close matches when found" },
+        {
+          "path": "results[1].status",
+          "eq": "closeMatches",
+          "name": "a name differing in case and separators is not exact"
+        },
+        { "path": "results[1].found", "len": 0, "name": "nothing found exactly" },
+        {
+          "path": "results[1].closeMatches[0].name",
+          "eq": "Tapir check resolve layer",
+          "name": "the nearest name is layer 1"
+        },
+        {
+          "path": "results[1].closeMatches[0].match",
+          "eq": "normalized",
+          "name": "normalized: the same but for case and separators"
+        },
+        { "path": "results[1].closeMatches[0].score", "approx": 1, "name": "with score 1" },
+        {
+          "path": "results[1].closeMatches[1].name",
+          "eq": "Tapir check resolve layer two",
+          "name": "layer 2 follows, it contains the name"
+        },
+        { "path": "results[1].closeMatches[1].score", "lt": 1, "name": "with a lower score" },
+        { "path": "results[2].status", "eq": "closeMatches", "name": "a name with an extra word is not exact" },
+        {
+          "path": "results[2].closeMatches[0].name",
+          "eq": "Tapir check resolve layer",
+          "name": "layer 1 is the nearest, its words are all in the name"
+        },
+        { "path": "results[2].closeMatches[0].match", "eq": "words", "name": "matched by words" },
+        {
+          "path": "results[2].closeMatches[1].name",
+          "eq": "Tapir check resolve layer two",
+          "name": "layer 2 is next"
+        },
+        { "path": "results[3].status", "eq": "notFound", "name": "a name nothing is close to" },
+        { "path": "results[3].found", "len": 0, "name": "nothing found" },
+        { "path": "results[3].closeMatches", "len": 0, "name": "and nothing close" },
+        { "path": "results[4].status", "eq": "found", "name": "the exact name, looked up among every kind" },
+        { "path": "results[4].found", "len": 1, "name": "is one item" },
+        { "path": "results[4].found[0].kind", "eq": "Layer", "name": "a layer" }
+      ]
+    },
+    {
+      "id": "the same name with an extra word, at most one close match",
+      "command": "ResolveNames",
+      "creates": false,
+      "params": { "names": [ { "name": "Tapir check resolve layer extra", "kind": "Layer" } ], "maxCloseMatches": 1 },
+      "expect": [
+        { "path": "results[0].closeMatches", "len": 1, "name": "one close match" },
+        { "path": "results[0].closeMatches[0].name", "eq": "Tapir check resolve layer", "name": "the best one" }
+      ]
+    },
+    {
+      "id": "the property by its name and by its group and name together",
+      "command": "ResolveNames",
+      "creates": false,
+      "params": {
+        "names": [
+          { "name": "Tapir check resolve property", "kind": "Property" },
+          { "name": "Tapir check resolve group Tapir check resolve property", "kind": "Property" }
+        ]
+      },
+      "expect": [
+        { "path": "results[0].status", "eq": "found", "name": "found by its name" },
+        { "path": "results[0].found[0].kind", "eq": "Property", "name": "a property" },
+        {
+          "path": "results[0].found[0].propertyId.guid",
+          "eq": "${prop}",
+          "name": "the id CreatePropertyDefinitions gave"
+        },
+        { "path": "results[0].found[0].propertyGroupId.guid", "eq": "${grp}", "name": "in the group" },
+        { "path": "results[0].found[0].propertyGroupName", "eq": "Tapir check resolve group", "name": "named so" },
+        { "path": "results[0].found[0].propertyType", "eq": "Custom", "name": "a custom property" },
+        { "path": "results[0].found[0].propertyCollectionType", "eq": "Single", "name": "holding one value" },
+        { "path": "results[0].found[0].propertyValueType", "eq": "String", "name": "a text" },
+        { "path": "results[0].found[0].propertyIsEditable", "eq": true, "name": "editable" },
+        { "path": "results[0].found[0].availability", "len": 0, "name": "available for every element" },
+        { "path": "results[1].status", "eq": "found", "name": "found by its group and name together" },
+        { "path": "results[1].found[0].propertyId.guid", "eq": "${prop}", "name": "the same property" }
+      ]
+    },
+    {
+      "id": "a story by its name and an element type by its API name and in lower case",
+      "command": "ResolveNames",
+      "creates": false,
+      "params": {
+        "names": [
+          { "name": "${storyName}", "kind": "Story" },
+          { "name": "Wall", "kind": "ElementType" },
+          { "name": "wall", "kind": "ElementType" }
+        ]
+      },
+      "expect": [
+        { "path": "results[0].status", "eq": "found", "name": "the story is found" },
+        { "path": "results[0].found[0].kind", "eq": "Story", "name": "a story" },
+        { "path": "results[0].found[0].storyIndex", "eq": "${storyIndex}", "name": "with the index GetStories lists" },
+        { "path": "results[0].found[0].level", "exists": true, "name": "and its level" },
+        { "path": "results[1].status", "eq": "found", "name": "the API name of an element type is found" },
+        { "path": "results[1].found[0].elementType", "eq": "Wall", "name": "the Wall type" },
+        { "path": "results[2].status", "eq": "closeMatches", "name": "the name in lower case is a close match" },
+        { "path": "results[2].closeMatches[0].elementType", "eq": "Wall", "name": "of the Wall type" },
+        { "path": "results[2].closeMatches[0].match", "eq": "normalized", "name": "normalized" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer1}" } } } ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer2}" } } } ]
+      }
+    },
+    {
+      "command": "DeletePropertyDefinitions",
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${prop}" } } ] }
+    },
+    {
+      "command": "DeletePropertyGroups",
+      "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${grp}" } } ] }
+    }
+  ]
+}

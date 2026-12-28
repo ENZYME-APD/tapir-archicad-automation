@@ -19,6 +19,44 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
 };
 
+// One call that tells what the current database (or the given databases) holds: the number of elements per type,
+// story, layer and renovation status, and with includeClassifications per classification. It lists the elements
+// as GetAllElements does, so an assistant or a dashboard learns the model's make-up without listing every element.
+class GetModelSummaryCommand : public CommandBase
+{
+public:
+    GetModelSummaryCommand ();
+
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+// The values of up to 20 properties across the listed elements: per property the distinct values with their counts and a
+// few sample elements, the blanks and the elements it does not apply to, instead of every element's value.
+class GetPropertyValueSummaryCommand : public CommandBase
+{
+public:
+    GetPropertyValueSummaryCommand ();
+
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class GetElementTableCommand : public CommandBase
+{
+public:
+    GetElementTableCommand ();
+
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 class GetElementTypeNamesCommand : public CommandBase
 {
 public:
@@ -120,6 +158,16 @@ class GetSubelementsOfHierarchicalElementsCommand : public CommandBase
 {
 public:
     GetSubelementsOfHierarchicalElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class GetRailingSegmentPatternsCommand : public CommandBase
+{
+public:
+    GetRailingSegmentPatternsCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
@@ -455,6 +503,16 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+class GetPolygonVertexIdsOfElementsCommand : public CommandBase
+{
+public:
+    GetPolygonVertexIdsOfElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 class ConvertRevealOffsetsCommand : public CommandBase
 {
 public:
@@ -604,6 +662,16 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+class Get3DModelBodiesOfElementsCommand : public CommandBase
+{
+public:
+    Get3DModelBodiesOfElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 class DeleteUserDataOfElementsCommand : public CommandBase
 {
 public:
@@ -658,6 +726,16 @@ class GetSurfaceQuantitiesOfElementsCommand : public CommandBase
 {
 public:
     GetSurfaceQuantitiesOfElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class GetElementsByCriteriaCommand : public CommandBase
+{
+public:
+    GetElementsByCriteriaCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;

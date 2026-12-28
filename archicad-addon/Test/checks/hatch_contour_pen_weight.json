@@ -1,0 +1,164 @@
+{
+  "title": "GetDetailsOfElements reads the contour line weight of a hatch (contourPenWeight); Archicad keeps it on neither a new nor an existing hatch, so CreateHatches and ModifyHatches fail the item naming it, CreateHatches deletes the new hatch and ModifyHatches puts the hatch back (#3693)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a hatch",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "coordinates": [
+              {
+                "x": 3100.0,
+                "y": 3100.0
+              },
+              {
+                "x": 3104.0,
+                "y": 3100.0
+              },
+              {
+                "x": 3104.0,
+                "y": 3104.0
+              },
+              {
+                "x": 3100.0,
+                "y": 3104.0
+              }
+            ],
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": {
+        "h": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "read its contour line weight",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${h}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.contourPenWeight",
+          "exists": true,
+          "name": "read"
+        }
+      ],
+      "save": {
+        "oldWeight": "detailsOfElements[0].details.contourPenWeight"
+      }
+    },
+    {
+      "id": "CreateHatches: the contour line weight of a new hatch is not kept once it is created",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "coordinates": [
+              {
+                "x": 3110.0,
+                "y": 3100.0
+              },
+              {
+                "x": 3114.0,
+                "y": 3100.0
+              },
+              {
+                "x": 3114.0,
+                "y": 3104.0
+              },
+              {
+                "x": 3110.0,
+                "y": 3104.0
+              }
+            ],
+            "floorInd": 0,
+            "contourPenWeight": 0.5
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "contourPenWeight",
+          "name": "contourPenWeight named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "the new element is deleted again"
+        }
+      ]
+    },
+    {
+      "id": "ModifyHatches: it is not kept on an existing hatch",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": {
+        "hatchesWithDetails": [
+          {
+            "elementId": {
+              "guid": "${h}"
+            },
+            "contourPenWeight": 0.35
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "contourPenWeight",
+          "name": "contourPenWeight named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "It was put back as it was.",
+          "name": "put back"
+        }
+      ]
+    },
+    {
+      "id": "the hatch reads back as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${h}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.contourPenWeight",
+          "approx": "${oldWeight}",
+          "name": "old weight"
+        }
+      ]
+    }
+  ]
+}

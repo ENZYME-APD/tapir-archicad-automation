@@ -1,0 +1,795 @@
+{
+ "version": 1,
+ "groups": [
+  "Navigator Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/navigator-1.json",
+   "markdown": "https://archicad-api.com/commands/navigator-1.md",
+   "commands": [
+    "PublishPublisherSet",
+    "GetPublisherSets",
+    "UpdateDrawings",
+    "GetDrawingContentBoxes",
+    "GetDatabaseIdFromNavigatorItemId",
+    "GetDatabases",
+    "CreateDetails",
+    "CreateWorksheets",
+    "Create3DDocuments",
+    "CreateDetailMarkers",
+    "CreateWorksheetMarkers",
+    "ModifyDetailMarkers",
+    "CreateLayout",
+    "CreateLayoutSubset",
+    "GetLayoutSubsetSettings",
+    "ChangeLayoutSubsetSettings",
+    "CreateDrawings",
+    "ChangeDrawingLink",
+    "GetLayoutSettings",
+    "SetLayoutSettings",
+    "GetLayoutCustomScheme",
+    "GetDrawingNumberingGridLines",
+    "GetModelViewOptions",
+    "FindModelViewOption"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/navigator-2.json",
+   "markdown": "https://archicad-api.com/commands/navigator-2.md",
+   "commands": [
+    "GetModelViewOptionDetails",
+    "GetViewOptions",
+    "SetViewOptions",
+    "GetViewSettings",
+    "SetViewSettings",
+    "GetActiveGraphicalOverrideCombination",
+    "SetActiveGraphicalOverrideCombination",
+    "GetRenovationFilters",
+    "SetActiveRenovationFilter",
+    "GetGhostStorySettings",
+    "SetGhostStorySettings",
+    "GetStructureDisplay",
+    "SetStructureDisplay",
+    "GetView2DTransformations",
+    "SetViewRotation",
+    "CloneProjectMapItemToViewMap",
+    "CreateViewsInViewMap",
+    "CreateViewMapFolder",
+    "Set3DCutPlanes",
+    "Get3DCutPlanes",
+    "Get3DStyleDetails",
+    "Create3DStyles",
+    "Change3DStyles"
+   ]
+  },
+  {
+   "part": 3,
+   "json": "https://archicad-api.com/commands/navigator-3.json",
+   "markdown": "https://archicad-api.com/commands/navigator-3.md",
+   "commands": [
+    "Get3DProjectionSettings",
+    "Set3DProjectionSettings",
+    "GetCameras",
+    "CreateCameraSets",
+    "ModifyCameraSets",
+    "CreateCameras",
+    "ModifyCameras",
+    "Get3DStyles",
+    "SetCurrent3DStyle",
+    "StoreViewSettings",
+    "ShowElementsIn3D",
+    "GetDocumentFrom3DDefaults",
+    "SetDocumentFrom3DDefaults",
+    "Get3DWindowSettings",
+    "Set3DWindowSettings",
+    "Get3DDocumentSettings",
+    "Set3DDocumentSettings",
+    "Get3DFilterAndCutSettings",
+    "Set3DFilterAndCutSettings",
+    "GetGridSettings",
+    "SetGridSettings",
+    "FitInWindow",
+    "ZoomToElements",
+    "SetZoom",
+    "ResetZoom"
+   ]
+  },
+  {
+   "part": 4,
+   "json": "https://archicad-api.com/commands/navigator-4.json",
+   "markdown": "https://archicad-api.com/commands/navigator-4.md",
+   "commands": [
+    "CreateSections",
+    "ModifySections",
+    "CreateInteriorElevations",
+    "CreateElevations",
+    "GetSectionsAndElevationsDetails",
+    "SetSectionsAndElevationsDetails",
+    "SetInteriorElevationsDetails",
+    "MoveNavigatorItem",
+    "RenameNavigatorItem",
+    "DeleteNavigatorItems",
+    "GetNavigatorItemTree",
+    "GetSchedules",
+    "GetNavigatorParentItems",
+    "SetMasterLayoutContext",
+    "GetAddOnViewpointRoots",
+    "GetAddOnViewpointChildren"
+   ]
+  },
+  {
+   "part": 5,
+   "json": "https://archicad-api.com/commands/navigator-5.json",
+   "markdown": "https://archicad-api.com/commands/navigator-5.md",
+   "commands": [
+    "GetAddOnViewpoints",
+    "CreateAddOnViewpoints",
+    "ChangeAddOnViewpoints",
+    "ReorderNavigatorItems"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "PublishPublisherSet",
+   "group": "Navigator Commands",
+   "version": "0.1.0",
+   "description": "Performs a publish operation on the currently opened project.",
+   "part": 1
+  },
+  {
+   "name": "GetPublisherSets",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Returns the publisher sets of the project with their saved output: the local or LAN path, the Teamwork file server path, or the Internet host and directory name.",
+   "part": 1
+  },
+  {
+   "name": "UpdateDrawings",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Performs a drawing update on the given elements.",
+   "part": 1
+  },
+  {
+   "name": "GetDrawingContentBoxes",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Returns the full content box of the given Drawing elements, independent of their frames, as ACAPI_Drawing_GetFullDrawingContentBox reports it.",
+   "part": 1
+  },
+  {
+   "name": "GetDatabaseIdFromNavigatorItemId",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Gets the ID of the database associated with the supplied navigator item id",
+   "part": 1
+  },
+  {
+   "name": "GetDatabases",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Lists every database of the given types (sections, elevations, interior elevations, details, worksheets, 3D documents, layouts, master layouts) with its database ID, name and reference ID, without walking the navigator trees.",
+   "part": 1
+  },
+  {
+   "name": "CreateDetails",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates independent Detail databases.",
+   "part": 1
+  },
+  {
+   "name": "CreateWorksheets",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates independent Worksheet databases.",
+   "part": 1
+  },
+  {
+   "name": "Create3DDocuments",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Creates 3D Documents with the given names and reference IDs, in the Project Map's 3D Documents folder.",
+   "part": 1
+  },
+  {
+   "name": "CreateDetailMarkers",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Places Detail markers with their clip polygon in the current floor plan, section or elevation, each with a new Detail viewpoint, like the Detail tool.",
+   "part": 1
+  },
+  {
+   "name": "CreateWorksheetMarkers",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Places Worksheet markers with their clip polygon in the current floor plan, section or elevation, each with a new Worksheet viewpoint, like the Worksheet tool.",
+   "part": 1
+  },
+  {
+   "name": "ModifyDetailMarkers",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Changes the name, the reference ID, the clip polygon, the boundary's pen and line type, the marker symbol's angle, always-horizontal setting and pen, and 'Copy construction elements only' of Detail and Worksheet markers.",
+   "part": 1
+  },
+  {
+   "name": "CreateLayout",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates Layouts and their backing master layouts.",
+   "part": 1
+  },
+  {
+   "name": "CreateLayoutSubset",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates Layout Book subsets.",
+   "part": 1
+  },
+  {
+   "name": "GetLayoutSubsetSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets the settings of existing Layout Book subsets: the same fields CreateLayoutSubset accepts (name, ID prefix, numbering style, ...).",
+   "part": 1
+  },
+  {
+   "name": "ChangeLayoutSubsetSettings",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value.",
+   "part": 1
+  },
+  {
+   "name": "CreateDrawings",
+   "group": "Navigator Commands",
+   "version": "1.4.0",
+   "description": "Creates Drawing elements on the specified or active layout from navigator items.",
+   "part": 1
+  },
+  {
+   "name": "ChangeDrawingLink",
+   "group": "Navigator Commands",
+   "version": "1.5.7",
+   "description": "Relinks a Drawing to a different source navigator item.",
+   "part": 1
+  },
+  {
+   "name": "GetLayoutSettings",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Gets settings of layouts, including their master layout and Layout Info Panel custom data fields.",
+   "part": 1
+  },
+  {
+   "name": "SetLayoutSettings",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Sets settings of layouts, including their master layout and Layout Info Panel custom data fields.",
+   "part": 1
+  },
+  {
+   "name": "GetLayoutCustomScheme",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Gets the Layout Info Panel custom field definitions (name and key) from Book Settings.",
+   "part": 1
+  },
+  {
+   "name": "GetDrawingNumberingGridLines",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the lines of the grid of the grid-based drawing numbering of the current layout (start and end point, pen index, line type index), for example to find which grid cell a drawing on the layout sits in.",
+   "part": 1
+  },
+  {
+   "name": "GetModelViewOptions",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Gets all model view options",
+   "part": 1
+  },
+  {
+   "name": "FindModelViewOption",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Finds a model view option combination by id or by name and returns its index, id, name and flags.",
+   "part": 1
+  },
+  {
+   "name": "GetModelViewOptionDetails",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets the settings stored in model view option combinations (Document > Model View > Model View Options), all of them or the ones given by id or by name: the model view options in the fields of GetViewOptions, and the options library parts add to the combination (gdlOptions) with their GDL parameter values.",
+   "part": 2
+  },
+  {
+   "name": "GetViewOptions",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies.",
+   "part": 2
+  },
+  {
+   "name": "SetViewOptions",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options.",
+   "part": 2
+  },
+  {
+   "name": "GetViewSettings",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Gets the view settings of navigator items, including a view's own (custom) layer states",
+   "part": 2
+  },
+  {
+   "name": "SetViewSettings",
+   "group": "Navigator Commands",
+   "version": "1.1.4",
+   "description": "Sets the view settings of navigator items",
+   "part": 2
+  },
+  {
+   "name": "GetActiveGraphicalOverrideCombination",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Gets the graphic override combination applied to the current window, with its id and name.",
+   "part": 2
+  },
+  {
+   "name": "SetActiveGraphicalOverrideCombination",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Applies a graphic override combination, given by id or by name, to the current window.",
+   "part": 2
+  },
+  {
+   "name": "GetRenovationFilters",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the renovation filters of the project, and the one the current window uses (Document > Renovation > Renovation Filter).",
+   "part": 2
+  },
+  {
+   "name": "SetActiveRenovationFilter",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Sets the renovation filter of the current window (Document > Renovation > Renovation Filter), given by its renovationFilterId from GetRenovationFilters or by its name.",
+   "part": 2
+  },
+  {
+   "name": "GetGhostStorySettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the Trace & Reference ghost story settings of the floor plan: whether it is on, whether one story, the story above or the one below is shown, which story, its color and the element types shown in it.",
+   "part": 2
+  },
+  {
+   "name": "SetGhostStorySettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Sets the Trace & Reference ghost story settings of the floor plan through its ghost record, which is created when the floor plan has none.",
+   "part": 2
+  },
+  {
+   "name": "GetStructureDisplay",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets the Partial Structure Display (EntireStructure, CoreOnly, WithoutFinishes or StructureOnly) of the current window, and whether it is the 3D window.",
+   "part": 2
+  },
+  {
+   "name": "SetStructureDisplay",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Sets the Partial Structure Display (EntireStructure, CoreOnly, WithoutFinishes or StructureOnly) of the current window, e.g. the floor plan, a section or the 3D window.",
+   "part": 2
+  },
+  {
+   "name": "GetView2DTransformations",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Get the zoom and rotation of 2D windows.",
+   "part": 2
+  },
+  {
+   "name": "SetViewRotation",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Set the rotation angle of 2D views via their floor plan database.",
+   "part": 2
+  },
+  {
+   "name": "CloneProjectMapItemToViewMap",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Clones Project Map viewpoints into a specified View Map folder.",
+   "part": 2
+  },
+  {
+   "name": "CreateViewsInViewMap",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Creates independent (non-clone) navigator views in a specified View Map folder, by copying database and settings from source items.",
+   "part": 2
+  },
+  {
+   "name": "CreateViewMapFolder",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Creates a new folder in the View Map.",
+   "part": 2
+  },
+  {
+   "name": "Set3DCutPlanes",
+   "group": "Navigator Commands",
+   "version": "1.3.1",
+   "description": "Sets the 3D cut planes (pa*x + pb*y + pc*z = pd, cutting away the side the normal points to), with the pen and surface of their cut faces, and turns 3D Cutaway on.",
+   "part": 2
+  },
+  {
+   "name": "Get3DCutPlanes",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets whether the 3D cut planes are on, the cut planes (pa, pb, pc, pd) of the 3D window with the pen and surface of their cut faces, and the custom cut pen and surface, in the form accepted by Set3DCutPlanes.",
+   "part": 2
+  },
+  {
+   "name": "Get3DStyleDetails",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets the settings of 3D styles by name (an empty name or no names means the current 3D style): rendering engine, model type, monochrome and background colors, contours, shadows and hatching.",
+   "part": 2
+  },
+  {
+   "name": "Create3DStyles",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Creates 3D styles.",
+   "part": 2
+  },
+  {
+   "name": "Change3DStyles",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Changes the given fields of existing 3D styles, identified by name.",
+   "part": 2
+  },
+  {
+   "name": "Get3DProjectionSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).",
+   "part": 3
+  },
+  {
+   "name": "Set3DProjectionSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Sets a perspective or an axonometric projection for the 3D window.",
+   "part": 3
+  },
+  {
+   "name": "GetCameras",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.",
+   "part": 3
+  },
+  {
+   "name": "CreateCameraSets",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Creates empty Camera Sets (camera paths) with the given names, and makes one the active Camera Set when isActive is true.",
+   "part": 3
+  },
+  {
+   "name": "ModifyCameraSets",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Renames Camera Sets (camera paths) and makes one of them the active Camera Set (isActive true); the set active before is then no longer active.",
+   "part": 3
+  },
+  {
+   "name": "CreateCameras",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads.",
+   "part": 3
+  },
+  {
+   "name": "ModifyCameras",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera.",
+   "part": 3
+  },
+  {
+   "name": "Get3DStyles",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets the names of the 3D styles of the project and the name of the current one, which the 3D window uses.",
+   "part": 3
+  },
+  {
+   "name": "SetCurrent3DStyle",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Meant to make the given 3D style, one of the names Get3DStyles returns, the current one.",
+   "part": 3
+  },
+  {
+   "name": "StoreViewSettings",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Stores the current view settings (action Store) and puts them back later (action Restore), for example before and after a script that changes the view.",
+   "part": 3
+  },
+  {
+   "name": "ShowElementsIn3D",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Opens the 3D window on the given elements, as Show Selection in 3D does: they become the selection and only they are shown.",
+   "part": 3
+  },
+  {
+   "name": "GetDocumentFrom3DDefaults",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the defaults a newly created 3D Document starts with: name, reference ID, vectorial hatching and sun shadows, transparency, connection to the model, surfaces, boundary contours and the uniform cut, uncut, shadow and hidden edge attributes.",
+   "part": 3
+  },
+  {
+   "name": "SetDocumentFrom3DDefaults",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Sets the defaults a newly created 3D Document starts with.",
+   "part": 3
+  },
+  {
+   "name": "Get3DWindowSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Gets the 3D window settings: the pixel size of the 3D window and the zoom (scale and displacement) of its projection.",
+   "part": 3
+  },
+  {
+   "name": "Set3DWindowSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not given are kept.",
+   "part": 3
+  },
+  {
+   "name": "Get3DDocumentSettings",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets the settings of a 3D Document, given by its navigator item: the element and story filter, the 3D cut, the projection, the window and zoom, the uniform cut and uncut surface attributes, the source and the boundary contours, with the field names of API_DocumentFrom3DType.",
+   "part": 3
+  },
+  {
+   "name": "Set3DDocumentSettings",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Changes the given settings of a 3D Document, given by its navigator item, in the form Get3DDocumentSettings returns; the settings not given are kept.",
+   "part": 3
+  },
+  {
+   "name": "Get3DFilterAndCutSettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the 'Filter and Cut Elements in 3D' settings of the 3D window: the stories shown, the filter mode and which element types are shown.",
+   "part": 3
+  },
+  {
+   "name": "Set3DFilterAndCutSettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Changes the 'Filter and Cut Elements in 3D' settings of the 3D window; only the given fields and the listed element types change.",
+   "part": 3
+  },
+  {
+   "name": "GetGridSettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Gets the grid and snap grid settings of the database of the current window, and which database that is.",
+   "part": 3
+  },
+  {
+   "name": "SetGridSettings",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Changes the grid and snap grid settings of the database of the current window; only the given fields change.",
+   "part": 3
+  },
+  {
+   "name": "FitInWindow",
+   "group": "Navigator Commands",
+   "version": "1.3.1",
+   "description": "Zooms to the given elements or fits everything in the window.",
+   "part": 3
+  },
+  {
+   "name": "ZoomToElements",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Zooms the current window, 2D or 3D, to the given elements: selects them, zooms to the selection and restores the previous selection unless keepSelection is false.",
+   "part": 3
+  },
+  {
+   "name": "SetZoom",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Zooms the current 2D window to the given box in model coordinates.",
+   "part": 3
+  },
+  {
+   "name": "ResetZoom",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Steps back in the zoom history of the current window, like Archicad's Zoom Back.",
+   "part": 3
+  },
+  {
+   "name": "CreateSections",
+   "group": "Navigator Commands",
+   "version": "1.5.0",
+   "description": "Creates Section elements on the floor plan, from any window.",
+   "part": 4
+  },
+  {
+   "name": "ModifySections",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Changes the name and the reference ID of Section and Elevation elements, which the Project Map and the markers show, and moves their section line (startCoordinate, endCoordinate, which move the ends of a staggered line along its first and last segment, or every point with mainCoordinates) and depth line (depth, only with the horizontal range Limited, which SetSectionsAndElevationsDetails sets).",
+   "part": 4
+  },
+  {
+   "name": "CreateInteriorElevations",
+   "group": "Navigator Commands",
+   "version": "1.5.8",
+   "description": "Creates Interior Elevation elements on the floor plan.",
+   "part": 4
+  },
+  {
+   "name": "CreateElevations",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Creates Elevation elements on the floor plan.",
+   "part": 4
+  },
+  {
+   "name": "GetSectionsAndElevationsDetails",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.",
+   "part": 4
+  },
+  {
+   "name": "SetSectionsAndElevationsDetails",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item).",
+   "part": 4
+  },
+  {
+   "name": "SetInteriorElevationsDetails",
+   "group": "Navigator Commands",
+   "version": "2.0.1",
+   "description": "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails.",
+   "part": 4
+  },
+  {
+   "name": "MoveNavigatorItem",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Moves a navigator item to a new parent in the navigator tree, or to a new position within its current parent.",
+   "part": 4
+  },
+  {
+   "name": "RenameNavigatorItem",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Renames a navigator item or changes its ID.",
+   "part": 4
+  },
+  {
+   "name": "DeleteNavigatorItems",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map.",
+   "part": 4
+  },
+  {
+   "name": "GetNavigatorItemTree",
+   "group": "Navigator Commands",
+   "version": "1.1.7",
+   "description": "Returns the full navigator item tree for the specified map.",
+   "part": 4
+  },
+  {
+   "name": "GetSchedules",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Returns the Interactive Schedules of the Project Map: navigator item id, name, ID and the folders they are in.",
+   "part": 4
+  },
+  {
+   "name": "GetNavigatorParentItems",
+   "group": "Navigator Commands",
+   "version": "1.7.3",
+   "description": "Returns the parent of each given navigator item: the folder, subset or layout book item it is in.",
+   "part": 4
+  },
+  {
+   "name": "SetMasterLayoutContext",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Sets which layout's context the master layout of the current window is drawn in: its autotexts then show the values of the given layout.",
+   "part": 4
+  },
+  {
+   "name": "GetAddOnViewpointRoots",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Returns the roots of the add-on viewpoints: the Project Map items created through the Archicad API by an add-on, as Archicad lists them to Tapir.",
+   "part": 4
+  },
+  {
+   "name": "GetAddOnViewpointChildren",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Returns the direct children of an add-on viewpoint root or group.",
+   "part": 4
+  },
+  {
+   "name": "GetAddOnViewpoints",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).",
+   "part": 5
+  },
+  {
+   "name": "CreateAddOnViewpoints",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Creates add-on viewpoint roots, groups and leaf nodes in the Project Map, with their ID, name, view settings flags (leaf nodes only) and attached data (base64 encoded).",
+   "part": 5
+  },
+  {
+   "name": "ChangeAddOnViewpoints",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Changes the ID, name, view settings flags or attached data (base64 encoded) of the given add-on viewpoint items; only the given fields are changed.",
+   "part": 5
+  },
+  {
+   "name": "ReorderNavigatorItems",
+   "group": "Navigator Commands",
+   "version": "2.0.0",
+   "description": "Reorders the children of a navigator item to match the given order.",
+   "part": 5
+  }
+ ]
+}

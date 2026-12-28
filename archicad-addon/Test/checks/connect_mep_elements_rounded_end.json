@@ -1,0 +1,178 @@
+{
+  "title": "ConnectMEPElements merges two in-line routes when the second starts at the first one's end as read back (rounded to 9 decimals), instead of adding a tee and a zero-length route; one that fails leaves both routes as they were",
+  "minTapir": "2.0.2",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "route A ending at an unrounded x",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {"x": 0.0, "y": -60.0, "z": 3.0},
+              {"x": 2.2302525785123, "y": -60.0, "z": 3.0}
+            ]
+          }
+        ]
+      },
+      "save": {
+        "a": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "route A created"}
+      ]
+    },
+    {
+      "id": "A's end as read back",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${a}"}}]
+      },
+      "save": {
+        "ax": "routingElements[0].polyline[1].x"
+      },
+      "expect": [
+        {"path": "routingElements[0].polyline[1].x", "ne": 2.2302525785123, "name": "read back rounded"},
+        {"path": "routingElements[0].polyline[1].x", "approx": 2.2302525785123, "tol": 0.000001}
+      ]
+    },
+    {
+      "id": "route B in line, starting at A's read-back end",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {"x": "${ax}", "y": -60.0, "z": 3.0},
+              {"x": 5.0, "y": -60.0, "z": 3.0}
+            ]
+          }
+        ]
+      },
+      "save": {
+        "b": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "route B created"}
+      ]
+    },
+    {
+      "id": "[A, B]",
+      "command": "ConnectMEPElements",
+      "creates": false,
+      "params": {
+        "connectionsData": [
+          {"routingElementId": {"guid": "${a}"}, "connectToId": {"guid": "${b}"}}
+        ]
+      },
+      "expect": [
+        {"path": "connectionResults[0].deletedRoutingElementId.guid", "eq": "${b}", "name": "merged: B was deleted into A"},
+        {"path": "connectionResults[0].createdBranchId", "exists": false, "name": "no tee"},
+        {"path": "connectionResults[0].splitRoutingElementId", "exists": false, "name": "no zero-length piece"}
+      ]
+    },
+    {
+      "id": "routes and tees after the connection",
+      "command": "GetMEPElements",
+      "creates": false,
+      "params": {
+        "elementTypes": ["RoutingElement", "Branch"]
+      },
+      "expect": [
+        {"path": "elements", "len": 1, "name": "only the merged route"}
+      ]
+    },
+    {
+      "id": "the merged route",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${a}"}}]
+      },
+      "expect": [
+        {"path": "routingElements[0].polyline[0].x", "approx": 0.0, "tol": 0.0001, "name": "A's start kept"},
+        {"path": "routingElements[0].polyline", "len": 3, "name": "A's two nodes and B's end"},
+        {"path": "routingElements[0].polyline[2].x", "approx": 5.0, "tol": 0.0001, "name": "ends at B's end"}
+      ]
+    },
+    {
+      "id": "duct C ending at x 10",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {"x": 8.0, "y": -64.0, "z": 3.0},
+              {"x": 10.0, "y": -64.0, "z": 3.0}
+            ]
+          }
+        ]
+      },
+      "save": {
+        "c": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "duct C created"}
+      ]
+    },
+    {
+      "id": "pipe D starting 4e-7 m from C's end",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Piping",
+            "nodeCoordinates": [
+              {"x": 10.0000004, "y": -64.0, "z": 3.0},
+              {"x": 10.0000004, "y": -61.0, "z": 3.0}
+            ]
+          }
+        ]
+      },
+      "save": {
+        "d": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "pipe D created"}
+      ]
+    },
+    {
+      "id": "[C, D] across domains",
+      "command": "ConnectMEPElements",
+      "creates": false,
+      "params": {
+        "connectionsData": [
+          {"routingElementId": {"guid": "${c}"}, "connectToId": {"guid": "${d}"}}
+        ]
+      },
+      "expect": [
+        {"path": "connectionResults[0].error", "exists": true, "name": "a duct and a pipe are not connected"}
+      ]
+    },
+    {
+      "id": "pipe D after the failed connection",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${d}"}}]
+      },
+      "expect": [
+        {"path": "routingElements[0].polyline[0].x", "approx": 10.0000004, "tol": 0.00000001, "name": "D's start not snapped onto C's end: the failed connection changed nothing"}
+      ]
+    }
+  ]
+}

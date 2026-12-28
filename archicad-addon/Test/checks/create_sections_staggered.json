@@ -1,0 +1,105 @@
+{
+  "title": "CreateSections makes staggered section lines from mainCoordinates (more than two points), read back by GetDetailsOfElements; bad lines refused",
+  "minTapir": "2.0.2",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a straight, a 6-point and a 4-point section from mainCoordinates, depth 5 (horizontal range Limited, so that the depth line is kept where it is put)",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "mainCoordinates": [ { "x": 700.0, "y": 700.0 }, { "x": 706.0, "y": 700.0 } ],
+            "depth": 5.0,
+            "name": "TapirCheck straight",
+            "details": { "horizontalRange": "Limited" }
+          },
+          {
+            "mainCoordinates": [ { "x": 700.0, "y": 710.0 }, { "x": 704.0, "y": 710.0 }, { "x": 704.0, "y": 712.0 }, { "x": 708.0, "y": 712.0 }, { "x": 708.0, "y": 714.0 }, { "x": 712.0, "y": 714.0 } ],
+            "depth": 5.0,
+            "name": "TapirCheck 6 points",
+            "details": { "horizontalRange": "Limited" }
+          },
+          {
+            "mainCoordinates": [ { "x": 700.0, "y": 720.0 }, { "x": 704.0, "y": 720.0 }, { "x": 704.0, "y": 722.0 }, { "x": 708.0, "y": 722.0 } ],
+            "depth": 5.0,
+            "name": "TapirCheck 4 points",
+            "details": { "horizontalRange": "Limited" }
+          }
+        ]
+      },
+      "save": {
+        "s2": "elements[0].elementId.guid",
+        "s3": "elements[1].elementId.guid",
+        "s4": "elements[2].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "straight created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "6-point created" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "4-point created" }
+      ]
+    },
+    {
+      "id": "read the three back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s2}" } }, { "elementId": { "guid": "${s3}" } }, { "elementId": { "guid": "${s4}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.mainCoordinates", "len": 2, "name": "straight: 2 points" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 706.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.depth", "approx": 5.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[1].details.mainCoordinates", "len": 6, "name": "6-point: 6 points" },
+        { "path": "detailsOfElements[1].details.mainCoordinates[1].x", "approx": 704.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[1].details.mainCoordinates[4].y", "approx": 714.0, "tol": 1e-6, "name": "6-point: the second break kept" },
+        { "path": "detailsOfElements[2].details.mainCoordinates", "len": 4, "name": "4-point: 4 points" },
+        { "path": "detailsOfElements[2].details.mainCoordinates[2].x", "approx": 704.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[2].details.mainCoordinates[2].y", "approx": 722.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[2].details.endCoordinate.x", "approx": 708.0, "tol": 1e-6, "name": "4-point: ends at its last point" },
+        { "path": "detailsOfElements[2].details.endCoordinate.y", "approx": 722.0, "tol": 1e-6 },
+        { "path": "detailsOfElements[2].details.depth", "approx": 5.0, "tol": 1e-6, "name": "4-point: depth from the first segment" },
+        { "path": "detailsOfElements[2].details.viewDirection.y", "approx": 1.0, "tol": 1e-6, "name": "4-point: looks left of the first segment" },
+        { "path": "detailsOfElements[2].details.depthCoordinates[1].x", "approx": 708.0, "tol": 1e-6, "name": "4-point: depth line as wide as the line" }
+      ]
+    },
+    {
+      "id": "bad lines refused, item by item",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": { "x": 700.0, "y": 730.0 },
+            "endCoordinate": { "x": 704.0, "y": 730.0 },
+            "mainCoordinates": [ { "x": 700.0, "y": 730.0 }, { "x": 704.0, "y": 730.0 } ]
+          },
+          {
+            "mainCoordinates": [ { "x": 700.0, "y": 740.0 }, { "x": 704.0, "y": 740.0 }, { "x": 706.0, "y": 742.0 } ]
+          },
+          {
+            "mainCoordinates": [ { "x": 700.0, "y": 750.0 }, { "x": 704.0, "y": 750.0 }, { "x": 704.0, "y": 750.0 } ]
+          },
+          {
+            "startCoordinate": { "x": 700.0, "y": 760.0 }
+          },
+          {
+            "mainCoordinates": [ { "x": 700.0, "y": 770.0 }, { "x": 704.0, "y": 770.0 }, { "x": 704.0, "y": 772.0 } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "not both", "name": "both forms refused" },
+        { "path": "elements[1].error.message", "contains": "right angle", "name": "a slanted break refused" },
+        { "path": "elements[2].error.message", "contains": "too close", "name": "a repeated point refused" },
+        { "path": "elements[3].error.message", "contains": "endCoordinate", "name": "a start point alone refused" },
+        { "path": "elements[4].error.message", "contains": "even number", "name": "an odd number of points refused" }
+      ]
+    }
+  ]
+}

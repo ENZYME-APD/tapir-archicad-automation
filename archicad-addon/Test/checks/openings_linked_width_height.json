@@ -1,0 +1,271 @@
+{
+  "title": "PlaceOpenings, SetOpeningDetails and SetOpeningDefault refuse a width different from the height while the opening's width and height are linked, without changing anything, and keep them with NotLinked (#3469)",
+  "minTapir": "2.1.1",
+  "minArchicad": "29",
+  "requiresEmpty": ["Wall", "Opening"],
+  "steps": [
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 0.0, "y": -40.0 },
+            "endCoordinate": { "x": 6.0, "y": -40.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "[linked different, not linked different, linked square]",
+      "command": "PlaceOpenings",
+      "params": {
+        "openingsData": [
+          {
+            "parentElementId": { "guid": "${wall}" },
+            "point": { "x": 1.0, "y": -40.0, "z": 1.2 },
+            "extrusionParameters": {
+              "shapeType": "Rectangular",
+              "linkedStatus": "Linked",
+              "width": 0.7,
+              "height": 0.4
+            }
+          },
+          {
+            "parentElementId": { "guid": "${wall}" },
+            "point": { "x": 3.0, "y": -40.0, "z": 1.2 },
+            "extrusionParameters": {
+              "shapeType": "Rectangular",
+              "linkedStatus": "NotLinked",
+              "width": 0.7,
+              "height": 0.4
+            }
+          },
+          {
+            "parentElementId": { "guid": "${wall}" },
+            "point": { "x": 5.0, "y": -40.0, "z": 1.2 },
+            "extrusionParameters": {
+              "shapeType": "Rectangular",
+              "linkedStatus": "Linked",
+              "width": 0.5,
+              "height": 0.5
+            }
+          }
+        ]
+      },
+      "save": {
+        "notLinked": "elements[1].elementId.guid",
+        "linked": "elements[2].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 3,
+          "name": "one result per opening"
+        },
+        {
+          "path": "elements[0].error",
+          "exists": true,
+          "name": "linked width different from the height refused"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "not linked opening placed"
+        },
+        {
+          "path": "elements[2].elementId.guid",
+          "exists": true,
+          "name": "linked square opening placed"
+        }
+      ]
+    },
+    {
+      "id": "two openings",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {
+        "elementType": "Opening"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 2,
+          "name": "no opening made by the refused place"
+        }
+      ]
+    },
+    {
+      "id": "read the placed openings",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${notLinked}" } },
+          { "elementId": { "guid": "${linked}" } }
+        ]
+      },
+      "expect": [
+        {
+          "path": "openings[0].extrusionParameters.width",
+          "approx": 0.7,
+          "name": "not linked: given width"
+        },
+        {
+          "path": "openings[0].extrusionParameters.height",
+          "approx": 0.4,
+          "name": "not linked: given height"
+        },
+        {
+          "path": "openings[1].extrusionParameters.linkedStatus",
+          "eq": "Linked"
+        },
+        {
+          "path": "openings[1].extrusionParameters.width",
+          "approx": 0.5
+        }
+      ]
+    },
+    {
+      "id": "[linked by the opening, linked by the input]",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${linked}" },
+            "extrusionParameters": {
+              "width": 0.9,
+              "height": 0.6
+            }
+          },
+          {
+            "elementId": { "guid": "${notLinked}" },
+            "extrusionParameters": {
+              "linkedStatus": "Linked",
+              "width": 0.9,
+              "height": 0.6
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "linked opening: different width and height refused"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "linkedStatus Linked with different width and height refused"
+        }
+      ]
+    },
+    {
+      "id": "refused changes not applied",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${notLinked}" } },
+          { "elementId": { "guid": "${linked}" } }
+        ]
+      },
+      "expect": [
+        {
+          "path": "openings[0].extrusionParameters.linkedStatus",
+          "eq": "NotLinked",
+          "name": "not linked: still not linked"
+        },
+        {
+          "path": "openings[0].extrusionParameters.width",
+          "approx": 0.7,
+          "name": "not linked: width kept"
+        },
+        {
+          "path": "openings[1].extrusionParameters.width",
+          "approx": 0.5,
+          "name": "linked: width kept"
+        },
+        {
+          "path": "openings[1].extrusionParameters.height",
+          "approx": 0.5,
+          "name": "linked: height kept"
+        }
+      ]
+    },
+    {
+      "id": "unlink and resize",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${linked}" },
+            "extrusionParameters": {
+              "linkedStatus": "NotLinked",
+              "width": 0.9,
+              "height": 0.6
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "read the resized opening",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${linked}" } } ]
+      },
+      "expect": [
+        {
+          "path": "openings[0].extrusionParameters.linkedStatus",
+          "eq": "NotLinked"
+        },
+        {
+          "path": "openings[0].extrusionParameters.width",
+          "approx": 0.9,
+          "name": "given width"
+        },
+        {
+          "path": "openings[0].extrusionParameters.height",
+          "approx": 0.6,
+          "name": "given height"
+        }
+      ]
+    },
+    {
+      "id": "defaults: linked with different width and height",
+      "command": "SetOpeningDefault",
+      "creates": false,
+      "params": {
+        "extrusionParameters": {
+          "linkedStatus": "Linked",
+          "width": 0.7,
+          "height": 0.4
+        }
+      },
+      "expect": [
+        {
+          "path": "error",
+          "exists": true,
+          "name": "refused"
+        }
+      ]
+    }
+  ]
+}

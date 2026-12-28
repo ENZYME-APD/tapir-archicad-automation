@@ -1,6 +1,6 @@
 {
-  "title": "GetElementChangesSince lists the wall created, the wall whose info string SetElementInfoStrings changed and the wall deleted since CaptureElementState",
-  "minTapir": "1.8.1",
+  "title": "GetElementChangesSince lists the wall created, the wall whose info string SetElementInfoStrings changed and the wall deleted since CaptureElementState; a 3DModel state works from the 3D window and is refused from the floor plan (#3470)",
+  "minTapir": "2.1.1",
   "steps": [
     {
       "id": "floor plan",
@@ -122,6 +122,21 @@
       ]
     },
     {
+      "id": "3D model state from the floor plan",
+      "command": "CaptureElementState",
+      "creates": false,
+      "params": { "type": "3DModel" },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused instead of a state that sees no changes" }
+      ]
+    },
+    {
+      "id": "3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "3DModel" }
+    },
+    {
       "id": "3D model state",
       "command": "CaptureElementState",
       "creates": false,
@@ -129,6 +144,42 @@
       "save": { "model": "stateId.guid" },
       "expect": [
         { "path": "type", "eq": "3DModel" }
+      ]
+    },
+    {
+      "id": "new wall seen by the 3D model",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 800, "y": 830 }, "endCoordinate": { "x": 804, "y": 830 }, "floorIndex": 0, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w3D": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "changes since the 3D model state, from the 3D window",
+      "command": "GetElementChangesSince",
+      "creates": false,
+      "params": { "stateId": { "guid": "${model}" } },
+      "expect": [
+        { "path": "newElements", "len": 1, "name": "the new wall" },
+        { "path": "newElements[0].elementId.guid", "eq": "${w3D}", "name": "it is the wall just created" },
+        { "path": "deletedElements", "len": 0, "name": "nothing deleted" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "3D model state compared with the project from the floor plan",
+      "command": "GetElementChangesSince",
+      "creates": false,
+      "params": { "stateId": { "guid": "${model}" } },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused instead of empty lists" }
       ]
     },
     {

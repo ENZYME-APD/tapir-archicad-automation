@@ -1,0 +1,246 @@
+{
+  "title": "GetCollisions gives the same answer from the floor plan under a filter that hides one element, the 3D window and a Layout, and every window keeps its renovation filter",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the plan's filter and the template's second one (01 Existing Plan in the INT template, which hides New elements)",
+      "command": "GetRenovationFilters",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": {
+        "planFilter": "activeRenovationFilterId.guid",
+        "existingPlan": "renovationFilters[1].renovationFilterId.guid"
+      },
+      "expect": [
+        { "path": "renovationFilters[1].renovationFilterId.guid", "exists": true, "name": "the template has at least two renovation filters" }
+      ]
+    },
+    {
+      "id": "two Basic walls 0.2 m thick in a T: W2 runs 0.1 m into W1 unless they are joined",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 760, "y": 760 }, "endCoordinate": { "x": 766, "y": 760 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 3.0, "thickness": 0.2, "structureType": "Basic", "referenceLineLocation": "Center", "offset": 0.0 },
+          { "begCoordinate": { "x": 763, "y": 760 }, "endCoordinate": { "x": 763, "y": 764 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 3.0, "thickness": 0.2, "structureType": "Basic", "referenceLineLocation": "Center", "offset": 0.0 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 2 }
+      ]
+    },
+    {
+      "id": "W2 is New (W1 keeps the default status)",
+      "command": "SetCategoryValuesOfElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "elementCategoryValues": [
+          { "elementId": { "guid": "${w2}" }, "type": "RenovationStatus", "categoryValueId": { "guid": "913BE5A9-C24C-DD41-AE08-079792A58CF6" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the joined walls from the floor plan under its own filter",
+      "command": "GetCollisions",
+      "creates": false,
+      "params": {
+        "elementsGroup1": [ { "elementId": { "guid": "${w2}" } } ],
+        "elementsGroup2": [ { "elementId": { "guid": "${w1}" } } ],
+        "settings": { "volumeTolerance": 0.000001, "performSurfaceCheck": false, "surfaceTolerance": 0.001 }
+      },
+      "expect": [
+        { "path": "collisions", "len": 0, "name": "joined: no collision" }
+      ]
+    },
+    {
+      "id": "the plan shows the second filter, which hides the New wall",
+      "command": "SetActiveRenovationFilter",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "renovationFilterId": { "guid": "${existingPlan}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "from the plan under that filter",
+      "command": "GetCollisions",
+      "creates": false,
+      "params": {
+        "elementsGroup1": [ { "elementId": { "guid": "${w2}" } } ],
+        "elementsGroup2": [ { "elementId": { "guid": "${w1}" } } ],
+        "settings": { "volumeTolerance": 0.000001, "performSurfaceCheck": false, "surfaceTolerance": 0.001 }
+      },
+      "expect": [
+        { "path": "collisions", "len": 0, "name": "still no collision (2.2.0: the walls collide, the hidden wall's join left out)" }
+      ]
+    },
+    {
+      "id": "the plan keeps that filter",
+      "command": "GetRenovationFilters",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "activeRenovationFilterId.guid", "eq": "${existingPlan}" }
+      ]
+    },
+    {
+      "id": "a Layout of the template",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Layout" ] },
+      "save": { "layout": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "the template has a Layout" }
+      ]
+    },
+    {
+      "id": "the Layout in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${layout}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "from the Layout, the plan's filter hiding the New wall",
+      "command": "GetCollisions",
+      "creates": false,
+      "params": {
+        "elementsGroup1": [ { "elementId": { "guid": "${w2}" } } ],
+        "elementsGroup2": [ { "elementId": { "guid": "${w1}" } } ],
+        "settings": { "volumeTolerance": 0.000001, "performSurfaceCheck": false, "surfaceTolerance": 0.001 }
+      },
+      "expect": [
+        { "path": "error.message", "contains": "renovation filter hides", "name": "refused, naming the filter: changing it here opens a modal warning" }
+      ]
+    },
+    {
+      "id": "the plan back on its own filter",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "set it",
+      "command": "SetActiveRenovationFilter",
+      "creates": false,
+      "params": { "renovationFilterId": { "guid": "${planFilter}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the Layout in front again",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${layout}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "from the Layout, the plan's filter showing both walls",
+      "command": "GetCollisions",
+      "creates": false,
+      "params": {
+        "elementsGroup1": [ { "elementId": { "guid": "${w2}" } } ],
+        "elementsGroup2": [ { "elementId": { "guid": "${w1}" } } ],
+        "settings": { "volumeTolerance": 0.000001, "performSurfaceCheck": false, "surfaceTolerance": 0.001 }
+      },
+      "expect": [
+        { "path": "collisions", "len": 0, "name": "no collision (2.2.0: the walls collide from a Layout)" }
+      ]
+    },
+    {
+      "id": "the 3D window in front, on the second filter",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "3DModel" },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the 3D window shows the second filter",
+      "command": "SetActiveRenovationFilter",
+      "creates": false,
+      "params": { "renovationFilterId": { "guid": "${existingPlan}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "from the 3D window under that filter",
+      "command": "GetCollisions",
+      "creates": false,
+      "params": {
+        "elementsGroup1": [ { "elementId": { "guid": "${w2}" } } ],
+        "elementsGroup2": [ { "elementId": { "guid": "${w1}" } } ],
+        "settings": { "volumeTolerance": 0.000001, "performSurfaceCheck": false, "surfaceTolerance": 0.001 }
+      },
+      "expect": [
+        { "path": "collisions", "len": 0, "name": "no collision (2.2.0: the walls collide)" }
+      ]
+    },
+    {
+      "id": "the 3D window keeps its filter",
+      "command": "GetRenovationFilters",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "activeRenovationFilterId.guid", "eq": "${existingPlan}" }
+      ]
+    },
+    {
+      "id": "the 3D window back on the plan's filter",
+      "command": "SetActiveRenovationFilter",
+      "creates": false,
+      "params": { "renovationFilterId": { "guid": "${planFilter}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the floor plan in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "delete the walls",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true },
+        { "path": "executionResults[1].success", "eq": true }
+      ]
+    }
+  ]
+}

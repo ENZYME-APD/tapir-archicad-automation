@@ -1,0 +1,76 @@
+{
+  "title": "CreateCircles without roomSeparator keeps the Zone Boundary setting of the favorite, and roomSeparator false overrides it (#3580)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "Circle" ],
+  "steps": [
+    {
+      "id": "a zone boundary circle, the source of the favorite",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          { "origin": { "x": 960.0, "y": 860.0 }, "radius": 1.0, "floorInd": 0, "roomSeparator": true }
+        ]
+      },
+      "save": { "source": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "source circle created" }
+      ]
+    },
+    {
+      "id": "favorite from the zone boundary circle",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          { "elementId": { "guid": "${source}" }, "favorite": "Tapir check circle zone boundary favorite" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "circle favorite created" }
+      ]
+    },
+    {
+      "id": "circles from the favorite: roomSeparator left out, and false",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          { "origin": { "x": 965.0, "y": 860.0 }, "radius": 1.0, "floorInd": 0, "favoriteName": "Tapir check circle zone boundary favorite" },
+          { "origin": { "x": 970.0, "y": 860.0 }, "radius": 1.0, "floorInd": 0, "favoriteName": "Tapir check circle zone boundary favorite", "roomSeparator": false }
+        ]
+      },
+      "save": { "kept": "elements[0].elementId.guid", "off": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle without roomSeparator created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "circle with roomSeparator false created" }
+      ]
+    },
+    {
+      "id": "read the circles back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${source}" } },
+          { "elementId": { "guid": "${kept}" } },
+          { "elementId": { "guid": "${off}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.roomSeparator", "eq": true, "name": "roomSeparator true applied" },
+        { "path": "detailsOfElements[1].details.roomSeparator", "eq": true, "name": "without roomSeparator the favorite's zone boundary setting is kept, as the schema now says" },
+        { "path": "detailsOfElements[2].details.roomSeparator", "eq": false, "name": "roomSeparator false overrides the favorite" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${source}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${kept}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${off}" } } ] } },
+    {
+      "id": "delete the favorite",
+      "command": "DeleteFavorites",
+      "creates": false,
+      "params": { "favorites": [ "Tapir check circle zone boundary favorite" ] }
+    }
+  ]
+}

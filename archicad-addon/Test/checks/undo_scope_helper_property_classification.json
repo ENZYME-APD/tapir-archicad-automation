@@ -1,0 +1,207 @@
+{
+  "title": "Property and classification commands that open their undo step through the shared CallUndoableCommand helper (#1820, part 3) still create, update and classify as before when run on their own",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "CreatePropertyGroups",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": {
+        "propertyGroups": [
+          { "propertyGroup": { "name": "Tapir 1820 group", "description": "before" } }
+        ]
+      },
+      "save": { "group": "propertyGroupIds[0].propertyGroupId.guid" },
+      "expect": [
+        { "path": "propertyGroupIds", "len": 1, "name": "one item, so the body of the undo step ran" },
+        { "path": "propertyGroupIds[0].propertyGroupId.guid", "exists": true, "name": "group created" }
+      ]
+    },
+    {
+      "id": "CreatePropertyDefinitions",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir 1820 string", "description": "before", "type": "string",
+              "isEditable": true, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } },
+              "defaultValue": { "basicDefaultValue": { "type": "string", "status": "normal", "value": "abc" } }
+            }
+          }
+        ]
+      },
+      "save": { "prop": "propertyIds[0].propertyId.guid" },
+      "expect": [
+        { "path": "propertyIds", "len": 1, "name": "one item, so the body of the undo step ran" },
+        { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "definition created" }
+      ]
+    },
+    {
+      "id": "UpdatePropertyGroups",
+      "command": "UpdatePropertyGroups",
+      "creates": false,
+      "params": {
+        "propertyGroups": [
+          { "propertyGroupId": { "guid": "${group}" }, "name": "Tapir 1820 group renamed" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result, so the body of the undo step ran" },
+        { "path": "executionResults[0].success", "eq": true, "name": "group renamed" }
+      ]
+    },
+    {
+      "id": "UpdatePropertyDefinitions",
+      "command": "UpdatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyId": { "guid": "${prop}" },
+            "name": "Tapir 1820 string renamed",
+            "defaultValue": { "basicDefaultValue": { "type": "string", "status": "normal", "value": "xyz" } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result, so the body of the undo step ran" },
+        { "path": "executionResults[0].success", "eq": true, "name": "definition updated" }
+      ]
+    },
+    {
+      "id": "the property changes are in the project",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": { "properties": [ { "propertyId": { "guid": "${prop}" } } ], "includeAvailability": false },
+      "expect": [
+        { "path": "properties", "len": 1, "name": "the property exists" },
+        { "path": "properties[0].propertyName", "eq": "Tapir 1820 string renamed", "name": "new name" },
+        { "path": "properties[0].propertyGroupName", "eq": "Tapir 1820 group renamed", "name": "group has its new name" },
+        { "path": "properties[0].defaultValueDisplay", "eq": "xyz", "name": "new default value" }
+      ]
+    },
+    {
+      "id": "CreateClassificationSystems",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": { "name": "Tapir 1820 system", "description": "before", "source": "Tapir", "version": "1", "date": "2026-01-01" },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": { "sys": "classificationSystemIds[0].classificationSystemId.guid" },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "system created" },
+        { "path": "classificationSystemIds[0].classificationSystemId.guid", "exists": true, "name": "id of the system" }
+      ]
+    },
+    {
+      "id": "CreateClassificationItems",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "params": {
+        "newClassificationItems": [
+          { "classificationSystemId": { "guid": "${sys}" }, "classificationItemDetails": { "id": "T1", "name": "Tapir 1820 item", "description": "before" } }
+        ]
+      },
+      "save": { "t1": "classificationItemIds[0].classificationItemId.guid" },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "item created" },
+        { "path": "classificationItemIds[0].classificationItemId.guid", "exists": true, "name": "id of the item" }
+      ]
+    },
+    {
+      "id": "UpdateClassificationSystems",
+      "command": "UpdateClassificationSystems",
+      "creates": false,
+      "params": {
+        "classificationSystems": [
+          { "classificationSystemId": { "guid": "${sys}" }, "description": "after" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result, so the body of the undo step ran" },
+        { "path": "executionResults[0].success", "eq": true, "name": "system updated" }
+      ]
+    },
+    {
+      "id": "UpdateClassificationItems",
+      "command": "UpdateClassificationItems",
+      "creates": false,
+      "params": {
+        "classificationItems": [
+          { "classificationItemId": { "guid": "${t1}" }, "name": "Tapir 1820 item renamed" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result, so the body of the undo step ran" },
+        { "path": "executionResults[0].success", "eq": true, "name": "item updated" }
+      ]
+    },
+    {
+      "id": "the item has its new name",
+      "command": "API.GetDetailsOfClassificationItems",
+      "creates": false,
+      "params": { "classificationItemIds": [ { "classificationItemId": { "guid": "${t1}" } } ] },
+      "expect": [
+        { "path": "classificationItems[0].classificationItem.id", "eq": "T1", "name": "same id" },
+        { "path": "classificationItems[0].classificationItem.name", "eq": "Tapir 1820 item renamed", "name": "new name" }
+      ]
+    },
+    {
+      "id": "a Building Material to classify",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "params": {
+        "buildingMaterialDataArray": [ { "name": "Tapir 1820 material", "id": "T1820" } ],
+        "overwriteExisting": false
+      },
+      "save": { "bm": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "material created" }
+      ]
+    },
+    {
+      "id": "SetClassificationsOfAttributes",
+      "command": "SetClassificationsOfAttributes",
+      "creates": false,
+      "params": {
+        "attributeClassifications": [
+          { "attributeId": { "guid": "${bm}" }, "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${t1}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result, so the body of the undo step ran" },
+        { "path": "executionResults[0].success", "eq": true, "name": "material classified" }
+      ]
+    },
+    {
+      "id": "the material is classified as the item",
+      "command": "GetClassificationOfAttributesInSystem",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${bm}" } } ],
+        "classificationSystemId": { "guid": "${sys}" }
+      },
+      "expect": [
+        { "path": "attributeClassifications[0].classificationId.classificationItemId.guid", "eq": "${t1}", "name": "classified as the new item" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${bm}" } } } ] }
+    },
+    { "command": "DeleteClassificationSystems", "params": { "classificationSystemIds": [ { "classificationSystemId": { "guid": "${sys}" } } ] } },
+    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ { "propertyId": { "guid": "${prop}" } } ] } },
+    { "command": "DeletePropertyGroups", "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] } }
+  ]
+}

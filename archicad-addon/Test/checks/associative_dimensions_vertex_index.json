@@ -1,0 +1,210 @@
+{
+  "title": "CreateAssociativeDimensions attaches witness points to slab and polyline vertices and to a slab hole edge by vertexIndex, refuses vertexIndex on a zone, and reports an error for a polyline edge it cannot attach (#633)",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "a 6 m square slab with a 2 m square hole",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          {
+            "level": 0.0,
+            "floorIndex": 0,
+            "structureType": "Basic",
+            "thickness": 0.2,
+            "polygonCoordinates": [
+              {"x": 1400.0, "y": 1300.0},
+              {"x": 1406.0, "y": 1300.0},
+              {"x": 1406.0, "y": 1306.0},
+              {"x": 1400.0, "y": 1306.0}
+            ],
+            "holes": [
+              {
+                "polygonOutline": [
+                  {"x": 1402.0, "y": 1302.0},
+                  {"x": 1404.0, "y": 1302.0},
+                  {"x": 1404.0, "y": 1304.0},
+                  {"x": 1402.0, "y": 1304.0}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "slab created" }
+      ]
+    },
+    {
+      "id": "a 4 x 3 m zone",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck vertexIndex zone",
+            "numberStr": "V1",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [
+                { "x": 1420.0, "y": 1300.0 },
+                { "x": 1424.0, "y": 1300.0 },
+                { "x": 1424.0, "y": 1303.0 },
+                { "x": 1420.0, "y": 1303.0 }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "z": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "zone created" }
+      ]
+    },
+    {
+      "id": "an open polyline",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "coordinates": [ { "x": 1440.0, "y": 1300.0 }, { "x": 1446.0, "y": 1300.0 }, { "x": 1446.0, "y": 1303.0 } ] }
+        ]
+      },
+      "save": { "p": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "dimensions by vertexIndex, and the errors",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 1400.0, "y": 1298.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${s}" }, "vertexIndex": 0 },
+              { "elementId": { "guid": "${s}" }, "vertexIndex": 1 }
+            ]
+          },
+          {
+            "referencePoint": { "x": 1409.0, "y": 1300.0 },
+            "direction": { "x": 0.0, "y": 1.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${s}" }, "line": true, "contourIndex": 1, "vertexIndex": 0 },
+              { "elementId": { "guid": "${s}" }, "contourIndex": 1, "vertexIndex": 2 }
+            ]
+          },
+          {
+            "referencePoint": { "x": 1420.0, "y": 1298.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${z}" }, "vertexIndex": 0 },
+              { "elementId": { "guid": "${z}" }, "vertexIndex": 1 }
+            ]
+          },
+          {
+            "referencePoint": { "x": 1440.0, "y": 1298.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${p}" }, "vertexIndex": 0 },
+              { "elementId": { "guid": "${p}" }, "vertexIndex": 1 }
+            ]
+          },
+          {
+            "referencePoint": { "x": 1449.0, "y": 1300.0 },
+            "direction": { "x": 0.0, "y": 1.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${p}" }, "line": true, "inIndex": 1, "nodeId": 1 },
+              { "elementId": { "guid": "${p}" }, "vertexIndex": 2 }
+            ]
+          },
+          {
+            "referencePoint": { "x": 1400.0, "y": 1297.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${s}" }, "vertexIndex": 0 },
+              { "elementId": { "guid": "${s}" }, "vertexIndex": 4 }
+            ]
+          },
+          {
+            "referencePoint": { "x": 1400.0, "y": 1296.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${s}" }, "vertexIndex": 0, "inIndex": 1 },
+              { "elementId": { "guid": "${s}" }, "vertexIndex": 1 }
+            ]
+          },
+          {
+            "referencePoint": { "x": 1400.0, "y": 1295.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "elementId": { "guid": "${s}" }, "vertexIndex": 0 },
+              { "elementId": { "guid": "${s}" }, "contourIndex": 2, "vertexIndex": 0 }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "d0": "elements[0].elementId.guid",
+        "d1": "elements[1].elementId.guid",
+        "d3": "elements[3].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 8 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "slab vertices 0 and 1: created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "slab hole edge 0 without a coordinate and hole vertex 2: created" },
+        { "path": "elements[2].elementId", "exists": false, "name": "zone vertices by vertexIndex: no elementId" },
+        { "path": "elements[2].error.message", "contains": "Zone", "name": "zone vertices by vertexIndex: the error names the zone limit" },
+        { "path": "elements[3].elementId.guid", "exists": true, "name": "polyline vertices 0 and 1: created" },
+        { "path": "elements[4].elementId", "exists": false, "name": "polyline edge (line true) without a coordinate: no elementId" },
+        { "path": "elements[4].error.code", "exists": true, "name": "polyline edge (line true) without a coordinate: an error instead of a point at (0, 0)" },
+        { "path": "elements[5].error.code", "exists": true, "name": "vertexIndex 4 of a 4 vertex outline: an error" },
+        { "path": "elements[6].error.code", "exists": true, "name": "vertexIndex together with inIndex: an error" },
+        { "path": "elements[7].error.code", "exists": true, "name": "contourIndex 2 of a slab with one hole: an error" }
+      ]
+    },
+    {
+      "id": "the dimensions are attached at the vertices",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${d0}" } },
+          { "elementId": { "guid": "${d1}" } },
+          { "elementId": { "guid": "${d3}" } }
+        ]
+      },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints[0].baseElementId.guid", "eq": "${s}", "name": "slab vertex 0 attached to the slab" },
+        { "path": "dimensionsData[0].witnessPoints[1].baseElementId.guid", "eq": "${s}", "name": "slab vertex 1 attached to the slab" },
+        { "path": "dimensionsData[0].witnessPoints[0].coordinate.x", "approx": 1400.0, "name": "slab vertex 0 at x 1400, not 0" },
+        { "path": "dimensionsData[0].witnessPoints[1].coordinate.x", "approx": 1406.0, "name": "slab vertex 1 at x 1406" },
+        { "path": "dimensionsData[1].witnessPoints[0].baseElementId.guid", "eq": "${s}", "name": "hole edge point attached to the slab" },
+        { "path": "dimensionsData[1].witnessPoints[0].coordinate.y", "approx": 1302.0, "name": "hole edge point on the hole's first edge" },
+        { "path": "dimensionsData[1].witnessPoints[1].baseElementId.guid", "eq": "${s}", "name": "hole vertex 2 attached to the slab" },
+        { "path": "dimensionsData[1].witnessPoints[1].coordinate.y", "approx": 1304.0, "name": "hole vertex 2 at y 1304" },
+        { "path": "dimensionsData[2].witnessPoints[0].baseElementId.guid", "eq": "${p}", "name": "polyline vertex 0 attached to the polyline" },
+        { "path": "dimensionsData[2].witnessPoints[0].coordinate.x", "approx": 1440.0, "name": "polyline vertex 0 at x 1440" },
+        { "path": "dimensionsData[2].witnessPoints[1].coordinate.x", "approx": 1446.0, "name": "polyline vertex 1 at x 1446" }
+      ]
+    },
+    {
+      "id": "the dimensions with an error were not left in the project",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Dimension" },
+      "expect": [
+        { "path": "elements", "len": 3, "name": "only the three attached dimensions" }
+      ]
+    }
+  ]
+}

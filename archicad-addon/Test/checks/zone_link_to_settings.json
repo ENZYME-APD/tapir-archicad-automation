@@ -1,0 +1,101 @@
+{
+  "title": "Zones: the home story link (linkToSettings.homeStoryDifference) in GetDetailsOfElements, ModifyZones and SetDetailsOfElements; newCreationMode refused on an existing zone (#3773)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "zone created on story 0",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck home story zone",
+            "numberStr": "H1",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [
+                { "x": 970.0, "y": 790.0 },
+                { "x": 974.0, "y": 790.0 },
+                { "x": 974.0, "y": 793.0 },
+                { "x": 970.0, "y": 793.0 }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "z1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "zone created" }
+      ]
+    },
+    {
+      "id": "read the home story link of the new zone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "home story link read" }
+      ]
+    },
+    {
+      "id": "ModifyZones sets homeStoryDifference 1",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": {
+        "zonesWithDetails": [
+          { "elementId": { "guid": "${z1}" }, "linkToSettings": { "homeStoryDifference": 1 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "zone modified" }
+      ]
+    },
+    {
+      "id": "read the zone after ModifyZones",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "homeStoryDifference 1 kept" },
+        { "path": "detailsOfElements[0].details.name", "eq": "TapirCheck home story zone", "name": "name kept" }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements sets homeStoryDifference 0",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${z1}" },
+            "details": { "typeSpecificDetails": { "linkToSettings": { "homeStoryDifference": 0 } } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "zone changed" }
+      ]
+    },
+    {
+      "id": "read the zone after SetDetailsOfElements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "homeStoryDifference 0 kept" }
+      ]
+    },
+    {
+      "id": "newCreationMode is refused on an existing zone",
+      "command": "ModifyZones",
+      "creates": false,
+      "params": {
+        "zonesWithDetails": [
+          { "elementId": { "guid": "${z1}" }, "linkToSettings": { "newCreationMode": true } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "newCreationMode refused, not reported as applied" }
+      ]
+    }
+  ]
+}

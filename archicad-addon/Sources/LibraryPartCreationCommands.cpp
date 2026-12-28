@@ -7,6 +7,7 @@
 #include "FileSystem.hpp"
 #include "GSUnID.hpp"
 #include "Model.hpp"
+#include "ModelElement.hpp"
 
 #include <cstring>
 
@@ -72,6 +73,23 @@ GSErrCode SetLibPartDetails (const API_LibPart* libPart, GSHandle paramHdl, cons
 #else
     return ACAPI_LibPart_SetDetails_ParamDef (libPart, paramHdl, details);
 #endif
+}
+
+// The General GDL Object is the root of the subtype hierarchy (the built-in
+// GeneralGDLObjectLibPartID). ACAPI_LibraryPart_GetSect_ParamDef cannot build the parameter
+// section of a part directly below it (#2622, Archicad 26, 28 and 29), so a part made under it
+// was deleted again with an unclear error. The DevKit's examples (LibPart_Test,
+// Communication_Manager, Teamwork_Control) use the Model Element, its direct subtype.
+GS::Optional<GS::ObjectState> CheckParentSubtypeCanBeInherited (const char* parentUnID)
+{
+    static const GS::Guid generalGDLObjectGuid ("F938E33A-329D-4A36-BE3E-85E126820996");
+    if (GS::UnID (parentUnID).GetMainGuid () == generalGDLObjectGuid) {
+        return CreateErrorResponse (APIERR_BADPARS,
+            "The General GDL Object (F938E33A-329D-4A36-BE3E-85E126820996) cannot be the parent of a new library part: "
+            "Archicad cannot build the parameter section of a part directly below it. "
+            "Use the Model Element (parentName \"Model Element\") or one of its subtypes.");
+    }
+    return {};
 }
 
 namespace {
@@ -287,6 +305,67 @@ struct SymbolElement {
     API_ElementMemo memo;
 };
 
+void MoveCoord (API_Coord& coord, const API_Coord& origin)
+{
+    coord.x -= origin.x;
+    coord.y -= origin.y;
+}
+
+// Moves the coordinates of a memo coordinate handle from first on. The first item of a polygon (of a
+// polyline or a fill) is not one of its points and stays as it is: Archicad refuses a polyline
+// whose first item is not (0, 0) with APIERR_BADPOLY. The points of a spline start at the first item.
+void MoveCoords (API_Coord** coords, const API_Coord& origin, USize first)
+{
+    if (coords == nullptr) {
+        return;
+    }
+    const USize count = static_cast<USize> (BMGetHandleSize (reinterpret_cast<GSHandle> (coords)) / sizeof (API_Coord));
+    for (USize i = first; i < count; ++i) {
+        MoveCoord ((*coords)[i], origin);
+    }
+}
+
+void MoveNote (API_NoteType& note, const API_Coord& origin)
+{
+    MoveCoord (note.pos, origin);
+    MoveCoord (note.begC, origin);
+    MoveCoord (note.midC, origin);
+    MoveCoord (note.endC, origin);
+}
+
+// Moves the copy of a 2D drawing element so that origin (in plan coordinates) becomes the
+// origin of the 2D symbol (#3508). Spline directions are relative and stay as they are.
+void MoveSymbolElement (SymbolElement& symbolElement, const API_Coord& origin)
+{
+    API_Element& element = symbolElement.element;
+    switch (GetElemTypeId (element.header)) {
+        case API_LineID:
+            MoveCoord (element.line.begC, origin);
+            MoveCoord (element.line.endC, origin);
+            break;
+        case API_ArcID:
+            MoveCoord (element.arc.origC, origin);
+            break;
+        case API_CircleID:
+            MoveCoord (element.circle.origC, origin);
+            break;
+        case API_HatchID:
+            MoveCoord (element.hatch.hatchOrientation.origo, origin);
+            MoveNote (element.hatch.note, origin);
+            break;
+        case API_TextID:
+            MoveCoord (element.text.loc, origin);
+            break;
+        case API_HotspotID:
+            MoveCoord (element.hotspot.pos, origin);
+            break;
+        default:
+            break;
+    }
+    // The polygon of polylines and fills and the points of splines.
+    MoveCoords (symbolElement.memo.coords, origin, GetElemTypeId (element.header) == API_SplineID ? 0 : 1);
+}
+
 // Writes a text section of the library part under creation. The DevKit's LibPart_Test
 // example streams it with NewSection, WriteSection and EndSection; WriteSection takes
 // bytes, and the DevKit does not say how text other than ASCII is encoded in them, so
@@ -352,15 +431,19 @@ GS::Optional<GS::UniString> CreateLibraryPartFromElementsCommand::GetInputParame
             },
             "elements": {
                 "type": "array",
-                "description": "The 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D symbol of the new library part. They keep their plan coordinates, so the project origin becomes the origin of the symbol. The elements themselves are not changed.",
+                "description": "The 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D symbol of the new library part. The copies are moved so that the origin (by default the bottom left corner of the elements' bounding box) becomes the origin of the symbol, as Save Selection as Object does. The elements themselves are not changed.",
                 "items": {
                     "$ref": "#/ElementIdArrayItem"
                 },
                 "minItems": 1
             },
+            "origin": {
+                "$ref": "#/Coordinate2D",
+                "description": "Optional. The point of the plan, in plan coordinates, that becomes the origin of the 2D symbol: the insertion point of an object placed from it. By default the bottom left corner of the bounding box of the elements. Give {\"x\": 0, \"y\": 0} to keep the plan coordinates, as earlier versions of this command did."
+            },
             "parentId": {
                 "type": "string",
-                "description": "The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required."
+                "description": "The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required. The General GDL Object (the root subtype) cannot be the parent: use the Model Element or one of its subtypes."
             },
             "parentName": {
                 "type": "string",
@@ -454,6 +537,10 @@ GS::Optional<GS::UniString> CreateLibraryPartFromElementsCommand::GetRawResponse
             "b": {
                 "type": "number",
                 "description": "The default B (Y size) of the library part, the depth of its 2D symbol."
+            },
+            "origin": {
+                "$ref": "#/Coordinate2D",
+                "description": "The point of the plan, in plan coordinates, that became the origin of the 2D symbol: an object placed there covers the elements."
             }
         },
         "additionalProperties": false,
@@ -494,6 +581,9 @@ GS::ObjectState CreateLibraryPartFromElementsCommand::Execute (const GS::ObjectS
 
     // Everything the input can get wrong is checked before the 2D symbol is drawn.
     GS::Optional<GS::ObjectState> error = ResolveParentSubtype (parameters, libPart);
+    if (!error.HasValue ()) {
+        error = CheckParentSubtypeCanBeInherited (libPart.parentUnID);
+    }
     if (error.HasValue ()) {
         return *error;
     }
@@ -524,6 +614,41 @@ GS::ObjectState CreateLibraryPartFromElementsCommand::Execute (const GS::ObjectS
             return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the memo of element %u of the elements.", static_cast<unsigned int> (i + 1)));
         }
         symbolElements.Push (symbolElement);
+    }
+
+    // The point of the plan that becomes the origin of the 2D symbol: the given origin, or the
+    // bottom left corner of the elements' bounding box, as Save Selection as Object does (#3508).
+    // Without it the symbol kept the plan coordinates, and an object of elements drawn far from
+    // the project origin was drawn as far from where it was placed.
+    API_Coord origin = {};
+    if (const GS::ObjectState* originObject = parameters.Get ("origin")) {
+        origin = Get2DCoordinateFromObjectState (*originObject);
+    } else {
+        bool hasBounds = false;
+        for (UIndex i = 0; i < symbolElements.GetSize (); ++i) {
+            API_Box3D bounds = {};
+            const GSErrCode err = ACAPI_Element_CalcBounds (&symbolElements[i].element.header, &bounds);
+            if (err != NoError) {
+                return CreateErrorResponse (err, GS::UniString::Printf ("Failed to calculate the bounding box of element %u of the elements; give the origin instead.", static_cast<unsigned int> (i + 1)));
+            }
+            if (bounds.xMin > bounds.xMax || bounds.yMin > bounds.yMax) {
+                // An element without geometry has an empty, inverted box.
+                continue;
+            }
+            if (!hasBounds || bounds.xMin < origin.x) {
+                origin.x = bounds.xMin;
+            }
+            if (!hasBounds || bounds.yMin < origin.y) {
+                origin.y = bounds.yMin;
+            }
+            hasBounds = true;
+        }
+        if (!hasBounds) {
+            return CreateErrorResponse (APIERR_GENERAL, "The elements have no bounding box to take the origin of the 2D symbol from; give the origin instead.");
+        }
+    }
+    for (SymbolElement& symbolElement : symbolElements) {
+        MoveSymbolElement (symbolElement, origin);
     }
 
     IO::Location targetFolder;
@@ -645,24 +770,33 @@ GS::ObjectState CreateLibraryPartFromElementsCommand::Execute (const GS::ObjectS
     double a = 1.0;
     double b = 1.0;
     if (err == NoError) {
+        // Each of the three calls has its own message, so a failure tells which one Archicad
+        // refused (#2470: Archicad 26 and 28 answered only "Failed to write the parameter section").
         GSHandle paramHdl = nullptr;
         err = ACAPI_LibraryPart_GetSect_ParamDef (&libPart, nullptr, &a, &b, drawHdl, &paramHdl);
-        if (err == NoError) {
+        if (err != NoError) {
+            failedStep = "Failed to prepare the parameter section of the library part from its 2D symbol (ACAPI_LibraryPart_GetSect_ParamDef).";
+        } else if (paramHdl == nullptr) {
+            err = APIERR_GENERAL;
+            failedStep = "Failed to prepare the parameter section of the library part: the API returned no section.";
+        } else {
             API_LibPartDetails details = {};
             details.object.fixSize = false;
             details.object.autoHotspot = true;
             err = SetLibPartDetails (&libPart, paramHdl, &details);
-        }
-        if (err == NoError) {
-            API_LibPartSection section = {};
-            section.sectType = API_SectParamDef;
-            err = ACAPI_LibraryPart_AddSection (&section, paramHdl, nullptr);
+            if (err != NoError) {
+                failedStep = "Failed to set the details of the parameter section of the library part (ACAPI_LibraryPart_SetDetails_ParamDef).";
+            } else {
+                API_LibPartSection section = {};
+                section.sectType = API_SectParamDef;
+                err = ACAPI_LibraryPart_AddSection (&section, paramHdl, nullptr);
+                if (err != NoError) {
+                    failedStep = "Failed to write the parameter section of the library part (ACAPI_LibraryPart_AddSection).";
+                }
+            }
         }
         if (paramHdl != nullptr) {
             BMKillHandle (&paramHdl);
-        }
-        if (err != NoError) {
-            failedStep = "Failed to write the parameter section of the library part.";
         }
     }
 
@@ -709,6 +843,7 @@ GS::ObjectState CreateLibraryPartFromElementsCommand::Execute (const GS::ObjectS
     response.Add ("index", static_cast<Int32> (savedLibPart.index));
     response.Add ("a", a);
     response.Add ("b", b);
+    response.Add ("origin", Create2DCoordinateObjectState (origin));
     return response;
 }
 
@@ -831,7 +966,18 @@ GS::ObjectState InterpretGDLScript3DCommand::Execute (const GS::ObjectState& par
         return response;
     }
 
-    const Int32 elementCount = model.GetElementCount ();
+    // Archicad puts an empty element into the model of a script that generates nothing (its
+    // bounding box is inverted), so only the elements with a bounding box, or a light, are counted.
+    Int32 elementCount = 0;
+    for (Int32 elementIdx = 1; elementIdx <= model.GetElementCount (); ++elementIdx) {
+        ModelerAPI::Element modelElement;
+        model.GetElement (elementIdx, &modelElement);
+        const Box3D bounds = modelElement.GetBounds ();
+        const bool hasGeometry = bounds.xMin <= bounds.xMax && bounds.yMin <= bounds.yMax && bounds.zMin <= bounds.zMax;
+        if (hasGeometry || modelElement.GetLightCount () > 0) {
+            ++elementCount;
+        }
+    }
     response.Add ("elementCount", elementCount);
     if (elementCount > 0) {
         AddBoundingBox3D (response, model.GetBounds ());

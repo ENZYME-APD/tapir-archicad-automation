@@ -1,0 +1,67 @@
+{
+  "title": "GetModelViewOptionDetails and FindModelViewOption leave modelViewOptionId out, as Archicad gives a model view option combination no id of its own, find it by its name, and refuse an id saying so (#3482, #4163)",
+  "minTapir": "3.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the first combination of the project",
+      "command": "GetModelViewOptionDetails",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": {
+        "name0": "modelViewOptionDetails[0].name",
+        "index0": "modelViewOptionDetails[0].index"
+      },
+      "expect": [
+        { "path": "modelViewOptionDetails[0].name", "exists": true, "name": "the project has a combination, with a name" },
+        { "path": "modelViewOptionDetails[0].index", "exists": true, "name": "and an index" },
+        { "path": "modelViewOptionDetails[0].modelViewOptionId", "exists": false, "name": "no id, instead of an empty one, as Archicad gives it none" }
+      ]
+    },
+    {
+      "id": "find it by its name",
+      "command": "FindModelViewOption",
+      "creates": false,
+      "params": { "name": "${name0}" },
+      "expect": [
+        { "path": "error", "exists": false, "name": "the name is accepted" },
+        { "path": "index", "eq": "${index0}", "name": "the index GetModelViewOptionDetails lists" },
+        { "path": "name", "eq": "${name0}", "name": "with its name" },
+        { "path": "modelViewOptionId", "exists": false, "name": "no id here either" }
+      ]
+    },
+    {
+      "id": "read its details by its name",
+      "command": "GetModelViewOptionDetails",
+      "creates": false,
+      "params": { "modelViewOptions": [ { "name": "${name0}" } ] },
+      "expect": [
+        { "path": "modelViewOptionDetails", "len": 1, "name": "one combination" },
+        { "path": "modelViewOptionDetails[0].error", "exists": false, "name": "the name is accepted" },
+        { "path": "modelViewOptionDetails[0].index", "eq": "${index0}", "name": "the same combination" },
+        { "path": "modelViewOptionDetails[0].name", "eq": "${name0}", "name": "with its name" }
+      ]
+    },
+    {
+      "id": "an id no combination has, given to FindModelViewOption",
+      "command": "FindModelViewOption",
+      "creates": false,
+      "params": { "modelViewOptionId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } },
+      "expect": [
+        { "path": "index", "exists": false, "name": "no combination is found" },
+        { "path": "error.message", "contains": "give its name instead", "name": "the error says to give the name" }
+      ]
+    },
+    {
+      "id": "an id no combination has, given to GetModelViewOptionDetails",
+      "command": "GetModelViewOptionDetails",
+      "creates": false,
+      "params": { "modelViewOptions": [ { "modelViewOptionId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } } ] },
+      "expect": [
+        { "path": "modelViewOptionDetails[0].index", "exists": false, "name": "no combination is found" },
+        { "path": "modelViewOptionDetails[0].error.message", "contains": "give its name instead", "name": "the error says to give the name" }
+      ]
+    }
+  ]
+}

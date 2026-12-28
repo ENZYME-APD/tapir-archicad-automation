@@ -1,0 +1,773 @@
+{
+  "title": "CreateSolidOperations subtracts, intersects and adds two morphs, replacing target and operator by the result; a wall is refused; the upward and downward subtractions are refused by Archicad and leave the morphs as they were",
+  "minTapir": "1.8.0",
+  "requiresEmpty": [
+    "Wall",
+    "Slab",
+    "Stair",
+    "Roof",
+    "Zone",
+    "Morph"
+  ],
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "five pairs of box morphs (target, operator): overlapping at one side (x3), and a thin slab across the whole target (x2)",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 700,
+              "y": 700,
+              "z": 0
+            },
+            "size": {
+              "x": 4,
+              "y": 4,
+              "z": 2
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 703,
+              "y": 699,
+              "z": -1
+            },
+            "size": {
+              "x": 3,
+              "y": 8,
+              "z": 5
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 720,
+              "y": 700,
+              "z": 0
+            },
+            "size": {
+              "x": 4,
+              "y": 4,
+              "z": 2
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 723,
+              "y": 699,
+              "z": -1
+            },
+            "size": {
+              "x": 3,
+              "y": 8,
+              "z": 5
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 740,
+              "y": 700,
+              "z": 0
+            },
+            "size": {
+              "x": 4,
+              "y": 4,
+              "z": 2
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 743,
+              "y": 699,
+              "z": -1
+            },
+            "size": {
+              "x": 3,
+              "y": 8,
+              "z": 5
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 760,
+              "y": 700,
+              "z": 0
+            },
+            "size": {
+              "x": 4,
+              "y": 4,
+              "z": 4
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 758.5,
+              "y": 698.5,
+              "z": 0.5
+            },
+            "size": {
+              "x": 10,
+              "y": 10,
+              "z": 0.5
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 780,
+              "y": 700,
+              "z": 0
+            },
+            "size": {
+              "x": 4,
+              "y": 4,
+              "z": 4
+            }
+          },
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 778.5,
+              "y": 698.5,
+              "z": 0.5
+            },
+            "size": {
+              "x": 10,
+              "y": 10,
+              "z": 0.5
+            }
+          }
+        ]
+      },
+      "save": {
+        "t1": "elements[0].elementId.guid",
+        "o1": "elements[1].elementId.guid",
+        "t2": "elements[2].elementId.guid",
+        "o2": "elements[3].elementId.guid",
+        "t3": "elements[4].elementId.guid",
+        "o3": "elements[5].elementId.guid",
+        "t4": "elements[6].elementId.guid",
+        "o4": "elements[7].elementId.guid",
+        "t5": "elements[8].elementId.guid",
+        "o5": "elements[9].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 10,
+          "name": "ten morphs"
+        }
+      ]
+    },
+    {
+      "id": "a wall and a morph, which cannot be a solid operation",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 800,
+              "y": 700
+            },
+            "endCoordinate": {
+              "x": 804,
+              "y": 700
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "a morph to go with the wall",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": {
+              "x": 810,
+              "y": 700,
+              "z": 0
+            },
+            "size": {
+              "x": 2,
+              "y": 2,
+              "z": 2
+            }
+          }
+        ]
+      },
+      "save": {
+        "mWall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "the boxes of the ten morphs before the operations",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${t2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${t3}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o3}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${t4}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o4}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${t5}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o5}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "t1xMin": "boundingBoxes3D[0].boundingBox3D.xMin",
+        "t1yMin": "boundingBoxes3D[0].boundingBox3D.yMin",
+        "t1yMax": "boundingBoxes3D[0].boundingBox3D.yMax",
+        "t1zMin": "boundingBoxes3D[0].boundingBox3D.zMin",
+        "t1zMax": "boundingBoxes3D[0].boundingBox3D.zMax",
+        "o1xMin": "boundingBoxes3D[1].boundingBox3D.xMin",
+        "t2xMax": "boundingBoxes3D[2].boundingBox3D.xMax",
+        "t2yMin": "boundingBoxes3D[2].boundingBox3D.yMin",
+        "t2yMax": "boundingBoxes3D[2].boundingBox3D.yMax",
+        "t2zMin": "boundingBoxes3D[2].boundingBox3D.zMin",
+        "t2zMax": "boundingBoxes3D[2].boundingBox3D.zMax",
+        "o2xMin": "boundingBoxes3D[3].boundingBox3D.xMin",
+        "t3xMin": "boundingBoxes3D[4].boundingBox3D.xMin",
+        "o3xMax": "boundingBoxes3D[5].boundingBox3D.xMax",
+        "o3yMin": "boundingBoxes3D[5].boundingBox3D.yMin",
+        "o3yMax": "boundingBoxes3D[5].boundingBox3D.yMax",
+        "o3zMin": "boundingBoxes3D[5].boundingBox3D.zMin",
+        "o3zMax": "boundingBoxes3D[5].boundingBox3D.zMax",
+        "t4xMin": "boundingBoxes3D[6].boundingBox3D.xMin",
+        "t4xMax": "boundingBoxes3D[6].boundingBox3D.xMax",
+        "t4yMin": "boundingBoxes3D[6].boundingBox3D.yMin",
+        "t4yMax": "boundingBoxes3D[6].boundingBox3D.yMax",
+        "t4zMin": "boundingBoxes3D[6].boundingBox3D.zMin",
+        "o4zMin": "boundingBoxes3D[7].boundingBox3D.zMin",
+        "t5xMin": "boundingBoxes3D[8].boundingBox3D.xMin",
+        "t5xMax": "boundingBoxes3D[8].boundingBox3D.xMax",
+        "t5yMin": "boundingBoxes3D[8].boundingBox3D.yMin",
+        "t5yMax": "boundingBoxes3D[8].boundingBox3D.yMax",
+        "t5zMax": "boundingBoxes3D[8].boundingBox3D.zMax",
+        "o5zMax": "boundingBoxes3D[9].boundingBox3D.zMax",
+        "t4zMax": "boundingBoxes3D[6].boundingBox3D.zMax",
+        "t5zMin": "boundingBoxes3D[8].boundingBox3D.zMin"
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes3D",
+          "len": 10,
+          "name": "one box per morph"
+        }
+      ]
+    },
+    {
+      "id": "Subtraction, Intersection and Addition on three pairs of morphs, and a wall as target",
+      "command": "CreateSolidOperations",
+      "creates": false,
+      "params": {
+        "operations": [
+          {
+            "targetId": {
+              "guid": "${t1}"
+            },
+            "operatorId": {
+              "guid": "${o1}"
+            },
+            "operation": "Subtraction"
+          },
+          {
+            "targetId": {
+              "guid": "${t2}"
+            },
+            "operatorId": {
+              "guid": "${o2}"
+            },
+            "operation": "Intersection"
+          },
+          {
+            "targetId": {
+              "guid": "${t3}"
+            },
+            "operatorId": {
+              "guid": "${o3}"
+            },
+            "operation": "Addition"
+          },
+          {
+            "targetId": {
+              "guid": "${wall}"
+            },
+            "operatorId": {
+              "guid": "${mWall}"
+            },
+            "operation": "Subtraction"
+          }
+        ]
+      },
+      "save": {
+        "r1": "results[0].elements[0].elementId.guid",
+        "r2": "results[1].elements[0].elementId.guid",
+        "r3": "results[2].elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "results",
+          "len": 4,
+          "name": "one result per operation"
+        },
+        {
+          "path": "results[0].elements",
+          "len": 1,
+          "name": "Subtraction: one morph"
+        },
+        {
+          "path": "results[1].elements",
+          "len": 1,
+          "name": "Intersection: one morph"
+        },
+        {
+          "path": "results[2].elements",
+          "len": 1,
+          "name": "Addition: one morph"
+        },
+        {
+          "path": "results[3].error",
+          "exists": true,
+          "name": "a wall is not a morph: error item"
+        },
+        {
+          "path": "results[3].error.message",
+          "contains": "morphs",
+          "name": "says that both must be morphs"
+        }
+      ]
+    },
+    {
+      "id": "the boxes of the three results",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${r2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${r3}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes3D",
+          "len": 3,
+          "name": "one box per result"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMin",
+          "approx": "${t1xMin}",
+          "tol": 0.001,
+          "name": "Subtraction: starts where the target started"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMax",
+          "approx": "${o1xMin}",
+          "tol": 0.001,
+          "name": "Subtraction: ends where the operator begins, the rest was cut away"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.yMin",
+          "approx": "${t1yMin}",
+          "tol": 0.001,
+          "name": "Subtraction: y range of the target kept"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.yMax",
+          "approx": "${t1yMax}",
+          "tol": 0.001,
+          "name": "Subtraction: y range of the target kept"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.zMin",
+          "approx": "${t1zMin}",
+          "tol": 0.001,
+          "name": "Subtraction: z range of the target kept"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.zMax",
+          "approx": "${t1zMax}",
+          "tol": 0.001,
+          "name": "Subtraction: z range of the target kept"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.xMin",
+          "approx": "${o2xMin}",
+          "tol": 0.001,
+          "name": "Intersection: starts where the operator begins"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.xMax",
+          "approx": "${t2xMax}",
+          "tol": 0.001,
+          "name": "Intersection: ends where the target ends"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.yMin",
+          "approx": "${t2yMin}",
+          "tol": 0.001,
+          "name": "Intersection: y range of the target (the operator covers it)"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.yMax",
+          "approx": "${t2yMax}",
+          "tol": 0.001,
+          "name": "Intersection: y range of the target"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.zMin",
+          "approx": "${t2zMin}",
+          "tol": 0.001,
+          "name": "Intersection: z range of the target (the operator covers it)"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.zMax",
+          "approx": "${t2zMax}",
+          "tol": 0.001,
+          "name": "Intersection: z range of the target"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.xMin",
+          "approx": "${t3xMin}",
+          "tol": 0.001,
+          "name": "Addition: starts where the target starts"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.xMax",
+          "approx": "${o3xMax}",
+          "tol": 0.001,
+          "name": "Addition: ends where the operator ends"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.yMin",
+          "approx": "${o3yMin}",
+          "tol": 0.001,
+          "name": "Addition: y range of the operator (it is larger)"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.yMax",
+          "approx": "${o3yMax}",
+          "tol": 0.001,
+          "name": "Addition: y range of the operator"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.zMin",
+          "approx": "${o3zMin}",
+          "tol": 0.001,
+          "name": "Addition: z range of the operator"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.zMax",
+          "approx": "${o3zMax}",
+          "tol": 0.001,
+          "name": "Addition: z range of the operator"
+        }
+      ]
+    },
+    {
+      "id": "targets and operators of the three operations were replaced by the results",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${t2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${t3}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o3}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes3D[0].error",
+          "exists": true,
+          "name": "target 1 is gone"
+        },
+        {
+          "path": "boundingBoxes3D[1].error",
+          "exists": true,
+          "name": "operator 1 is gone"
+        },
+        {
+          "path": "boundingBoxes3D[2].error",
+          "exists": true,
+          "name": "target 2 is gone"
+        },
+        {
+          "path": "boundingBoxes3D[3].error",
+          "exists": true,
+          "name": "operator 2 is gone"
+        },
+        {
+          "path": "boundingBoxes3D[4].error",
+          "exists": true,
+          "name": "target 3 is gone"
+        },
+        {
+          "path": "boundingBoxes3D[5].error",
+          "exists": true,
+          "name": "operator 3 is gone"
+        }
+      ]
+    },
+    {
+      "id": "three results, the two pairs for the upward and downward cuts, and the morph that went with the wall",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {
+        "elementType": "Morph"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 8,
+          "name": "3 results + 4 untouched morphs + 1"
+        }
+      ]
+    },
+    {
+      "id": "SubtractionUpwards and SubtractionDownwards on morphs: Archicad 30 refuses both with APIERR_BADPARS (seen in two runs), as it refuses an operation it does not accept",
+      "command": "CreateSolidOperations",
+      "creates": false,
+      "params": {
+        "operations": [
+          {
+            "targetId": {
+              "guid": "${t4}"
+            },
+            "operatorId": {
+              "guid": "${o4}"
+            },
+            "operation": "SubtractionUpwards"
+          },
+          {
+            "targetId": {
+              "guid": "${t5}"
+            },
+            "operatorId": {
+              "guid": "${o5}"
+            },
+            "operation": "SubtractionDownwards"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "results",
+          "len": 2,
+          "name": "one result per operation"
+        },
+        {
+          "path": "results[0].error.code",
+          "eq": -2130313112,
+          "name": "SubtractionUpwards: refused by Archicad (APIERR_BADPARS)"
+        },
+        {
+          "path": "results[1].error.code",
+          "eq": -2130313112,
+          "name": "SubtractionDownwards: refused by Archicad (APIERR_BADPARS)"
+        }
+      ]
+    },
+    {
+      "id": "a refused operation leaves its target and operator as they were",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${t4}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o4}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${t5}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${o5}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.zMax",
+          "approx": "${t4zMax}",
+          "tol": 0.001,
+          "name": "target 4 unchanged"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.zMin",
+          "approx": "${o4zMin}",
+          "tol": 0.001,
+          "name": "operator 4 unchanged"
+        },
+        {
+          "path": "boundingBoxes3D[2].boundingBox3D.zMin",
+          "approx": "${t5zMin}",
+          "tol": 0.001,
+          "name": "target 5 unchanged"
+        },
+        {
+          "path": "boundingBoxes3D[3].boundingBox3D.zMax",
+          "approx": "${o5zMax}",
+          "tol": 0.001,
+          "name": "operator 5 unchanged"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r2}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r3}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

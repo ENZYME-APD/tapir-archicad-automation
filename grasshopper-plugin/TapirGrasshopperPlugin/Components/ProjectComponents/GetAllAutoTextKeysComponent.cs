@@ -13,8 +13,9 @@ namespace TapirGrasshopperPlugin.Components.ProjectComponents
         public GetAllAutoTextKeysComponent()
             : base(
                 "GetAllAutoTextKeys",
-                "Gets every autotext key Archicad knows (not only the property based ones of GetAutoTextKeys) " +
-                "with its current value, resolved without an element context.",
+                "Gets the autotext keys Archicad resolves without a context (Project Info, date and similar), " +
+                "each with its current value. Property based keys and those that need a layout, drawing or " +
+                "revision context are left out; GetAutoTextKeys lists every key.",
                 GroupNames.Project)
         {
         }
@@ -64,7 +65,7 @@ namespace TapirGrasshopperPlugin.Components.ProjectComponents
         }
 
         protected override System.Drawing.Bitmap Icon =>
-            Properties.Resources.GetAutoTextKeys;
+            Properties.Resources.GetAllAutoTextKeys;
 
         public override Guid ComponentGuid =>
             new Guid("dab6e2ea-a217-44a3-8289-d68cbbd72b94");

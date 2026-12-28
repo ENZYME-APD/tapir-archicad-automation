@@ -1,0 +1,80 @@
+{
+  "title": "ReserveElements, ReleaseElements, GetReservationStatusOfElements and GrantElements in a solo project fail and say so, never claim success (the Teamwork paths themselves are untested: the runner has no shared project) (#3283)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "a wall to reserve",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 760, "y": 760 }, "endCoordinate": { "x": 764, "y": 760 },
+            "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "the wall is made" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "ReserveElements of the wall",
+      "command": "ReserveElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ]
+      },
+      "expect": [
+        { "path": "executionResult.success", "eq": false, "name": "no success: a solo project has no reservations" },
+        { "path": "executionResult.error.message", "exists": true, "name": "says why" },
+        { "path": "notElements", "exists": false, "name": "the wall is an element" }
+      ]
+    },
+    {
+      "id": "ReleaseElements of the wall",
+      "command": "ReleaseElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ]
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "no success: a solo project has no reservations" },
+        { "path": "error.message", "exists": true, "name": "says why" }
+      ]
+    },
+    {
+      "id": "GetReservationStatusOfElements of the wall",
+      "command": "GetReservationStatusOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ]
+      },
+      "expect": [
+        { "path": "reservationStatuses", "exists": false, "name": "no status is made up" },
+        { "path": "error.message", "contains": "not a Teamwork project", "name": "says the project is not a Teamwork project" }
+      ]
+    },
+    {
+      "id": "GrantElements of the wall to user 2",
+      "command": "GrantElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ],
+        "userId": 2
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "no success: nobody to grant to in a solo project" },
+        { "path": "error.message", "exists": true, "name": "says why" }
+      ]
+    },
+    {
+      "id": "the wall is untouched",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [
+        { "path": "elements[*].elementId.guid", "contains": "${wall}", "name": "the wall is still there" }
+      ]
+    }
+  ]
+}

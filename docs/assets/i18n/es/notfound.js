@@ -1,6 +1,6 @@
 /* Español: the 404 page (404.html). See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Page not found - Tapir': 'Página no encontrada - Tapir',
+    'Page not found | Tapir': 'Página no encontrada | Tapir',
     '<a href="./">Tapir</a> / 404': '<a href="./">Tapir</a> / 404',
     'This page of Tapir\'s site is not here. Install Tapir, read the reference of every command, browse the scripts or ask the community.':
         'Esta página del sitio de Tapir no está aquí. Instale Tapir, lea la referencia de cada comando, vea los scripts o pregunte a la comunidad.',
@@ -20,5 +20,8 @@
     'Ask, report, test': 'Preguntar, informar, probar',
     'Discord, bug reports and how to help.': 'Discord, los informes de errores y cómo ayudar.',
     'Join in': 'Participe',
-    'Go to the home page': 'Ir a la página de inicio'
+    'Go to the home page': 'Ir a la página de inicio',
+    // links between the pages (website link map)
+    'Tapir itself not working in Archicad? <a href="help/">Troubleshooting</a> has the checks.':
+        '¿Es Tapir lo que no funciona en Archicad? La <a href="help/">Solución de problemas</a> tiene las comprobaciones.'
 });

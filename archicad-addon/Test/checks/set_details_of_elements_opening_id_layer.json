@@ -1,0 +1,166 @@
+{
+  "title": "SetDetailsOfElements sets the id and the layer of an Opening placed with PlaceOpenings (Archicad refuses its own layer and keeps it on the layer of its wall, which it follows), and GetDetailsOfElements reads them back and points to GetOpeningDetails for the rest (#2629)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "requiresEmpty": ["Wall", "Opening"],
+  "steps": [
+    {
+      "id": "target layer",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check opening layer", "isHidden": false, "isLocked": false }
+        ]
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" }
+    },
+    {
+      "id": "index of the layer",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ],
+        "fields": [ "isHidden" ]
+      },
+      "save": { "layerIndex": "layers[0].index" },
+      "expect": [
+        { "expr": "${layerIndex}", "gt": 1, "name": "a layer of its own" }
+      ]
+    },
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 720.0, "y": 740.0 },
+            "endCoordinate": { "x": 726.0, "y": 740.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "opening in the wall",
+      "command": "PlaceOpenings",
+      "params": {
+        "openingsData": [
+          {
+            "parentElementId": { "guid": "${wall}" },
+            "point": { "x": 723.0, "y": 740.0, "z": 1.2 }
+          }
+        ]
+      },
+      "save": { "opening": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "opening placed" }
+      ]
+    },
+    {
+      "id": "the layer of the wall",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ]
+      },
+      "save": { "wallLayerIndex": "detailsOfElements[0].layerIndex" },
+      "expect": [
+        { "expr": "${wallLayerIndex} - ${layerIndex}", "ne": 0, "name": "the wall is on another layer" }
+      ]
+    },
+    {
+      "id": "set id and layer of the opening",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${opening}" }, "details": { "id": "T-O1", "layerIndex": "${layerIndex}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the Opening's own layer refused: Archicad keeps it on the layer of its wall" },
+        { "path": "executionResults[0].error.code", "eq": -2130313115, "name": "with Archicad's APIERR_BADID" },
+        { "path": "executionResults[0].error.message", "contains": "its layerIndex ${layerIndex} was not applied; it stayed ${wallLayerIndex}", "name": "the message names the layer it stayed on" },
+        { "path": "executionResults[0].error.message", "contains": "the layer of the element it is cut into", "name": "and why" },
+        { "path": "executionResults[0].error.message", "contains": "set the layer of that element instead. Only its id was set.", "name": "and that the id was set" }
+      ]
+    },
+    {
+      "id": "read the opening back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": { "readLayerIndex": "detailsOfElements[0].layerIndex" },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Opening" },
+        { "path": "detailsOfElements[0].id", "eq": "T-O1", "name": "id applied" },
+        { "path": "detailsOfElements[0].details.error", "contains": "GetOpeningDetails", "name": "points to GetOpeningDetails" },
+        { "expr": "${readLayerIndex} - ${wallLayerIndex}", "approx": 0, "name": "still on the layer of its wall" }
+      ]
+    },
+    {
+      "id": "the wall on the layer",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${wall}" }, "details": { "layerIndex": "${layerIndex}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall layer set" }
+      ]
+    },
+    {
+      "id": "the opening with its wall on the layer",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": { "followedLayerIndex": "detailsOfElements[0].layerIndex" },
+      "expect": [
+        { "expr": "${followedLayerIndex} - ${layerIndex}", "approx": 0, "name": "the opening is on the layer" },
+        { "path": "detailsOfElements[0].details.error", "contains": "GetOpeningDetails", "name": "points to GetOpeningDetails" }
+      ]
+    },
+    {
+      "id": "only the id",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${opening}" }, "details": { "id": "T-O2" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "id set" }
+      ]
+    },
+    {
+      "id": "second id read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].id", "eq": "T-O2", "name": "second id applied" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } } ]
+      }
+    }
+  ]
+}

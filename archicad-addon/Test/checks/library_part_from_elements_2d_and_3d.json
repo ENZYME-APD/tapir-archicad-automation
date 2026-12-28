@@ -1,6 +1,6 @@
 {
   "title": "CreateLibraryPartFromElements makes an object of a drawn circle, GetLibraryPart2DPrimitives reads its symbol back and InterpretGDLScript3D runs its 3D script (#1950)",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Circle" ],
   "steps": [
     {
@@ -8,7 +8,7 @@
       "command": "CreateCircles",
       "params": {
         "circlesData": [
-          { "origin": { "x": 0.5, "y": 0.5 }, "radius": 0.3 }
+          { "layerIndex": 1, "origin": { "x": 0.5, "y": 0.5 }, "radius": 0.3 }
         ]
       },
       "save": { "circle": "elements[0].elementId.guid" },
@@ -23,7 +23,7 @@
       "params": {
         "name": "TapirCheck Symbol 1950",
         "elements": [ { "elementId": { "guid": "${circle}" } } ],
-        "parentId": "F938E33A-329D-4A36-BE3E-85E126820996",
+        "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
         "folder": "TapirCheck1950",
         "overwrite": true,
         "placeable": true,
@@ -40,6 +40,34 @@
         { "path": "unId", "contains": "}-{", "name": "unique ID" },
         { "path": "a", "approx": 0.6, "tol": 0.001, "name": "A is the width of the circle" },
         { "path": "b", "approx": 0.6, "tol": 0.001, "name": "B is the depth of the circle" }
+      ]
+    },
+    {
+      "id": "the General GDL Object cannot be the parent (#2622)",
+      "command": "CreateLibraryPartFromElements",
+      "creates": false,
+      "params": {
+        "name": "TapirCheck Root Symbol 2622",
+        "elements": [ { "elementId": { "guid": "${circle}" } } ],
+        "parentId": "F938E33A-329D-4A36-BE3E-85E126820996",
+        "folder": "TapirCheck1950",
+        "scripts": { "3D": "BLOCK A, B, 0.5" }
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "Model Element", "name": "the error names the parent to use" },
+        { "path": "unId", "exists": false, "name": "nothing created" }
+      ]
+    },
+    {
+      "id": "the refused root-parent part is not loaded",
+      "command": "GetLibraryPart2DPrimitives",
+      "creates": false,
+      "params": {
+        "name": "TapirCheck Root Symbol 2622"
+      },
+      "expect": [
+        { "path": "error.code", "exists": true }
       ]
     },
     {
@@ -66,8 +94,8 @@
         { "path": "primitives[0].type", "eq": "Arc" },
         { "path": "primitives[0].isWhole", "eq": true, "name": "full circle" },
         { "path": "primitives[0].radius", "approx": 0.3, "tol": 0.001 },
-        { "path": "primitives[0].origin.x", "approx": 0.5, "tol": 0.001, "name": "plan coordinates kept" },
-        { "path": "primitives[0].origin.y", "approx": 0.5, "tol": 0.001, "name": "plan coordinates kept (y)" }
+        { "path": "primitives[0].origin.x", "approx": 0.3, "tol": 0.001, "name": "moved by the bounding box minimum, 0.2 (#3508)" },
+        { "path": "primitives[0].origin.y", "approx": 0.3, "tol": 0.001, "name": "moved by the bounding box minimum, 0.2 (y, #3508)" }
       ]
     },
     {
@@ -190,7 +218,7 @@
       "params": {
         "name": "TapirCheck Bad Symbol 1950",
         "elements": [ { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } } ],
-        "parentId": "F938E33A-329D-4A36-BE3E-85E126820996",
+        "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
         "folder": "TapirCheck1950"
       },
       "expect": [

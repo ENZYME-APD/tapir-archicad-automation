@@ -13,7 +13,10 @@ if not doors:
     raise SystemExit ('No door library part is loaded.')
 
 response = aclib.RunTapirCommand ('GetLibraryPartPictures', {'name': doors[0]['fileName']})
-print ('Number of GDL pictures:', len (response['gdlPictures']))
+if 'gdlPictures' in response:
+    print ('Number of GDL pictures:', len (response['gdlPictures']))
+else:
+    print (response['gdlPicturesError'])
 if 'previewPicture' in response:
     previewPath = os.path.join (tempfile.mkdtemp (), 'preview.png')
     with open (previewPath, 'wb') as previewFile:

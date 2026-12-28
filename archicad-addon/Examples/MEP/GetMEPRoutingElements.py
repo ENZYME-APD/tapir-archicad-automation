@@ -1,4 +1,5 @@
-"""Prints the polyline, segments and nodes of the first MEP routes of the project with GetMEPRoutingElements.
+"""Prints the polyline, segments and nodes of the first MEP routes of the project with GetMEPRoutingElements,
+with the drawn ends (beginPosition, endPosition) of each rigid segment, elbow and transition.
 
 Needs at least one MEP route (duct, pipe or cable carrier). Requires Archicad 28 or later.
 """

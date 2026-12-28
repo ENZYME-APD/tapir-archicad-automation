@@ -1,4 +1,7 @@
 #include "MEPRoutingParameterCommands.hpp"
+#include "NotificationCommands.hpp"
+
+#include <cmath>
 
 #ifdef ServerMainVers_2800
 #include "ACAPI/Result.hpp"
@@ -455,9 +458,10 @@ static void SetTablesOnSegmentsAndNodes (const RoutingElement& routingElement, c
 #ifdef ServerMainVers_2900
 // Picks up the settings of a node, changes the tables in them and injects them back, as Archicad's pick
 // up and inject parameters does.
-static void InjectTablesIntoNode (const ACAPI::MEP::UniqueID& nodeId, const RoutingTableChanges& tables, GS::Array<GS::UniString>& notes)
+static void InjectTablesIntoNode (const ACAPI::MEP::UniqueID& nodeId, const RoutingTableChanges& tables, GS::Array<GS::UniString>& notes,
+                                  const std::optional<double>& elbowFactorRadius = std::nullopt)
 {
-    if (!tables.elbow.has_value () && !tables.transition.has_value ()) {
+    if (!tables.elbow.has_value () && !tables.transition.has_value () && !elbowFactorRadius.has_value ()) {
         return;
     }
     ACAPI::Result<RoutingNode> node = RoutingNode::Get (nodeId);
@@ -468,8 +472,8 @@ static void InjectTablesIntoNode (const ACAPI::MEP::UniqueID& nodeId, const Rout
     ElbowDefault elbowDefault = nodeDefault.GetElbowDefault ();
     TransitionDefault transitionDefault = nodeDefault.GetTransitionDefault ();
     std::optional<GS::UniString> error;
-    if (tables.elbow.has_value ()) {
-        error = ApplyElbowChanges (elbowDefault, ElbowChanges { std::nullopt, tables.elbow });
+    if (tables.elbow.has_value () || elbowFactorRadius.has_value ()) {
+        error = ApplyElbowChanges (elbowDefault, ElbowChanges { elbowFactorRadius, tables.elbow });
     }
     if (!error.has_value ()) {
         error = ApplyTransitionTableChange (transitionDefault, tables.transition);
@@ -694,11 +698,43 @@ static GS::ObjectState SetRoutingParametersOfRoutingNode (const ACAPI::MEP::Uniq
     if (error.has_value ()) {
         return CreateFailedExecutionResult (APIERR_GENERAL, error.value ());
     }
+
+    // Archicad 30 (INT and GER; Archicad 29 is not confirmed) answers success for SetElbowDefaultParameters
+    // on a node but keeps the radius factor
+    // the node has from its route (mep_routing_parameters_elbow.json), so it is read back, and injected
+    // into the node like the tables when it was not kept.
+    std::optional<double> factorRadius;
+    if (elbowParameters != nullptr) {
+        double value = 0.0;
+        if (elbowParameters->Get ("factorRadius", value)) {
+            factorRadius = value;
+        }
+    }
+    const auto nodeKeepsFactorRadius = [&] () {
+        if (!factorRadius.has_value ()) {
+            return true;
+        }
+        ACAPI::Result<RoutingNode> readNode = RoutingNode::Get (elementId);
+        if (readNode.IsErr ()) {
+            return false;
+        }
+        ACAPI::Result<double> readFactor = readNode->GetElbowDefaultParameters ().GetFactorRadius ();
+        return readFactor.IsOk () && std::abs (readFactor.Unwrap () - factorRadius.value ()) < 1e-6;
+    };
+    GS::Array<GS::UniString> notes;
+    if (!nodeKeepsFactorRadius ()) {
+        InjectTablesIntoNode (elementId, tables, notes, factorRadius);
+        if (!nodeKeepsFactorRadius ()) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad accepted the elbow radius factor but the node kept its old one, also when injected." + JoinRoutingParameterNotes (notes));
+        }
+        if (tables.IsEmpty () || NodeUsesTables (elementId, tables)) {
+            return CreateSuccessfulExecutionResult ();
+        }
+    }
     if (tables.IsEmpty ()) {
         return CreateSuccessfulExecutionResult ();
     }
     // As for a route (fork issue #10), the tables are also injected.
-    GS::Array<GS::UniString> notes;
     InjectTablesIntoNode (elementId, tables, notes);
     if (NodeUsesTables (elementId, tables)) {
         return CreateSuccessfulExecutionResult ();
@@ -740,51 +776,6 @@ static GS::ObjectState SetRoutingParameters (const GS::ObjectState& elementData)
 
 #endif
 
-// The schema of the routing parameters, shared by the response of GetMEPRoutingParameters.
-static const char* RoutingSegmentParametersReadSchema = R"({
-    "type": "object",
-    "description": "The routing segment default parameters of the routing element (RoutingElement::GetRoutingSegmentDefaultParameters).",
-    "properties": {
-        "crossSectionShape": { "$ref": "#/MEPCrossSectionShape" },
-        "crossSectionWidth": { "type": "number" },
-        "crossSectionHeight": { "type": "number" },
-        "crossSectionReferenceId": { "type": "integer" },
-        "preferenceTableId": { "$ref": "#/Guid" },
-        "anchor": { "type": "string" },
-        "referenceLineOffsetX": { "type": "number" },
-        "referenceLineOffsetY": { "type": "number" },
-        "wallThickness": { "type": "number" },
-        "flangeSize": { "type": "number" },
-        "connectionStyle": { "type": "string", "enum": [ "SimpleBody", "Flanged", "Welded" ] }
-    },
-    "additionalProperties": false,
-    "required": []
-})";
-
-static const char* ElbowParametersReadSchema = R"({
-    "type": "object",
-    "description": "Elbow parameters. Archicad 29 or newer.",
-    "properties": {
-        "factorRadius": { "type": "number" },
-        "preferenceTableId": { "$ref": "#/Guid" }
-    },
-    "additionalProperties": false,
-    "required": []
-})";
-
-static const char* TransitionParametersReadSchema = R"({
-    "type": "object",
-    "description": "Transition parameters. preferenceTableId is given from Archicad 29.",
-    "properties": {
-        "angle": { "type": "number" },
-        "offsetY": { "type": "number" },
-        "offsetZ": { "type": "number" },
-        "preferenceTableId": { "$ref": "#/Guid" }
-    },
-    "additionalProperties": false,
-    "required": []
-})";
-
 GetMEPRoutingParametersCommand::GetMEPRoutingParametersCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -814,7 +805,7 @@ GS::Optional<GS::UniString> GetMEPRoutingParametersCommand::GetInputParametersSc
 
 GS::Optional<GS::UniString> GetMEPRoutingParametersCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "routingParameters": {
@@ -824,56 +815,7 @@ GS::Optional<GS::UniString> GetMEPRoutingParametersCommand::GetRawResponseSchema
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId"
-                                },
-                                "type": {
-                                    "type": "string",
-                                    "enum": [
-                                        "RoutingElement",
-                                        "RoutingNode",
-                                        "RoutingSegment"
-                                    ]
-                                },
-                                "routingNodeParameters": {
-                                    "type": "object",
-                                    "description": "The routing node default parameters of a routing element (RoutingElement::GetRoutingNodeDefaultParameters). The elbow is given from Archicad 29.",
-                                    "properties": {
-                                        "preferredTransitionPlacement": {
-                                            "type": "string",
-                                            "enum": [
-                                                "SmallToLarge",
-                                                "LargeToSmall"
-                                            ]
-                                        },
-                                        "elbow": )") + ElbowParametersReadSchema + R"(,
-                                        "transition": )" + TransitionParametersReadSchema + R"(
-                                    },
-                                    "additionalProperties": false,
-                                    "required": []
-                                },
-                                "routingSegmentParameters": )" + RoutingSegmentParametersReadSchema + R"(,
-                                "elbowParameters": )" + ElbowParametersReadSchema + R"(,
-                                "transitionParameters": )" + TransitionParametersReadSchema + R"(,
-                                "rigidSegmentParameters": {
-                                    "type": "object",
-                                    "description": "The rigid segment default parameters of a routing segment (RoutingSegment::GetRigidSegmentDefaultParameters). Archicad 28 only.",
-                                    "properties": {
-                                        "width": { "type": "number" },
-                                        "height": { "type": "number" },
-                                        "shape": { "$ref": "#/MEPCrossSectionShape" }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": []
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId",
-                                "type"
-                            ]
+                            "$ref": "#/MEPRoutingParameters"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -973,91 +915,7 @@ GS::Optional<GS::UniString> SetMEPRoutingParametersCommand::GetInputParametersSc
                 "type": "array",
                 "description": "The routing parameters to change. Only the given keys are changed. An item gives either routingNodeParameters and/or routingSegmentParameters for a routing element, or elbowParameters and/or transitionParameters for a routing node.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "routingNodeParameters": {
-                            "type": "object",
-                            "description": "The routing node default parameters of a routing element (RoutingElement::Modifier::SetRoutingNodeDefaultParameters). Archicad 29 or newer.",
-                            "properties": {
-                                "elbow": {
-                                    "type": "object",
-                                    "properties": {
-                                        "factorRadius": { "type": "number" },
-                                        "preferenceTableId": {
-                                            "$ref": "#/Guid",
-                                            "description": "An elbow preference table, as returned by GetMEPPreferenceTables."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": []
-                                },
-                                "transition": {
-                                    "type": "object",
-                                    "properties": {
-                                        "preferenceTableId": {
-                                            "$ref": "#/Guid",
-                                            "description": "A transition preference table, as returned by GetMEPPreferenceTables."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": []
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": []
-                        },
-                        "routingSegmentParameters": {
-                            "type": "object",
-                            "description": "The routing segment default parameters of a routing element (RoutingElement::Modifier::SetRoutingSegmentDefaultParameters).",
-                            "properties": {
-                                "crossSectionShape": { "$ref": "#/MEPCrossSectionShape" },
-                                "crossSectionWidth": { "type": "number" },
-                                "crossSectionHeight": { "type": "number" },
-                                "crossSectionReferenceId": {
-                                    "type": "integer",
-                                    "description": "Cross section reference id of the segment preference table. Resolved against preferenceTableId if given, otherwise against the table already set."
-                                },
-                                "preferenceTableId": {
-                                    "$ref": "#/Guid",
-                                    "description": "A segment preference table, as returned by GetMEPPreferenceTables."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": []
-                        },
-                        "elbowParameters": {
-                            "type": "object",
-                            "description": "The elbow parameters of a routing node (RoutingNode::Modifier::SetElbowDefaultParameters). Archicad 29 or newer.",
-                            "properties": {
-                                "factorRadius": { "type": "number" },
-                                "preferenceTableId": {
-                                    "$ref": "#/Guid",
-                                    "description": "An elbow preference table, as returned by GetMEPPreferenceTables."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": []
-                        },
-                        "transitionParameters": {
-                            "type": "object",
-                            "description": "The transition parameters of a routing node (RoutingNode::Modifier::SetTransitionDefaultParameters). Archicad 29 or newer.",
-                            "properties": {
-                                "preferenceTableId": {
-                                    "$ref": "#/Guid",
-                                    "description": "A transition preference table, as returned by GetMEPPreferenceTables."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": []
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId"
-                    ]
+                    "$ref": "#/ElementMEPRoutingParameters"
                 }
             }
         },
@@ -1095,12 +953,21 @@ GS::ObjectState SetMEPRoutingParametersCommand::Execute (const GS::ObjectState& 
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
+    // The changed routes are reported to the notification clients as changed (#1825); a routing
+    // node is reported only when Archicad has an element header for it.
+    ElementChangeReporter changeReporter;
+    changeReporter.AddElementIdsOf (elements);
+
     ACAPI_CallUndoableCommand ("Set MEP Routing Parameters", [&]() -> GSErrCode {
         for (const GS::ObjectState& elementData : elements) {
-            executionResults (SetRoutingParameters (elementData));
+            const GS::ObjectState result = SetRoutingParameters (elementData);
+            changeReporter.MarkChangedIfSucceeded (elementData, result);
+            executionResults (result);
         }
         return NoError;
     });
+
+    changeReporter.Report ();
 
     return response;
 #else

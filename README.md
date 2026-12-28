@@ -1,14 +1,18 @@
 # Tapir: Archicad automation
 
+[![Website](https://img.shields.io/badge/Website-archicad--api.com-blue)](https://archicad-api.com/)
 [![Discord](https://img.shields.io/badge/Discord-join-blue?logo=discord&logoColor=fafafa)](https://discord.gg/NAnSennmpY)
+
+**Website: [archicad-api.com](https://archicad-api.com/)** (command reference, scripts, coverage checklists and community)
 
 Tapir adds hundreds of JSON commands to Graphisoft Archicad, on top of the official ones Graphisoft provides, so that the work you do by hand can be automated: reading and changing elements, properties, classifications, attributes, views, layouts, issues and more. You use them from Python scripts, from Grasshopper (Rhino) through the Tapir Grasshopper plugin, or without programming from the Tapir palette inside Archicad, which runs ready-made scripts with one click. Tapir is free and open source, made by ENZYME-APD and its community.
 
 [![Archicad Add-On Build Check](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/archicad_addon_build_check.yml/badge.svg)](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/archicad_addon_build_check.yml)
 [![Grasshopper Plugin Build Check](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/grasshopper_plugin_build_check.yml/badge.svg)](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/grasshopper_plugin_build_check.yml)
 [![Tapir Installer Build Check](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/installer_build_check.yml/badge.svg)](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/workflows/installer_build_check.yml)
-[![Archicad API coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Fapi-coverage-badge.json)](https://enzyme-apd.github.io/tapir-archicad-automation/api-coverage/)
-[![Grasshopper coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Fgh-coverage-badge.json)](https://enzyme-apd.github.io/tapir-archicad-automation/gh-coverage/)
+[![Archicad API coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Fapi-coverage-badge.json)](https://archicad-api.com/api-coverage/)
+[![Grasshopper coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Fgh-coverage-badge.json)](https://archicad-api.com/gh-coverage/)
+[![Field coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FENZYME-APD%2Ftapir-archicad-automation%2Fapi-coverage%2Ffield-coverage-badge.json)](https://archicad-api.com/field-coverage/)
 
 ## Get started
 
@@ -23,7 +27,7 @@ Download and run the Tapir Installer. It detects the installed Archicad versions
 | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip) |
 
 Notes:
-- **Windows:** the installer asks for administrator rights (it copies files into the Archicad folder under Program Files). It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
+- **Windows:** "Install for me", the installer's default, needs no administrator rights; "Install for all users of this computer" copies the add-on into the Archicad folder under Program Files and asks for them. It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
 - **macOS:** unzip the downloaded file and open the app (it is signed and notarized).
 
 #### Manual installation
@@ -48,6 +52,24 @@ Once you downloaded the Add-On files you have to install it in Archicad. Follow 
 3. Open the "Edit List of Available Add-Ons" tabpage, and click on the "Add" button.
 4. Browse the downloaded Add-On file.
 5. Click "OK" in the Add-On Manager.
+
+#### Installing for a whole office
+
+For IT staff who install Tapir on many computers or keep it current with a script or a deployment tool (Intune, Jamf, a login script):
+
+- **Run the installer without its window.** Name only the Archicad versions your office uses; without `--versions` it installs for every Archicad it finds. Archicad must be closed. The installer ends with exit code 0 when everything was installed, and with another code when an Archicad version could not be.
+  - Windows, as administrator or from your deployment tool: `TapirInstaller_Win.exe --console --allUsers --versions 28,29`
+  - macOS, as root (`sudo`, or your deployment tool), after unzipping `TapirInstaller_Mac.zip`: `TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --versions 28,29`
+  - `--allUsers` puts the Add-On into the Add-Ons folder of each Archicad installation, for every user of the computer. `--addOnsFolder <path> --versions 29` installs into the one Add-Ons folder you name instead. `--uninstall` removes Tapir again. The [installer's README](archicad-addon/Installer/README.md#running-from-source) lists every option.
+- **Download only when there is a new release.** The installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is the newest release already (`--reinstall` installs it again anyway). Earlier installers download the Add-On every time they run, also with `--dryRun`. Downloading the installer itself counts too, so before running it on a schedule, ask GitHub for the newest release's version and fetch and run the installer only when it changed:
+  - `https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest` answers with JSON whose `tag_name` is the newest version (for example `2.2.0`). Keep the one you installed and compare.
+  - A new release comes out at most once a week, on Mondays, so checking once a day is plenty.
+  - Never download the installer or the Add-On files on a timer to see whether they changed: they change only with a release, and every fetch is counted as a download of Tapir.
+- **Or use the ready-made scripts**, which do both: [`tapir-office-update.ps1`](docs/downloads/office/tapir-office-update.ps1) for Windows and [`tapir-office-update.sh`](docs/downloads/office/tapir-office-update.sh) for macOS (also on the website: `https://archicad-api.com/downloads/office/`). They download the installer only when a new release is out, remember the release they installed, wait while Archicad is open and try a failed install again the next day at the earliest, so they may run as often as you like. They download a copy of the installer that only they use (`TapirInstaller_Win_office.exe`, `TapirInstaller_Mac_office.zip`), so the [Downloads page](https://archicad-api.com/downloads/) counts the installs they make apart from the others.
+  - Windows, as administrator: `powershell -ExecutionPolicy Bypass -File tapir-office-update.ps1 -Versions 28,29`
+  - macOS, as root: `sudo bash tapir-office-update.sh --versions 28,29`
+- **Fetch only what you install.** A computer needs only the Add-On files of its own Archicad versions. To copy the files yourself, take `TapirAddOn_AC<version>_Win.apx` or `TapirAddOn_AC<version>_Mac.zip` of the release once, keep them on your server and install them from there (see [Manual installation](#manual-installation)).
+- **Updates by users.** The Add-On looks for a new release once a day. It then offers the update and installs nothing by itself, unless the user ticked *Tapir > Update Tapir Automatically* (off by default) and the Add-On is in the user's own folder. Users update from *Tapir > Check for Updates...*. With `"onlineChecks": "onRequest"` in a user's `Documents/Tapir/config.json` (or *Online checks* in *Tapir > Settings...* in Archicad) it looks only when the user asks, so your deployment decides when the office updates.
 
 ### Install the Grasshopper plugin
 
@@ -75,9 +97,25 @@ with urllib.request.urlopen(request, json.dumps(body).encode()) as response:
 
 Every Tapir command is called this way: change `commandName` and put the command's parameters in `addOnCommandParameters`. The [examples](archicad-addon/Examples/) use `aclib`, a small helper that does this for you.
 
+#### The official Python client: multiconn_archicad
+
+For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/), which works with one open project:
+
+```python
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()  # the palette's Archicad when run from the Tapir palette, else the first one found
+print(api.tapir.application.get_add_on_version())
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"Walls found: {len(walls)}")
+```
+
+To run a script like it from the Tapir palette, follow the [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/). When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
+
 #### Preview a change with `dryRun`
 
-The commands that delete or change can be asked what they would do first. With `"dryRun": true` among its parameters such a command makes all the checks of a real run, with the same errors, but changes nothing in the project and adds no undo step; its response is a real run's plus `"dryRun": true`, and says for each target what would happen (`"wouldDelete": true` for an element `DeleteElements` would delete; for the bulk setters `SetPropertyValuesOfElements`, `SetClassificationsOfElements`, `SetCategoryValuesOfElements` and `SetGDLParametersOfElements`, `"wouldChange"` with the target's `oldValue` and the `newValue` a real run would write). Without `dryRun`, or with `false`, the command works as before. The [command reference](https://enzyme-apd.github.io/tapir-archicad-automation/archicad-addon) says which commands take it.
+The commands that delete or change can be asked what they would do first. With `"dryRun": true` among its parameters such a command makes all the checks of a real run, with the same errors, but changes nothing in the project and adds no undo step; its response is a real run's plus `"dryRun": true`, and says for each target what would happen (`"wouldDelete": true` for an element `DeleteElements` would delete; for the bulk setters `SetPropertyValuesOfElements`, `SetClassificationsOfElements`, `SetCategoryValuesOfElements` and `SetGDLParametersOfElements`, `"wouldChange"` with the target's `oldValue` and the `newValue` a real run would write). Without `dryRun`, or with `false`, the command works as before. The [command reference](https://archicad-api.com/archicad-addon/) says which commands take it.
 
 ```python
 preview = aclib.RunTapirCommand('DeleteElements', {'elements': elements, 'dryRun': True})
@@ -91,16 +129,21 @@ The Add-On adds a **Tapir** menu to Archicad; open the palette with **Tapir > Ta
 
 - The palette lists the scripts of [builtin-scripts/](builtin-scripts/), which it reads from this repository on GitHub when Archicad starts, the scripts of the GitHub repositories and folders named in its configuration file (`Documents/Tapir/config.json`), and the scripts you add with its *Add* button.
 - Choose a script and run it. Python scripts run with [uv](https://docs.astral.sh/uv/), which takes care of Python and of the packages the script needs; if uv is missing, the palette offers to install it. The script is told the port of the Archicad it was started from, so it works on that Archicad, and its output is shown in the palette. A running script can be stopped.
-- *Tapir > Manage Script Shortcuts...* puts up to six scripts on the menu commands *Tapir > Run Script Shortcut 1* to *6*, which you can give keyboard shortcuts in Archicad's Work Environment.
+- Up to six scripts go on the menu commands *Tapir > Run Script Shortcut 1* to *6*, which you can give keyboard shortcuts in Archicad's Work Environment. Pick a number in the boxes *1* to *6* of a script's details in the Script Manager; *Tapir > Manage Script Shortcuts...* opens it on *Installed* with the scripts that have one first, and its *Shortcut* column shows which script is on which slot.
 
 ### Update the Add-On
 
-- **From Archicad:** *Tapir > Check for Updates...*, or the *Check for Updates* button at the right end of the Tapir palette, next to the installed version. When a newer release exists for your Archicad version, the menu command reads *Update Tapir to &lt;version&gt;...* and the button *Update to &lt;version&gt;*; confirming downloads the Tapir Installer, which quits Archicad, replaces the Add-On and starts Archicad again.
+- **Automatically, if you turn it on:** tick *Tapir > Update Tapir Automatically* (`autoUpdateAddOn` in `Documents/Tapir/config.json`, off by default). When an online check finds a newer release, Tapir then downloads it in the background and installs it when you close Archicad, without asking; the next start loads the new version. Tapir offers the update instead, as described below, when it is installed for all users of the computer, in a folder that only an administrator can change. It never updates itself while *Online checks* is *Only when I ask*.
+- **From Archicad:** *Tapir > Check for Updates...*, or the *Check for Updates* button at the right end of the Tapir palette, next to the installed version. When an online check finds a newer release, *Tapir > Settings...* can also ask you about it: under *When a Tapir update is found*, *Ask when Archicad starts* asks once, as soon as the start's online check found it (`askUpdatingAddOnAtStart` in `Documents/Tapir/config.json`), and *Ask before each script runs* asks before a palette script runs (`askUpdatingAddOnBeforeEachExecution`); both are off by default and unavailable while *Online checks* is *Only when I ask*. If a customised Work Environment hides *Settings...* from the Tapir menu, add it back in *Options > Work Environment*. When a newer release exists for your Archicad version, the menu command reads *Update Tapir to &lt;version&gt;...* and the button *Update to &lt;version&gt;*. Archicad loads Add-Ons only when it starts and cannot reload one while it runs, so the new Add-On needs a restart either way. You choose when:
+  - **Update when Archicad closes** (the default): the Tapir Installer is downloaded now and waits, and Archicad keeps running, so your work is not interrupted. When you close Archicad, the installer replaces the Add-On; Archicad is not started again, and the next start loads the new version. The installer's window is minimized while it waits, and closing it asks before it cancels the update. Until then the palette's Run button tooltip says that the update is ready, and the menu command and the button tell so instead of offering the update again. Every Archicad that uses the same Add-On file waits for it, so the update happens when the last of them closes. If you shut the computer down or log off with Archicad open, the update is finished when you next log in. On Windows, an Add-On in a folder that only an administrator can change asks for administrator rights when you choose the update, not when Archicad closes; if you decline, nothing is left pending.
+  - **Update and Restart Archicad**: the Tapir Installer quits Archicad, replaces the Add-On and starts Archicad again.
+
+  Scripts, including the marketplace scripts, are not part of the Add-On and need no restart.
 - **Without that menu command or button:** older Tapir releases have neither. Download and run the [Tapir Installer](#easy-installation-recommended) with Archicad closed: it replaces the Add-On in every Archicad version you select. Later updates can then be made from Archicad.
 
 ## What you can do
 
-- **[Command reference](https://enzyme-apd.github.io/tapir-archicad-automation/archicad-addon):** every Tapir command with its parameters, its response and a Python example from [archicad-addon/Examples](archicad-addon/Examples/).
+- **[Command reference](https://archicad-api.com/archicad-addon/):** every Tapir command with its parameters, its response and a Python example from [archicad-addon/Examples](archicad-addon/Examples/).
 - **The palette's built-in scripts**, in [builtin-scripts/](builtin-scripts/):
   - [AutomaticNumberingBasedOnPolyline](builtin-scripts/AutomaticNumberingBasedOnPolyline.py): sets the Element IDs of the selected elements in the order they follow along a selected polyline.
   - [BatchPublisher](builtin-scripts/BatchPublisher.py): publishes the chosen Publisher Sets in one go, now or on a schedule, optionally after receiving the Teamwork changes and updating the drawings on the layouts.
@@ -113,6 +156,7 @@ The Add-On adds a **Tapir** menu to Archicad; open the palette with **Tapir > Ta
 - **[Your own palette scripts](builtin-scripts/README.md):** how to write a script for the palette, test it and share it in the [script marketplace](marketplace/README.md), with a [template](builtin-scripts/template/TEMPLATE.py) to start from.
 - **[Workflows](archicad-addon/Workflows/):** Python scripts that combine several commands into a task, such as auditing library parts, syncing attributes between two Archicads or exporting the 3D model to OBJ.
 - **[Grasshopper plugin](grasshopper-plugin/):** the commands as Grasshopper components, for visual scripting in Rhino. This is work in progress.
+- **[How Tapir works](https://archicad-api.com/dev/):** for developers: how the pieces connect, where the code of each lives, how to build the add-on and what a pull request goes through.
 - **[Tapir GitHub wiki](https://github.com/ENZYME-APD/tapir-archicad-automation/wiki):** developer documentation.
 
 ## Ask for something
@@ -125,9 +169,9 @@ The Add-On of every such pull request is built for every Archicad version, and a
 
 ### Archicad API coverage
 
-How much of the Archicad API the Tapir Add-On already uses. The image is updated automatically, within minutes of every change; the [full checklist](https://enzyme-apd.github.io/tapir-archicad-automation/api-coverage/) lists every function. To ask for one, file an "Archicad API request" issue that names it.
+How much of the Archicad API the Tapir Add-On already uses. The image is updated automatically several times a day; the [full checklist](https://archicad-api.com/api-coverage/) lists every function. To ask for one, file an "Archicad API request" issue that names it.
 
-<a href="https://enzyme-apd.github.io/tapir-archicad-automation/api-coverage/">
+<a href="https://archicad-api.com/api-coverage/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/api-coverage-dark.svg">
     <img alt="Archicad API coverage of Tapir" src="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/api-coverage.svg">
@@ -136,12 +180,26 @@ How much of the Archicad API the Tapir Add-On already uses. The image is updated
 
 ### Grasshopper coverage
 
-How many of the Tapir Add-On's commands the Grasshopper plugin's components call, and whether they cover each command's parameters, updated the same way; the [full checklist](https://enzyme-apd.github.io/tapir-archicad-automation/gh-coverage/) lists every command with its components and the parameters they miss.
+How many of the Tapir Add-On's commands the Grasshopper plugin's components call, and whether they cover each command's parameters, updated the same way; the [full checklist](https://archicad-api.com/gh-coverage/) lists every command with its components and the parameters they miss.
 
-<a href="https://enzyme-apd.github.io/tapir-archicad-automation/gh-coverage/">
+<a href="https://archicad-api.com/gh-coverage/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/gh-coverage-dark.svg">
     <img alt="Grasshopper coverage of the Tapir commands" src="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/gh-coverage.svg">
+  </picture>
+</a>
+
+### Field coverage
+
+How many of the settings of Archicad's element types (every field of each element struct) a Tapir command can set by
+name, updated the same way; the [full list](https://archicad-api.com/field-coverage/) shows every element type and
+field. On Archicad 29 and 30, `GetElementFields` and `SetElementFields` reach every field by its path, also the ones
+without a key of their own.
+
+<a href="https://archicad-api.com/field-coverage/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage-dark.svg">
+    <img alt="Archicad element fields in Tapir" src="https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage.svg">
   </picture>
 </a>
 
@@ -154,6 +212,15 @@ The diagram below explains the components and their dependencies.
 ## Roadmap
 
 [The Tapir Roadmap](https://github.com/orgs/ENZYME-APD/projects/4/views/1) is the older planning board; current work is in the [issues](https://github.com/ENZYME-APD/tapir-archicad-automation/issues) and [pull requests](https://github.com/ENZYME-APD/tapir-archicad-automation/pulls).
+
+## Contributing
+
+Tapir is developed in this repository: the Add-On, the Grasshopper plugin, the
+installer, the marketplace scripts and the docs. [How Tapir works](https://archicad-api.com/dev/) maps
+the code, and [CONTRIBUTING.md](CONTRIBUTING.md) has how to build it, how to run the tests, how to add a command and what a pull request needs. Testing a pull request's
+build on your Archicad is a contribution on its own — the
+[community test runner](tools/community-test-runner/) does the work. Please report security problems
+privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
 
 ## Code signing policy
 
@@ -171,4 +238,6 @@ The Tapir Installer contacts only GitHub:
 - When its window opens, it asks `api.github.com` (or, if that fails, `github.com`) for the latest Tapir release.
 - It downloads the Tapir Add-On from GitHub's release download servers when you click Install, or automatically when the Tapir Add-On's own update started it after you confirmed the update in Archicad.
 
-These are plain HTTPS requests. Like any web request they show your IP address and the installer's name to GitHub, where the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. The installer sends no personal data, has no telemetry and uploads nothing. During an update it also talks to the Archicad running on your own computer (127.0.0.1) to quit and restart it, which the Add-On announces before the update; this does not leave your computer. The installer writes only into the Add-Ons folders of the Archicad installations you select, or during an update next to the Tapir Add-On being updated, plus temporary files in your temp folder (an update lock file, `TapirUpdate_<port>.lock`, stays there). It can remove the Add-On again (Uninstall button, or `--uninstall`). Apart from this, this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+These are plain HTTPS requests. Like any web request they show your IP address and the installer's name to GitHub, where the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. The installer sends no personal data, has no telemetry and uploads nothing. During an update it also talks to the Archicad running on your own computer (127.0.0.1) to quit and restart it, which the Add-On announces before the update; this does not leave your computer. An update installed when Archicad closes does not talk to Archicad; it waits for the Archicad process to exit and then deletes the Add-On's marker of the pending update (`TapirPendingUpdate_<hash>.txt` in your temp folder, which holds the process ids of the installer and of the Archicads it waits for). While it waits, it registers itself to finish the update at your next login, in case the computer is shut down first: on Windows a `RunOnce` entry of your user account, on macOS a LaunchAgent in `~/Library/LaunchAgents` written when a logout ends the installer; each runs once and removes itself, and the request file next to the marker is deleted when it is used. The installer writes only into the Add-Ons folders of the Archicad installations you select, or during an update next to the Tapir Add-On being updated, plus temporary files in your temp folder (an update lock file, `TapirUpdate_<port>.lock`, stays there). It can remove the Add-On again (Uninstall button, or `--uninstall`). Apart from this, this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+The Tapir Add-On's Script Manager reads the list of [marketplace scripts](https://archicad-api.com/scripts/) from GitHub (`raw.githubusercontent.com`). A script you install or update, and the README and screenshots it shows for one, come from jsDelivr's CDN (`cdn.jsdelivr.net`), which serves the files of this repository; the helpers a script may need come from GitHub. When one of the two hosts cannot be reached (some networks block jsDelivr), the Script Manager reads the same file from the other: a script from GitHub, the list or the helpers from jsDelivr; a script's code is checked against its SHA-256 from the list whichever host it came from. Like any web request, these show your IP address to jsDelivr (and the networks that deliver its files) or to GitHub, where the [jsDelivr privacy policy](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net) or GitHub's applies. Tapir sends nothing else with them. The Scripts page's download counts come from jsDelivr's public statistics: one total per file and day, read by this repository's site-data workflow. Tapir never receives or keeps who downloaded a script.

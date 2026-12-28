@@ -2,11 +2,19 @@
 
 #include "CommandBase.hpp"
 
+// The unique ID of the built-in Wall End subtype, the ancestor of every wall end library part.
+GS::UniString GetWallEndSubtypeUnID ();
+
 #ifdef ServerMainVers_2800
 // Declared in GDLParamInterface.hpp, included only where the parameters are used, as the
 // order of the GDL headers and ACAPinc.h matters (see ExtendedElementCommands.cpp).
 namespace GDL { class Parameters; }
 #endif
+
+// The marker a new window, door or skylight (only the type of `opening` counts) is created with to get
+// the marker library part with this name: the tool's marker settings with the library part's own default
+// parameters. On an error `errMessage` says why. `marker.memo` is the caller's to dispose.
+GSErrCode PrepareNewMarkerWithLibraryPart (const API_Element& opening, const GS::UniString& libName, API_SubElement& marker, GS::UniString& errMessage);
 
 class GetGDLParametersOfElementsCommand : public CommandBase
 {
@@ -27,7 +35,9 @@ public:
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 
-private:
+    // A whole array value given for a parameter. Also holds a simple value given (dim1 = dim2 = 0,
+    // one item), to check after the change that the element kept the given value
+    // (CheckWrittenParametersKept in the .cpp, #2396).
     struct ArrayParameterChange {
         GS::String name;
         API_AddParID typeID = APIParT_Integer;
@@ -37,6 +47,13 @@ private:
         GS::Array<GS::UniString> stringValues;
     };
 
+    // Reads the given list of a parameter of this type; false when it is not one.
+    static bool ParseArrayParameterValue (
+        const GS::ObjectState& parameter,
+        API_AddParID typeID,
+        ArrayParameterChange& change);
+
+private:
     static GSErrCode SetOneGDLParameter (
         const GS::ObjectState& parameter,
         const API_Guid& elemGuid,
@@ -47,12 +64,8 @@ private:
         const GS::Optional<double>& xRatioPerA,
         const GS::Optional<double>& yRatioPerB,
         GS::Array<ArrayParameterChange>& pendingArrayChanges,
+        GS::Array<ArrayParameterChange>& givenValues,
         GS::UniString& errMessage);
-
-    static bool ParseArrayParameterValue (
-        const GS::ObjectState& parameter,
-        API_AddParID typeID,
-        ArrayParameterChange& change);
 
     static GSErrCode ApplyArrayParameterChanges (
         API_GetParamsType& getParams,
@@ -64,7 +77,8 @@ private:
 // The marker (the stamp drawn next to a window or a door on the floor plan) is a Main
 // Marker sub-element with a library part and GDL parameters of its own, separate from
 // the opening's. Get/SetGDLParametersOfElements reach the opening only, so these two
-// commands read and write the marker's parameters.
+// commands read and write the marker's parameters. The marker head of a Change Marker
+// (revision cloud) is such a marker object too, and these commands reach it as well (#2930).
 class GetMarkerParametersOfElementsCommand : public CommandBase
 {
 public:
@@ -79,6 +93,18 @@ public:
 // parameter list held in a memo, without a parameter interface: how
 // GetMarkerParametersOfElements reports a marker and GetFavoriteSettings a Favorite.
 void AddLibPartAndGDLParameters (GS::ObjectState& os, Int32 libInd, API_AddParType** params);
+
+// The type name these commands report for a parameter ("Integer", "Length", ...).
+GS::UniString GetParameterTypeName (const API_AddParType& param);
+
+// Writes the "value" given in `parameter`, in the format AddLibPartAndGDLParameters reports it, into a
+// parameter of a list held without a parameter interface: a simple value or a whole array of the
+// same size. Returns false, with the reason in `problem` and the parameter unchanged, when it does not fit.
+bool SetStoredParameterValue (API_AddParType& param, const GS::ObjectState& parameter, GS::UniString& problem);
+
+// Whether two parameters have the same type, shape and value. Separators, titles and dictionaries,
+// which have no value to write, count as the same.
+bool IsSameParameterValue (const API_AddParType& param1, const API_AddParType& param2);
 
 class SetMarkerParametersOfElementsCommand : public CommandBase
 {
@@ -108,6 +134,29 @@ class ChangeLibraryPartOfElementsCommand : public CommandBase
 {
 public:
     ChangeLibraryPartOfElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+// The zone stamp (library part) and the zone category of the Zone tool defaults, which every new
+// Zone starts from: whether the stamp is in the loaded libraries, and the category's own stamp.
+class GetZoneStampOfDefaultsCommand : public CommandBase
+{
+public:
+    GetZoneStampOfDefaultsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+// Changes the zone stamp and/or the zone category of the Zone tool defaults, e.g. when the
+// template's default stamp is missing from the loaded libraries and CreateZones fails (#2780).
+class SetZoneStampOfDefaultsCommand : public CommandBase
+{
+public:
+    SetZoneStampOfDefaultsCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;

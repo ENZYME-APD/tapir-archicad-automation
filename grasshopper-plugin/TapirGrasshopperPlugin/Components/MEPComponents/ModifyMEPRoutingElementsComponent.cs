@@ -22,7 +22,8 @@ namespace TapirGrasshopperPlugin.Components.MEPComponents
                 "(cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), " +
                 "cross section data (shape, size, preference table and reference id), anchor, reference line offsets, " +
                 "wall thickness, flange size and connection style of all segments, preferred transition placement of all " +
-                "nodes, and node positions. Only provided fields are changed. Available from Archicad 28.",
+                "nodes, insulation thickness, node positions, and the home story keeping the nodes in place. " +
+                "Only provided fields are changed. Available from Archicad 28.",
                 GroupNames.MEP)
         {
         }
@@ -136,7 +137,13 @@ namespace TapirGrasshopperPlugin.Components.MEPComponents
                 "0 removes the insulation. Not applicable to the CableCarrier domain " +
                 "(input only 1 to use the same value for all). Optional.");
 
-            SetOptionality(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 });
+            InIntegers(
+                "FloorIndices",
+                "New home story index of each route and all its parts (see GetStories). The nodes stay where " +
+                "they are, after NodePositions when both are given; a story that does not exist gives an error " +
+                "for the route and changes nothing (input only 1 to use the same story for all). Optional.");
+
+            SetOptionality(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 });
         }
 
         protected override void AddOutputs()
@@ -184,7 +191,8 @@ namespace TapirGrasshopperPlugin.Components.MEPComponents
                 !fields.AddTexts(da, 17, "floorPlanDisplayOption") ||
                 !fields.AddTexts(da, 18, "showProjection") ||
                 !fields.AddTexts(da, 19, "onStoryVisibility") ||
-                !fields.AddNumbers(da, 20, "insulationThickness"))
+                !fields.AddNumbers(da, 20, "insulationThickness") ||
+                !fields.AddIntegers(da, 21, "floorIndex"))
             {
                 return;
             }

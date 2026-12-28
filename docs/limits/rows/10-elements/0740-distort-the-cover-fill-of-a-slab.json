@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Set the distortion (matrix) or the inner radius of the cover fill orientation of a slab",
+    "de": "Die Verzerrung (Matrix) oder den Innenradius der Deckschraffur-Ausrichtung einer Decke festlegen",
+    "es": "Definir la distorsión (matriz) o el radio interior de la orientación del relleno de cubierta de un forjado",
+    "fr": "Définir la déformation (matrice) ou le rayon intérieur de l'orientation du hachurage de recouvrement d'une dalle",
+    "hi": "स्लैब के कवर फ़िल ओरिएंटेशन का विरूपण (मैट्रिक्स) या आंतरिक त्रिज्या सेट करना",
+    "it": "Impostare la distorsione (matrice) o il raggio interno dell'orientamento del retino di copertura di un solaio",
+    "ja": "スラブのカバー塗りつぶしの方向の変形（マトリクス）や内半径を設定する",
+    "zh": "设置楼板覆盖填充方向的变形（矩阵）或内半径"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the orientation type with <code>floorFill.orientation.type</code> in <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a>, and the distortion in Archicad. <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> fails an item that gives a matrix, an origin or an inner radius Archicad does not keep, naming them, and puts the slab back.",
+    "de": "Setzen Sie den Ausrichtungstyp mit <code>floorFill.orientation.type</code> in <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> und die Verzerrung in Archicad. <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> lässt ein Element mit einer Matrix, einem Ursprung oder einem Innenradius, die Archicad nicht übernimmt, scheitern, nennt sie und setzt die Decke zurück.",
+    "es": "Defina el tipo de orientación con <code>floorFill.orientation.type</code> en <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a>, y la distorsión en Archicad. <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> hace fallar un elemento con una matriz, un origen o un radio interior que Archicad no conserva, los nombra y deja el forjado como estaba.",
+    "fr": "Définissez le type d'orientation avec <code>floorFill.orientation.type</code> dans <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a>, et la déformation dans Archicad. <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> fait échouer un élément qui donne une matrice, une origine ou un rayon intérieur qu'Archicad ne garde pas, les nomme et remet la dalle comme elle était.",
+    "hi": "<a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> में <code>floorFill.orientation.type</code> से ओरिएंटेशन प्रकार सेट करें, और विरूपण Archicad में। <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> ऐसे मैट्रिक्स, मूल बिंदु या आंतरिक त्रिज्या वाले आइटम को विफल करता है जिन्हें Archicad नहीं रखता, उनके नाम बताता है और स्लैब को पहले जैसा कर देता है।",
+    "it": "Impostate il tipo di orientamento con <code>floorFill.orientation.type</code> in <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a>, e la distorsione in Archicad. <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> fa fallire un elemento con una matrice, un'origine o un raggio interno che Archicad non mantiene, li nomina e rimette il solaio com'era.",
+    "ja": "方向のタイプは <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> の <code>floorFill.orientation.type</code> で、変形は Archicad で設定してください。<a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> は Archicad が保持しないマトリクス、原点、内半径を指定した項目をそれらの名前を示して失敗させ、スラブを元に戻します。",
+    "zh": "请用 <a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> 的 <code>floorFill.orientation.type</code> 设置方向类型，在 Archicad 中设置变形。<a href=\"../archicad-addon/#ModifySlabs\">ModifySlabs</a> 会使给出 Archicad 不保留的矩阵、原点或内半径的项失败并指出它们，并将楼板恢复原样。"
+  },
+  "evidence": "<code>API_SlabType::hatchOrientation</code> (<code>API_HatchOrientation</code>, <code>APIdefs_Elements.h</code>, AC30). In Archicad 30 INT a Distorted orientation with the matrix 0.5, 0.5, -0.5, 0.5 and the inner radius 0.4 written with <code>ACAPI_Element_Change</code> with the field in the mask, <code>ACAPI_Element_ChangeParameters</code>, and <code>ACAPI_Element_Change</code> with every mask bit set (the whole element as stored, with the field) read back the old matrix and radius (as on Archicad 29, #662); the type is kept.",
+  "issues": []
+}

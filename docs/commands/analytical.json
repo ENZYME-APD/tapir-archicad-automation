@@ -1,0 +1,318 @@
+{
+ "version": 1,
+ "groups": [
+  "Analytical Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/analytical-1.json",
+   "markdown": "https://archicad-api.com/commands/analytical-1.md",
+   "commands": [
+    "GetCurrentAnalyticalModel",
+    "UpdateAnalyticalModel",
+    "SetAnalyticalGenerationSettingsToNoRule",
+    "GetAnalyticalModelCheckTypeId",
+    "GetAnalyticalModelVariation",
+    "GetAnalyticalModel",
+    "GetAnalyticalVisibilitySettings",
+    "SetAnalyticalVisibilitySettings",
+    "GetAnalyticalMemberTypesOfElements",
+    "GetAnalyticalLoadGroups",
+    "GetAnalyticalLoadCases",
+    "GetAnalyticalLoadCombinations",
+    "CreateAnalyticalLoadGroups",
+    "CreateAnalyticalLoadCases",
+    "CreateAnalyticalLoadCombinations",
+    "DeleteAnalyticalLoadGroups",
+    "DeleteAnalyticalLoadCases",
+    "DeleteAnalyticalLoadCombinations",
+    "AddLoadCasesToLoadCombination",
+    "GetAnalyticalMembers",
+    "GetAnalyticalMemberDetails",
+    "GetAnalyticalReleases",
+    "SetAnalyticalReleases",
+    "GetCustomCurveMemberStretch",
+    "SetCustomCurveMemberStretch",
+    "GetLCSOfAnalyticalMembers",
+    "GetAnalyticalMemberPartGeometries",
+    "GetAnalyticalSupports"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/analytical-2.json",
+   "markdown": "https://archicad-api.com/commands/analytical-2.md",
+   "commands": [
+    "GetAnalyticalLinks",
+    "CreateAnalyticalSupports",
+    "CreateAnalyticalLinks",
+    "ConvertAnalyticalLinksToNonShortest",
+    "GetAnalyticalLoads",
+    "CreateAnalyticalLoads",
+    "CreateElementsFromAnalyticalMembers"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "GetCurrentAnalyticalModel",
+   "group": "Analytical Commands",
+   "version": "1.7.3",
+   "description": "Retrieves the Structural Analytical Model created for the current view.",
+   "part": 1
+  },
+  {
+   "name": "UpdateAnalyticalModel",
+   "group": "Analytical Commands",
+   "version": "1.7.3",
+   "description": "Triggers an update of the given Structural Analytical Model, or of the model of the current view when no model is given.",
+   "part": 1
+  },
+  {
+   "name": "SetAnalyticalGenerationSettingsToNoRule",
+   "group": "Analytical Commands",
+   "version": "1.7.3",
+   "description": "Sets the generation settings of the current Structural Analytical Model to no rules.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalModelCheckTypeId",
+   "group": "Analytical Commands",
+   "version": "1.7.3",
+   "description": "Retrieves the type identifier of the Structural Analytical Model check.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalModelVariation",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the variation of the given Structural Analytical Model, or of the model of the current view when no model is given (the model is required before Archicad 27).",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalModel",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the Structural Analytical Model of the given variation, as returned by GetAnalyticalModelVariation.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalVisibilitySettings",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the visibility settings of the Structural Analytical Model.",
+   "part": 1
+  },
+  {
+   "name": "SetAnalyticalVisibilitySettings",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Changes the given fields of the Structural Analytical Model visibility settings; the others keep their value.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalMemberTypesOfElements",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the analytical member type (Beam, Column, Roof, Slab, Wall or Unknown) of the given elements from the Complementary Project, the structural analysis project exchanged with Archicad.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalLoadGroups",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the structural analysis load groups of the project, or the ones given by their ids, with all their fields.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalLoadCases",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the structural analysis load cases of the given load group, or of the project when no load group is given, with all their fields.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalLoadCombinations",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the structural analysis load combinations of the project, or the ones given by their ids, with all their fields and load factors.",
+   "part": 1
+  },
+  {
+   "name": "CreateAnalyticalLoadGroups",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates structural analysis load groups in one undo step and returns their identifiers.",
+   "part": 1
+  },
+  {
+   "name": "CreateAnalyticalLoadCases",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates structural analysis load cases in the given load groups in one undo step and returns their identifiers.",
+   "part": 1
+  },
+  {
+   "name": "CreateAnalyticalLoadCombinations",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers.",
+   "part": 1
+  },
+  {
+   "name": "DeleteAnalyticalLoadGroups",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Deletes the given structural analysis load groups in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "DeleteAnalyticalLoadCases",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Deletes the given structural analysis load cases in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "DeleteAnalyticalLoadCombinations",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Deletes the given structural analysis load combinations in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "AddLoadCasesToLoadCombination",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Adds load cases with their factors to the given structural analysis load combination in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalMembers",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Lists the elements of the curve and surface members of the given Structural Analytical Model, or of the model of the current view when no model is given (the model is required before Archicad 27).",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalMemberDetails",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the curve, surface or segmented surface member of the given elements in a Structural Analytical Model, with their connections.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalReleases",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the releases of the given analytical members.",
+   "part": 1
+  },
+  {
+   "name": "SetAnalyticalReleases",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Replaces the releases of the given analytical members, in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "GetCustomCurveMemberStretch",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the lengths added to the start and end of the given curve members.",
+   "part": 1
+  },
+  {
+   "name": "SetCustomCurveMemberStretch",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Sets the lengths added to the start and end of the given curve members, in one undo step.",
+   "part": 1
+  },
+  {
+   "name": "GetLCSOfAnalyticalMembers",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the local coordinate system of the given analytical member parts, optionally in their intersection with another member part.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalMemberPartGeometries",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the node of the given analytical member vertices and the curve of the given member edges.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalSupports",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the settings, the supported member part and the geometry of the given analytical supports.",
+   "part": 1
+  },
+  {
+   "name": "GetAnalyticalLinks",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the settings, the connected member parts and the geometry of the given analytical links.",
+   "part": 2
+  },
+  {
+   "name": "CreateAnalyticalSupports",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates analytical supports from their settings and supported member part, as GetAnalyticalSupports returns them, in one undo step.",
+   "part": 2
+  },
+  {
+   "name": "CreateAnalyticalLinks",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates analytical links from their settings and connected member parts, as GetAnalyticalLinks returns them, in one undo step.",
+   "part": 2
+  },
+  {
+   "name": "ConvertAnalyticalLinksToNonShortest",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Converts the given shortest analytical links (associative to a curve member or a surface member edge) to links connected to a fixed coordinate, in one undo step, and returns the converted links.",
+   "part": 2
+  },
+  {
+   "name": "GetAnalyticalLoads",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the settings, the loaded member part, the custom data (the curve of an edge load, the contour of a surface load) and the geometry of the given analytical point, edge and surface loads.",
+   "part": 2
+  },
+  {
+   "name": "CreateAnalyticalLoads",
+   "group": "Analytical Commands",
+   "version": "1.8.0",
+   "description": "Creates analytical point, edge and surface loads from their settings, loaded member part and custom data, as GetAnalyticalLoads returns them, in one undo step.",
+   "part": 2
+  },
+  {
+   "name": "CreateElementsFromAnalyticalMembers",
+   "group": "Analytical Commands",
+   "version": "2.0.0",
+   "description": "Creates elements (beams, columns, walls, slabs, roofs) from the given curve, surface or segmented surface members, in the form GetAnalyticalMemberDetails returns them, optionally with the settings of a favorite, in one undo step.",
+   "part": 2
+  }
+ ]
+}

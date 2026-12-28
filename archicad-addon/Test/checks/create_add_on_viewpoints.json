@@ -1,0 +1,25 @@
+{
+  "title": "CreateAddOnViewpoints answers an error item for a parent that does not exist (#3919)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {"id": "root", "command": "CreateAddOnViewpoints", "creates": false,
+     "params": {"viewpoints": [{"itemType": "Root", "displayId": "R3919", "displayName": "Check 3919 root"}]},
+     "expect": [{"path": "viewpoints[0].viewpointId.guid", "exists": true},
+                {"path": "viewpoints[0].viewpointId.guid", "ne": "00000000-0000-0000-0000-000000000000", "name": "root guid is not null"}],
+     "save": {"root": "viewpoints[0].viewpointId.guid"}},
+    {"id": "group in the root", "command": "CreateAddOnViewpoints", "creates": false,
+     "params": {"viewpoints": [{"itemType": "Group", "parentViewpointId": {"guid": "${root}"}, "displayId": "G3919", "displayName": "Check 3919 group"}]},
+     "expect": [{"path": "viewpoints[0].viewpointId.guid", "exists": true},
+                {"path": "viewpoints[0].viewpointId.guid", "ne": "00000000-0000-0000-0000-000000000000", "name": "group guid is not null"}],
+     "save": {"group": "viewpoints[0].viewpointId.guid"}},
+    {"id": "leaf in the group", "command": "CreateAddOnViewpoints", "creates": false,
+     "params": {"viewpoints": [{"itemType": "Leaf", "parentViewpointId": {"guid": "${group}"}, "displayId": "L3919", "displayName": "Check 3919 leaf"}]},
+     "expect": [{"path": "viewpoints[0].viewpointId.guid", "exists": true},
+                {"path": "viewpoints[0].viewpointId.guid", "ne": "00000000-0000-0000-0000-000000000000", "name": "leaf guid is not null"}]},
+    {"id": "leaf with a parent that does not exist", "command": "CreateAddOnViewpoints", "creates": false,
+     "params": {"viewpoints": [{"itemType": "Leaf", "parentViewpointId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}, "displayId": "L3919X", "displayName": "Check 3919 orphan"}]},
+     "expect": [{"path": "viewpoints[0].error.code", "exists": true, "name": "error item for the unknown parent"},
+                {"path": "viewpoints[0].viewpointId", "exists": false, "name": "no viewpointId for the unknown parent"}]}
+  ]
+}

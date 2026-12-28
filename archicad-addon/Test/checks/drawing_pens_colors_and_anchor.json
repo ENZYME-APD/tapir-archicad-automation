@@ -1,17 +1,21 @@
 {
-  "title": "SetDetailsOfElements writes a Drawing's pen table, color mode, transparent background and anchor, and GetDetailsOfElements reads them back (#2230)",
-  "minTapir": "1.8.1",
+  "title": "SetDetailsOfElements writes a Drawing's pen table, color mode, transparent background and anchor, CreateDrawings places a Drawing by a given anchorPoint, and GetDetailsOfElements reads them back with offset (#2230, #2511)",
+  "minTapir": "2.0.1",
   "minArchicad": "27",
   "steps": [
     {
-      "id": "Layout Book before",
+      "id": "Layout Book before: the Layout Map root holds the Layout Book item, which holds the subsets",
       "command": "GetNavigatorItemTree",
       "creates": false,
+      "stopOnFail": true,
       "params": { "navigatorMapId": "LayoutBook" },
       "save": {
-        "bookRoot": "navigatorItemTree.navigatorItemId.guid",
-        "bookFirst": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid"
-      }
+        "bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.type", "eq": "BookItem", "name": "the Layout Book item" }
+      ]
     },
     {
       "id": "subset for the layout",
@@ -52,9 +56,10 @@
       "command": "CreatePolylines",
       "params": {
         "databaseId": { "guid": "${wsDb}" },
-        "polylinesData": [ { "coordinates": [ { "x": 0, "y": 0 }, { "x": 2, "y": 0 }, { "x": 2, "y": 1 } ] } ]
+        "polylinesData": [ { "layerIndex": 1, "lineTypeIndex": 1, "linePenIndex": 1, "coordinates": [ { "x": 0, "y": 0 }, { "x": 2, "y": 0 }, { "x": 2, "y": 1 } ] } ]
       },
       "expect": [
+        { "path": "elements[0].error", "exists": false, "name": "no error item (its message, if any)" },
         { "path": "elements[0].elementId.guid", "exists": true }
       ]
     },
@@ -80,9 +85,10 @@
       "command": "GetNavigatorItemTree",
       "creates": false,
       "params": { "navigatorMapId": "LayoutBook" },
-      "save": { "layout": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid" },
+      "save": { "layout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid" },
       "expect": [
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.name", "contains": "Tapir check drawing settings layout" }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid", "eq": "${subset}", "name": "the moved subset" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name", "contains": "Tapir check drawing settings layout" }
       ]
     },
     {
@@ -148,7 +154,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true }
+        { "path": "executionResults[0].success", "eq": false, "name": "the model pen table is only valid for the Drawing default (DevKit), so it is refused" },
+        { "path": "executionResults[0].error.message", "contains": "penTableUsageMode", "name": "the error names the pen table setting it did not apply" }
       ]
     },
     {
@@ -157,7 +164,7 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${drawing}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.penTableUsageMode", "eq": "ModelPenTable" },
+        { "path": "detailsOfElements[0].details.penTableUsageMode", "ne": "ModelPenTable", "name": "a placed Drawing never uses the model pen table" },
         { "path": "detailsOfElements[0].details.colorMode", "eq": "Grayscale" },
         { "path": "detailsOfElements[0].details.isTransparentBackground", "eq": true },
         { "path": "detailsOfElements[0].details.useOwnOriginAsAnchor", "eq": false },
@@ -198,6 +205,75 @@
         { "path": "detailsOfElements[0].details.isTransparentBackground", "eq": false },
         { "path": "detailsOfElements[0].details.anchorPoint", "eq": "TopRight" },
         { "path": "detailsOfElements[0].details.useOwnOriginAsAnchor", "eq": false, "name": "kept" }
+      ]
+    },
+    {
+      "id": "Drawing created anchored at the top right, not by its own origin",
+      "command": "CreateDrawings",
+      "params": {
+        "drawingsData": [
+          {
+            "navigatorItemId": { "guid": "${ws}" },
+            "layoutDatabaseId": { "guid": "${layoutDb}" },
+            "position": { "x": 0.2, "y": 0.15 },
+            "scale": 1,
+            "angle": 0,
+            "anchorPoint": "TopRight",
+            "useOwnOriginAsAnchor": false
+          }
+        ]
+      },
+      "save": { "anchored": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the anchor given at creation is kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${anchored}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.anchorPoint", "eq": "TopRight" },
+        { "path": "detailsOfElements[0].details.useOwnOriginAsAnchor", "eq": false },
+        { "path": "detailsOfElements[0].details.pos.x", "approx": 0.2, "tol": 1e-6, "name": "pos is the requested position" },
+        { "path": "detailsOfElements[0].details.pos.y", "approx": 0.15, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.offset.x", "exists": true },
+        { "path": "detailsOfElements[0].details.offset.y", "exists": true }
+      ]
+    },
+    {
+      "id": "Drawing created with only an anchorPoint",
+      "command": "CreateDrawings",
+      "params": {
+        "drawingsData": [
+          {
+            "navigatorItemId": { "guid": "${ws}" },
+            "layoutDatabaseId": { "guid": "${layoutDb}" },
+            "position": { "x": 0.2, "y": 0.15 },
+            "scale": 1,
+            "angle": 0,
+            "anchorPoint": "MiddleLeft"
+          }
+        ]
+      },
+      "save": { "anchorOnly": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "anchorPoint alone places the Drawing by that anchor",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${anchorOnly}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.anchorPoint", "eq": "MiddleLeft" },
+        { "path": "detailsOfElements[0].details.useOwnOriginAsAnchor", "eq": false },
+        { "path": "detailsOfElements[0].details.pos.x", "approx": 0.2, "tol": 1e-6, "name": "pos is the requested position" },
+        { "path": "detailsOfElements[0].details.pos.y", "approx": 0.15, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.offset.x", "exists": true },
+        { "path": "detailsOfElements[0].details.offset.y", "exists": true }
       ]
     }
   ],

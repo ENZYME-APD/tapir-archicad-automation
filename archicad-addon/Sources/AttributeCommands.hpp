@@ -280,6 +280,12 @@ protected:
     // Fills the type specific fields of the attribute (and its definition handles) from the request. Returns an
     // error response to report for this item instead of creating/modifying it, or no value to go ahead.
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (const GS::ObjectState& parameters, API_Attribute& attribute, API_AttributeDef& attributeDef) const = 0;
+    // Whether CheckWrittenParameters reads the written attribute back; then an overwritten attribute is read
+    // before the change, to be put back when Archicad did not keep what was asked.
+    virtual bool HasWrittenParametersCheck () const;
+    // Reads the created or modified attribute back. Returns what Archicad did not keep of what was asked (then
+    // Execute deletes a new attribute again or puts an overwritten one back), or no value when it kept it all.
+    virtual GS::Optional<GS::UniString> CheckWrittenParameters (const GS::ObjectState& parameters, const API_Guid& guid) const;
 protected:
     GS::String     commandName;
     API_AttrTypeID attrTypeID;
@@ -350,6 +356,8 @@ public:
     CreateSurfacesCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (const GS::ObjectState& parameters, API_Attribute& attribute, API_AttributeDef& attributeDef) const override;
+    virtual bool HasWrittenParametersCheck () const override;
+    virtual GS::Optional<GS::UniString> CheckWrittenParameters (const GS::ObjectState& parameters, const API_Guid& guid) const override;
 };
 
 // Before AC27, API_Pen was named API_PenType with a different shape (index nested in an API_Attr_Head, char
@@ -372,6 +380,19 @@ class ModifyPensCommand : public CommandBase
 {
 public:
     ModifyPensCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+// Changes the given settings of existing layers (shown, locked, wireframe, intersection group, name),
+// keeping every other setting as it is (#2800), so a script does not have to write the whole layer back
+// with CreateLayers and overwriteExisting to flip one flag.
+class ModifyLayersCommand : public CommandBase
+{
+public:
+    ModifyLayersCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
@@ -510,6 +531,76 @@ class GetUnusedAttributesCommand : public CommandBase
 {
 public:
     GetUnusedAttributesCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class GetMissingAttributesCommand : public CommandBase
+{
+public:
+    GetMissingAttributesCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class GetLayerOfElementDefaultsCommand : public CommandBase
+{
+public:
+    GetLayerOfElementDefaultsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class SetLayerOfElementDefaultsCommand : public CommandBase
+{
+public:
+    SetLayerOfElementDefaultsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class RenameAttributesCommand : public CommandBase
+{
+public:
+    RenameAttributesCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class DuplicateAttributesCommand : public CommandBase
+{
+public:
+    DuplicateAttributesCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class GetProfileValuesOfElementsCommand : public CommandBase
+{
+public:
+    GetProfileValuesOfElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class SetProfileValuesOfElementsCommand : public CommandBase
+{
+public:
+    SetProfileValuesOfElementsCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;

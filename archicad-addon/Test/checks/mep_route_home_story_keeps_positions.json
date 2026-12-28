@@ -1,0 +1,94 @@
+{
+  "title": "CreateMEPRoutingElements floorIndex and ModifyMEPRoutingElements floorIndex set a route's home story keeping its nodes where they are (create refused it as 'would have moved it' before)",
+  "minTapir": "2.0.2",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan of story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "a duct homed on story 1 from story 0's plan",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "floorIndex": 1,
+            "nodeCoordinates": [
+              {"x": 0.0, "y": -70.0, "z": 3.03},
+              {"x": 2.0, "y": -70.0, "z": 3.03},
+              {"x": 2.0, "y": -68.0, "z": 2.97},
+              {"x": 4.0, "y": -68.0, "z": 2.97}
+            ]
+          }
+        ]
+      },
+      "save": {
+        "route": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "placed and homed (was refused: 'would have moved it')"}
+      ]
+    },
+    {
+      "id": "the duct on story 1",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${route}"}}]
+      },
+      "expect": [
+        {"path": "routingElements[0].floorIndex", "eq": 1, "name": "home story 1"},
+        {"path": "routingElements[0].polyline[0].z", "approx": 3.03, "tol": 0.00001, "name": "first node where it was sent"},
+        {"path": "routingElements[0].polyline[3].z", "approx": 2.97, "tol": 0.00001, "name": "last node where it was sent"},
+        {"path": "routingElements[0].polyline[3].x", "approx": 4.0, "tol": 0.00001}
+      ]
+    },
+    {
+      "id": "[floorIndex 0]",
+      "command": "ModifyMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElementsData": [
+          {"elementId": {"guid": "${route}"}, "floorIndex": 0}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "re-homed"}
+      ]
+    },
+    {
+      "id": "the duct on story 0",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${route}"}}]
+      },
+      "expect": [
+        {"path": "routingElements[0].floorIndex", "eq": 0, "name": "home story 0"},
+        {"path": "routingElements[0].polyline[0].z", "approx": 3.03, "tol": 0.00001, "name": "nodes kept"},
+        {"path": "routingElements[0].polyline[2].z", "approx": 2.97, "tol": 0.00001}
+      ]
+    },
+    {
+      "id": "[a story that does not exist]",
+      "command": "ModifyMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElementsData": [
+          {"elementId": {"guid": "${route}"}, "floorIndex": 999}
+        ]
+      },
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused"},
+        {"path": "executionResults[0].error.message", "contains": "floorIndex"}
+      ]
+    }
+  ]
+}

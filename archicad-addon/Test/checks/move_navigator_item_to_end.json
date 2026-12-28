@@ -1,0 +1,96 @@
+{
+  "title": "MoveNavigatorItem without previousNavigatorItemId puts an item of the parent last, and does not answer success when it stays first",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "folder",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "Tapir check move to end" },
+      "save": { "folder": "navigatorItemId.guid" }
+    },
+    {
+      "id": "folder A in it",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "Tapir check end A", "parentNavigatorItemId": { "guid": "${folder}" } },
+      "save": { "a": "navigatorItemId.guid" }
+    },
+    {
+      "id": "folder B in it",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "Tapir check end B", "parentNavigatorItemId": { "guid": "${folder}" } },
+      "save": { "b": "navigatorItemId.guid" }
+    },
+    {
+      "id": "folder C in it",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "Tapir check end C", "parentNavigatorItemId": { "guid": "${folder}" } },
+      "save": { "c": "navigatorItemId.guid" }
+    },
+    {
+      "id": "the order Archicad gives them",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "PublicViewMap" },
+      "save": {
+        "first": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid",
+        "firstName": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.name",
+        "lastName": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[2].navigatorItem.name"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.name", "eq": "Tapir check move to end", "name": "the folder is first in the project folder" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children", "len": 3, "name": "three folders in it" }
+      ]
+    },
+    {
+      "id": "the first folder to the end of its own parent",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemIdToMove": { "guid": "${first}" }, "parentNavigatorItemId": { "guid": "${folder}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "it is last now",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": { "navigatorMapId": "PublicViewMap" },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[2].navigatorItem.name", "eq": "${firstName}", "name": "the moved folder is last" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[1].navigatorItem.name", "eq": "${lastName}", "name": "the old last folder is second" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children", "len": 3, "name": "still three folders" }
+      ]
+    },
+    {
+      "id": "the last folder to the end again",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemIdToMove": { "guid": "${first}" }, "parentNavigatorItemId": { "guid": "${folder}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "an item already last stays last" }
+      ]
+    },
+    {
+      "id": "it is still last",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": { "navigatorMapId": "PublicViewMap" },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[2].navigatorItem.name", "eq": "${firstName}", "name": "the moved folder is still last" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${a}" } }, { "navigatorItemId": { "guid": "${b}" } }, { "navigatorItemId": { "guid": "${c}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] } }
+  ]
+}

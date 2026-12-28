@@ -12,6 +12,17 @@ name: Discord Issue Bot
 # half hour, so the schedule runs at :13 and :43. A run that GitHub drops loses
 # nothing: each run scans the last day and continues after the 👀 checkpoint.
 #
+# The #share-a-script channel is handled differently: a script posted there
+# (a .py attachment or a long code block) is not classified, it becomes an
+# issue labelled script-share holding the whole file, which the issue bot
+# turns into a marketplace pull request. Its other messages are classified as
+# in every channel, so a request for a new script is filed as a feature request.
+#
+# "File as issue" in a message's Apps menu in Discord starts it for that one
+# message (the picked_* inputs, sent by the /triage Worker): it is filed
+# whatever the classifier thinks of it, as a person picked it, and the 👀
+# checkpoint stays where it is.
+#
 # Setup and tuning: tools/discord-issue-bot/README.md. Until the secrets
 # and the DISCORD_CHANNEL_IDS variable are configured, runs exit quietly
 # without doing anything.
@@ -38,9 +49,30 @@ on:
         description: Also start the Claude issue triage for these issue numbers (space-separated), e.g. to catch up on issues filed before it was dispatched automatically
         type: string
         default: ''
+      # "File as issue" in a message's Apps menu (the /triage Worker in
+      # tools/discord-issue-bot/triage-command/ sends these): file this one
+      # message instead of scanning the channels.
+      picked_channel_id:
+        description: File one message instead of scanning - its channel ID (with picked_message_id)
+        type: string
+        default: ''
+      picked_message_id:
+        description: File one message instead of scanning - its message ID (with picked_channel_id)
+        type: string
+        default: ''
+      picked_by:
+        description: Who picked the message, named in the issue
+        type: string
+        default: ''
 
+# A group keeps one waiting run, and a newer one replaces it, so a scan queued
+# behind a running one would cancel a waiting "File as issue" run: a picked
+# message has a group of its own. It may run next to a scan: should both reach
+# the same message at the same moment, both may file it (GitHub's issue search
+# lags behind a new issue), a rare duplicate accepted for the picked run never
+# being dropped. Otherwise the check mark and the search keep them apart.
 concurrency:
-  group: discord-issue-bot
+  group: ${{ inputs.picked_message_id && format('discord-issue-bot-pick-{0}', inputs.picked_message_id) || 'discord-issue-bot' }}
   cancel-in-progress: false
 
 jobs:
@@ -70,9 +102,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+          python-version: '3.15'
 
       - name: Install dependencies
         # Deliberately without the OAuth token in the environment: pip can
@@ -84,6 +116,16 @@ jobs:
         # cheaper than debugging a silently broken scan afterwards.
         run: python -m unittest test_discord_issue_bot
         working-directory: tools/discord-issue-bot
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Run the /triage command's unit tests
+        run: |
+          node --test worker.test.js
+          python -m unittest test_register_command
+        working-directory: tools/discord-issue-bot/triage-command
 
       - name: Install the Claude Code CLI
         env:
@@ -106,11 +148,19 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CHANNEL_IDS: ${{ vars.DISCORD_CHANNEL_IDS }}
+          # Optional. The #share-a-script channel is found by its name; list its
+          # ID here (or in DISCORD_CHANNEL_IDS) if it is not among the watched ones.
+          DISCORD_SHARE_CHANNEL_IDS: ${{ vars.DISCORD_SHARE_CHANNEL_IDS }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           LOOKBACK_MINUTES: ${{ inputs.lookback_minutes }}
           CLEANUP_SEEN_MARKS: ${{ github.event_name == 'workflow_dispatch' && inputs.cleanup_seen_marks }}
+          # Through the environment, never into the command line: the script
+          # checks that both are Discord IDs.
+          PICKED_CHANNEL_ID: ${{ inputs.picked_channel_id }}
+          PICKED_MESSAGE_ID: ${{ inputs.picked_message_id }}
+          PICKED_BY: ${{ inputs.picked_by }}
 
   triage:
     # Issues created with the workflow's GITHUB_TOKEN start no workflow run,

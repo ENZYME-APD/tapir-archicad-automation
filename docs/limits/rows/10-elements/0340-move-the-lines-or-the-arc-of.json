@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Move the lines or the arc of an angle dimension",
+    "de": "Die Linien oder den Bogen einer Winkelbemaßung verschieben",
+    "es": "Mover las líneas o el arco de una cota angular",
+    "fr": "Déplacer les lignes ou l’arc d’une cote angulaire",
+    "hi": "किसी angle dimension की lines या arc को खिसकाना",
+    "it": "Spostare le linee o l’arco di una quota angolare",
+    "ja": "角度寸法の線または円弧を移動する",
+    "zh": "移动角度标注的线或弧"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Delete it and create it again with <a href=\"../archicad-addon/#CreateAngleDimensions\">CreateAngleDimensions</a>.",
+    "de": "Löschen Sie sie und erstellen Sie sie mit <a href=\"../archicad-addon/#CreateAngleDimensions\">CreateAngleDimensions</a> neu.",
+    "es": "Bórrela y vuelva a crearla con <a href=\"../archicad-addon/#CreateAngleDimensions\">CreateAngleDimensions</a>.",
+    "fr": "Supprimez-la et créez-la à nouveau avec <a href=\"../archicad-addon/#CreateAngleDimensions\">CreateAngleDimensions</a>.",
+    "hi": "उसे हटाएँ और <a href=\"../archicad-addon/#CreateAngleDimensions\">CreateAngleDimensions</a> से फिर से बनाएँ।",
+    "it": "Eliminatela e createla di nuovo con <a href=\"../archicad-addon/#CreateAngleDimensions\">CreateAngleDimensions</a>.",
+    "ja": "削除してから、<a href=\"../archicad-addon/#CreateAngleDimensions\">CreateAngleDimensions</a> で作成し直してください。",
+    "zh": "删除它，然后用 <a href=\"../archicad-addon/#CreateAngleDimensions\">CreateAngleDimensions</a> 重新创建。"
+  },
+  "evidence": "The <code>API_AngleDimensionID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) says the note and base fields can be modified, but Archicad 29 keeps <code>base[].loc</code>, <code>pos</code> and <code>radius</code> of <code>API_AngleDimensionType</code> as they were, also with each point marked in the mask, while the pen and the text change.",
+  "issues": []
+}

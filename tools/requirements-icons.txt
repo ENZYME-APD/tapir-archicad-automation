@@ -1,0 +1,11 @@
+# The renderer of the Grasshopper component icons (IconSource/*.svg to Resources/*.png), for
+# tools/new_gh_component.py. The bots install it with --require-hashes before the model starts:
+#   pip install --only-binary :all: --require-hashes -r tools/requirements-icons.txt
+# The hashes are those of the CPython 3.10+ (abi3) wheels of PyPI for Linux, macOS and Windows.
+resvg_py==0.5.0 \
+    --hash=sha256:84f2378ecc7a8e38b03429efaefc816daec1b1970114909a6f973393b297c91b \
+    --hash=sha256:1e66216f78c84a27d34ce75f4535d8e26565771be4f1848ddc71e8a7ce78973a \
+    --hash=sha256:9d3f5c2544d6b5f74847513e07e6ab6a70f9e7f0d8a141bc16bd4b0c555f4234 \
+    --hash=sha256:7b43f942157f5d16126e108dab8ab37e4bc2b198099e5f6274b753a3b1ac7b6e \
+    --hash=sha256:1f6b8956c4143dbfe107bcd35799d0dfd778a40a8cd537893c0bf489898a6c3c \
+    --hash=sha256:8016e2006c09953570af466e7674c398c1f255cb00022152b15e18f9e8ca3af8

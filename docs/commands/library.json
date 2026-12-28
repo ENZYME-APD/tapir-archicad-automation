@@ -1,0 +1,453 @@
+{
+ "version": 1,
+ "groups": [
+  "Library Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/library-1.json",
+   "markdown": "https://archicad-api.com/commands/library-1.md",
+   "commands": [
+    "GetLibraries",
+    "ReloadLibraries",
+    "AddFilesToEmbeddedLibrary",
+    "DeleteEmbeddedLibraryItems",
+    "CreateLibraryParts",
+    "CreateFolderInEmbeddedLibrary",
+    "CopyFilesIntoEmbeddedLibrary",
+    "SetLibraries",
+    "AddLibraries",
+    "GetAvailableLibraryParts",
+    "GetLibraryPartSections",
+    "GetLibraryPartSection",
+    "GetLibrariesOfLibParts",
+    "GetLibraryPartTypeDetails",
+    "IsLibraryPartSubtypeOf",
+    "GetGDLParametersOfLibraryParts",
+    "GetMissingLibPartNames",
+    "GetUnusedLibraryParts",
+    "FindLibraryParts",
+    "GetLibraryPartDetails",
+    "ModifyLibraryList",
+    "GetLibraryPartMetadata",
+    "GetLibraryPartOriginalLocations",
+    "IsUsableGDLString",
+    "GetGDLDate"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/library-2.json",
+   "markdown": "https://archicad-api.com/commands/library-2.md",
+   "commands": [
+    "SetGDLDate",
+    "CheckLibraries",
+    "ResetLibraries",
+    "SetLibraryPartScripts",
+    "SetLibraryPartMetadata",
+    "GetLibraryPartPictures",
+    "SetLibraryPartPictures",
+    "GetLibraryPartCustomSection",
+    "SetLibraryPartCustomSection",
+    "CreateLibraryPart",
+    "GetLibraryPartParameterValues",
+    "UpdateLibraryPartSections",
+    "GetLibraryPart2DPrimitives",
+    "SetLibraryPartPictureImages",
+    "SetLibraryPartParameters",
+    "GetLibraryPartScripts",
+    "GetLibraryPartFileInfo",
+    "CopyLibraryParts",
+    "GetLibraryPartIdentities",
+    "CompareLibraryPartUnIds",
+    "GetLastValidEmbeddedLibraryPartName",
+    "SearchLibraryParts",
+    "OpenLibraryPartInEditor"
+   ]
+  },
+  {
+   "part": 3,
+   "json": "https://archicad-api.com/commands/library-3.json",
+   "markdown": "https://archicad-api.com/commands/library-3.md",
+   "commands": [
+    "CreateLibraryPartFromElements",
+    "InterpretGDLScript3D",
+    "GetGDLUserGlobals"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "GetLibraries",
+   "group": "Library Commands",
+   "version": "1.0.1",
+   "description": "Gets the list of loaded libraries.",
+   "part": 1
+  },
+  {
+   "name": "ReloadLibraries",
+   "group": "Library Commands",
+   "version": "1.0.0",
+   "description": "Executes the reload libraries command.",
+   "part": 1
+  },
+  {
+   "name": "AddFilesToEmbeddedLibrary",
+   "group": "Library Commands",
+   "version": "1.2.2",
+   "description": "Adds the given files into the embedded library.",
+   "part": 1
+  },
+  {
+   "name": "DeleteEmbeddedLibraryItems",
+   "group": "Library Commands",
+   "version": "1.6.0",
+   "description": "Deletes the given items from the embedded library.",
+   "part": 1
+  },
+  {
+   "name": "CreateLibraryParts",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Creates GDL library parts in the embedded library from their scripts (master, 2D, 3D, parameter, interface, properties) and parameter definitions, under the given parent subtype.",
+   "part": 1
+  },
+  {
+   "name": "CreateFolderInEmbeddedLibrary",
+   "group": "Library Commands",
+   "version": "1.7.3",
+   "description": "Creates a folder, with any missing parent folders, inside the embedded library.",
+   "part": 1
+  },
+  {
+   "name": "CopyFilesIntoEmbeddedLibrary",
+   "group": "Library Commands",
+   "version": "1.7.3",
+   "description": "Copies the given files, keeping their names, into a folder of the embedded library with one library operation.",
+   "part": 1
+  },
+  {
+   "name": "SetLibraries",
+   "group": "Library Commands",
+   "version": "1.5.9",
+   "description": "Makes the given folders the project's local libraries; built-in, embedded, server and web libraries are kept.",
+   "part": 1
+  },
+  {
+   "name": "AddLibraries",
+   "group": "Library Commands",
+   "version": "1.5.9",
+   "description": "Adds the given folders to the project's local libraries, skipping any already loaded.",
+   "part": 1
+  },
+  {
+   "name": "GetAvailableLibraryParts",
+   "group": "Library Commands",
+   "version": "1.5.0",
+   "description": "Lists library parts currently available to the project.",
+   "part": 1
+  },
+  {
+   "name": "GetLibraryPartSections",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Lists the sections of library parts given by index: their four-character type code, sub-identifier, size and whether they are text (scripts, comments) or binary (previews).",
+   "part": 1
+  },
+  {
+   "name": "GetLibraryPartSection",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Reads the text of a text section (a script or the comment) of a library part given by index, without opening it in the GDL editor.",
+   "part": 1
+  },
+  {
+   "name": "GetLibrariesOfLibParts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the library of each given library part (by file name or guid): display name, location, embedded/built-in/package/local/missing flags and the Library Manager tree path.",
+   "part": 1
+  },
+  {
+   "name": "GetLibraryPartTypeDetails",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Returns the type details of the given library parts (ACAPI_LibraryPart_GetDetails): full unique ID and its direct parent's, type, the detail flags of objects, lamps, labels and zones, the frame and orientation settings of doors and windows, and the element type and variation of the tool that places the library part.",
+   "part": 1
+  },
+  {
+   "name": "IsLibraryPartSubtypeOf",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Checks for each of the given library parts whether the given ancestor is anywhere up its subtype hierarchy (e.g. whether a part is a kind of furniture), independent of its name.",
+   "part": 1
+  },
+  {
+   "name": "GetGDLParametersOfLibraryParts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the default GDL parameters (name, display name, type, array dimensions, value, flags) of the given library parts by name, read from the library part without placing it or changing any defaults.",
+   "part": 1
+  },
+  {
+   "name": "GetMissingLibPartNames",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the library part name of the given placed Object, Lamp, Window or Door elements, even if the library containing the part is not loaded.",
+   "part": 1
+  },
+  {
+   "name": "GetUnusedLibraryParts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Lists the loaded library parts that no element of the project is placed from.",
+   "part": 1
+  },
+  {
+   "name": "FindLibraryParts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Finds loaded library parts with the Library Manager: all of them, GDL objects, images or text files, optionally only those whose name contains a text.",
+   "part": 1
+  },
+  {
+   "name": "GetLibraryPartDetails",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the details of loaded library parts, by name or index: path, library tree path, containing library, and for GDL objects the GUID, subtype, license, UI default flag, which scripts and pictures they have, and optionally the interface and migration scripts.",
+   "part": 1
+  },
+  {
+   "name": "ModifyLibraryList",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Adds libraries by path and removes loaded libraries by name or path, in one change of the library list.",
+   "part": 1
+  },
+  {
+   "name": "GetLibraryPartMetadata",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Returns the description, keywords, author and placeable, password protected and hierarchical pages flags of loaded library parts, given by file name.",
+   "part": 1
+  },
+  {
+   "name": "GetLibraryPartOriginalLocations",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Gets the original location of the given library parts, the file they came from, e.g. before they were embedded into the project.",
+   "part": 1
+  },
+  {
+   "name": "IsUsableGDLString",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Checks whether each of the given strings is usable in GDL, e.g. before writing it into a GDL parameter or script.",
+   "part": 1
+  },
+  {
+   "name": "GetGDLDate",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the date GDL scripts see: year, month, day, hour, minute and second.",
+   "part": 1
+  },
+  {
+   "name": "SetGDLDate",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them.",
+   "part": 2
+  },
+  {
+   "name": "CheckLibraries",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Checks the loaded libraries with the Archicad API's library check.",
+   "part": 2
+  },
+  {
+   "name": "ResetLibraries",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Resets the loaded libraries with the Archicad API's library reset.",
+   "part": 2
+  },
+  {
+   "name": "SetLibraryPartScripts",
+   "group": "Library Commands",
+   "version": "1.7.3",
+   "description": "Sets and deletes the master, parameter, 2D, 3D, properties, interface and forward and backward migration scripts of loaded library parts.",
+   "part": 2
+  },
+  {
+   "name": "SetLibraryPartMetadata",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Sets the author, keywords, license, license version, password and the placeable, UI default, subtype and hierarchical pages flags of loaded library parts.",
+   "part": 2
+  },
+  {
+   "name": "GetLibraryPartPictures",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Gets the preview picture and the GDL pictures of a loaded library part, given by its fileName or documentName as returned by GetAvailableLibraryParts, as base64 encoded PNGs, and from Archicad 29 also their dark user interface variants.",
+   "part": 2
+  },
+  {
+   "name": "SetLibraryPartPictures",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Deletes the preview picture, the GDL pictures (and from Archicad 29 their dark variants) or the 2D symbol of a loaded library part, or copies the 2D symbol from another library part.",
+   "part": 2
+  },
+  {
+   "name": "GetLibraryPartCustomSection",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Gets a custom section of a loaded library part by its section identifier and index: whether it exists, its data version (always 0, as Archicad stores none for a custom section) and its content as base64.",
+   "part": 2
+  },
+  {
+   "name": "SetLibraryPartCustomSection",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Creates, replaces or deletes a custom section of a loaded library part.",
+   "part": 2
+  },
+  {
+   "name": "CreateLibraryPart",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Creates a new library part file (.gsm) of the given loaded subtype, inheriting its parameters, and reports whether it is loaded with its index and names.",
+   "part": 2
+  },
+  {
+   "name": "GetLibraryPartParameterValues",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Returns the parameters of loaded library parts, given by their file name as GetAvailableLibraryParts returns it, with their default values and descriptions, in the format of GetGDLParametersOfElements: the read counterpart of SetLibraryPartParameters.",
+   "part": 2
+  },
+  {
+   "name": "UpdateLibraryPartSections",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name.",
+   "part": 2
+  },
+  {
+   "name": "GetLibraryPart2DPrimitives",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the lines, arcs and polygons (with their holes, and whether they are fills) of the 2D symbol of a loaded library part, drawn with its default parameters or with the parameters of a placed instance.",
+   "part": 2
+  },
+  {
+   "name": "SetLibraryPartPictureImages",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Sets the preview picture and the GDL pictures of a loaded library part from base64 encoded PNGs, and from Archicad 29 also their dark user interface variants.",
+   "part": 2
+  },
+  {
+   "name": "SetLibraryPartParameters",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Sets the parameter values, and optionally the parameter descriptions, of loaded library parts, in the format of SetGDLParametersOfElements.",
+   "part": 2
+  },
+  {
+   "name": "GetLibraryPartScripts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the master, parameter, 2D, 3D and properties scripts of loaded library parts, given by name or by an element placed from them, with the unique ID of each part.",
+   "part": 2
+  },
+  {
+   "name": "GetLibraryPartFileInfo",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Reads library part files (.gsm) without loading them into the libraries of the project: the unique ID of the part, the unique ID of its subtype, its master, parameter, 2D, 3D and properties scripts, and, with includeParameters, its parameters with their default values and descriptions (in the format of GetLibraryPartParameterValues).",
+   "part": 2
+  },
+  {
+   "name": "CopyLibraryParts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Copies loaded library parts, given by name or by an element placed from them, under a new file name into a folder, by default the embedded library.",
+   "part": 2
+  },
+  {
+   "name": "GetLibraryPartIdentities",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the unique ID (main and revision GUID), the reference GUID and the Teamwork lock status of library parts given by index or file path, and whether they are in a server library.",
+   "part": 2
+  },
+  {
+   "name": "CompareLibraryPartUnIds",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Compares two library part unique IDs with Archicad's own comparison and tells whether their main and revision GUIDs are the same.",
+   "part": 2
+  },
+  {
+   "name": "GetLastValidEmbeddedLibraryPartName",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Gets the file path of the last valid library part of the embedded library with the given name, or an error when the embedded library has none of that name.",
+   "part": 2
+  },
+  {
+   "name": "SearchLibraryParts",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Finds the loaded library parts derived from an ancestor library part (by its unique ID) whose name matches a pattern with * wildcards.",
+   "part": 2
+  },
+  {
+   "name": "OpenLibraryPartInEditor",
+   "group": "Library Commands",
+   "version": "1.8.0",
+   "description": "Opens a loaded library part, given by its fileName or documentName as returned by GetAvailableLibraryParts, in Archicad's library part editor.",
+   "part": 2
+  },
+  {
+   "name": "CreateLibraryPartFromElements",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords.",
+   "part": 3
+  },
+  {
+   "name": "InterpretGDLScript3D",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Runs a GDL 3D script, given as text or as the master and 3D scripts of a loaded library part with its default parameters, with the settings of the GDL editor, and returns whether it ran without a GDL error, how many 3D model elements it generated and their bounding box.",
+   "part": 3
+  },
+  {
+   "name": "GetGDLUserGlobals",
+   "group": "Library Commands",
+   "version": "2.0.0",
+   "description": "Returns the current GDL global variables the GDL interpreter gets, with their names, types and values.",
+   "part": 3
+  }
+ ]
+}

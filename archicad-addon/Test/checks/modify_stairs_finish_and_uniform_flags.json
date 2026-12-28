@@ -1,0 +1,165 @@
+{
+  "title": "ModifyStairs answers finishVisible false, which Archicad keeps true, as an error and puts the treads and risers back, CreateStairs refuses it, and ModifyStairs never answers success for a uniform* flag Archicad kept (#3408)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "create a straight stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              { "x": 880.0, "y": 760.0 },
+              { "x": 886.0, "y": 760.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "finishVisible": true
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "stair created" }
+      ]
+    },
+    {
+      "id": "the finishes as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.finishVisible", "eq": true, "name": "finishes shown as created" },
+        { "path": "detailsOfElements[0].details.treads[0].visible", "eq": true, "name": "flight treads shown as created" },
+        { "path": "detailsOfElements[0].details.risers[1].visible", "eq": true, "name": "landing risers shown as created" }
+      ]
+    },
+    {
+      "id": "switch the finishes off",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "finishVisible": false }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad (26 GER, 29.2.1 INT (#3814), 30 INT and GER) keeps finishVisible true" },
+        { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "with APIERR_GENERAL" },
+        { "path": "executionResults[0].error.message", "eq": "Archicad did not apply every stair flag: finishVisible is true. The stair was put back as it was.", "name": "naming the finishVisible flag Archicad kept, the stair put back" }
+      ]
+    },
+    {
+      "id": "read the finishes back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.finishVisible", "eq": true, "name": "finishVisible read back true, as Archicad kept it" },
+        { "path": "detailsOfElements[0].details.treads[0].visible", "eq": true, "name": "flight treads shown again, put back" },
+        { "path": "detailsOfElements[0].details.risers[0].visible", "eq": true, "name": "flight risers shown again, put back" },
+        { "path": "detailsOfElements[0].details.treads[1].visible", "eq": true, "name": "landing treads shown again, put back" },
+        { "path": "detailsOfElements[0].details.risers[1].visible", "eq": true, "name": "landing risers shown again, put back" }
+      ]
+    },
+    {
+      "id": "switch the finishes on again",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "finishVisible": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "finishVisible true applied" }
+      ]
+    },
+    {
+      "id": "read the finishes back again",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.finishVisible", "eq": true, "name": "finishVisible read back true" },
+        { "path": "detailsOfElements[0].details.treads[0].visible", "eq": true, "name": "flight treads shown" }
+      ]
+    },
+    {
+      "id": "set uniformFinish false",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "uniformFinish": false }
+        ]
+      },
+      "save": { "okFinish": "executionResults[0].success" }
+    },
+    {
+      "id": "set uniformMonolithAttributes false",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "uniformMonolithAttributes": false }
+        ]
+      },
+      "save": { "okMonolith": "executionResults[0].success" }
+    },
+    {
+      "id": "set uniformDrainings true",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "uniformDrainings": true }
+        ]
+      },
+      "save": { "okDrainings": "executionResults[0].success" }
+    },
+    {
+      "id": "read the uniform flags back: a success must have changed the flag",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "save": {
+        "uf": "detailsOfElements[0].details.uniformFinish",
+        "um": "detailsOfElements[0].details.uniformMonolithAttributes",
+        "ud": "detailsOfElements[0].details.uniformDrainings"
+      },
+      "expect": [
+        { "expr": "${okFinish} * ${uf}", "eq": 0, "name": "uniformFinish: no success while it stayed true" },
+        { "expr": "${okMonolith} * ${um}", "eq": 0, "name": "uniformMonolithAttributes: no success while it stayed true" },
+        { "expr": "${okDrainings} * (1 - ${ud})", "eq": 0, "name": "uniformDrainings: no success while it stayed false" }
+      ]
+    },
+    {
+      "id": "create a stair without finishes",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              { "x": 880.0, "y": 766.0 },
+              { "x": 886.0, "y": 766.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "finishVisible": false
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId", "exists": false, "name": "refused, the new stair deleted: Archicad keeps finishVisible true" },
+        { "path": "elements[0].error.code", "eq": -2130313215, "name": "with APIERR_GENERAL" },
+        { "path": "elements[0].error.message", "contains": "Archicad did not keep every setting of the new", "name": "saying Archicad did not keep a setting" },
+        { "path": "elements[0].error.message", "contains": "finishVisible is true.", "name": "naming finishVisible" }
+      ]
+    }
+  ]
+}

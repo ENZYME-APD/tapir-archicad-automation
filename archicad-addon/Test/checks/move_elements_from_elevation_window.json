@@ -1,0 +1,127 @@
+{
+  "title": "MoveElements moves a Text and a Wall of the floor plan while an Elevation window is active, and the Elevation window stays (#3232)",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a text on the floor plan at (980, 980)",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          { "coordinate": { "x": 980.0, "y": 980.0, "z": 0.0 }, "text": "TapirCheck move from elevation", "height": 2.5, "justification": "Left" }
+        ]
+      },
+      "save": { "text": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text created" }
+      ]
+    },
+    {
+      "id": "a wall from (980, 990) to (984, 990)",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 980.0, "y": 990.0 }, "endCoordinate": { "x": 984.0, "y": 990.0 }, "floorIndex": 0, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "an elevation looking at the wall",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          { "startCoordinate": { "x": 978.0, "y": 985.0 }, "endCoordinate": { "x": 986.0, "y": 985.0 }, "depth": 10.0, "name": "TapirCheck Move from Elevation", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "an elevation viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Elevation" ] },
+      "save": { "elevationDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the Elevation window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${elevationDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "an Elevation window is active",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "Elevation" }
+      ]
+    },
+    {
+      "id": "[move the text by (0.5, 0, 0) and the wall by (0, 2, 0)]",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [
+          { "elementId": { "guid": "${text}" }, "moveVector": { "x": 0.5, "y": 0.0, "z": 0.0 } },
+          { "elementId": { "guid": "${wall}" }, "moveVector": { "x": 0.0, "y": 2.0, "z": 0.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per item" },
+        { "path": "executionResults[0].success", "eq": true, "name": "text moved" },
+        { "path": "executionResults[1].success", "eq": true, "name": "wall moved" }
+      ]
+    },
+    {
+      "id": "the Elevation window is still active",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "Elevation", "name": "the window was not changed" }
+      ]
+    },
+    {
+      "id": "the text and the wall are at their new places",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${text}" } }, { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.position.x", "approx": 980.5, "name": "text moved in x, not left where it was (#3232)" },
+        { "path": "detailsOfElements[0].details.position.y", "approx": 980.0, "name": "text kept its y" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 980.0, "name": "wall kept its x" },
+        { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 992.0, "name": "wall moved in y" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    }
+  ]
+}

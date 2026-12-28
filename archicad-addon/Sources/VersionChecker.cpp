@@ -13,12 +13,20 @@
 #include "MessageLoopExecutor.hpp"
 
 #include <map>
+#include <mutex>
 #include <vector>
 #include <string>
 #include <cctype>
 #include <algorithm>
 
 static std::unique_ptr<VersionChecker> Intance;
+
+// The completion the checker thread posted to the message loop, and whether Archicad is closing (StopOnQuit).
+// A task still queued at quit is destroyed by Archicad after this add-on is unloaded, so StopOnQuit keeps it
+// alive on purpose, like TapirPalette::StopRunningScriptOnQuit does with the script output.
+static std::mutex       completedTaskMutex;
+static GS::RunnableTask completedTask;
+static bool             quitting = false;
 
 // Bounds how long the checker thread waits for GitHub. The lookup does not block Archicad, so the value only
 // limits how long the thread lives when GitHub accepts the connection but never answers (#798).
@@ -101,7 +109,11 @@ public:
         GetVersionFromGithub (acMainVersion, *result);
         result->completed.store (true, std::memory_order_release);
         if (onCompleted) {
-            GS::MessageLoopExecutor ().Execute (new CompletedTask (onCompleted));
+            std::lock_guard<std::mutex> lock (completedTaskMutex);
+            if (!quitting) {   // posted now, it would only run after the add-on has been unloaded
+                completedTask = new CompletedTask (onCompleted);
+                GS::MessageLoopExecutor ().Execute (completedTask);
+            }
         }
     }
 };
@@ -127,13 +139,72 @@ void VersionChecker::StartCheck (const std::function<void ()>& onCompleted)
     }
 }
 
+void VersionChecker::StopOnQuit ()
+{
+    {
+        std::lock_guard<std::mutex> lock (completedTaskMutex);
+        quitting = true;
+        if (completedTask != nullptr) {
+            new GS::RunnableTask (completedTask);   // never freed: it may still be queued
+        }
+    }
+    // A lookup still waiting for GitHub runs on in its thread: never destroy that thread's object under it.
+    if (Intance && !Intance->result->completed.load (std::memory_order_acquire)) {
+        Intance.release ();
+    }
+}
+
 const VersionChecker::Result* VersionChecker::GetCompletedResult ()
 {
-    if (!Intance || !Intance->result->completed.load (std::memory_order_acquire)) {
+    if (!Intance) {
         return nullptr;
     }
+    // A lookup of this session that failed (no answer) does not hide what an earlier lookup found.
+    const bool completed = Intance->result->completed.load (std::memory_order_acquire);
+    if (completed && !Intance->result->latestVersion.IsEmpty ()) {
+        return Intance->result.get ();
+    }
+    if (Intance->earlierResult != nullptr) {
+        return Intance->earlierResult.get ();
+    }
+    return completed ? Intance->result.get () : nullptr;
+}
 
-    return Intance->result.get ();
+bool VersionChecker::HasStarted ()
+{
+    return Intance && Intance->checkStarted;
+}
+
+bool VersionChecker::IsLookupCompleted ()
+{
+    return Intance && Intance->checkStarted && Intance->result->completed.load (std::memory_order_acquire);
+}
+
+void VersionChecker::UseEarlierResult (const Release& release)
+{
+    if (!Intance || release.latestVersion.IsEmpty ()) {
+        return;
+    }
+    std::shared_ptr<Result> earlier = std::make_shared<Result> ();
+    earlier->latestVersion = release.latestVersion;
+    earlier->latestVersionName = release.latestVersionName;
+    earlier->latestVersionDownloadUrl = release.latestVersionDownloadUrl;
+    earlier->latestInstallerDownloadUrl = release.latestInstallerDownloadUrl;
+    earlier->completed.store (true, std::memory_order_release);
+    Intance->earlierResult = earlier;
+}
+
+bool VersionChecker::GetLookupResult (Release& release)
+{
+    if (!IsLookupCompleted () || Intance->result->latestVersion.IsEmpty ()) {
+        return false;
+    }
+    const Result& result = *Intance->result;
+    release.latestVersion = result.latestVersion;
+    release.latestVersionName = result.latestVersionName;
+    release.latestVersionDownloadUrl = result.latestVersionDownloadUrl;
+    release.latestInstallerDownloadUrl = result.latestInstallerDownloadUrl;
+    return true;
 }
 
 bool VersionChecker::IsCheckCompleted ()

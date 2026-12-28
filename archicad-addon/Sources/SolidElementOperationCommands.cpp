@@ -2,6 +2,7 @@
 
 #include "HashSet.hpp"
 #include "MigrationHelper.hpp"
+#include "NotificationCommands.hpp"
 
 static API_SolidOperationID OperationFromString (const GS::UniString& str)
 {
@@ -39,6 +40,8 @@ static GS::UniString SolidLinkCreateErrorMessage (GSErrCode err)
             return prefix + " Archicad does not accept this operation for a solid element link.";
         case APIERR_REFUSEDPAR:
             return prefix + " Hotlinked elements cannot be linked.";
+        case APIERR_NO3D:
+            return prefix + " targetId or operatorId is an element without a 3D body of its own. Of an MEP route, the routing element (the whole route) or one of its rigid segments can be linked, a routing segment cannot.";
         case APIERR_BADDATABASE:
         case APIERR_NOTMINE:
             return prefix + " Archicad cannot change these elements in the current database, or a Teamwork element is not reserved.";
@@ -147,6 +150,24 @@ GS::ObjectState CreateSolidElementLinksCommand::Execute (const GS::ObjectState& 
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
+    // The targets of the new links are reported to the notification clients as changed (#1825),
+    // the operators when their modification stamp changed.
+    ElementChangeReporter changeReporter;
+
+    // ACAPI_Element_SolidLink_Create answers APIERR_BADDATABASE (-2130313110) when the current
+    // database is not the floor plan (a section, for example), while the same links are created
+    // from the floor plan (#3090). So create them in the floor plan database whatever window is
+    // active, as RemoveSolidElementLinks does (#1566); the previous database is restored after the
+    // undoable command has finished, on every exit path.
+    API_DatabaseInfo previousDatabase = {};
+    bool databaseSwitched = false;
+    const GS::OnExit restoreDatabase ([&] () {
+        if (databaseSwitched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
+    SwitchCurrentDatabaseToFloorPlan (previousDatabase, databaseSwitched);
+
     ACAPI_CallUndoableCommand ("CreateSolidElementLinks", [&] () -> GSErrCode {
         for (const GS::ObjectState& link : solidLinks) {
             GS::ObjectState targetIdOs, operatorIdOs;
@@ -168,15 +189,21 @@ GS::ObjectState CreateSolidElementLinksCommand::Execute (const GS::ObjectState& 
                 flags = FlagsFromObjectState (flagsOs);
             }
 
+            changeReporter.Add (targetGuid);
+            changeReporter.Add (operatorGuid);
+
             const GSErrCode err = ACAPI_Element_SolidLink_Create (targetGuid, operatorGuid, operation, flags);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, SolidLinkCreateErrorMessage (err)));
             } else {
+                changeReporter.MarkChanged (targetGuid);
                 executionResults (CreateSuccessfulExecutionResult ());
             }
         }
         return NoError;
     });
+
+    changeReporter.Report ();
 
     return response;
 }
@@ -258,6 +285,10 @@ GS::ObjectState RemoveSolidElementLinksCommand::Execute (const GS::ObjectState& 
         }
     });
 
+    // The targets of the removed links are reported to the notification clients as changed (#1825),
+    // the operators when their modification stamp changed.
+    ElementChangeReporter changeReporter;
+
     const auto removeLinks = [&] () -> GSErrCode {
         for (const GS::ObjectState& link : solidLinks) {
             GS::ObjectState targetIdOs, operatorIdOs;
@@ -277,13 +308,18 @@ GS::ObjectState RemoveSolidElementLinksCommand::Execute (const GS::ObjectState& 
                 continue;
             }
 
+            changeReporter.Add (targetGuid);
+            changeReporter.Add (operatorGuid);
+
             const GSErrCode err = ACAPI_Element_SolidLink_Remove (targetGuid, operatorGuid);
             if (err != NoError && existedBefore && !SolidLinkExists (targetGuid, operatorGuid)) {
                 // The API reported an error but the link is gone: report what happened.
+                changeReporter.MarkChanged (targetGuid);
                 executionResults (CreateSuccessfulExecutionResult ());
             } else if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to remove solid element link."));
             } else {
+                changeReporter.MarkChanged (targetGuid);
                 executionResults (CreateSuccessfulExecutionResult ());
             }
         }
@@ -294,6 +330,7 @@ GS::ObjectState RemoveSolidElementLinksCommand::Execute (const GS::ObjectState& 
         removeLinks ();
     } else {
         ACAPI_CallUndoableCommand ("RemoveSolidElementLinks", removeLinks);
+        changeReporter.Report ();
     }
 
     return response;
@@ -326,28 +363,7 @@ GS::Optional<GS::UniString> CreateSolidOperationsCommand::GetInputParametersSche
             "operations": {
                 "type": "array",
                 "description": "The solid operations to run, each on two morphs. The target and the operator morph are replaced by the resulting morph.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "targetId": {
-                            "$ref": "#/ElementId",
-                            "description": "The target morph."
-                        },
-                        "operatorId": {
-                            "$ref": "#/ElementId",
-                            "description": "The operator morph."
-                        },
-                        "operation": {
-                            "$ref": "#/SolidOperationType"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "targetId",
-                        "operatorId",
-                        "operation"
-                    ]
-                }
+                "items": { "$ref": "#/SolidOperationCreationData" }
             }
         },
         "additionalProperties": false,
@@ -369,17 +385,7 @@ GS::Optional<GS::UniString> CreateSolidOperationsCommand::GetRawResponseSchema (
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elements": {
-                                    "$ref": "#/Elements",
-                                    "description": "The morphs created by the operation."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elements"
-                            ]
+                            "$ref": "#/SolidOperationResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -402,6 +408,10 @@ GS::ObjectState CreateSolidOperationsCommand::Execute (const GS::ObjectState& pa
 
     GS::ObjectState response;
     const auto& results = response.AddList<GS::ObjectState> ("results");
+
+    // The results are new elements; the target and operator morphs are reported to the notification
+    // clients (#1825) when the operation changed or deleted them.
+    ElementChangeReporter changeReporter;
 
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("CreateSolidOperations", [&] () -> GSErrCode {
         for (const GS::ObjectState& operationOs : operations) {
@@ -431,6 +441,9 @@ GS::ObjectState CreateSolidOperationsCommand::Execute (const GS::ObjectState& pa
                 continue;
             }
 
+            changeReporter.Add (targetGuid);
+            changeReporter.Add (operatorGuid);
+
             GS::Array<API_Guid> resultGuids;
             const GSErrCode err = ACAPI_Element_SolidOperation_Create (targetGuid, operatorGuid, operation, &resultGuids);
             if (err != NoError) {
@@ -447,6 +460,8 @@ GS::ObjectState CreateSolidOperationsCommand::Execute (const GS::ObjectState& pa
         }
         return NoError;
     });
+
+    changeReporter.Report ();
 
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to run the solid operations.");
@@ -510,6 +525,19 @@ GS::ObjectState GetSolidElementLinksCommand::Execute (const GS::ObjectState& par
 
     GS::ObjectState response;
     const auto& solidLinksAdder = response.AddList<GS::ObjectState> ("solidLinks");
+
+    // The solid links of the model are only listed in the floor plan database: from a section
+    // the targets and operators came back empty for elements whose links the floor plan lists
+    // (#3090). So read them there whatever window is active, as RemoveSolidElementLinks removes
+    // them (#1566), and put the previous database back on every exit path.
+    API_DatabaseInfo previousDatabase = {};
+    bool databaseSwitched = false;
+    const GS::OnExit restoreDatabase ([&] () {
+        if (databaseSwitched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
+    SwitchCurrentDatabaseToFloorPlan (previousDatabase, databaseSwitched);
 
     for (const GS::ObjectState& elemOs : elements) {
         const API_Guid elemGuid = GetGuidFromElementsArrayItem (elemOs);
@@ -610,11 +638,11 @@ GS::Optional<GS::UniString> TrimElementsCommand::GetInputParametersSchema () con
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The construction elements to trim. Without trimmingElement the roofs and shells among them do the trimming."
+                "description": "The construction elements to trim. Without trimmingElement the roofs and shells among them do the trimming: Archicad decides which roof or shell trims which element and with which trim type, and may trim the roofs and shells with each other, so not every element is necessarily trimmed by every roof or shell. The call reports no result per pair; read them back with GetElementTrims. For a known result, use trimmingElement and call the command once per roof or shell."
             },
             "trimmingElement": {
                 "$ref": "#/ElementId",
-                "description": "Optional. The roof or shell that trims every element in the list."
+                "description": "Optional. The roof or shell that trims every element in the list, with trimType."
             },
             "trimType": {
                 "$ref": "#/TrimType",
@@ -650,6 +678,13 @@ GS::ObjectState TrimElementsCommand::Execute (const GS::ObjectState& parameters,
     }
     const API_TrimTypeID trimType = TrimTypeFromString (trimTypeStr);
 
+    // The trimmed elements are reported to the notification clients as changed (#1825), the
+    // trimming element when its modification stamp changed.
+    ElementChangeReporter changeReporter (guids);
+    if (withElement) {
+        changeReporter.Add (GetGuidFromObjectState (trimmingOs));
+    }
+
     GSErrCode err = NoError;
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("TrimElements", [&] () -> GSErrCode {
         err = withElement
@@ -661,6 +696,12 @@ GS::ObjectState TrimElementsCommand::Execute (const GS::ObjectState& parameters,
         // The undo scope did not open (nested undoable command, teamwork state): the lambda never ran.
         err = undoErr;
     }
+    if (err == NoError) {
+        for (const API_Guid& guid : guids) {
+            changeReporter.MarkChanged (guid);
+        }
+    }
+    changeReporter.Report ();
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to trim the elements: every element must be a construction element and at least one roof or shell must take part.");
     }
@@ -684,22 +725,9 @@ GS::Optional<GS::UniString> RemoveElementTrimsCommand::GetInputParametersSchema 
         "properties": {
             "elementPairs": {
                 "type": "array",
-                "description": "The trimmed element and the roof or shell trimming it, per pair.",
+                "description": "The trimmed element and the roof or shell trimming it, per pair. The trimming connection between the two is removed: when they trim each other, both directions are removed.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "trimmingElementId": {
-                            "$ref": "#/ElementId"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "trimmingElementId"
-                    ]
+                    "$ref": "#/ElementTrimPair"
                 }
             },
             "dryRun": {
@@ -741,6 +769,9 @@ GS::ObjectState RemoveElementTrimsCommand::Execute (const GS::ObjectState& param
     GS::ObjectState response;
     AddDryRunField (response, dryRun);
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The elements whose trim was removed are reported to the notification clients as changed
+    // (#1825), the trimming elements when their modification stamp changed.
+    ElementChangeReporter changeReporter;
     const auto removeTrims = [&] () -> GSErrCode {
         for (const GS::ObjectState& pair : pairs) {
             GS::ObjectState elementOs, trimmingOs;
@@ -763,10 +794,13 @@ GS::ObjectState RemoveElementTrimsCommand::Execute (const GS::ObjectState& param
                 }
                 continue;
             }
+            changeReporter.Add (elementGuid);
+            changeReporter.Add (trimmingGuid);
             const GSErrCode err = ACAPI_Element_Trim_Remove (elementGuid, trimmingGuid);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to remove the trim."));
             } else {
+                changeReporter.MarkChanged (elementGuid);
                 executionResults (CreateSuccessfulExecutionResult ());
             }
         }
@@ -777,12 +811,196 @@ GS::ObjectState RemoveElementTrimsCommand::Execute (const GS::ObjectState& param
         return response;
     }
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("RemoveElementTrims", removeTrims);
+    changeReporter.Report ();
     if (undoErr != NoError) {
         // The undo scope did not open, so no pair was tried: say so once per pair,
         // keeping one result per input as the schema promises.
         for (USize i = 0; i < pairs.GetSize (); ++i) {
             executionResults (CreateFailedExecutionResult (undoErr, "Failed to open an undoable command; no trim was removed."));
         }
+    }
+    return response;
+}
+
+// Whether trimmed is trimmed by trimming (GetElementTrims' trimmedBy); err is set when the
+// trimming elements of trimmed cannot be read, and the answer is then false.
+static bool IsTrimmedBy (const API_Guid& trimmed, const API_Guid& trimming, GSErrCode& err)
+{
+    GS::Array<API_Guid> trimmingElements;
+    err = ACAPI_Element_Trim_GetTrimmingElements (trimmed, &trimmingElements);
+    return err == NoError && trimmingElements.Contains (trimming);
+}
+
+RemoveElementTrimDirectionCommand::RemoveElementTrimDirectionCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String RemoveElementTrimDirectionCommand::GetName () const
+{
+    return "RemoveElementTrimDirection";
+}
+
+GS::Optional<GS::UniString> RemoveElementTrimDirectionCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elementPairs": {
+                "type": "array",
+                "description": "Per pair, the trim of elementId by trimmingElementId is removed. When trimmingElementId is trimmed by elementId too (two roofs or shells trimming each other), that other direction is kept, with its trim type. The pairs are done in order, each on the trims the pairs before it left, so the two pairs of two roofs remove both directions.",
+                "items": {
+                    "$ref": "#/ElementTrimPair"
+                },
+                "minItems": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementPairs"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> RemoveElementTrimDirectionCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "executionResults": {
+                "$ref": "#/ExecutionResults",
+                "description": "One result for each input pair, in the order of the input. A pair whose element is not trimmed by its trimming element fails and changes nothing. When Archicad fails to remove a trim or to trim the kept direction again, the whole call is undone and every pair fails, the pair that failed with the reason."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "executionResults"
+        ]
+    })";
+}
+
+GS::ObjectState RemoveElementTrimDirectionCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> pairs;
+    parameters.Get ("elementPairs", pairs);
+
+    // One result per pair, filled in the undoable command below; a pair that is not reached keeps this one.
+    GS::Array<GS::ObjectState> results;
+    for (USize i = 0; i < pairs.GetSize (); ++i) {
+        results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Not tried: an earlier pair failed and the call was undone."));
+    }
+    GS::Array<UIndex> changedPairs;
+    GS::Optional<UIndex> failedPair;
+    // The elements whose trims change are reported to the notification clients as changed (#1825).
+    ElementChangeReporter changeReporter;
+
+    // The Archicad API only removes the trimming connection between two elements, both directions
+    // at once (ACAPI_Element_Trim_Remove), so the other direction is read first and trimmed again
+    // after the removal, with its trim type, in the same undo step. A step that fails returns its
+    // error from the command, which undoes every pair before it, so no pair is left with both
+    // directions removed.
+    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Remove Trim Direction", [&] () -> GSErrCode {
+        for (UIndex i = 0; i < pairs.GetSize (); ++i) {
+            GS::ObjectState elementOs, trimmingOs;
+            if (!pairs[i].Get ("elementId", elementOs) || !pairs[i].Get ("trimmingElementId", trimmingOs)) {
+                results[i] = CreateFailedExecutionResult (APIERR_BADPARS, "elementId or trimmingElementId is missing. Nothing was changed for this pair.");
+                continue;
+            }
+            const API_Guid elementGuid = GetGuidFromObjectState (elementOs);
+            const API_Guid trimmingGuid = GetGuidFromObjectState (trimmingOs);
+            if (elementGuid == trimmingGuid) {
+                results[i] = CreateFailedExecutionResult (APIERR_BADPARS, "elementId and trimmingElementId are the same element. Nothing was changed for this pair.");
+                continue;
+            }
+
+            // The pair is read on the trims the pairs before it left.
+            GSErrCode err = NoError;
+            if (!IsTrimmedBy (elementGuid, trimmingGuid, err)) {
+                results[i] = err != NoError
+                    ? CreateFailedExecutionResult (err, "Failed to read the trims of the element. Nothing was changed for this pair.")
+                    : CreateFailedExecutionResult (APIERR_BADPARS, "The element is not trimmed by the trimming element. Nothing was changed for this pair.");
+                continue;
+            }
+            // The other direction: the trimming element trimmed by the element. Reading it can only
+            // fail for an element that is not a construction element, which then trims nothing.
+            GSErrCode reverseErr = NoError;
+            const bool keepReverse = IsTrimmedBy (trimmingGuid, elementGuid, reverseErr);
+            API_TrimTypeID reverseTrimType = APITrim_KeepInside;
+            if (keepReverse) {
+                err = ACAPI_Element_Trim_GetTrimType (trimmingGuid, elementGuid, &reverseTrimType);
+                if (err != NoError) {
+                    results[i] = CreateFailedExecutionResult (err, "Failed to read the trim type of the direction to keep (the trimming element trimmed by the element). Nothing was changed for this pair.");
+                    continue;
+                }
+            }
+
+            changeReporter.Add (elementGuid);
+            changeReporter.Add (trimmingGuid);
+            const auto fail = [&] (GSErrCode failErr, const GS::UniString& message) -> GSErrCode {
+                results[i] = CreateFailedExecutionResult (failErr, message + " The call was undone, so no trim was changed.");
+                failedPair = i;
+                return failErr;
+            };
+
+            err = ACAPI_Element_Trim_Remove (elementGuid, trimmingGuid);
+            if (err != NoError) {
+                return fail (err, "Failed to remove the trim.");
+            }
+            if (keepReverse) {
+                err = ACAPI_Element_Trim_ElementsWith ({ trimmingGuid }, elementGuid, reverseTrimType);
+                if (err != NoError) {
+                    return fail (err, "Failed to trim the trimming element with the element again (the direction to keep).");
+                }
+            }
+
+            // Read back: the removed direction is gone and the kept one is there, with its trim type.
+            const bool stillTrimmed = IsTrimmedBy (elementGuid, trimmingGuid, err);
+            if (err != NoError || stillTrimmed) {
+                return fail (err != NoError ? err : APIERR_GENERAL, err != NoError
+                    ? GS::UniString ("Failed to read the trims of the element back.")
+                    : GS::UniString ("Archicad trimmed the element with the trimming element again when the other direction was trimmed."));
+            }
+            if (keepReverse) {
+                if (!IsTrimmedBy (trimmingGuid, elementGuid, err)) {
+                    return fail (err != NoError ? err : APIERR_GENERAL, "The trimming element is not trimmed by the element after it was trimmed again.");
+                }
+                API_TrimTypeID keptTrimType = APITrim_No;
+                err = ACAPI_Element_Trim_GetTrimType (trimmingGuid, elementGuid, &keptTrimType);
+                if (err != NoError || keptTrimType != reverseTrimType) {
+                    return fail (err != NoError ? err : APIERR_GENERAL, "The kept direction did not keep its trim type " + TrimTypeToString (reverseTrimType) + ".");
+                }
+            }
+            results[i] = CreateSuccessfulExecutionResult ();
+            changedPairs.Push (i);
+        }
+        return NoError;
+    });
+
+    if (failedPair.HasValue ()) {
+        // Every pair changed before the failing one was undone with it.
+        for (UIndex i : changedPairs) {
+            results[i] = CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Undone: the pair at index %u failed, so the whole call was undone.", static_cast<unsigned int> (*failedPair)));
+        }
+    } else if (undoErr != NoError) {
+        // The undo scope did not open (nested undoable command, teamwork state): no pair was tried.
+        for (UIndex i = 0; i < results.GetSize (); ++i) {
+            results[i] = CreateFailedExecutionResult (undoErr, "Failed to open an undoable command; no trim was changed.");
+        }
+    } else {
+        for (UIndex i : changedPairs) {
+            GS::ObjectState elementOs, trimmingOs;
+            pairs[i].Get ("elementId", elementOs);
+            pairs[i].Get ("trimmingElementId", trimmingOs);
+            changeReporter.MarkChanged (GetGuidFromObjectState (elementOs));
+            changeReporter.MarkChanged (GetGuidFromObjectState (trimmingOs));
+        }
+    }
+    changeReporter.Report ();
+
+    GS::ObjectState response;
+    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    for (const GS::ObjectState& result : results) {
+        executionResults (result);
     }
     return response;
 }
@@ -936,6 +1154,10 @@ GS::ObjectState MergeElementsCommand::Execute (const GS::ObjectState& parameters
 
     // The element types are not filtered here: the API reports the ones it cannot merge
     // (APIERR_BADELEMENTTYPE), and which types it accepts is not documented.
+    // The merged elements are reported to the notification clients as changed (#1825), the
+    // others when their modification stamp changed.
+    ElementChangeReporter changeReporter (guids);
+
     GSErrCode err = NoError;
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("MergeElements", [&] () -> GSErrCode {
         err = ACAPI_Element_Merge_Elements (guids);
@@ -946,6 +1168,7 @@ GS::ObjectState MergeElementsCommand::Execute (const GS::ObjectState& parameters
         err = undoErr;
     }
     if (err != NoError) {
+        changeReporter.Report ();
         return CreateFailedExecutionResult (err, "Failed to merge the elements: every element must be an existing construction element of the current database.");
     }
 
@@ -960,13 +1183,12 @@ GS::ObjectState MergeElementsCommand::Execute (const GS::ObjectState& parameters
         for (const API_Guid& m : merged) {
             if (m != guid && guids.Contains (m)) {
                 anyMerged = true;
+                changeReporter.MarkChanged (guid);
                 break;
             }
         }
-        if (anyMerged) {
-            break;
-        }
     }
+    changeReporter.Report ();
     if (!anyMerged) {
         return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad reported no error, but no merge was established between the given elements (GetMergedElements reads none). Archicad decides which elements and type combinations it merges.");
     }
@@ -992,20 +1214,7 @@ GS::Optional<GS::UniString> UnmergeElementsCommand::GetInputParametersSchema () 
                 "type": "array",
                 "description": "The pairs of merged elements to separate. The order within a pair does not matter.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId1": {
-                            "$ref": "#/ElementId"
-                        },
-                        "elementId2": {
-                            "$ref": "#/ElementId"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId1",
-                        "elementId2"
-                    ]
+                    "$ref": "#/ElementUnmergePair"
                 }
             }
         },
@@ -1038,6 +1247,8 @@ GS::ObjectState UnmergeElementsCommand::Execute (const GS::ObjectState& paramete
     parameters.Get ("elementPairs", pairs);
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The separated elements are reported to the notification clients as changed (#1825).
+    ElementChangeReporter changeReporter;
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("UnmergeElements", [&] () -> GSErrCode {
         for (const GS::ObjectState& pair : pairs) {
             GS::ObjectState element1Os, element2Os;
@@ -1045,15 +1256,22 @@ GS::ObjectState UnmergeElementsCommand::Execute (const GS::ObjectState& paramete
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId1 or elementId2 is missing."));
                 continue;
             }
-            const GSErrCode err = ACAPI_Element_Merge_Remove (GetGuidFromObjectState (element1Os), GetGuidFromObjectState (element2Os));
+            const API_Guid element1Guid = GetGuidFromObjectState (element1Os);
+            const API_Guid element2Guid = GetGuidFromObjectState (element2Os);
+            changeReporter.Add (element1Guid);
+            changeReporter.Add (element2Guid);
+            const GSErrCode err = ACAPI_Element_Merge_Remove (element1Guid, element2Guid);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to remove the merge between the elements."));
             } else {
+                changeReporter.MarkChanged (element1Guid);
+                changeReporter.MarkChanged (element2Guid);
                 executionResults (CreateSuccessfulExecutionResult ());
             }
         }
         return NoError;
     });
+    changeReporter.Report ();
     if (undoErr != NoError) {
         // The undo scope did not open, so no pair was tried: say so once per pair,
         // keeping one result per input as the schema promises.

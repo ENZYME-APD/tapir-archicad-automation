@@ -11,6 +11,7 @@ from __future__ import annotations
 import getpass
 import json
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -42,7 +43,29 @@ def describe(ac: dict) -> str:
     except RuntimeError as exc:
         loaded = str(exc)
     template = ac["blankTemplate"] or "NO TEMPLATE FOUND"
-    return f"  Archicad {ac['version']}: {ac['archicadExe']}\n    template: {template}\n    your Tapir: {loaded}"
+    return f"  Archicad {r.ac_id(ac)}: {ac['archicadExe']}\n    template: {template}\n    your Tapir: {loaded}"
+
+
+def pick_template(ac: dict, stored: str, yes: bool) -> str:
+    """The template to save for this Archicad: the one setup found (and printed above), unless runner.json holds
+    another one the tester keeps. Setup's own earlier pick and a file that is gone follow the found one without a
+    question; any other differing template is asked about, the found one first, so the window never shows one
+    template while runner.json keeps another (#3786). Run with --yes, a person's own choice stays."""
+    found = ac["blankTemplate"]
+    if not stored or Path(stored) == Path(found):
+        return found
+    version = ac["version"]
+    if r.template_follows(dict(ac, blankTemplate=stored)):
+        why = "no longer exists" if r.template_gone({"blankTemplate": stored}) else "was the runner's own earlier pick"
+        print(f"  Archicad {version}: the template changes to {Path(found).name}, its stock template; "
+              f"the saved one, {stored}, {why}.")
+        return found
+    print(f"  Archicad {version}: runner.json has the template\n      {stored}\n"
+          f"    and the template found now is\n      {found}")
+    if not yes and ask_yes(f"  Use the template found now for Archicad {version}?", True, yes):
+        return found
+    print(f"  Archicad {version}: keeps {Path(stored).name}.")
+    return stored
 
 
 def token_step(cfg: dict, yes: bool) -> str:
@@ -85,6 +108,21 @@ def logon_task(script: Path, config: Path) -> None:
     subprocess.run(["schtasks", "/create", "/f", "/tn", "TapirTestRunner", "/sc", "onlogon", "/tr", command], check=True)
 
 
+LAUNCH_AGENT = Path.home() / "Library" / "LaunchAgents" / "com.enzyme-apd.tapir-test-runner.plist"
+
+
+def launch_agent_plist(python: str, script: Path, config: Path) -> dict:
+    """The launch agent that opens the runner's window when the tester logs in to macOS."""
+    return {"Label": LAUNCH_AGENT.stem, "ProgramArguments": [python, str(script), "gui", "--config", str(config)],
+            "RunAtLoad": True, "WorkingDirectory": str(script.parent)}
+
+
+def login_agent(script: Path, config: Path) -> None:
+    LAUNCH_AGENT.parent.mkdir(parents=True, exist_ok=True)
+    with LAUNCH_AGENT.open("wb") as file:
+        plistlib.dump(launch_agent_plist(sys.executable, script, config), file)
+
+
 def install_skill() -> Path:
     target = Path.home() / ".claude" / "skills" / "tapir-pr-test"
     target.mkdir(parents=True, exist_ok=True)
@@ -103,19 +141,24 @@ def run(config_path: Path | str, yes: bool, claude_skill: bool) -> int:
 
     found = host.find_archicads()
     if not found:
-        sys.exit(f"no Archicad found under {host.GRAPHISOFT_FOLDER}")
+        sys.exit(f"no Archicad found in {host.ARCHICAD_SEARCH}")
     print("Archicads on this computer:")
     for ac in found:
         print(describe(ac))
     usable = [a for a in found if a["blankTemplate"]]
-    chosen = ask("Which versions should the runner test? (comma-separated)",
-                 ",".join(a["version"] for a in usable), yes).replace(" ", "").split(",")
-    previous = {str(a["version"]): a for a in cfg.get("archicads", [])}
+    # "30", or "30 INT" and "30 GER" for one version in two languages (#4003); "30" picks both of those
+    chosen = {" ".join(c.upper().split()) for c in
+              ask("Which versions should the runner test? (comma-separated)",
+                  ", ".join(r.ac_id(a) for a in usable), yes).split(",")}
+    previous = {r.ac_id(a): a for a in cfg.get("archicads", [])}
     archicads = []
     for ac in usable:
-        if ac["version"] in chosen:
+        if ac["version"] in chosen or r.ac_id(ac) in chosen:
             entry = dict(ac, startTimeout=300, quitTimeout=180)
-            entry.update({k: v for k, v in previous.get(ac["version"], {}).items() if k not in ("archicadExe",)})
+            # an entry setup wrote before, with or without the language this Archicad now has
+            before = previous.get(r.ac_id(ac)) or (previous.get(ac["version"]) if not ac.get("language") else None)
+            entry.update({k: v for k, v in (before or {}).items() if k not in ("archicadExe", "language")})
+            entry["blankTemplate"] = pick_template(ac, entry.get("blankTemplate") or "", yes)
             try:
                 swap = [] if entry.get("addonFile") else host.addon_list(ac).swap_files()
             except RuntimeError:
@@ -151,6 +194,9 @@ def run(config_path: Path | str, yes: bool, claude_skill: bool) -> int:
     if os.name == "nt" and ask_yes("Open the runner's window every time you log on to Windows?", False, yes):
         logon_task(script, config_path)
         print("  added the 'TapirTestRunner' task (remove it with: schtasks /delete /tn TapirTestRunner)")
+    if r.MACOS and ask_yes("Open the runner's window every time you log in to macOS?", LAUNCH_AGENT.exists(), yes):
+        login_agent(script, config_path)
+        print(f"  added {LAUNCH_AGENT} (remove that file to stop it)")
     if claude_skill or ask_yes("Install the Claude Code skill, so Claude can test pull requests with it?", False, yes):
         print(f"  installed {install_skill()}")
 

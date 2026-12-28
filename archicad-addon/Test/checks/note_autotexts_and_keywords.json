@@ -1,0 +1,238 @@
+{
+  "title": "GetNoteAutotexts lists the note autotexts of dimension types (an empty list of element types means the autotext is available for every element), defaults to Linear and refuses dimensionAppearance for another owner, GetNoteAutoTextKeywords gives a keyword for each id it lists, and the autotexts come in ascending order of autotextId",
+  "minTapir": "1.8.0",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "the note autotexts of a Dimension (Linear by default)",
+      "command": "GetNoteAutotexts",
+      "creates": false,
+      "stopOnFail": true,
+      "save": {
+        "linear0": "noteAutotexts",
+        "id0": "noteAutotexts[0].autotextId"
+      },
+      "params": {
+        "noteOwnerType": "Dimension"
+      },
+      "expect": [
+        {
+          "path": "noteAutotexts[0].autotextId",
+          "exists": true,
+          "name": "a Dimension note has at least one autotext"
+        },
+        {
+          "path": "noteAutotexts[0].elementTypes",
+          "exists": true,
+          "name": "each with its list of element types (empty: available for every element)"
+        }
+      ]
+    },
+    {
+      "id": "the same, asked for Linear",
+      "command": "GetNoteAutotexts",
+      "creates": false,
+      "params": {
+        "noteOwnerType": "Dimension",
+        "dimensionAppearance": "Linear"
+      },
+      "expect": [
+        {
+          "path": "noteAutotexts",
+          "eq": "${linear0}",
+          "name": "the default is Linear: the same autotexts, in the same order"
+        }
+      ]
+    },
+    {
+      "id": "the other dimension appearances",
+      "command": "GetNoteAutotexts",
+      "creates": false,
+      "params": {
+        "noteOwnerType": "Dimension",
+        "dimensionAppearance": "Cumulative"
+      },
+      "expect": [
+        {
+          "path": "noteAutotexts[0].autotextId",
+          "exists": true,
+          "name": "Cumulative dimension notes have autotexts"
+        }
+      ]
+    },
+    {
+      "id": "Baseline",
+      "command": "GetNoteAutotexts",
+      "creates": false,
+      "params": {
+        "noteOwnerType": "Dimension",
+        "dimensionAppearance": "Baseline"
+      },
+      "expect": [
+        {
+          "path": "noteAutotexts[0].autotextId",
+          "exists": true,
+          "name": "Baseline dimension notes have autotexts"
+        }
+      ]
+    },
+    {
+      "id": "Elevation",
+      "command": "GetNoteAutotexts",
+      "creates": false,
+      "params": {
+        "noteOwnerType": "Dimension",
+        "dimensionAppearance": "Elevation"
+      },
+      "expect": [
+        {
+          "path": "noteAutotexts[0].autotextId",
+          "exists": true,
+          "name": "Elevation dimension notes have autotexts"
+        }
+      ]
+    },
+    {
+      "id": "the note autotexts of a RadialDimension",
+      "command": "GetNoteAutotexts",
+      "creates": false,
+      "params": {
+        "noteOwnerType": "RadialDimension"
+      },
+      "expect": [
+        {
+          "path": "noteAutotexts[0].autotextId",
+          "exists": true,
+          "name": "a RadialDimension note has autotexts"
+        }
+      ]
+    },
+    {
+      "id": "[an appearance for an owner that is no Dimension]",
+      "command": "GetNoteAutotexts",
+      "creates": false,
+      "params": {
+        "noteOwnerType": "RadialDimension",
+        "dimensionAppearance": "Linear"
+      },
+      "expect": [
+        {
+          "path": "error.code",
+          "exists": true,
+          "name": "refused"
+        },
+        {
+          "path": "error.message",
+          "contains": "only allowed when noteOwnerType is 'Dimension'",
+          "name": "and says why"
+        },
+        {
+          "path": "noteAutotexts",
+          "exists": false,
+          "name": "no autotexts answered"
+        }
+      ]
+    },
+    {
+      "id": "the keyword of the first autotext of a Dimension",
+      "command": "GetNoteAutoTextKeywords",
+      "creates": false,
+      "params": {
+        "autoTextIds": [
+          "${id0}"
+        ]
+      },
+      "expect": [
+        {
+          "path": "keywords",
+          "len": 1,
+          "name": "one result per id"
+        },
+        {
+          "path": "keywords[0].keyword",
+          "exists": true,
+          "name": "a keyword for the autotext"
+        }
+      ]
+    },
+    {
+      "id": "Elevation: the first two autotexts, in ascending order of autotextId",
+      "command": "GetNoteAutotexts",
+      "creates": false,
+      "save": {
+        "e0": "noteAutotexts[0].autotextId",
+        "e1": "noteAutotexts[1].autotextId"
+      },
+      "params": {
+        "noteOwnerType": "Dimension",
+        "dimensionAppearance": "Elevation"
+      },
+      "expect": [
+        {
+          "path": "noteAutotexts[0].elementTypes",
+          "exists": true,
+          "name": "the first with its list of element types"
+        },
+        {
+          "expr": "${e1} - ${e0}",
+          "gt": 0,
+          "name": "in ascending order of autotextId"
+        }
+      ]
+    },
+    {
+      "id": "the keywords of those two autotexts",
+      "command": "GetNoteAutoTextKeywords",
+      "creates": false,
+      "save": {
+        "kwE0": "keywords[0].keyword"
+      },
+      "params": {
+        "autoTextIds": [
+          "${e0}",
+          "${e1}"
+        ]
+      },
+      "expect": [
+        {
+          "path": "keywords",
+          "len": 2,
+          "name": "one result per id, in order"
+        },
+        {
+          "path": "keywords[0].keyword",
+          "exists": true,
+          "name": "a keyword for the first autotext"
+        },
+        {
+          "path": "keywords[1].keyword",
+          "exists": true,
+          "name": "a keyword for the second autotext"
+        },
+        {
+          "path": "keywords[1].keyword",
+          "ne": "${kwE0}",
+          "name": "a different keyword for each autotext"
+        }
+      ]
+    },
+    {
+      "id": "the keywords in the order the ids are given",
+      "command": "GetNoteAutoTextKeywords",
+      "creates": false,
+      "params": {
+        "autoTextIds": [
+          "${e1}",
+          "${e0}"
+        ]
+      },
+      "expect": [
+        {
+          "path": "keywords[1].keyword",
+          "eq": "${kwE0}",
+          "name": "the keyword of the first autotext, now second"
+        }
+      ]
+    }
+  ]
+}

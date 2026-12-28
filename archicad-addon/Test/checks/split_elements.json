@@ -1,0 +1,109 @@
+{
+  "title": "SplitElements cuts a wall and a slab along a line into parts that keep their settings, and reports an uncut, an unsupported and a missing element",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "walls x 700..706 and x 710..714",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 706, "y": 700 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": { "x": 710, "y": 710 }, "endCoordinate": { "x": 714, "y": 710 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid" }
+    },
+    {
+      "id": "slab x 720..726, y 700..705",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          { "level": 0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 720, "y": 700 }, { "x": 726, "y": 700 }, { "x": 726, "y": 705 }, { "x": 720, "y": 705 } ] }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "a column, which cannot be split",
+      "command": "CreateColumns",
+      "params": { "columnsData": [ { "coordinates": { "x": 730, "y": 700, "z": 0 }, "height": 3.0 } ] },
+      "save": { "col": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "split along x = 702: the wall is cut, the other wall is not crossed, a nonexistent guid is an error",
+      "command": "SplitElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${w1}" } },
+          { "elementId": { "guid": "${w2}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ],
+        "line": { "begin": { "x": 702, "y": 690 }, "end": { "x": 702, "y": 710 } }
+      },
+      "save": { "w1Copy": "results[0].elements[1].elementId.guid" },
+      "expect": [
+        { "path": "results", "len": 3, "name": "one result per element" },
+        { "path": "results[0].elements", "len": 2, "name": "the wall: two parts, the original first" },
+        { "path": "results[0].elements[0].elementId.guid", "eq": "${w1}", "name": "the first part is the original wall" },
+        { "path": "results[1].notCut", "eq": true, "name": "the other wall is not crossed by the line" },
+        { "path": "results[2].error", "exists": true, "name": "unknown element: an error item" }
+      ]
+    },
+    {
+      "id": "split along x = 722: the slab is cut, the column is refused",
+      "command": "SplitElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${s1}" } }, { "elementId": { "guid": "${col}" } } ],
+        "line": { "begin": { "x": 722, "y": 690 }, "end": { "x": 722, "y": 710 } }
+      },
+      "save": { "s1Copy": "results[0].elements[1].elementId.guid" },
+      "expect": [
+        { "path": "results", "len": 2, "name": "one result per element" },
+        { "path": "results[0].elements", "len": 2, "name": "the slab: two parts" },
+        { "path": "results[0].elements[0].elementId.guid", "eq": "${s1}", "name": "the first part is the original slab" },
+        { "path": "results[1].error.message", "contains": "Column", "name": "the column is an error that names its type" }
+      ]
+    },
+    {
+      "id": "walls read back: the original keeps the part from its begin point, the copy gets the rest",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w1Copy}" } }, { "elementId": { "guid": "${w2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 700.0, "name": "original wall: still begins at x = 700" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 702.0, "name": "original wall: now ends on the split line" },
+        { "path": "detailsOfElements[1].type", "eq": "Wall", "name": "the copy is a wall" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 702.0, "name": "copy: begins on the split line" },
+        { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 706.0, "name": "copy: ends where the original ended" },
+        { "path": "detailsOfElements[1].details.height", "approx": 3.0, "name": "copy keeps the settings: height" },
+        { "path": "detailsOfElements[2].details.endCoordinate.x", "approx": 714.0, "name": "uncut wall: unchanged" }
+      ]
+    },
+    {
+      "id": "slab parts read back with their plan boxes",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } }, { "elementId": { "guid": "${s1Copy}" } } ] },
+      "expect": [
+        { "path": "boundingBoxes2D[0].boundingBox2D.xMin", "approx": 722.0, "name": "original slab: keeps the larger piece, x 722..726" },
+        { "path": "boundingBoxes2D[0].boundingBox2D.xMax", "approx": 726.0 },
+        { "path": "boundingBoxes2D[1].boundingBox2D.xMin", "approx": 720.0, "name": "slab copy: the smaller piece, x 720..722" },
+        { "path": "boundingBoxes2D[1].boundingBox2D.xMax", "approx": 722.0 },
+        { "path": "boundingBoxes2D[1].boundingBox2D.yMax", "approx": 705.0, "name": "slab copy: full depth in Y" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${w1Copy}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s1Copy}" } } ] } }
+  ]
+}

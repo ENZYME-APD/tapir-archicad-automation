@@ -8,6 +8,7 @@
 // ElementCommands.cpp - it writes into a collector that is only set while the decomposition runs.
 struct DrawingPrimitiveCollectorContext {
     GS::Array<GS::ObjectState> primitives;
+    GS::Array<GS::UniString>   texts;
 
     struct CachedAttributeGuid {
         API_AttrTypeID     typeID;
@@ -72,16 +73,6 @@ static const char* PrimitiveTypeToString (API_PrimTypeID typeID)
     }
 }
 
-static const char* RenovationStatusToString (API_RenovationStatusType status)
-{
-    switch (status) {
-        case API_ExistingStatus:   return "Existing";
-        case API_NewStatus:        return "New";
-        case API_DemolishedStatus: return "Demolished";
-        default:                   return "Undefined";
-    }
-}
-
 static GS::ObjectState CreatePrimitiveHeadObjectState (const API_Prim_Head& head, DrawingPrimitiveCollectorContext& ctx)
 {
     GS::ObjectState os ("type", PrimitiveTypeToString (head.typeID));
@@ -112,8 +103,23 @@ static void AddCoordinatesToList (const ListAdder& list, const API_Coord* coords
     }
 }
 
+// par3 of a PLine or Poly primitive (APIdefs_Callback.h, ShapePrimsProc). The array is read 0 based,
+// as the memo's parcs is; its begIndex and endIndex are 1 based vertex indices, made 0 based by
+// CreatePolyArcObjectState.
+static void AddArcsToObjectState (GS::ObjectState& os, const void* par3, Int32 nArcs)
+{
+    const auto* arcs = static_cast<const API_PolyArc*> (par3);
+    if (arcs == nullptr || nArcs <= 0)
+        return;
+
+    const auto& arcList = os.AddList<GS::ObjectState> ("arcs");
+    for (Int32 i = 0; i < nArcs; ++i) {
+        arcList (CreatePolyArcObjectState (arcs[i]));
+    }
+}
+
 static GSErrCode CollectDrawingPrimitives (const API_PrimElement* primElem,
-                                           const void* par1, const void* par2, const void* /*par3*/)
+                                           const void* par1, const void* par2, const void* par3)
 {
     if (tl_drawingPrimitiveCtx == nullptr || primElem == nullptr)
         return NoError;
@@ -163,8 +169,13 @@ static GSErrCode CollectDrawingPrimitives (const API_PrimElement* primElem,
             os.Add ("angle", text.angle);
             os.Add ("widthFactor", text.widthFactor);
             os.Add ("charSpaceFactor", text.charSpaceFactor);
-            // The text content is not read: nothing in this add-on confirms what par1 carries
-            // for a text primitive, and a wrong guess would crash Archicad.
+            // par2 is the content as a null terminated UniChar string, read as the DevKit's
+            // Element_Test example (Dumper.cpp) reads it; par1 is not read.
+            if (par2 != nullptr) {
+                const GS::UniString content (static_cast<const GS::UniChar::Layout*> (par2));
+                os.Add ("content", content);
+                ctx.texts.Push (content);
+            }
             break;
         }
         case API_PrimPLineID: {
@@ -175,8 +186,14 @@ static GSErrCode CollectDrawingPrimitives (const API_PrimElement* primElem,
             os.Add ("nCoords", pline.nCoords);
             os.Add ("nArcs", pline.nArcs);
             os.Add ("penWeight", pline.penWeight);
-            // The vertices are not read: nothing in this add-on confirms how par1 is indexed for
-            // a polyline primitive, and a wrong guess would read past the array.
+            // par1 is the vertices, 1 based as for a Poly (the DevKit's Element_Test example,
+            // PrimElem::DrawPolyline, skips the first entry too); par3 is the arcs.
+            const auto* coords = static_cast<const API_Coord*> (par1);
+            if (coords != nullptr && pline.nCoords > 0) {
+                const auto& coordinates = os.AddList<GS::ObjectState> ("coordinates");
+                AddCoordinatesToList (coordinates, coords, 1, pline.nCoords);
+            }
+            AddArcsToObjectState (os, par3, pline.nArcs);
             break;
         }
         case API_PrimTriID: {
@@ -222,6 +239,7 @@ static GSErrCode CollectDrawingPrimitives (const API_PrimElement* primElem,
                     begIndex = endIndex + 1;
                 }
             }
+            AddArcsToObjectState (os, par3, poly.nArcs);
             break;
         }
         case API_PrimPictID: {
@@ -288,10 +306,38 @@ static GSErrCode GetDrawingPrimitives (const API_Elem_Head& elemHead, DrawingPri
     params.polygon    = nullptr;
 
 #if defined(ServerMainVers_2700)
-    return ACAPI_DrawingPrimitive_ShapePrimsExt (elemHead, CollectDrawingPrimitives, &params);
+    GSErrCode err = ACAPI_DrawingPrimitive_ShapePrimsExt (elemHead, CollectDrawingPrimitives, &params);
 #else
-    return ACAPI_Element_ShapePrimsExt (elemHead, CollectDrawingPrimitives, &params);
+    GSErrCode err = ACAPI_Element_ShapePrimsExt (elemHead, CollectDrawingPrimitives, &params);
 #endif
+    if (err != NoError || GetElemTypeId (elemHead) != API_ZoneID || !ctx.texts.IsEmpty ()) {
+        return err;
+    }
+
+    // Archicad 25 and 26 draw a zone with its stamp. Archicad 29 and 30 draw only the zone's fills and
+    // lines, with no text primitive (also in German Archicad 30, #3759 and #3814), and the stamp object
+    // (stampGuid) draws nothing of its own. The stamp's library part, drawn with the zone's parameters
+    // as on the floor plan, gives its texts with their values filled in (#2803), so they are added to
+    // the texts list. Its primitives are not added: Archicad gives them in the coordinates of the
+    // library part, not of the floor plan. A zone has no texts other than its stamp's, so the stamp is
+    // drawn only when the zone's own drawing had none.
+    API_Element zone = {};
+    zone.header.guid = elemHead.guid;
+    err = ACAPI_Element_Get (&zone);
+    if (err != NoError || zone.zone.libInd <= 0) {
+        return err;
+    }
+    DrawingPrimitiveCollectorContext stampCtx;
+    tl_drawingPrimitiveCtx = &stampCtx;
+#if defined(ServerMainVers_2700)
+    err = ACAPI_LibraryPart_ShapePrims (zone.zone.libInd, elemHead.guid, APIGdl_FromFloor, CollectDrawingPrimitives);
+#else
+    err = ACAPI_LibPart_ShapePrims (zone.zone.libInd, elemHead.guid, APIGdl_FromFloor, CollectDrawingPrimitives);
+#endif
+    if (err == NoError) {
+        ctx.texts.Append (stampCtx.texts);
+    }
+    return err;
 }
 
 static GSErrCode GetStoryControlPrimitives (API_DatabaseUnId& databaseUnId, DrawingPrimitiveCollectorContext& ctx)
@@ -302,213 +348,23 @@ static GSErrCode GetStoryControlPrimitives (API_DatabaseUnId& databaseUnId, Draw
     return ACAPI_DrawingPrimitive_DrawStoryControl (&databaseUnId, CollectDrawingPrimitives);
 }
 
-// The schema of one item of the primitives list, shared by the commands of this file.
-static const char* DrawingPrimitiveSchema = R"({
-    "type": "object",
-    "properties": {
-        "type": {
-            "type": "string",
-            "description": "The API_PrimTypeID name without its API_Prim prefix and ID suffix.",
-            "enum": [
-                "Point", "Line", "Arc", "Text", "PLine", "Tri", "Poly", "Pict",
-                "Ctrl_Beg", "Ctrl_HatchBorderBeg", "Ctrl_HatchBorderEnd", "Ctrl_HatchLinesBeg", "Ctrl_HatchLinesEnd",
-                "Ctrl_HoledimLinesBeg", "Ctrl_HoledimLinesEnd", "Ctrl_ArrowBeg", "Ctrl_ArrowEnd", "Ctrl_ElementRef", "Ctrl_End",
-                "Ctrl_PlacedBorderBeg", "Ctrl_PlacedBorderEnd", "Ctrl_TextBeg", "Ctrl_TextEnd", "Ctrl_CWallPanelBeg", "Ctrl_CWallPanelEnd",
-                "Ctrl_BackgroundFillBeg", "Ctrl_BackgroundFillEnd", "Ctrl_FrameBeg", "Ctrl_FrameEnd", "Unknown"
-            ]
-        },
-        "layer": {
-            "$ref": "#/AttributeIdArrayItem",
-            "description": "The layer of the element."
-        },
-        "pen": {
-            "type": "integer",
-            "description": "The pen index of the primitive."
-        },
-        "drwIndex": {
-            "type": "integer"
-        },
-        "renovationStatus": {
-            "type": "string",
-            "enum": ["Undefined", "Existing", "New", "Demolished"]
-        },
-        "lineType": {
-            "$ref": "#/AttributeIdArrayItem",
-            "description": "Line, Arc, PLine, Tri and Poly: the line type."
-        },
-        "determination": {
-            "type": "integer",
-            "description": "How the type of the line or fill is determined (origin, inner line, contour line)."
-        },
-        "penWeight": {
-            "type": "number"
-        },
-        "solid": {
-            "type": "boolean"
-        },
-        "loc": {
-            "$ref": "#/Coordinate2D",
-            "description": "Point: the location. Text: the left baseline position."
-        },
-        "c1": {
-            "$ref": "#/Coordinate2D"
-        },
-        "c2": {
-            "$ref": "#/Coordinate2D"
-        },
-        "whole": {
-            "type": "boolean"
-        },
-        "reflected": {
-            "type": "boolean",
-            "description": "The arc goes clockwise."
-        },
-        "orig": {
-            "$ref": "#/Coordinate2D"
-        },
-        "r": {
-            "type": "number"
-        },
-        "begAng": {
-            "type": "number"
-        },
-        "endAng": {
-            "type": "number"
-        },
-        "angle": {
-            "type": "number"
-        },
-        "ratio": {
-            "type": "number"
-        },
-        "font": {
-            "type": "integer"
-        },
-        "faceBits": {
-            "type": "integer"
-        },
-        "effectBits": {
-            "type": "integer"
-        },
-        "anchor": {
-            "type": "string"
-        },
-        "just": {
-            "type": "string"
-        },
-        "heightMM": {
-            "type": "number"
-        },
-        "widthMM": {
-            "type": "number"
-        },
-        "widthFactor": {
-            "type": "number"
-        },
-        "charSpaceFactor": {
-            "type": "number"
-        },
-        "drawSegmentMode": {
-            "type": "integer"
-        },
-        "nCoords": {
-            "type": "integer"
-        },
-        "nSubPolys": {
-            "type": "integer"
-        },
-        "nArcs": {
-            "type": "integer",
-            "description": "The number of curved segments. Their geometry is not returned."
-        },
-        "useRgb": {
-            "type": "boolean"
-        },
-        "fillPen": {
-            "type": "integer"
-        },
-        "rgbColor": {
-            "type": "object",
-            "properties": {
-                "red": { "type": "number" },
-                "green": { "type": "number" },
-                "blue": { "type": "number" }
-            },
-            "additionalProperties": false,
-            "required": ["red", "green", "blue"]
-        },
-        "coordinates": {
-            "type": "array",
-            "description": "Tri: the three corners.",
-            "items": {
-                "$ref": "#/Coordinate2D"
-            }
-        },
-        "polygons": {
-            "type": "array",
-            "description": "Poly: the sub polygons, the first one is the outline, the others are holes.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "coordinates": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/Coordinate2D"
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["coordinates"]
-            }
-        },
-        "rotAngle": {
-            "type": "number"
-        },
-        "destBox": {
-            "type": "object",
-            "description": "Pict: the bounding box of the picture.",
-            "properties": {
-                "xMin": { "type": "number" },
-                "yMin": { "type": "number" },
-                "xMax": { "type": "number" },
-                "yMax": { "type": "number" }
-            },
-            "additionalProperties": false,
-            "required": ["xMin", "yMin", "xMax", "yMax"]
-        },
-        "hatchBorder": {
-            "type": "object",
-            "description": "Ctrl_HatchBorderBeg: the fill that follows.",
-            "properties": {
-                "doFrame": { "type": "boolean" },
-                "fill": { "$ref": "#/AttributeIdArrayItem" },
-                "fillPen": { "type": "integer" },
-                "fillbkgPen": { "type": "integer" },
-                "determination": { "type": "integer" }
-            },
-            "additionalProperties": false,
-            "required": ["doFrame", "fillPen", "fillbkgPen", "determination"]
-        },
-        "referencedElement": {
-            "type": "object",
-            "description": "Ctrl_ElementRef: the element the item refers to. The drawing of a Wall ends with one such item for each Window and Door in it.",
-            "properties": {
-                "elementId": { "$ref": "#/ElementId" },
-                "type": { "$ref": "#/ElementType" },
-                "drwIndex": { "type": "integer", "description": "The drawing order index of the referenced element." }
-            },
-            "additionalProperties": false,
-            "required": ["elementId", "type", "drwIndex"]
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "type",
-        "pen",
-        "drwIndex",
-        "renovationStatus"
-    ]
-})";
+// The schema of one item of the primitives lists of this file is DrawingPrimitive in CommonSchemaDefinitions.json.
+
+// One item of drawingPrimitivesOfElements and shapePrimitivesOfElements, ElementDrawingPrimitives in
+// CommonSchemaDefinitions.json.
+static GS::ObjectState CreateElementDrawingPrimitivesObjectState (const DrawingPrimitiveCollectorContext& ctx)
+{
+    GS::ObjectState result;
+    const auto& primitives = result.AddList<GS::ObjectState> ("primitives");
+    for (const GS::ObjectState& primitive : ctx.primitives) {
+        primitives (primitive);
+    }
+    const auto& texts = result.AddList<GS::UniString> ("texts");
+    for (const GS::UniString& text : ctx.texts) {
+        texts (text);
+    }
+    return result;
+}
 
 // ── GetDrawingPrimitivesOfElements ────────────────────────────────────────────
 
@@ -540,7 +396,7 @@ GS::Optional<GS::UniString> GetDrawingPrimitivesOfElementsCommand::GetInputParam
 
 GS::Optional<GS::UniString> GetDrawingPrimitivesOfElementsCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "drawingPrimitivesOfElements": {
@@ -549,18 +405,7 @@ GS::Optional<GS::UniString> GetDrawingPrimitivesOfElementsCommand::GetRawRespons
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "primitives": {
-                                    "type": "array",
-                                    "description": "The primitives in the order Archicad draws them. The Ctrl_* items mark the beginning and the end of sub-parts (hatch borders, hatch lines, texts, curtain wall panels, ...).",
-                                    "items": )") + DrawingPrimitiveSchema + R"(
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "primitives"
-                            ]
+                            "$ref": "#/ElementDrawingPrimitives"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -615,12 +460,7 @@ GS::ObjectState GetDrawingPrimitivesOfElementsCommand::Execute (const GS::Object
             continue;
         }
 
-        GS::ObjectState result;
-        const auto& primitives = result.AddList<GS::ObjectState> ("primitives");
-        for (const GS::ObjectState& primitive : ctx.primitives) {
-            primitives (primitive);
-        }
-        drawingPrimitivesOfElements (result);
+        drawingPrimitivesOfElements (CreateElementDrawingPrimitivesObjectState (ctx));
     }
 
     return response;
@@ -657,13 +497,15 @@ GS::Optional<GS::UniString> GetStoryControlPrimitivesCommand::GetInputParameters
 
 GS::Optional<GS::UniString> GetStoryControlPrimitivesCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "primitives": {
                 "type": "array",
                 "description": "The primitives of the story levels drawn in the database, in the order Archicad draws them. The Ctrl_* items mark the beginning and the end of sub-parts (texts, ...).",
-                "items": )") + DrawingPrimitiveSchema + R"(
+                "items": {
+                    "$ref": "#/DrawingPrimitive"
+                }
             }
         },
         "additionalProperties": false,
@@ -679,6 +521,10 @@ GS::ObjectState GetStoryControlPrimitivesCommand::Execute (const GS::ObjectState
     if (databaseId == nullptr) {
         return CreateErrorResponse (APIERR_BADPARS, "Missing parameter: databaseId.");
     }
+
+    // #3472: a section just made by CreateSections has no story levels drawn, so an empty list came
+    // back, until its window was opened once.
+    OpenDatabasesIfNeverOpened (GS::Array<API_Guid> { GetGuidFromObjectState (*databaseId) });
 
     API_DatabaseInfo database = DatabaseIdResolver::Instance ().GetDatabaseWithId (GetGuidFromObjectState (*databaseId));
     GSErrCode err = ACAPI_Window_GetDatabaseInfo (&database);
@@ -770,7 +616,7 @@ GS::Optional<GS::UniString> GetShapePrimitivesOfElementsCommand::GetInputParamet
 
 GS::Optional<GS::UniString> GetShapePrimitivesOfElementsCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "shapePrimitivesOfElements": {
@@ -779,18 +625,7 @@ GS::Optional<GS::UniString> GetShapePrimitivesOfElementsCommand::GetRawResponseS
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "primitives": {
-                                    "type": "array",
-                                    "description": "The primitives in the order Archicad draws them. The Ctrl_* items mark the beginning and the end of sub-parts (hatch borders, hatch lines, texts, curtain wall panels, ...).",
-                                    "items": )") + DrawingPrimitiveSchema + R"(
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "primitives"
-                            ]
+                            "$ref": "#/ElementDrawingPrimitives"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -857,12 +692,7 @@ GS::ObjectState GetShapePrimitivesOfElementsCommand::Execute (const GS::ObjectSt
             continue;
         }
 
-        GS::ObjectState result;
-        const auto& primitives = result.AddList<GS::ObjectState> ("primitives");
-        for (const GS::ObjectState& primitive : ctx.primitives) {
-            primitives (primitive);
-        }
-        shapePrimitivesOfElements (result);
+        shapePrimitivesOfElements (CreateElementDrawingPrimitivesObjectState (ctx));
     }
 
     return response;

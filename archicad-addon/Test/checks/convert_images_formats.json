@@ -1,0 +1,93 @@
+{
+  "title": "ConvertImages converts a PNG to GIF, JPEG, Bitmap and TIFF and each of them back to PNG, converts between MIME types, and answers an error item for an empty image, in the order of the input",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "PNG to [GIF, JPEG, Bitmap, TIFF] and an empty image",
+      "command": "ConvertImages",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "images": [
+          {
+            "image": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAaklEQVR4nAXB0QAAAAhDwZGMJJJI+nwUkYwkou4kYVGixYgVESckY1OmzZg1MWekwkUVXUyxRYorpMZNNd1Ms02aa6TBQw09zLBDhhukxUstvcyyS5ZbpOBQocOEDQkXpMNHHX3MsUeOOx6wLFSBm6x5zwAAAABJRU5ErkJggg==",
+            "inputFormat": "PNG",
+            "outputFormat": "GIF"
+          },
+          {
+            "image": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAaklEQVR4nAXB0QAAAAhDwZGMJJJI+nwUkYwkou4kYVGixYgVESckY1OmzZg1MWekwkUVXUyxRYorpMZNNd1Ms02aa6TBQw09zLBDhhukxUstvcyyS5ZbpOBQocOEDQkXpMNHHX3MsUeOOx6wLFSBm6x5zwAAAABJRU5ErkJggg==",
+            "inputFormat": "PNG",
+            "outputFormat": "JPEG"
+          },
+          {
+            "image": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAaklEQVR4nAXB0QAAAAhDwZGMJJJI+nwUkYwkou4kYVGixYgVESckY1OmzZg1MWekwkUVXUyxRYorpMZNNd1Ms02aa6TBQw09zLBDhhukxUstvcyyS5ZbpOBQocOEDQkXpMNHHX3MsUeOOx6wLFSBm6x5zwAAAABJRU5ErkJggg==",
+            "inputFormat": "PNG",
+            "outputFormat": "Bitmap"
+          },
+          {
+            "image": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAaklEQVR4nAXB0QAAAAhDwZGMJJJI+nwUkYwkou4kYVGixYgVESckY1OmzZg1MWekwkUVXUyxRYorpMZNNd1Ms02aa6TBQw09zLBDhhukxUstvcyyS5ZbpOBQocOEDQkXpMNHHX3MsUeOOx6wLFSBm6x5zwAAAABJRU5ErkJggg==",
+            "inputFormat": "PNG",
+            "outputFormat": "TIFF"
+          },
+          { "image": "", "inputFormat": "PNG", "outputFormat": "GIF" }
+        ]
+      },
+      "save": { "gif": "images[0].image", "jpeg": "images[1].image", "bmp": "images[2].image", "tiff": "images[3].image" },
+      "expect": [
+        { "path": "images", "len": 5, "name": "one item per image, in the order of the input" },
+        { "path": "images[0].image", "contains": "R0lGOD", "name": "GIF signature (GIF8..) in base64" },
+        { "path": "images[1].image", "contains": "/9j/", "name": "JPEG signature (FF D8 FF) in base64" },
+        { "path": "images[2].image", "exists": true, "name": "a Bitmap image" },
+        { "path": "images[3].image", "exists": true, "name": "a TIFF image" },
+        { "path": "images[4].error.code", "exists": true, "name": "the empty image is an error item" },
+        { "path": "images[4].image", "exists": false, "name": "and has no image" }
+      ]
+    },
+    {
+      "id": "[GIF, JPEG, Bitmap, TIFF] back to PNG",
+      "command": "ConvertImages",
+      "creates": false,
+      "params": {
+        "images": [
+          { "image": "${gif}", "inputFormat": "GIF", "outputFormat": "PNG" },
+          { "image": "${jpeg}", "inputFormat": "JPEG", "outputFormat": "PNG" },
+          { "image": "${bmp}", "inputFormat": "Bitmap", "outputFormat": "PNG" },
+          { "image": "${tiff}", "inputFormat": "TIFF", "outputFormat": "PNG" }
+        ]
+      },
+      "expect": [
+        { "path": "images", "len": 4, "name": "one item per image" },
+        { "path": "images[0].image", "contains": "iVBORw0KGgo", "name": "the GIF reads back as a PNG" },
+        { "path": "images[1].image", "contains": "iVBORw0KGgo", "name": "the JPEG reads back as a PNG" },
+        { "path": "images[2].image", "contains": "iVBORw0KGgo", "name": "the Bitmap reads back as a PNG" },
+        { "path": "images[3].image", "contains": "iVBORw0KGgo", "name": "the TIFF reads back as a PNG" }
+      ]
+    },
+    {
+      "id": "MIME types: image/png to image/jpeg, and the JPEG back to a named PNG",
+      "command": "ConvertImages",
+      "creates": false,
+      "params": {
+        "images": [
+          {
+            "image": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAaklEQVR4nAXB0QAAAAhDwZGMJJJI+nwUkYwkou4kYVGixYgVESckY1OmzZg1MWekwkUVXUyxRYorpMZNNd1Ms02aa6TBQw09zLBDhhukxUstvcyyS5ZbpOBQocOEDQkXpMNHHX3MsUeOOx6wLFSBm6x5zwAAAABJRU5ErkJggg==",
+            "inputFormat": "image/png",
+            "outputFormat": "image/jpeg"
+          }
+        ]
+      },
+      "save": { "mimeJpeg": "images[0].image" },
+      "expect": [
+        { "path": "images", "len": 1, "name": "one item" },
+        { "path": "images[0].image", "contains": "/9j/", "name": "a JPEG by its MIME type" }
+      ]
+    },
+    {
+      "id": "the MIME JPEG is a readable image",
+      "command": "ConvertImages",
+      "creates": false,
+      "params": { "images": [ { "image": "${mimeJpeg}", "inputFormat": "JPEG", "outputFormat": "PNG" } ] },
+      "expect": [ { "path": "images[0].image", "contains": "iVBORw0KGgo", "name": "reads back as a PNG" } ]
+    }
+  ]
+}

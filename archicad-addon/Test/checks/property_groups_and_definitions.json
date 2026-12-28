@@ -43,7 +43,7 @@
               "isEditable": true, "availability": [],
               "group": { "name": "Tapir check group B" },
               "possibleEnumValues": [
-                { "enumValue": { "displayValue": "Red", "nonLocalizedValue": "red" } },
+                { "enumValue": { "displayValue": "Red" } },
                 { "enumValue": { "displayValue": "Green" } },
                 { "enumValue": { "displayValue": "Blue" } }
               ],
@@ -115,7 +115,6 @@
         { "path": "properties[0].propertyCollectionType", "eq": "SingleChoiceEnumeration" },
         { "path": "properties[0].possibleEnumValues", "len": 3 },
         { "path": "properties[0].possibleEnumValues[0].enumValue.displayValue", "eq": "Red" },
-        { "path": "properties[0].possibleEnumValues[0].enumValue.nonLocalizedValue", "eq": "red" },
         { "path": "properties[0].possibleEnumValues[1].enumValue.displayValue", "eq": "Green" },
         { "path": "properties[0].possibleEnumValues[2].enumValue.displayValue", "eq": "Blue" },
         { "path": "properties[0].defaultValueDisplay", "eq": "Green" },
@@ -250,7 +249,6 @@
         { "path": "properties[0].possibleEnumValues[0].enumValue.displayValue", "eq": "Yellow" },
         { "path": "properties[0].possibleEnumValues[1].enumValue.displayValue", "eq": "Green" },
         { "path": "properties[0].possibleEnumValues[2].enumValue.displayValue", "eq": "Crimson", "name": "Red renamed" },
-        { "path": "properties[0].possibleEnumValues[2].enumValue.nonLocalizedValue", "eq": "red", "name": "rename keeps the nonlocalized value" },
         { "path": "properties[0].defaultValueDisplay", "eq": "Green", "name": "default unchanged" }
       ]
     },

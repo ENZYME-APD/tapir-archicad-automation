@@ -27,7 +27,8 @@ namespace TapirGrasshopperPlugin.Components.AnalyticalComponents
                 "Each load to create as JSON, as the Loads output of GetAnalyticalLoads gives it: " +
                 "{\"pointLoad\": ...}, {\"edgeLoad\": ..., \"customData\": {\"curve\": ...}} or " +
                 "{\"surfaceLoad\": ..., \"customData\": {\"contour\": ...}}. Each is created from the defaults " +
-                "of its tool; an edge load needs the curve and a surface load the contour it is applied on.");
+                "of its tool; an edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part " +
+                "the contour it is applied on. A load on any other part follows the member and takes no curve or contour.");
         }
 
         protected override void AddOutputs()

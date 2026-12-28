@@ -1,0 +1,21 @@
+{
+    "slug": "label-finder",
+    "name": "Label Finder",
+    "summary": "Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.",
+    "category": "quality-assurance",
+    "tags": ["labels", "text-search", "quality-assurance"],
+    "author": {
+        "name": "radry",
+        "github": "radry"
+    },
+    "license": "MIT",
+    "entry": "label-finder.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Initial release."
+        }
+    ]
+}

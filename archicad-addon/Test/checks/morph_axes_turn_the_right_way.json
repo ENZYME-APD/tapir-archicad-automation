@@ -1,0 +1,194 @@
+{
+  "title": "CreateMorphs, ModifyMorphs and GetDetailsOfElements take xAxis / yAxis / zAxis as the directions of the Morph's own axes in the project, so a box turned by +30 degrees ends up turned by +30 degrees (#4534)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "rotationDegreesZ: a box of 4 x 1 x 0.5",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 900.0, "y": 700.0, "z": 0.0 },
+            "size": { "x": 4.0, "y": 1.0, "z": 0.5 }
+          }
+        ]
+      },
+      "save": { "turnedByDegrees": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "box created" }
+      ]
+    },
+    {
+      "id": "rotationDegreesZ: turn it by 30 degrees",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": {
+        "morphsWithDetails": [
+          { "elementId": { "guid": "${turnedByDegrees}" }, "rotationDegreesZ": 30.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "rotationDegreesZ: the box is turned by +30 degrees",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${turnedByDegrees}" } } ]
+      },
+      "expect": [
+        { "path": "boundingBoxes3D[0].boundingBox3D.xMin", "approx": 899.5, "tol": 0.001, "name": "xMin" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.xMax", "approx": 903.4641, "tol": 0.001, "name": "xMax" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.yMin", "approx": 700.0, "tol": 0.001, "name": "yMin" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.yMax", "approx": 702.866, "tol": 0.001, "name": "yMax" }
+      ]
+    },
+    {
+      "id": "rotationDegreesZ: the axes read back are the turned directions",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${turnedByDegrees}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.xAxis.x", "approx": 0.866025, "tol": 0.0001, "name": "xAxis.x" },
+        { "path": "detailsOfElements[0].details.xAxis.y", "approx": 0.5, "tol": 0.0001, "name": "xAxis.y points to +y" },
+        { "path": "detailsOfElements[0].details.yAxis.x", "approx": -0.5, "tol": 0.0001, "name": "yAxis.x points to -x" },
+        { "path": "detailsOfElements[0].details.yAxis.y", "approx": 0.866025, "tol": 0.0001, "name": "yAxis.y" },
+        { "path": "detailsOfElements[0].details.zAxis.z", "approx": 1.0, "tol": 0.0001, "name": "zAxis upright" }
+      ]
+    },
+    {
+      "id": "CreateMorphs axes: a box created turned by +30 degrees",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 910.0, "y": 700.0, "z": 0.0 },
+            "size": { "x": 4.0, "y": 1.0, "z": 0.5 },
+            "xAxis": { "x": 0.8660254037844387, "y": 0.5, "z": 0.0 },
+            "yAxis": { "x": -0.5, "y": 0.8660254037844387, "z": 0.0 },
+            "zAxis": { "x": 0.0, "y": 0.0, "z": 1.0 }
+          }
+        ]
+      },
+      "save": { "createdTurned": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "box created" }
+      ]
+    },
+    {
+      "id": "CreateMorphs axes: the box is turned by +30 degrees",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${createdTurned}" } } ]
+      },
+      "expect": [
+        { "path": "boundingBoxes3D[0].boundingBox3D.xMin", "approx": 909.5, "tol": 0.001, "name": "xMin" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.xMax", "approx": 913.4641, "tol": 0.001, "name": "xMax" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.yMin", "approx": 700.0, "tol": 0.001, "name": "yMin" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.yMax", "approx": 702.866, "tol": 0.001, "name": "yMax" }
+      ]
+    },
+    {
+      "id": "CreateMorphs axes: the axes read back as they were sent",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${createdTurned}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.xAxis.y", "approx": 0.5, "tol": 0.0001, "name": "xAxis.y" },
+        { "path": "detailsOfElements[0].details.yAxis.x", "approx": -0.5, "tol": 0.0001, "name": "yAxis.x" }
+      ]
+    },
+    {
+      "id": "ModifyMorphs axes: an unturned box",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 920.0, "y": 700.0, "z": 0.0 },
+            "size": { "x": 4.0, "y": 1.0, "z": 0.5 }
+          }
+        ]
+      },
+      "save": { "modifiedTurned": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "box created" }
+      ]
+    },
+    {
+      "id": "ModifyMorphs axes: turn it by +30 degrees",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": {
+        "morphsWithDetails": [
+          {
+            "elementId": { "guid": "${modifiedTurned}" },
+            "xAxis": { "x": 0.8660254037844387, "y": 0.5, "z": 0.0 },
+            "yAxis": { "x": -0.5, "y": 0.8660254037844387, "z": 0.0 },
+            "zAxis": { "x": 0.0, "y": 0.0, "z": 1.0 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "ModifyMorphs axes: the box is turned by +30 degrees",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${modifiedTurned}" } } ]
+      },
+      "expect": [
+        { "path": "boundingBoxes3D[0].boundingBox3D.xMin", "approx": 919.5, "tol": 0.001, "name": "xMin" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.xMax", "approx": 923.4641, "tol": 0.001, "name": "xMax" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.yMin", "approx": 700.0, "tol": 0.001, "name": "yMin" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.yMax", "approx": 702.866, "tol": 0.001, "name": "yMax" }
+      ]
+    },
+    {
+      "id": "CreateMorphs axes: a box tilted by +30 degrees about X",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "floorIndex": 0,
+            "basePoint": { "x": 930.0, "y": 700.0, "z": 0.0 },
+            "size": { "x": 4.0, "y": 1.0, "z": 0.5 },
+            "xAxis": { "x": 1.0, "y": 0.0, "z": 0.0 },
+            "yAxis": { "x": 0.0, "y": 0.8660254037844387, "z": 0.5 },
+            "zAxis": { "x": 0.0, "y": -0.5, "z": 0.8660254037844387 }
+          }
+        ]
+      },
+      "save": { "tilted": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "box created" }
+      ]
+    },
+    {
+      "id": "CreateMorphs axes: the tilted box rises towards +y",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${tilted}" } } ]
+      },
+      "expect": [
+        { "path": "boundingBoxes3D[0].boundingBox3D.yMin", "approx": 699.75, "tol": 0.001, "name": "yMin" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.yMax", "approx": 700.866, "tol": 0.001, "name": "yMax" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.zMin", "approx": 0.0, "tol": 0.001, "name": "zMin" },
+        { "path": "boundingBoxes3D[0].boundingBox3D.zMax", "approx": 0.933, "tol": 0.001, "name": "zMax" }
+      ]
+    }
+  ]
+}

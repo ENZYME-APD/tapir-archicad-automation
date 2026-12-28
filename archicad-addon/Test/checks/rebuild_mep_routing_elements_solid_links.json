@@ -1,0 +1,279 @@
+{
+  "title": "RebuildMEPRoutingElements keeps the Solid Element Operation links of the route and of its rigid segments: both Morphs it cut stay bored (#3309)",
+  "minTapir": "2.1.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "two 1 m Morph cubes on a line",
+      "command": "CreateMorphs",
+      "params": {
+        "morphsData": [
+          {
+            "basePoint": {
+              "x": 800.5,
+              "y": 799.5,
+              "z": 1.5
+            },
+            "size": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            }
+          },
+          {
+            "basePoint": {
+              "x": 801.8,
+              "y": 799.5,
+              "z": 1.5
+            },
+            "size": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            }
+          }
+        ]
+      },
+      "save": {
+        "cubeA": "elements[0].elementId.guid",
+        "cubeB": "elements[1].elementId.guid"
+      }
+    },
+    {
+      "id": "a pipe route through both cubes",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Piping",
+            "nodeCoordinates": [
+              {
+                "x": 800,
+                "y": 800,
+                "z": 2
+              },
+              {
+                "x": 803.2,
+                "y": 800,
+                "z": 2
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "route": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "the route's rigid segment",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "rigid": "routingElements[0].segments[0].rigidSegments[0].elementId.guid"
+      }
+    },
+    {
+      "id": "cube A cut by the route, cube B by its rigid segment",
+      "command": "CreateSolidElementLinks",
+      "creates": false,
+      "params": {
+        "solidLinks": [
+          {
+            "targetId": {
+              "guid": "${cubeA}"
+            },
+            "operatorId": {
+              "guid": "${route}"
+            },
+            "operation": "Subtraction"
+          },
+          {
+            "targetId": {
+              "guid": "${cubeB}"
+            },
+            "operatorId": {
+              "guid": "${rigid}"
+            },
+            "operation": "Subtraction"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "rebuild with a node added beyond the end",
+      "command": "RebuildMEPRoutingElements",
+      "params": {
+        "routingElements": [
+          {
+            "routingElementId": {
+              "guid": "${route}"
+            },
+            "nodeCoordinates": [
+              {
+                "x": 800,
+                "y": 800,
+                "z": 2
+              },
+              {
+                "x": 803.2,
+                "y": 800,
+                "z": 2
+              },
+              {
+                "x": 803.2,
+                "y": 802,
+                "z": 2
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "rebuilt": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "route rebuilt"
+        },
+        {
+          "path": "elements[0].warnings",
+          "exists": false,
+          "name": "nothing was left behind"
+        }
+      ]
+    },
+    {
+      "id": "the rebuilt route's first rigid segment",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rebuilt}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "newRigid": "routingElements[0].segments[0].rigidSegments[0].elementId.guid"
+      }
+    },
+    {
+      "id": "cube A is still cut by the route",
+      "command": "GetSolidElementLinks",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${cubeA}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "solidLinks[0].solidLinksWithTheGivenTarget",
+          "len": 1
+        },
+        {
+          "path": "solidLinks[0].solidLinksWithTheGivenTarget[0].operatorId.guid",
+          "eq": "${rebuilt}",
+          "name": "by the rebuilt route"
+        },
+        {
+          "path": "solidLinks[0].solidLinksWithTheGivenTarget[0].operation",
+          "eq": "Subtraction"
+        }
+      ]
+    },
+    {
+      "id": "cube B is cut by the new rigid segment",
+      "command": "GetSolidElementLinks",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${cubeB}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "solidLinks[0].solidLinksWithTheGivenTarget",
+          "len": 1
+        },
+        {
+          "path": "solidLinks[0].solidLinksWithTheGivenTarget[0].operatorId.guid",
+          "eq": "${newRigid}",
+          "name": "by the rigid segment that took the old one's place"
+        }
+      ]
+    },
+    {
+      "id": "both cubes are bored",
+      "command": "Get3DGeometryOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${cubeA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${cubeB}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "geometries3D[0].bodies[0].vertices[8]",
+          "exists": true,
+          "name": "cube A has the bore's vertices"
+        },
+        {
+          "path": "geometries3D[1].bodies[0].vertices[8]",
+          "exists": true,
+          "name": "cube B has the bore's vertices"
+        }
+      ]
+    }
+  ]
+}

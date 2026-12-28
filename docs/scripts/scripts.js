@@ -3,16 +3,22 @@
    GitHub's API):
        {"version": 1, "scripts": [{slug, name, summary, category, tags, author, license, entry,
                                    versions: [{version, archicadVersions, minTapirVersion, changelog,
-                                               commit, url, sha256}, ...]}, ...]}
+                                               commit, url, sha256, date, time}, ...]}, ...]}
    The listing fields are those of marketplace/<slug>/listing.json (see marketplace/README.md), where
    versions are listed newest first. The page does not rely on that order: it sorts the versions by
-   their number (x.y.z), and the highest one is the script's current version.
+   their number (x.y.z), and the highest one is the script's current version. A version's date
+   (YYYY-MM-DD) is the day it came out and its time (YYYY-MM-DDTHH:MM:SSZ) the moment; the schedule shows the current
+   version, that day and the oldest Tapir it needs.
    Optional fields it also shows when present: "changes" ("model", "read-only" or "files", from the
    script's # /// tapir header, on the script or on its newest version) and "screenshots" (file
-   names in the script's screenshots/ folder).
+   names in the script's screenshots/ folder) and "downloads" (how often the script was downloaded,
+   from jsDelivr's public statistics, tools/generate_script_downloads.py).
 
    A script's ID in the schedule is its category's code (data-code in the page's category list) and
-   its place in that category, by name: QA-01, QA-02, ...
+   its place in that category, by name: QA-01, QA-02, ... The schedule is in that order, or, chosen in
+   its Sort menu, by name, by author, by the moment the current version came out (newest first, by
+   its day when the catalogue gives no time; a script without a date comes after the others) or by
+   downloads (most first), which is the order the page opens in when the catalogue has download counts.
 
    A script's README, screenshots and code are read at the commit its newest version names. Anything
    that is missing or does not look right is left out rather than shown wrong; when the catalogue
@@ -33,6 +39,8 @@
     var SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
     var ENTRY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_-]*\.py$/;
     var COMMIT_PATTERN = /^[0-9a-f]{7,40}$/;
+    var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+    var TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
     var SHA256_PATTERN = /^[0-9a-f]{64}$/;
     var VERSION_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
     var GITHUB_LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -59,12 +67,29 @@
         });
     }
 
-    function fetchResponse (url) {
+    // "2026-12-03" -> "3 December 2026" in the page's language (en-GB for English, as the site writes dates).
+    function formatDate (date) {
+        var lang = document.documentElement.lang || 'en';
+        var parts = date.split ('-').map (Number);
+        try {
+            return new Date (Date.UTC (parts[0], parts[1] - 1, parts[2])).toLocaleDateString (
+                lang.indexOf ('en') === 0 ? 'en-GB' : lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+        } catch (e) {
+            return date;
+        }
+    }
+
+    // A file read as 'json', 'text' or 'arrayBuffer', through site.js's reader (TapirData), which turns
+    // to jsDelivr's copy when GitHub's raw files are slow.
+    function readFile (url, type) {
+        if (window.TapirData) {
+            return window.TapirData.read (url, type);
+        }
         return fetch (url, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
                 throw new Error (String (response.status));
             }
-            return response;
+            return response[type] ();
         });
     }
 
@@ -114,6 +139,8 @@
             changelog: version.changelog,
             commit: matches (COMMIT_PATTERN, version.commit) ? version.commit : null,
             sha256: typeof version.sha256 === 'string' && SHA256_PATTERN.test (version.sha256.toLowerCase ()) ? version.sha256.toLowerCase () : null,
+            date: matches (DATE_PATTERN, version.date) ? version.date : null,
+            time: matches (TIME_PATTERN, version.time) ? version.time : null,
             changes: version.changes
         };
     }
@@ -167,7 +194,8 @@
             versions: versions,
             newest: newest,
             changes: changes,
-            screenshots: screenshots
+            screenshots: screenshots,
+            downloads: typeof script.downloads === 'number' && script.downloads >= 0 && script.downloads % 1 === 0 ? script.downloads : null
         };
     }
 
@@ -195,22 +223,39 @@
 
     // ---- The schedule ----
 
+    // Returns a function that presses the chip of a value (as when a filter is removed elsewhere).
     function makeChips (container, options, selected, onChange) {
         var buttons = [];
+        function select (value) {
+            buttons.forEach (function (button, index) {
+                button.setAttribute ('aria-pressed', String (options[index].value === value));
+            });
+        }
         options.forEach (function (option) {
             var button = document.createElement ('button');
             button.type = 'button';
             button.className = 'chip';
             button.textContent = option.label;
-            button.setAttribute ('aria-pressed', String (option.value === selected));
             button.addEventListener ('click', function () {
-                buttons.forEach (function (other) {
-                    other.setAttribute ('aria-pressed', String (other === button));
-                });
+                select (option.value);
                 onChange (option.value);
             });
             buttons.push (button);
             container.appendChild (button);
+        });
+        select (selected);
+        return select;
+    }
+
+    // Below 720 px wide (scripts.css) the chip groups are behind the Filters button, which opens and
+    // closes them; the page always opens with them closed, also from a shared link with filters.
+    function setUpFiltersToggle () {
+        var toggle = byId ('filters-toggle');
+        var panel = byId ('filters-panel');
+        toggle.addEventListener ('click', function () {
+            var open = toggle.getAttribute ('aria-expanded') !== 'true';
+            toggle.setAttribute ('aria-expanded', String (open));
+            panel.classList.toggle ('open', open);
         });
     }
 
@@ -252,33 +297,141 @@
             row.querySelector ('.cell-effect').appendChild (effectPill (script.changes));
             row.querySelector ('.cell-archicad').appendChild (document.createTextNode (versionRanges (script.newest.archicadVersions)));
             row.querySelector ('.cell-author').appendChild (document.createTextNode (script.author.name));
+            // The oldest Tapir Add-On that has every command the current version uses.
+            var tapirCell = row.querySelector ('.cell-tapir');
+            tapirCell.appendChild (document.createTextNode (script.newest.minTapirVersion));
+            var later = document.createElement ('div');
+            later.className = 'ds';
+            later.textContent = tapirCell.getAttribute ('data-later');
+            tapirCell.appendChild (later);
+            var versionCell = row.querySelector ('.cell-version');
+            versionCell.appendChild (document.createTextNode (script.newest.version));
+            if (script.newest.date) {
+                var updated = document.createElement ('div');
+                updated.className = 'ds';
+                updated.textContent = format (versionCell.getAttribute ('data-updated'), { date: formatDate (script.newest.date) });
+                versionCell.appendChild (updated);
+            }
+            if (script.downloads !== null) {
+                var downloaded = document.createElement ('div');
+                downloaded.className = 'ds';
+                downloaded.textContent = format (versionCell.getAttribute (script.downloads === 1 ? 'data-download' : 'data-downloads'),
+                    { count: script.downloads.toLocaleString (document.documentElement.lang || 'en') });
+                versionCell.appendChild (downloaded);
+            }
             var haystack = [script.name, script.summary, script.author.name, script.id, categories[script.category].name].concat (script.tags).join (' ').toLowerCase ();
             return { script: script, element: row, haystack: haystack };
         });
 
-        // The filters are kept in the address (q, category, archicad), so a filtered list can be shared.
+        // The orders the Sort menu offers; "category" is the order of rows (and of the IDs).
+        // Ties go by the category order, so the order is always the same.
+        var categoryOrder = rows.slice ();
+        var compareNames = function (a, b) {
+            return a.script.name.localeCompare (b.script.name, 'en', { sensitivity: 'base' });
+        };
+        var orders = {
+            category: categoryOrder,
+            name: rows.slice ().sort (function (a, b) {
+                return compareNames (a, b) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
+            }),
+            author: rows.slice ().sort (function (a, b) {
+                return a.script.author.name.localeCompare (b.script.author.name, 'en', { sensitivity: 'base' }) ||
+                    compareNames (a, b) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
+            }),
+            // Newest first by the moment the current version came out (its day when the catalogue has
+            // no time), so the scripts of one day are newest first too; scripts without a date last.
+            updated: rows.slice ().sort (function (a, b) {
+                var da = a.script.newest.time || a.script.newest.date || '';
+                var db = b.script.newest.time || b.script.newest.date || '';
+                return (da < db ? 1 : da > db ? -1 : 0) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
+            }),
+            // Most downloaded first; scripts without a count last.
+            downloads: rows.slice ().sort (function (a, b) {
+                var na = a.script.downloads === null ? -1 : a.script.downloads;
+                var nb = b.script.downloads === null ? -1 : b.script.downloads;
+                return nb - na || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
+            })
+        };
+        // The page opens most downloaded first once the catalogue has counts; without them that
+        // order means nothing, so it is not offered.
+        var counted = scripts.some (function (script) { return script.downloads !== null; });
+        if (!counted) {
+            delete orders.downloads;
+            var downloadsOption = byId ('script-sort').querySelector ('option[value="downloads"]');
+            if (downloadsOption) {
+                downloadsOption.remove ();
+            }
+        }
+        var sort = byId ('script-sort');
+        var caption = byId ('script-caption');
+
+        // The filters and the order are kept in the address (q, category, archicad, sort), so a
+        // filtered list can be shared.
         var params = new URLSearchParams (window.location.search);
+        var defaultOrder = counted ? 'downloads' : 'category';
+        sort.value = Object.prototype.hasOwnProperty.call (orders, params.get ('sort')) ? params.get ('sort') : defaultOrder;
         var wantedCategory = params.get ('category') && usedCategories[params.get ('category')] ? params.get ('category') : '';
         var wantedVersion = params.get ('archicad') && usedVersions[params.get ('archicad')] ? Number (params.get ('archicad')) : null;
         search.value = params.get ('q') || '';
 
-        makeChips (categoryChips, [{ value: '', label: categoryChips.getAttribute ('data-all') }].concat (
+        var selectCategory = makeChips (categoryChips, [{ value: '', label: categoryChips.getAttribute ('data-all') }].concat (
             Object.keys (categories).filter (function (key) { return usedCategories[key]; }).map (function (key) {
                 return { value: key, label: categories[key].name };
             })), wantedCategory, function (value) { wantedCategory = value; update (); });
         var versions = Object.keys (usedVersions).map (Number).sort (function (a, b) { return b - a; });
-        makeChips (versionChips, [{ value: null, label: versionChips.getAttribute ('data-all') }].concat (
-            versions.map (function (v) { return { value: v, label: format (versionChips.getAttribute ('data-option'), { version: v }) }; })),
+        var versionLabel = function (v) { return format (versionChips.getAttribute ('data-option'), { version: v }); };
+        var selectVersion = makeChips (versionChips, [{ value: null, label: versionChips.getAttribute ('data-all') }].concat (
+            versions.map (function (v) { return { value: v, label: versionLabel (v) }; })),
             wantedVersion, function (value) { wantedVersion = value; update (); });
         if (versions.length < 2) {
             versionChips.hidden = true;
         }
+        setUpFiltersToggle ();
+
+        // The applied filters, as chips with a × that removes them, and their number on the Filters
+        // button, so they stay visible while the chip groups are closed (shown below 720 px only).
+        var activeFilters = byId ('active-filters');
+        var filtersCount = byId ('filters-count');
+        function showActiveFilters () {
+            var active = [];
+            if (wantedCategory) {
+                active.push ({ label: categories[wantedCategory].name, remove: function () { wantedCategory = ''; selectCategory (''); } });
+            }
+            if (wantedVersion !== null) {
+                active.push ({ label: versionLabel (wantedVersion), remove: function () { wantedVersion = null; selectVersion (null); } });
+            }
+            activeFilters.textContent = '';
+            active.forEach (function (filter) {
+                var button = document.createElement ('button');
+                button.type = 'button';
+                button.className = 'chip active-filter';
+                button.setAttribute ('aria-label', format (activeFilters.getAttribute ('data-remove'), { name: filter.label }));
+                button.appendChild (document.createTextNode (filter.label));
+                var cross = document.createElement ('span');
+                cross.setAttribute ('aria-hidden', 'true');
+                cross.textContent = '×';
+                button.appendChild (cross);
+                button.addEventListener ('click', function () {
+                    filter.remove ();
+                    update ();
+                    // The removed chip is gone: keep the keyboard focus in the filters.
+                    var next = activeFilters.querySelector ('button') || byId ('filters-toggle');
+                    next.focus ();
+                });
+                activeFilters.appendChild (button);
+            });
+            activeFilters.hidden = active.length === 0;
+            filtersCount.textContent = active.length ? ' · ' + active.length : '';
+        }
 
         function update () {
+            showActiveFilters ();
             var words = search.value.toLowerCase ().split (/\s+/).filter (Boolean);
             var shown = 0;
+            var order = Object.prototype.hasOwnProperty.call (orders, sort.value) ? sort.value : 'category';
+            caption.textContent = caption.getAttribute ('data-' + order);
             rowsBody.textContent = '';
-            rows.forEach (function (item) {
+            orders[order].forEach (function (item) {
                 var ok = words.every (function (word) { return item.haystack.indexOf (word) !== -1; }) &&
                     (!wantedCategory || item.script.category === wantedCategory) &&
                     (wantedVersion === null || item.script.newest.archicadVersions.indexOf (wantedVersion) !== -1);
@@ -300,6 +453,9 @@
             if (wantedVersion !== null) {
                 query.set ('archicad', String (wantedVersion));
             }
+            if (order !== defaultOrder) {
+                query.set ('sort', order);
+            }
             var address = window.location.pathname + (query.toString () ? '?' + query.toString () : '');
             try {
                 window.history.replaceState (null, '', address);
@@ -307,11 +463,12 @@
         }
 
         search.addEventListener ('input', update);
+        sort.addEventListener ('change', update);
         byId ('script-filters').addEventListener ('submit', function (event) { event.preventDefault (); });
 
         update ();
         byId ('builtin-scripts').hidden = true;
-        byId ('scripts-opening').hidden = true;
+        byId ('script-index').hidden = true;
         byId ('scripts-browser').hidden = false;
     }
 
@@ -373,6 +530,77 @@
         }
     }
 
+    function splitTableRow (line) {
+        // The cells of "| a | b |": a | inside `code` or written as \| does not end a cell.
+        var text = line.trim ().replace (/^\|/, '');
+        var cells = [];
+        var cell = '';
+        var inCode = false;
+        for (var c = 0; c < text.length; c++) {
+            var ch = text.charAt (c);
+            if (ch === '\\' && text.charAt (c + 1) === '|') {
+                cell += '|';
+                c++;
+            } else if (ch === '`') {
+                inCode = !inCode;
+                cell += ch;
+            } else if (ch === '|' && !inCode) {
+                cells.push (cell.trim ());
+                cell = '';
+            } else {
+                cell += ch;
+            }
+        }
+        if (cell.trim () !== '') {
+            cells.push (cell.trim ());
+        }
+        return cells;
+    }
+
+    function renderTable (tableLines, links) {
+        // A Markdown table as a table; on phones each row is a card, its header cells the labels.
+        var separator = /^\s*\|[\s:|-]+\|\s*$/;
+        var labels = [];
+        var bodyLines = tableLines;
+        var table = document.createElement ('table');
+        table.className = 'schedule readme-table';
+        if (tableLines.length > 1 && separator.test (tableLines[1])) {
+            var headRow = document.createElement ('tr');
+            splitTableRow (tableLines[0]).forEach (function (text) {
+                var th = document.createElement ('th');
+                th.scope = 'col';
+                appendInline (th, text, links);
+                labels.push (th.textContent);
+                headRow.appendChild (th);
+            });
+            var thead = document.createElement ('thead');
+            thead.appendChild (headRow);
+            table.appendChild (thead);
+            bodyLines = tableLines.slice (2);
+        }
+        var tbody = document.createElement ('tbody');
+        bodyLines.forEach (function (rowLine) {
+            if (separator.test (rowLine)) {
+                return;
+            }
+            var tr = document.createElement ('tr');
+            splitTableRow (rowLine).forEach (function (text, index) {
+                var td = document.createElement ('td');
+                if (labels[index]) {
+                    td.setAttribute ('data-label', labels[index]);
+                }
+                appendInline (td, text, links);
+                tr.appendChild (td);
+            });
+            tbody.appendChild (tr);
+        });
+        table.appendChild (tbody);
+        var wrap = document.createElement ('div');
+        wrap.className = 'schedule-wrap readme-table-wrap';
+        wrap.appendChild (table);
+        return wrap;
+    }
+
     function renderMarkdown (container, markdown, links) {
         var lines = markdown.replace (/\r\n?/g, '\n').split ('\n');
         var i = 0;
@@ -415,7 +643,7 @@
             if (heading) {
                 flushParagraph ();
                 closeList ();
-                // The page's h1 is the script's name and "About this script" is an h2.
+                // The script's name and "What it does" are h2s (the page's h1 is the list's heading).
                 var level = Math.min (heading[1].length + 2, 6);
                 var h = document.createElement ('h' + level);
                 appendInline (h, heading[2], links);
@@ -431,26 +659,28 @@
                     list = document.createElement (tag);
                     container.appendChild (list);
                 }
-                var li = document.createElement ('li');
-                appendInline (li, item[3], links);
-                list.appendChild (li);
+                // The item's continuation lines join its text first, so *italic* or a link may wrap.
+                var text = item[3];
                 i++;
+                while (i < lines.length && /^\s{2,}\S/.test (lines[i]) && !/^\s*(?:[-*+]|\d+[.)])\s+/.test (lines[i]) &&
+                       !/^\s*(```|~~~|\|)/.test (lines[i])) {
+                    text += ' ' + lines[i].trim ();
+                    i++;
+                }
+                var li = document.createElement ('li');
+                appendInline (li, text, links);
+                list.appendChild (li);
                 continue;
             }
             if (/^\s*\|.*\|\s*$/.test (line)) {
-                // Tables are shown as their text, which stays readable.
                 flushParagraph ();
                 closeList ();
-                var rows = [];
+                var tableLines = [];
                 while (i < lines.length && /^\s*\|.*\|\s*$/.test (lines[i])) {
-                    if (!/^\s*\|[\s:|-]+\|\s*$/.test (lines[i])) {
-                        rows.push (lines[i].trim ());
-                    }
+                    tableLines.push (lines[i]);
                     i++;
                 }
-                var table = document.createElement ('pre');
-                table.textContent = rows.join ('\n');
-                container.appendChild (table);
+                container.appendChild (renderTable (tableLines, links));
                 continue;
             }
             if (line.trim () === '' || /^\s*([-*_])(\s*\1){2,}\s*$/.test (line)) {
@@ -473,6 +703,98 @@
         flushParagraph ();
     }
 
+    // ---- The page head: for search engines and link previews ----
+
+    var SITE = 'https://archicad-api.com/';
+    var LIST_URL = SITE + 'scripts/';
+
+    function setContent (id, value) {
+        var element = byId (id);
+        if (element) {
+            element.setAttribute (element.tagName === 'LINK' ? 'href' : 'content', value);
+        }
+    }
+
+    function setJsonLd (id, data) {
+        var element = byId (id);
+        if (!data) {
+            if (element) {
+                element.remove ();
+            }
+            return;
+        }
+        if (!element) {
+            element = document.createElement ('script');
+            element.type = 'application/ld+json';
+            element.id = id;
+            document.head.appendChild (element);
+        }
+        element.textContent = JSON.stringify (data, null, 4);
+    }
+
+    function breadcrumb (items) {
+        return {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: items.map (function (item, index) {
+                return { '@type': 'ListItem', position: index + 1, name: item[0], item: item[1] };
+            })
+        };
+    }
+
+    function setRobotsNoindex (noindex) {
+        var robots = byId ('meta-robots');
+        if (noindex && !robots) {
+            robots = document.createElement ('meta');
+            robots.name = 'robots';
+            robots.id = 'meta-robots';
+            robots.content = 'noindex';
+            document.head.appendChild (robots);
+        } else if (!noindex && robots) {
+            robots.remove ();
+        }
+    }
+
+    // The head of the page showing one script: its own title, description, address and crumb, and
+    // a SoftwareSourceCode block of what the page shows of it. Without a script, the list's head.
+    function setScriptHead (script) {
+        if (!script) {
+            setContent ('canonical', LIST_URL);
+            setContent ('og-url', LIST_URL);
+            setJsonLd ('script-data', null);
+            setJsonLd ('breadcrumb-data', breadcrumb ([['Tapir', SITE], ['Scripts', LIST_URL]]));
+            return;
+        }
+        var url = LIST_URL + '?s=' + encodeURIComponent (script.slug);
+        setContent ('meta-description', script.summary);
+        setContent ('og-description', script.summary);
+        setContent ('og-title', document.title);
+        setContent ('canonical', url);
+        setContent ('og-url', url);
+        setRobotsNoindex (false);
+        setJsonLd ('breadcrumb-data', breadcrumb ([['Tapir', SITE], ['Scripts', LIST_URL], [script.name, url]]));
+        var author = { '@type': 'Person', name: script.author.name };
+        if (script.author.github) {
+            author.url = 'https://github.com/' + script.author.github;
+        }
+        var data = {
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareSourceCode',
+            name: script.name,
+            description: script.summary,
+            url: url,
+            programmingLanguage: 'Python',
+            author: author,
+            version: script.newest.version,
+            license: script.license
+        };
+        // The folder the page's "source" link opens, at the commit of the newest version.
+        if (script.newest.commit) {
+            data.codeRepository = GITHUB_BASE + 'tree/' + script.newest.commit + '/marketplace/' + script.slug + '/';
+        }
+        setJsonLd ('script-data', data);
+    }
+
     // ---- One script ----
 
     function bytesToHex (buffer) {
@@ -486,7 +808,10 @@
 
     function showScript (script, categories) {
         var newest = script.newest;
-        document.title = script.name + ' - ' + document.title;
+        // The title says what the page is in the words people search with: the script, Archicad, free.
+        document.title = window.TapirI18n ? window.TapirI18n.t ('{name} – free Archicad script | Tapir').replace ('{name}', script.name)
+                                          : script.name + ' – free Archicad script | Tapir';
+        setScriptHead (script);
 
         // The name in the page head, with its last word in italics.
         var title = byId ('detail-name');
@@ -537,6 +862,11 @@
             item.querySelector ('.version-archicad').textContent = versionRanges (version.archicadVersions);
             item.querySelector ('.version-tapir').textContent = version.minTapirVersion;
             item.querySelector ('.version-changelog').textContent = version.changelog;
+            if (version.date) {
+                item.querySelector ('.version-date').textContent = formatDate (version.date);
+            } else {
+                item.querySelector ('.version-date').hidden = true;
+            }
             byId ('detail-versions').appendChild (item);
         });
 
@@ -555,9 +885,7 @@
         source.href = GITHUB_BASE + 'tree/' + newest.commit + '/' + folder;
         source.hidden = false;
 
-        fetchResponse (rawFolder + 'README.md').then (function (response) {
-            return response.text ();
-        }).then (function (markdown) {
+        readFile (rawFolder + 'README.md', 'text').then (function (markdown) {
             var readme = byId ('detail-readme');
             // The README's own title is the script's name, which the page head already shows.
             markdown = markdown.replace (/^\uFEFF?\s*#\s[^\n]*\n/, '');
@@ -593,9 +921,7 @@
 
         // The code is shown, and offered for download, only when it matches the catalogue's SHA-256
         // (when the catalogue has one and the browser can check it).
-        fetchResponse (rawFolder + encodeURIComponent (script.entry)).then (function (response) {
-            return response.arrayBuffer ();
-        }).then (function (buffer) {
+        readFile (rawFolder + encodeURIComponent (script.entry), 'arrayBuffer').then (function (buffer) {
             var check = newest.sha256 && window.crypto && window.crypto.subtle ?
                 window.crypto.subtle.digest ('SHA-256', buffer).then (bytesToHex) : Promise.resolve (null);
             return check.then (function (hash) {
@@ -622,6 +948,9 @@
     }
 
     function showNotFound () {
+        // Search engines keep the list, not an address without a script.
+        setScriptHead (null);
+        setRobotsNoindex (true);
         byId ('scripts-list-view').hidden = true;
         byId ('script-not-found').hidden = false;
     }
@@ -632,9 +961,7 @@
         }
         var wanted = new URLSearchParams (window.location.search).get ('s');
         var categories = categoriesFromPage ();
-        fetchResponse (CATALOGUE_URL).then (function (response) {
-            return response.json ();
-        }).then (function (catalogue) {
+        readFile (CATALOGUE_URL, 'json').then (function (catalogue) {
             var scripts = [];
             var seen = {};
             if (catalogue && catalogue.version === 1 && Array.isArray (catalogue.scripts)) {

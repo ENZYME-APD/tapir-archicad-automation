@@ -1,0 +1,422 @@
+{
+ "version": 1,
+ "groups": [
+  "MEP Commands",
+  "MEP Commands (extended)"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/mep-1.json",
+   "markdown": "https://archicad-api.com/commands/mep-1.md",
+   "commands": [
+    "GetMEPElements",
+    "GetMEPRoutingElements",
+    "GetMEPPorts",
+    "GetMEPDistributionSystems",
+    "CreateMEPRoutingElements",
+    "CreateMEPElements",
+    "ModifyMEPRoutingElements",
+    "RebuildMEPRoutingElements",
+    "ModifyMEPPorts",
+    "ConnectMEPElements",
+    "CheckMEPPortConnectability",
+    "GetMEPPreferenceTables"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/mep-2.json",
+   "markdown": "https://archicad-api.com/commands/mep-2.md",
+   "commands": [
+    "ModifyMEPPreferenceTables",
+    "GetMEPSystemGroups",
+    "CreateMEPSystemGroups",
+    "CreateMEPPhysicalSystems",
+    "ModifyMEPSystemGroups",
+    "ModifyMEPPhysicalSystems",
+    "DeleteMEPPhysicalSystems",
+    "GetMEPToolDefaults",
+    "TransferMEPSettings",
+    "GetMEPPhysicalSystemsOfElements",
+    "CreateMEPFlexibleSegments",
+    "CreateMEPTakeOffs",
+    "ModifyMEPElements",
+    "GetMEPRoutingParameters",
+    "SetMEPRoutingParameters",
+    "GetElectricalPanels",
+    "GetElectricalCircuits"
+   ]
+  },
+  {
+   "part": 3,
+   "json": "https://archicad-api.com/commands/mep-3.json",
+   "markdown": "https://archicad-api.com/commands/mep-3.md",
+   "commands": [
+    "GetElectricalDevices",
+    "GetElectricalProjectSettings",
+    "CreateElectricalPanels",
+    "CreateElectricalDevices",
+    "ModifyElectricalPanels",
+    "CreateElectricalCircuits",
+    "DeleteElectricalCircuits",
+    "ModifyElectricalCircuits",
+    "ModifyElectricalDevices",
+    "ConnectToElectricalCircuits",
+    "ModifyElectricalProjectSettings",
+    "GetMEPElementDetails",
+    "GetMEPPreferenceTableRows",
+    "SetMEPPreferenceTableRows",
+    "AddMEPPreferenceTableRows",
+    "DeleteMEPPreferenceTableRows",
+    "GetMEPPreferenceTableContainers",
+    "CreateMEPPreferenceTables"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "GetMEPElements",
+   "group": "MEP Commands",
+   "version": "1.5.6",
+   "description": "Retrieves the MEP (Mechanical, Electrical, Plumbing) elements of the project (every element the MEP API lists, and from Archicad 30 the electrical panels and devices), optionally filtered by type and domain.",
+   "part": 1
+  },
+  {
+   "name": "GetMEPRoutingElements",
+   "group": "MEP Commands",
+   "version": "1.5.6",
+   "description": "Retrieves the details of the given MEP routing elements: domain, MEP system, offset from the home story, branch preference table, the ports logically connected at the route's beginning and end, the floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), route polyline, segments with cross section data (shape, size, preference table and reference id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size, connection style, insulation thickness and rigid segments, and nodes with their incoming and outgoing segments, preferred transition placement, elbows and transitions, and the node positions with the key ModifyMEPRoutingElements writes them with.",
+   "part": 1
+  },
+  {
+   "name": "GetMEPPorts",
+   "group": "MEP Commands",
+   "version": "1.5.6",
+   "description": "Retrieves the ports of the given MEP elements including position, shape, size, connection status (Archicad 27: whether the port is connected, from Archicad 28: whether it is physically connected) and connection style (from Archicad 30), the flow direction of piping and ventilation ports (from Archicad 28), the nominal size of piping ports (from Archicad 30), and the outer diameter, wall thickness and flange size (Archicad 30) of piping and ventilation ports.",
+   "part": 1
+  },
+  {
+   "name": "GetMEPDistributionSystems",
+   "group": "MEP Commands",
+   "version": "1.5.6",
+   "description": "Retrieves the MEP distribution systems of the project with their domain, MEP system attribute, member elements, physical systems (from Archicad 29) and optionally their tree: the elements from the root element on, each with its previous and next elements and the connecting ports.",
+   "part": 1
+  },
+  {
+   "name": "CreateMEPRoutingElements",
+   "group": "MEP Commands",
+   "version": "1.5.6",
+   "description": "Creates MEP routing elements (duct, pipe or cable carrier routes) along the given polylines with optional cross section data (shape, size, preference table and reference id), MEP system and layer (also set on the segments, elbows and transitions), and optional elbow and transition defaults (preference tables and elbow radius factor, from Archicad 29) that apply only to what is placed.",
+   "part": 1
+  },
+  {
+   "name": "CreateMEPElements",
+   "group": "MEP Commands",
+   "version": "1.5.6",
+   "description": "Creates MEP elements (Terminal, Accessory, Equipment or Fitting) at the given positions, optionally with another library part, size (from Archicad 30), MEP system, port sizes and shapes and a changed insulation, which apply only to what is placed.",
+   "part": 1
+  },
+  {
+   "name": "ModifyMEPRoutingElements",
+   "group": "MEP Commands",
+   "version": "1.5.6",
+   "description": "Modifies the given MEP routing elements: MEP system, branch preference table, floor plan display settings (cut plane position, floor plan display option, show projection and on-story visibility, from Archicad 29), cross section data (shape, size, preference table and reference id), anchor, reference line offsets, wall thickness, flange size and connection style of all segments, preferred transition placement of all nodes, insulation thickness of the whole route (segments, elbows and transitions), node positions, and the home story of the route and its parts (floorIndex), keeping the nodes where they are.",
+   "part": 1
+  },
+  {
+   "name": "RebuildMEPRoutingElements",
+   "group": "MEP Commands",
+   "version": "2.0.1",
+   "description": "Rebuilds the given MEP routing elements along new node coordinates or along their current polyline: this adds or removes nodes (bend points), leaves out with removeCollinearNodes the nodes where the route goes straight on (as Purge Unused MEP Nodes does), and with resetCustomSegments resets customized segments and nodes (as Reset Custom Segments does).",
+   "part": 1
+  },
+  {
+   "name": "ModifyMEPPorts",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Modifies the given MEP ports (as returned by GetMEPPorts): shape, width, height (not of piping ports), connection style (from Archicad 30), the flow direction of piping and ventilation ports, and the outer diameter and nominal size (from Archicad 30) of piping ports.",
+   "part": 1
+  },
+  {
+   "name": "ConnectMEPElements",
+   "group": "MEP Commands",
+   "version": "1.5.6",
+   "description": "Connects MEP routing elements to other MEP elements or routes.",
+   "part": 1
+  },
+  {
+   "name": "CheckMEPPortConnectability",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Checks whether MEP ports can be connected to other ports, for the given pairs of ports.",
+   "part": 1
+  },
+  {
+   "name": "GetMEPPreferenceTables",
+   "group": "MEP Commands",
+   "version": "1.5.7",
+   "description": "Gets the circular cross section preference tables (referenceId, diameter, wall thickness, description) and the reference set of the Piping or Ventilation domain, optionally with the elbow, branch and transition preference tables, plus the rectangular duct tables of the Ventilation domain or the segment tables of the CableCarrier domain.",
+   "part": 1
+  },
+  {
+   "name": "ModifyMEPPreferenceTables",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference ids to the reference set (first, so a new circular segment table has their rows) and deletes them from it, and adds and deletes angles of the angle set (from Archicad 29).",
+   "part": 2
+  },
+  {
+   "name": "GetMEPSystemGroups",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Gets the MEP system groups of the project with their physical systems: name, editable flag, root element and MEP system.",
+   "part": 2
+  },
+  {
+   "name": "CreateMEPSystemGroups",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Creates MEP system groups.",
+   "part": 2
+  },
+  {
+   "name": "CreateMEPPhysicalSystems",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Creates physical systems in MEP system groups, optionally with a root element and an MEP system as their category.",
+   "part": 2
+  },
+  {
+   "name": "ModifyMEPSystemGroups",
+   "group": "MEP Commands",
+   "version": "1.7.3",
+   "description": "Renames MEP system groups.",
+   "part": 2
+  },
+  {
+   "name": "ModifyMEPPhysicalSystems",
+   "group": "MEP Commands",
+   "version": "1.7.3",
+   "description": "Modifies MEP physical systems: name, root element and the MEP system used as their category.",
+   "part": 2
+  },
+  {
+   "name": "DeleteMEPPhysicalSystems",
+   "group": "MEP Commands",
+   "version": "1.7.3",
+   "description": "Removes MEP physical systems from their system groups.",
+   "part": 2
+  },
+  {
+   "name": "GetMEPToolDefaults",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Retrieves the current settings of the MEP tools per domain, without changing them: the routing tool (MEP system, branch preference table, floor plan display settings from Archicad 29, and its segment, node, elbow (Archicad 27 and from Archicad 29) and transition defaults), its rigid segment and branch defaults, the flexible segment tool, the library part, insulation and port settings of the terminal, accessory, fitting and equipment tools, and from Archicad 30 the electrical panel tool with its number of circuit defaults.",
+   "part": 2
+  },
+  {
+   "name": "TransferMEPSettings",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Picks up the settings of an MEP element and injects them into other MEP elements of the same type and domain, like Archicad's pick up and inject parameters.",
+   "part": 2
+  },
+  {
+   "name": "GetMEPPhysicalSystemsOfElements",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Returns the physical systems each of the given MEP elements is part of.",
+   "part": 2
+  },
+  {
+   "name": "CreateMEPFlexibleSegments",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Creates MEP flexible segments through the given control points, or along a polyline of alternating line and spline parts (Piping), with the current settings of the Flexible Segment tool of their domain, optionally with the orientation (control points) or direction (polyline) at both ends.",
+   "part": 2
+  },
+  {
+   "name": "CreateMEPTakeOffs",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Creates MEP take-offs on the given routing segments, at a distance from the beginning of the segment (not more than its length) and optionally rotated around its axis by a multiple of 90 degrees, with the current settings of the Take-Off tool of their domain (by default the domain of the segment's routing element), optionally with their length and without insulation, which apply only to what is created.",
+   "part": 2
+  },
+  {
+   "name": "ModifyMEPElements",
+   "group": "MEP Commands",
+   "version": "2.0.0",
+   "description": "Modifies placed MEP elements: the anchor point, orientation and library part of terminals, accessories, equipment, fittings and flexible segments, their size along the local x and y axes (from Archicad 30), the control points, polyline (Piping, from Archicad 28), and width and height of flexible segments.",
+   "part": 2
+  },
+  {
+   "name": "GetMEPRoutingParameters",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Gets the routing parameters of placed MEP elements: of a routing element its routing node parameters (preferred transition placement, elbow from Archicad 29, transition) and routing segment parameters (cross section, preference table, anchor, reference line offsets, wall thickness, flange size, connection style); of a routing node its elbow (from Archicad 29) and transition parameters; of a routing segment its rigid segment parameters (Archicad 28 only).",
+   "part": 2
+  },
+  {
+   "name": "SetMEPRoutingParameters",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Sets the routing parameters of placed MEP elements: the routing segment parameters (cross section and preference table) and, from Archicad 29, the routing node parameters (elbow radius factor and preference table, transition preference table) of routing elements, and the elbow and transition parameters of routing nodes (from Archicad 29).",
+   "part": 2
+  },
+  {
+   "name": "GetElectricalPanels",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Gets the electrical panels (distribution boards) of the project or the given ones: name, circuit naming, circuits, parent circuit, placement and the connected and demand loads in total and per phase.",
+   "part": 2
+  },
+  {
+   "name": "GetElectricalCircuits",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Gets the given electrical circuits, the circuits of the given panels, or every circuit of the project: name, description, owner panel, connected devices and panels, voltage, phases, wiring type, loads, voltage drop and estimated cable length.",
+   "part": 2
+  },
+  {
+   "name": "GetElectricalDevices",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Gets the electrical devices (lights, sockets and other consumers) of the project or the given ones: parent circuit, placement, apparent power, load classification, demand load and directly connected MEP elements.",
+   "part": 3
+  },
+  {
+   "name": "GetElectricalProjectSettings",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Gets the electrical project settings: the default voltage, the wiring types with their cross-sectional area and the load classifications with their demand factor.",
+   "part": 3
+  },
+  {
+   "name": "CreateElectricalPanels",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Places electrical panels with the default settings of the Electrical Panel tool, optionally with the given library part, size, rotation, mirroring, panel name and circuit naming.",
+   "part": 3
+  },
+  {
+   "name": "CreateElectricalDevices",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Places electrical devices with the default settings of the Electrical Device tool, optionally with the given library part, size, rotation, mirroring, apparent power and load classification, and connects them to a circuit.",
+   "part": 3
+  },
+  {
+   "name": "ModifyElectricalPanels",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Modifies the name, circuit naming and placement (anchor point, orientation, rotation, mirroring, library part, size) of electrical panels.",
+   "part": 3
+  },
+  {
+   "name": "CreateElectricalCircuits",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Adds new circuits to electrical panels, optionally with the given description, voltage, wiring type and used phases.",
+   "part": 3
+  },
+  {
+   "name": "DeleteElectricalCircuits",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Removes electrical circuits from their panels.",
+   "part": 3
+  },
+  {
+   "name": "ModifyElectricalCircuits",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Modifies the description, voltage, wiring type and used phases of electrical circuits.",
+   "part": 3
+  },
+  {
+   "name": "ModifyElectricalDevices",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Modifies the apparent power, load classification and placement (anchor point, orientation, rotation, mirroring, library part, size) of electrical devices.",
+   "part": 3
+  },
+  {
+   "name": "ConnectToElectricalCircuits",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Connects electrical devices, or panels as sub-panels, to electrical circuits.",
+   "part": 3
+  },
+  {
+   "name": "ModifyElectricalProjectSettings",
+   "group": "MEP Commands",
+   "version": "1.7.2",
+   "description": "Modifies the electrical project settings: sets the default voltage and clears, adds or removes wiring types and load classifications.",
+   "part": 3
+  },
+  {
+   "name": "GetMEPElementDetails",
+   "group": "MEP Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the type-specific details of the given MEP elements: insulation thickness and routing segment of rigid segments, control points and polyline of flexible segments, radius factor, insulation thickness, preference table and routing node of elbows (from Archicad 29), angle, length and insulation thickness of branches, and offsets, wider and narrower ports, insulation thickness, routing node and (from Archicad 29) preference table of transitions; the width and height of flexible segments, and the anchor point, orientation, library part and (from Archicad 30) size of the elements ModifyMEPElements places, with the keys it writes them with.",
+   "part": 3
+  },
+  {
+   "name": "GetMEPPreferenceTableRows",
+   "group": "MEP Commands (extended)",
+   "version": "1.8.0",
+   "description": "Gets rows of a segment, branch, elbow or (from Archicad 29) transition preference table by their key (the reference ids and, for branch and elbow rows from Archicad 29, the angle): whether the row is valid and its values (diameters, wall thickness, radius, length, angle, branch offset, connection length, description), and whether the table exists.",
+   "part": 3
+  },
+  {
+   "name": "SetMEPPreferenceTableRows",
+   "group": "MEP Commands (extended)",
+   "version": "1.8.0",
+   "description": "Sets the given values of rows of a segment, branch, elbow or (from Archicad 29) transition preference table, found by their key (the reference ids and, for branch and elbow rows from Archicad 29, the angle).",
+   "part": 3
+  },
+  {
+   "name": "AddMEPPreferenceTableRows",
+   "group": "MEP Commands (extended)",
+   "version": "1.8.0",
+   "description": "Adds rows with the given keys and optionally values to a branch, elbow or transition preference table and returns their index, in one undo step.",
+   "part": 3
+  },
+  {
+   "name": "DeleteMEPPreferenceTableRows",
+   "group": "MEP Commands (extended)",
+   "version": "1.8.0",
+   "description": "Deletes rows of a segment, branch, elbow or (from Archicad 29) transition preference table by their key (the reference ids and, for branch and elbow rows from Archicad 29, the angle), in one undo step.",
+   "part": 3
+  },
+  {
+   "name": "GetMEPPreferenceTableContainers",
+   "group": "MEP Commands (extended)",
+   "version": "1.8.0",
+   "description": "Lists the preference tables of the Piping, Ventilation and Cable Carrier preference table containers of Archicad 27: their id, name, whether they exist and their number of rows per shape, and whether the container exists.",
+   "part": 3
+  },
+  {
+   "name": "CreateMEPPreferenceTables",
+   "group": "MEP Commands (extended)",
+   "version": "1.8.0",
+   "description": "Adds empty preference tables with the given names to the preference table container of a domain of Archicad 27 and returns their id, in one undo step.",
+   "part": 3
+  }
+ ]
+}

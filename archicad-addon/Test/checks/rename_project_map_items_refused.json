@@ -1,0 +1,64 @@
+{
+  "title": "RenameNavigatorItem renames folders of the Project Map, and still refuses the hidden Project Map root, the project item and a group of the Project Map",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "the Project Map",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "ProjectMap" },
+      "save": {
+        "root": "navigatorItemTree.navigatorItemId.guid",
+        "rootName": "navigatorItemTree.name",
+        "project": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "projectName": "navigatorItemTree.children[0].navigatorItem.name",
+        "group": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid",
+        "groupName": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.name"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.type", "eq": "FolderItem", "name": "the hidden root is a folder item" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.type", "eq": "ProjectItem", "name": "the project item" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "UndefinedItem", "name": "a group (the stories) is not a folder item" }
+      ]
+    },
+    {
+      "id": "[rename the hidden Project Map root]",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${root}" }, "newName": "Tapir check root" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" }
+      ]
+    },
+    {
+      "id": "[rename the project item]",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${project}" }, "newName": "Tapir check project" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" }
+      ]
+    },
+    {
+      "id": "[rename a group of the Project Map]",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${group}" }, "newName": "Tapir check group" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" }
+      ]
+    },
+    {
+      "id": "the names did not change",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": { "navigatorMapId": "ProjectMap" },
+      "expect": [
+        { "path": "navigatorItemTree.name", "eq": "${rootName}", "name": "root" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.name", "eq": "${projectName}", "name": "project item" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.name", "eq": "${groupName}", "name": "group" }
+      ]
+    }
+  ]
+}

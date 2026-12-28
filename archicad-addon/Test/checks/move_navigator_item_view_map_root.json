@@ -1,0 +1,110 @@
+{
+  "title": "MoveNavigatorItem refuses to move an item from a folder onto the View Map root, where Archicad leaves it impossible to move or delete: a clone folder and a folder stay movable and deletable",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "the stories group of the Project Map",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "ProjectMap" },
+      "save": {
+        "storyGroup": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first group of the project holds the stories" }
+      ]
+    },
+    {
+      "id": "the View Map root",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "PublicViewMap" },
+      "save": { "viewRoot": "navigatorItemTree.navigatorItemId.guid" }
+    },
+    {
+      "id": "folder at the root",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "Tapir check move root" },
+      "save": { "folder": "navigatorItemId.guid" }
+    },
+    {
+      "id": "folder in it",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "Tapir check move root inner", "parentNavigatorItemId": { "guid": "${folder}" } },
+      "save": { "inner": "navigatorItemId.guid" }
+    },
+    {
+      "id": "clone folder of the stories group in the folder",
+      "command": "CloneProjectMapItemToViewMap",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "viewsData": [
+          { "navigatorItemId": { "guid": "${storyGroup}" }, "parentNavigatorItemId": { "guid": "${folder}" } }
+        ]
+      },
+      "save": { "cloneFolder": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "clone folder created" }
+      ]
+    },
+    {
+      "id": "clone folder onto the View Map root",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemIdToMove": { "guid": "${cloneFolder}" }, "parentNavigatorItemId": { "guid": "${viewRoot}" } },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "View Map root", "name": "the error names the root" }
+      ]
+    },
+    {
+      "id": "the clone folder can still be moved",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemIdToMove": { "guid": "${cloneFolder}" }, "parentNavigatorItemId": { "guid": "${inner}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "moved into the inner folder" }
+      ]
+    },
+    {
+      "id": "where the clone folder is",
+      "command": "GetNavigatorParentItems",
+      "creates": false,
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${cloneFolder}" } } ] },
+      "expect": [
+        { "path": "parentItems[0].name", "eq": "Tapir check move root inner", "name": "clone folder in the inner folder" }
+      ]
+    },
+    {
+      "id": "a folder onto the View Map root",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemIdToMove": { "guid": "${inner}" }, "parentNavigatorItemId": { "guid": "${viewRoot}" } },
+      "expect": [
+        { "path": "success", "eq": false, "name": "a folder is refused too" },
+        { "path": "error.message", "contains": "View Map root", "name": "the error names the root" }
+      ]
+    },
+    {
+      "id": "the clone folder goes back to the outer folder",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemIdToMove": { "guid": "${cloneFolder}" }, "parentNavigatorItemId": { "guid": "${folder}" } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "clone folder moved back to the outer folder" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${cloneFolder}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${inner}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] } }
+  ]
+}

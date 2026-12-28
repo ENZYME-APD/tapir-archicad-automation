@@ -139,13 +139,19 @@ Plain words, for architects:
 4. What it changes (or that it changes nothing), and which files it writes, where.
 5. Its limits: element types, Archicad versions, Teamwork, units.
 6. `Original by <author>`, and who adapted it if someone did; for a script
-   requested in an issue, `Requested by @<login> in #<issue number>`.
+   requested in an issue, `Requested by @<login> in #<issue number>, written with
+   the Tapir issue bot.` (see below).
 
 ### Screenshots
 
 Up to 5 PNG or JPG files in `screenshots/`, at most 1 MB each, of the script
 running in Archicad. Crop them to the script's window and the model it acts on;
 no client names, project names or people in them.
+
+A script kept on your own computer or an office share instead (not shared here)
+gets its README as `<script name>.md` next to its `.py` file, with its images
+written in the text and no limit on them: see
+[A README for a script on disk](../builtin-scripts/README.md#a-readme-for-a-script-on-disk).
 
 ## A script requested in an issue
 
@@ -155,9 +161,20 @@ format above. It goes to [`builtin-scripts/`](../builtin-scripts/) only when a
 maintainer asks for that in the issue, because every built-in script is in
 every Tapir user's palette.
 
-- The listing's `author` is `{ "name": "Tapir" }`: the project wrote it.
-- Its README credits the request instead of an original author:
-  `Requested by @<login> in #<issue number>`.
+- The listing's `author` is the person who opened the issue: they specified
+  the script and the issue bot wrote the code, as other contributors write
+  code with AI help. `name` is their GitHub profile name when they have set
+  one, else their login, and `github` is their login, e.g.
+  `{ "name": "Parikshit Wadhwa", "github": "parikshit99" }`.
+- Its README credits the request:
+  `Requested by @<login> in #<issue number>, written with the Tapir issue bot.`
+- An issue the Discord issue bot opened is credited to the Discord user who
+  asked for it, whom the issue names ("**Original report** by `<display name>`
+  (Discord user name `<user name>`)"): the listing's `author` is
+  `{ "name": "<display name>", "discord": "<user name>" }` (no `discord` when the
+  issue names only one name, which is then both), and its README says
+  `Requested by <display name> on Discord in #<issue number>, written with the Tapir issue bot.`
+  Only when the issue names nobody does `author` stay `{ "name": "Tapir" }`.
 - Everything else (headers, README, the rules below) is as for a shared
   script; there is no author to ask, so the person who asked for it is asked
   to try it.
@@ -167,14 +184,36 @@ every Tapir user's palette.
 A marketplace script may import the helpers of the built-in scripts,
 [`builtin-scripts/utilities/`](../builtin-scripts/utilities/) and
 [`builtin-scripts/aclib/`](../builtin-scripts/aclib/), like a built-in script
-does. Its folder holds no copies of them; they are imported from the folder the
-script runs in, so:
+does. Its folder holds no copies of them, so:
 
-- Installed by hand (see
-  [Using a marketplace script in the palette](../builtin-scripts/README.md#using-a-marketplace-script-in-the-palette)),
-  copy `utilities/` and `aclib/` from `builtin-scripts/` next to the script.
+- The palette of a Tapir Add-On newer than 2.0.0 runs every Python script with
+  the folder of the built-in scripts it downloaded (the one holding `utilities/`
+  and `aclib/`) on `PYTHONPATH`, after the script's own folder. A script
+  installed by hand (see
+  [Using a marketplace script in the palette](../builtin-scripts/README.md#using-a-marketplace-script-in-the-palette))
+  finds them there; copies next to the script are still used first.
+- With Tapir 2.0.0 or older, copy `utilities/` and `aclib/` from
+  `builtin-scripts/` next to the script.
 - The palette's marketplace window, when it installs a script that imports
   them, puts copies of both folders, from `main`, next to it.
+
+A script that imports them guards the import, so that without the helpers it
+says what to do instead of failing with "No module named 'utilities'":
+
+```python
+import sys
+
+try:
+    from utilities.archicad import run_tapir
+    from utilities.ui import ScriptWindow, require_archicad
+except ModuleNotFoundError as error:
+    # The palette of a Tapir newer than 2.0.0 provides the helpers; an older one needs copies next to the script.
+    if (error.name or "").split(".")[0] not in ("utilities", "aclib"):
+        raise
+    sys.exit("Error: the Tapir helpers utilities and aclib were not found. Update the Tapir Add-On, or copy the "
+             "utilities and aclib folders of builtin-scripts "
+             "(https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts) next to this script.")
+```
 
 So changes to `utilities` and `aclib` stay backward compatible: a function or
 argument a script uses is never removed or changed in meaning.

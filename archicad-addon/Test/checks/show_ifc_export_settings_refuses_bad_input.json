@@ -1,0 +1,42 @@
+{
+  "title": "ShowIFCExportSettings refuses a view that is not in the project and a translator that does not exist, with an error before it opens its dialog (the dialog itself is untested: it waits for a user)",
+  "minTapir": "2.0.0",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "the translators exist",
+      "command": "GetIFCExportTranslators",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "error", "exists": false, "name": "listed" }
+      ]
+    },
+    {
+      "id": "a view that is not in the project",
+      "command": "ShowIFCExportSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "navigatorItemId is not a navigator item", "name": "the error names navigatorItemId" },
+        { "path": "cancelled", "exists": false, "name": "no dialog answer" }
+      ]
+    },
+    {
+      "id": "a translator that does not exist",
+      "command": "ShowIFCExportSettings",
+      "creates": false,
+      "params": {
+        "translatorName": "Tapir check: no such IFC translator"
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "No IFC export translator is named", "name": "the error names the translator" },
+        { "path": "cancelled", "exists": false, "name": "no dialog answer" }
+      ]
+    }
+  ]
+}

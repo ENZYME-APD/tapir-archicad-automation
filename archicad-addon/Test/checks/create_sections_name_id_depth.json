@@ -1,0 +1,117 @@
+{
+  "title": "CreateSections and CreateElevations keep the given name, ID and depth, also next to an existing section; a depth makes the horizontal range Limited; a contradicting range is refused (#3249)",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a first section without name, ID or depth, so that the next one is not the first",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1290.0, "y": 1348.0 }, "endCoordinate": { "x": 1290.0, "y": 1356.0 }, "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "first section created" }
+      ]
+    },
+    {
+      "id": "the section of the issue: name, ID and depth 1, no details",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": { "x": 1303.0, "y": 1348.0 },
+            "endCoordinate": { "x": 1303.0, "y": 1356.0 },
+            "depth": 1.0,
+            "name": "TapirCheck TEST SECTION",
+            "id": "TS1",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "the section has the given name, ID and depth",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.name", "eq": "TapirCheck TEST SECTION", "name": "name kept" },
+        { "path": "detailsOfElements[0].details.idStr", "eq": "TS1", "name": "ID kept" },
+        { "path": "detailsOfElements[0].details.depth", "approx": 1.0, "tol": 1e-6, "name": "depth kept" },
+        { "path": "detailsOfElements[0].details.viewDirection.x", "approx": -1.0, "tol": 1e-6, "name": "looks to the left of start to end" }
+      ]
+    },
+    {
+      "id": "the section's horizontal range is Limited",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].horizontalRange", "eq": "Limited", "name": "a given depth makes the range Limited" }
+      ]
+    },
+    {
+      "id": "an elevation with name, ID and depth 2, no details",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          {
+            "startCoordinate": { "x": 1320.0, "y": 1348.0 },
+            "endCoordinate": { "x": 1328.0, "y": 1348.0 },
+            "depth": 2.0,
+            "name": "TapirCheck TEST ELEVATION",
+            "id": "TE1",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "e1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "the elevation has the given name, ID and depth",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${e1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.name", "eq": "TapirCheck TEST ELEVATION", "name": "name kept" },
+        { "path": "detailsOfElements[0].details.idStr", "eq": "TE1", "name": "ID kept" },
+        { "path": "detailsOfElements[0].details.depth", "approx": 2.0, "tol": 1e-6, "name": "depth kept" }
+      ]
+    },
+    {
+      "id": "a depth with another horizontal range is refused, and nothing is made",
+      "command": "CreateSections",
+      "creates": false,
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": { "x": 1340.0, "y": 1348.0 },
+            "endCoordinate": { "x": 1340.0, "y": 1356.0 },
+            "depth": 3.0,
+            "details": { "horizontalRange": "Infinite" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "Limited", "name": "refused, not ignored" }
+      ]
+    }
+  ]
+}

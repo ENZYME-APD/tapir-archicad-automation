@@ -1,0 +1,55 @@
+{
+  "title": "RunActionCenterChecks runs the Hotlinks check by default and by name, runs the checks in the order given and refuses the ones that exist only on Archicad 25",
+  "minTapir": "1.8.0",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "default check",
+      "command": "RunActionCenterChecks",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result: the default is the Hotlinks check" },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the Hotlinks check ran (the outcome is not reported, only that it ran)"
+        }
+      ]
+    },
+    {
+      "id": "[Hotlinks]",
+      "command": "RunActionCenterChecks",
+      "creates": false,
+      "params": { "checks": [ "Hotlinks" ] },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "the Hotlinks check ran" }
+      ]
+    },
+    {
+      "id": "[Libraries, Hotlinks]: the first exists only on Archicad 25",
+      "command": "RunActionCenterChecks",
+      "creates": false,
+      "params": { "checks": [ "Libraries", "Hotlinks" ] },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per check, in the order given" },
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "Libraries is refused on Archicad 26 and later"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "Not available on this Archicad version",
+          "name": "and says why"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "the refusal does not stop the Hotlinks check after it"
+        }
+      ]
+    }
+  ]
+}

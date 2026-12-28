@@ -1,7 +1,7 @@
 /* 日本語: the Share page (scripts/share/index.html). See ../README.md.
    Channel, label, file and code names, and the palette's Share command, stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Share a script - Tapir': 'スクリプトを共有 - Tapir',
+    'Share an Archicad script | Tapir': 'Archicad スクリプトを共有 | Tapir',
     'Share an Archicad script you wrote: send it on Discord or as a pull request, and it is checked, adapted to work in any office and listed with your name.':
         '自分で書いた Archicad スクリプトを共有しましょう。Discord かプルリクエストで送ると、確認され、どの事務所でも動くように調整され、あなたの名前で掲載されます。',
     '<a href="../../">Tapir</a> / <a href="../">Scripts</a> / Share': '<a href="../../">Tapir</a> / <a href="../">スクリプト</a> / 共有',
@@ -106,5 +106,12 @@
     'Post your script': 'スクリプトを投稿',
     'Share it in <code>#share-a-script</code> on Discord, and we take it from there.':
         'Discord の <code>#share-a-script</code> で共有してください。あとはこちらで進めます。',
-    'Browse scripts': 'スクリプトを見る'
+    'Browse scripts': 'スクリプトを見る',
+    // Drawings
+    'An example of what changes':
+        '変更の例',
+    '<strong>Your copy.</strong> Your story, your ID patterns and your own property, typed into the script.':
+        '<strong>あなたのコピー。</strong>あなたの階、ID のパターン、独自のプロパティがスクリプトに直接書かれています。',
+    '<strong>The shared copy.</strong> The same choices, as fields of its window, so every office picks its own.':
+        '<strong>共有されたコピー。</strong>同じ選択がウィンドウの項目になり、どの事務所も自分の値を選べます。'
 });

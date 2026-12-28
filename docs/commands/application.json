@@ -1,0 +1,398 @@
+{
+ "version": 1,
+ "groups": [
+  "Application Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/application-1.json",
+   "markdown": "https://archicad-api.com/commands/application-1.md",
+   "commands": [
+    "GetAddOnVersion",
+    "GetCommands",
+    "GetArchicadLocation",
+    "GetArchicadReleaseInfo",
+    "GetArchicadLicenseInfo",
+    "GetPrinterInfo",
+    "GetPrinterAndPlotterInfo",
+    "QuitArchicad",
+    "GetPointFromUser",
+    "ModelToScreen",
+    "ScreenToModel",
+    "GetElementFromUser",
+    "GetCurrentTool",
+    "SetCurrentTool",
+    "GetToolboxItems",
+    "GetLineFromUser",
+    "GetArcFromUser",
+    "GetPolygonFromUser",
+    "GetMagicWandSettings",
+    "ConvertImages",
+    "GetCurrentWindowType",
+    "GetCurrentWindowDrawingScale",
+    "SetCurrentWindowDrawingScale",
+    "ChangeWindow",
+    "GetAppCommands",
+    "ExecuteAppCommand",
+    "GetContainingDatabases",
+    "CloseWindows",
+    "RebuildCurrentDatabase",
+    "DeleteGhostRecords",
+    "GetUserGSID",
+    "ShowAlert"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/application-2.json",
+   "markdown": "https://archicad-api.com/commands/application-2.md",
+   "commands": [
+    "ShowNotificationBubble",
+    "GetSpecialFolders",
+    "GetEditModeState",
+    "GetArchicadVisibility",
+    "SetArchicadVisibility",
+    "RunActionCenterChecks",
+    "RedrawCurrentDatabase",
+    "GetProductVersionInfo",
+    "Get3DCutawayStatus",
+    "Set3DCutawayStatus",
+    "SetDialogAutoClose",
+    "GetDialogAutoClose",
+    "ExecuteCommands"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "GetAddOnVersion",
+   "group": "Application Commands",
+   "version": "0.1.0",
+   "description": "Retrieves the version of the Tapir Additional JSON Commands Add-On.",
+   "part": 1
+  },
+  {
+   "name": "GetCommands",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Retrieves every command of the Tapir Add-On with its command group, the Tapir version it was introduced in and its description, so a script can check that a command exists before calling it.",
+   "part": 1
+  },
+  {
+   "name": "GetArchicadLocation",
+   "group": "Application Commands",
+   "version": "0.1.0",
+   "description": "Retrieves the location of the currently running Archicad executable.",
+   "part": 1
+  },
+  {
+   "name": "GetArchicadReleaseInfo",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Retrieves the main version, release version and build number of the running Archicad, with the caption of its window.",
+   "part": 1
+  },
+  {
+   "name": "GetArchicadLicenseInfo",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Retrieves the license the running Archicad runs on: its type (Full, Education, Trial, Demo, Start or BIMcloud Team Client), the raw protection mode with its bits by name, and the highest Software Service Agreement (SSA) level of the license, so a script can warn before it uses a feature the license lacks.",
+   "part": 1
+  },
+  {
+   "name": "GetPrinterInfo",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Retrieves Archicad's current print settings: the print area, grid, fixed text size and scale (the settings PrintView takes).",
+   "part": 1
+  },
+  {
+   "name": "GetPrinterAndPlotterInfo",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Retrieves the printer selected in Archicad, with its name and orientation, and the selected plotter, with its name and model.",
+   "part": 1
+  },
+  {
+   "name": "QuitArchicad",
+   "group": "Application Commands",
+   "version": "0.1.0",
+   "description": "Performs a quit operation on the currently running Archicad instance.",
+   "part": 1
+  },
+  {
+   "name": "GetPointFromUser",
+   "group": "Application Commands",
+   "version": "1.5.9",
+   "description": "Asks the designer to click a point in the current window and returns it.",
+   "part": 1
+  },
+  {
+   "name": "ModelToScreen",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Converts model coordinates to pixel positions local to the current Archicad view window (not global desktop coordinates), using the current window's size, drawing scale and zoom.",
+   "part": 1
+  },
+  {
+   "name": "ScreenToModel",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Converts pixel positions local to the current Archicad view window to 2D model coordinates of the current database, using the current window's size, drawing scale and zoom.",
+   "part": 1
+  },
+  {
+   "name": "GetElementFromUser",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Asks the designer to click an element in the current window and returns its id, its type and the clicked point.",
+   "part": 1
+  },
+  {
+   "name": "GetCurrentTool",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Returns the tool active in the Toolbox: its element type, its variation (the subtype, e.g. Door, Skylight or a library part subtype of an add-on) and, for the tools of add-ons, its class id, in the form SetCurrentTool accepts.",
+   "part": 1
+  },
+  {
+   "name": "SetCurrentTool",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Activates a tool in the Toolbox, given as GetCurrentTool or GetToolboxItems returns it; an empty input activates the Arrow.",
+   "part": 1
+  },
+  {
+   "name": "GetToolboxItems",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Lists the tools of the Toolbox, the tools of add-ons included, in the form SetCurrentTool accepts, and the active tool. includeHidden also lists the tools without an icon, e.g. the Slab Accessory.",
+   "part": 1
+  },
+  {
+   "name": "GetLineFromUser",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Waits for the user to input a line in the active Archicad window and returns start and end coordinates.",
+   "part": 1
+  },
+  {
+   "name": "GetArcFromUser",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Asks the designer to draw an arc in the current window - its center, its start point (which sets the radius) and its end point - with a rubber-band circle shown while drawing, and returns its center, radius, start and end angles, the angle it turns through, its direction and its start and end points.",
+   "part": 1
+  },
+  {
+   "name": "GetPolygonFromUser",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Waits for the user to input a polygon in the active Archicad window and returns its points and arcs.",
+   "part": 1
+  },
+  {
+   "name": "GetMagicWandSettings",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Returns the settings of Archicad's Magic Wand Settings dialog: how curves are approximated with straight segments (a number of segments along arcs or circles, a largest deviation from the curve, or a segment length) and the trace method.",
+   "part": 1
+  },
+  {
+   "name": "ConvertImages",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Converts base64 encoded images from one image format to another with Archicad's own image converters, for example a PNG preview image to JPEG.",
+   "part": 1
+  },
+  {
+   "name": "GetCurrentWindowType",
+   "group": "Application Commands",
+   "version": "1.0.7",
+   "description": "Returns the type of the current (active) window and, when it has one, the databaseId of the database it shows, which ChangeWindow takes to bring the window back after a script switched to another one.",
+   "part": 1
+  },
+  {
+   "name": "GetCurrentWindowDrawingScale",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Returns the drawing scale of the current (active) window, the scale shown in the bottom bar, as its denominator: 100.0 for 1:100, 20.0 for 1:20.",
+   "part": 1
+  },
+  {
+   "name": "SetCurrentWindowDrawingScale",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Changes the drawing scale of the current (active) window, the scale shown in the bottom bar, to the given denominator: 100 for 1:100.",
+   "part": 1
+  },
+  {
+   "name": "ChangeWindow",
+   "group": "Application Commands",
+   "version": "1.3.1",
+   "description": "Changes the current (active) window to the given window.",
+   "part": 1
+  },
+  {
+   "name": "GetAppCommands",
+   "group": "Application Commands",
+   "version": "3.0.0",
+   "description": "Lists Archicad's menu commands (its command table, the commands of add-ons included) with their id, menu text, category, whether they are enabled or ticked now and whether they open a dialog, optionally only those whose text contains a given text.",
+   "part": 1
+  },
+  {
+   "name": "ExecuteAppCommand",
+   "group": "Application Commands",
+   "version": "3.0.0",
+   "description": "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab).",
+   "part": 1
+  },
+  {
+   "name": "GetContainingDatabases",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Returns the database (window type, database id and name) that contains each of the given elements, from any database, not only the current one.",
+   "part": 1
+  },
+  {
+   "name": "CloseWindows",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Closes the windows of the given databases, with one execution result per window.",
+   "part": 1
+  },
+  {
+   "name": "RebuildCurrentDatabase",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Rebuilds the current database, the one the API works on (see ChangeWindow).",
+   "part": 1
+  },
+  {
+   "name": "DeleteGhostRecords",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Deletes the trace (ghost) record of each given parent database, which removes the trace reference shown in that database's window.",
+   "part": 1
+  },
+  {
+   "name": "GetUserGSID",
+   "group": "Application Commands",
+   "version": "1.5.6",
+   "description": "Get the current registered User-GSID and OrganizationsID.",
+   "part": 1
+  },
+  {
+   "name": "ShowAlert",
+   "group": "Application Commands",
+   "version": "1.5.6",
+   "description": "Display a dialog with up to three buttons.",
+   "part": 1
+  },
+  {
+   "name": "ShowNotificationBubble",
+   "group": "Application Commands",
+   "version": "2.0.0",
+   "description": "Shows a non-blocking notification bubble with a message in the current Archicad window, e.g. to report progress or a result without stopping the user as ShowAlert does.",
+   "part": 2
+  },
+  {
+   "name": "GetSpecialFolders",
+   "group": "Application Commands",
+   "version": "1.5.6",
+   "description": "Retrieves the filesystem paths of the special folders of the running Archicad (preferences, cache, data, temporary, application, defaults, templates, help, embedded project library, etc.).",
+   "part": 2
+  },
+  {
+   "name": "GetEditModeState",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Tells whether Archicad is in a hierarchical editing mode (curtain wall, stair, beam or column editing), and which element is being edited.",
+   "part": 2
+  },
+  {
+   "name": "GetArchicadVisibility",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Returns whether the Archicad application is shown or hidden.",
+   "part": 2
+  },
+  {
+   "name": "SetArchicadVisibility",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Hides or shows the Archicad application, e.g. to keep it out of the way while a batch runs.",
+   "part": 2
+  },
+  {
+   "name": "RunActionCenterChecks",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Runs the given checks of the Action Center (by default the hotlink check).",
+   "part": 2
+  },
+  {
+   "name": "RedrawCurrentDatabase",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Redraws the current database, even when its window is in the background.",
+   "part": 2
+  },
+  {
+   "name": "GetProductVersionInfo",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Retrieves the version information of the running Archicad: build number, language code, product family and version text, plus the product name, product type, main/update/hotfix versions, the available domains (Architecture, MEP) and the CEIP project identifier of the open project from Archicad 29.",
+   "part": 2
+  },
+  {
+   "name": "Get3DCutawayStatus",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Returns whether 3D Cutaway is on and whether the cutting planes are shown in the 3D window.",
+   "part": 2
+  },
+  {
+   "name": "Set3DCutawayStatus",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Turns 3D Cutaway on or off and shows or hides the cutting planes in the 3D window.",
+   "part": 2
+  },
+  {
+   "name": "SetDialogAutoClose",
+   "group": "Application Commands",
+   "version": "1.7.3",
+   "description": "Turns the dialog auto close on or off.",
+   "part": 2
+  },
+  {
+   "name": "GetDialogAutoClose",
+   "group": "Application Commands",
+   "version": "1.8.0",
+   "description": "Tells whether the dialog auto close is on, the same state SetDialogAutoClose writes, so a script can restore it afterwards.",
+   "part": 2
+  },
+  {
+   "name": "ExecuteCommands",
+   "group": "Application Commands",
+   "version": "2.2.0",
+   "description": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back.",
+   "part": 2
+  }
+ ]
+}

@@ -1,0 +1,206 @@
+{
+  "title": "SetPropertyValuesOfElements, ModifyPropertyValueOfElements and CheckPropertyValues take \"true\" and \"false\" in any case for a boolean property, whatever the language of Archicad, and still refuse a word that is not a boolean (#3530)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "classification system",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": { "name": "TapirCheck boolean text system", "description": "", "source": "", "version": "1", "date": "2026-01-01" },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": { "system": "classificationSystemIds[0].classificationSystemId.guid" }
+    },
+    {
+      "id": "classification item",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "params": {
+        "newClassificationItems": [
+          {
+            "classificationSystemId": { "guid": "${system}" },
+            "classificationItemDetails": { "id": "TB1", "name": "TapirCheck boolean text item", "description": "" }
+          }
+        ]
+      },
+      "save": { "item": "classificationItemIds[0].classificationItemId.guid" }
+    },
+    {
+      "id": "property group",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": {
+        "propertyGroups": [ { "propertyGroup": { "name": "TapirCheck boolean text group", "description": "" } } ]
+      },
+      "save": { "group": "propertyGroupIds[0].propertyGroupId.guid" }
+    },
+    {
+      "id": "boolean property, default false, available for the item",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck boolean text", "description": "", "type": "boolean", "isEditable": true,
+              "defaultValue": { "basicDefaultValue": { "type": "boolean", "status": "normal", "value": false } },
+              "availability": [ { "classificationItemId": { "guid": "${item}" } } ],
+              "group": { "propertyGroupId": { "guid": "${group}" } }
+            }
+          }
+        ]
+      },
+      "save": { "pBool": "propertyIds[0].propertyId.guid" }
+    },
+    {
+      "id": "two walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 740, "y": 700 }, "endCoordinate": { "x": 743, "y": 700 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 },
+          { "begCoordinate": { "x": 740, "y": 702 }, "endCoordinate": { "x": 743, "y": 702 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid" }
+    },
+    {
+      "id": "classify both walls",
+      "command": "API.SetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elementClassifications": [
+          { "elementId": { "guid": "${w1}" }, "classificationId": { "classificationSystemId": { "guid": "${system}" }, "classificationItemId": { "guid": "${item}" } } },
+          { "elementId": { "guid": "${w2}" }, "classificationId": { "classificationSystemId": { "guid": "${system}" }, "classificationItemId": { "guid": "${item}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall 1 classified" },
+        { "path": "executionResults[1].success", "eq": true, "name": "wall 2 classified" }
+      ]
+    },
+    {
+      "id": "set wall 1 to \"true\" and wall 2 to \"True\"",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementPropertyValues": [
+          { "elementId": { "guid": "${w1}" }, "propertyId": { "guid": "${pBool}" }, "propertyValue": { "value": "true" } },
+          { "elementId": { "guid": "${w2}" }, "propertyId": { "guid": "${pBool}" }, "propertyValue": { "value": "True" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per value" },
+        { "path": "executionResults[0].success", "eq": true, "name": "\"true\" accepted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "\"True\" accepted" }
+      ]
+    },
+    {
+      "id": "both walls read true",
+      "command": "GetTypedPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ],
+        "properties": [ { "propertyId": { "guid": "${pBool}" } } ]
+      },
+      "expect": [
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "eq": true, "name": "wall 1 is true" },
+        { "path": "propertyValuesForElements[0].propertyValues[0].isDefault", "eq": false, "name": "wall 1 has its own value" },
+        { "path": "propertyValuesForElements[1].propertyValues[0].propertyValue.value", "eq": true, "name": "wall 2 is true" }
+      ]
+    },
+    {
+      "id": "set wall 1 to \"FALSE\"",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementPropertyValues": [
+          { "elementId": { "guid": "${w1}" }, "propertyId": { "guid": "${pBool}" }, "propertyValue": { "value": "FALSE" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "\"FALSE\" accepted" }
+      ]
+    },
+    {
+      "id": "wall 1 reads false, wall 2 stays true",
+      "command": "GetTypedPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ],
+        "properties": [ { "propertyId": { "guid": "${pBool}" } } ]
+      },
+      "expect": [
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "eq": false, "name": "wall 1 is false" },
+        { "path": "propertyValuesForElements[0].propertyValues[0].isDefault", "eq": false, "name": "wall 1 still has its own value" },
+        { "path": "propertyValuesForElements[1].propertyValues[0].propertyValue.value", "eq": true, "name": "wall 2 kept true" }
+      ]
+    },
+    {
+      "id": "[a word that is not a boolean]",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementPropertyValues": [
+          { "elementId": { "guid": "${w1}" }, "propertyId": { "guid": "${pBool}" }, "propertyValue": { "value": "maybe" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "\"maybe\" refused" }
+      ]
+    },
+    {
+      "id": "both walls to \"true\" with ModifyPropertyValueOfElements",
+      "command": "ModifyPropertyValueOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ],
+        "propertyId": { "guid": "${pBool}" },
+        "propertyValue": { "value": "true" }
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "\"true\" accepted" }
+      ]
+    },
+    {
+      "id": "both walls read true after the modify",
+      "command": "GetTypedPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ],
+        "properties": [ { "propertyId": { "guid": "${pBool}" } } ]
+      },
+      "expect": [
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "eq": true, "name": "wall 1 is true again" },
+        { "path": "propertyValuesForElements[1].propertyValues[0].propertyValue.value", "eq": true, "name": "wall 2 is true" }
+      ]
+    },
+    {
+      "id": "CheckPropertyValues of \"true\", \"False\" and \"maybe\"",
+      "command": "CheckPropertyValues",
+      "creates": false,
+      "params": {
+        "propertyValues": [
+          { "propertyId": { "guid": "${pBool}" }, "propertyValue": { "value": "true" } },
+          { "propertyId": { "guid": "${pBool}" }, "propertyValue": { "value": "False" } },
+          { "propertyId": { "guid": "${pBool}" }, "propertyValue": { "value": "maybe" } }
+        ]
+      },
+      "expect": [
+        { "path": "results", "len": 3, "name": "one result per value" },
+        { "path": "results[0].isValid", "eq": true, "name": "\"true\" is valid" },
+        { "path": "results[1].isValid", "eq": true, "name": "\"False\" is valid" },
+        { "path": "results[2].isValid", "eq": false, "name": "\"maybe\" is not valid" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ { "propertyId": { "guid": "${pBool}" } } ] } },
+    { "command": "DeletePropertyGroups", "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] } },
+    { "command": "DeleteClassificationSystems", "params": { "classificationSystemIds": [ { "classificationSystemId": { "guid": "${system}" } } ] } }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "title": "FindDimensionStandard finds a dimension standard by its name with the index GetDimensionStandards lists and refuses a name no standard has",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the dimension standards of the project",
+      "command": "GetDimensionStandards",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "name0": "dimensionStandards[0].name", "index0": "dimensionStandards[0].index" },
+      "expect": [
+        { "path": "dimensionStandards[0].name", "exists": true, "name": "the template has a dimension standard" },
+        { "path": "dimensionStandards[0].index", "gt": 0, "name": "indexes start at 1" }
+      ]
+    },
+    {
+      "id": "find the first one by its name",
+      "command": "FindDimensionStandard",
+      "creates": false,
+      "params": { "name": "${name0}" },
+      "save": { "foundIndex": "index" },
+      "expect": [
+        { "path": "name", "eq": "${name0}", "name": "the name it was found by" },
+        { "path": "index", "eq": "${index0}", "name": "the index GetDimensionStandards lists" },
+        { "path": "dimensionStandardId.guid", "exists": true, "name": "with a guid" }
+      ]
+    },
+    {
+      "id": "the same standard when asked for by name",
+      "command": "GetDimensionStandards",
+      "creates": false,
+      "params": { "name": "${name0}" },
+      "expect": [
+        {
+          "path": "dimensionStandards[0].index",
+          "eq": "${foundIndex}",
+          "name": "the index FindDimensionStandard found"
+        }
+      ]
+    },
+    {
+      "id": "[a name no standard has]",
+      "command": "FindDimensionStandard",
+      "creates": false,
+      "params": { "name": "TapirCheck no such dimension standard" },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "No dimension standard was found", "name": "and says why" },
+        { "path": "dimensionStandardId", "exists": false, "name": "no guid answered" }
+      ]
+    }
+  ]
+}

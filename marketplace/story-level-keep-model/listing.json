@@ -1,0 +1,18 @@
+{
+    "slug": "story-level-keep-model",
+    "name": "Story Level, Keep Model",
+    "summary": "Changes the level of one story and keeps the 3D model where it was: its elements are moved back and story-linked tops keep their height.",
+    "category": "modeling-geometry",
+    "tags": ["stories", "levels", "elevation", "walls", "stairs", "top-link"],
+    "author": { "name": "sta.arch", "discord": "sta.arch" },
+    "license": "MIT",
+    "entry": "StoryLevelKeepModel.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "2.0.1",
+            "changelog": "First version in the marketplace, adapted from the script shared on Discord."
+        }
+    ]
+}

@@ -8,6 +8,16 @@
 #define CaseInsensitive GS::UniString::CaseInsensitive
 #endif
 
+// Archicad 30 renamed UniString::ToLowerCase to GetLowerCased.
+inline GS::UniString GetLowerCasedString (const GS::UniString& str)
+{
+#ifdef ServerMainVers_3000
+    return str.GetLowerCased ();
+#else
+    return str.ToLowerCase ();
+#endif
+}
+
 #ifndef ServerMainVers_2700
 
 #define ACAPI_MenuItem_RegisterMenu ACAPI_Register_Menu
@@ -164,15 +174,26 @@ inline GSErrCode ACAPI_HierarchicalEditing_GetHierarchicalElementOwner (const AP
 }
 
 #define ACAPI_AddOnAddOnCommunication_Call ACAPI_Command_Call
+#define ACAPI_AddOnAddOnCommunication_CallFromEventLoop ACAPI_Command_CallFromEventLoop
+#define ACAPI_AddOnAddOnCommunication_RegisterSupportedService ACAPI_Register_SupportedService
+#define ACAPI_AddOnIntegration_InstallModulCommandHandler ACAPI_Install_ModulCommandHandler
 
 #define ACAPI_GraphicalOverride_GetVisualOverriddenImage ACAPI_Element_GetVisualOverriddenImage
 #define ACAPI_Element_InstallElementObserver ACAPI_Notify_InstallElementObserver
 #define ACAPI_Element_CatchNewElement ACAPI_Notify_CatchNewElement
 #define ACAPI_Notification_GetParentElement ACAPI_Notify_GetParentElement
+#define ACAPI_Notification_GetTranParams ACAPI_Notify_GetTranParams
 #define ACAPI_Notification_CatchElementReservationChange ACAPI_Notify_CatchElementReservationChange
 #define ACAPI_Notification_CatchSelectionChange ACAPI_Notify_CatchSelectionChange
 // Archicad 26 only, Archicad 25 has no attribute replacement notification.
 #define ACAPI_Notification_CatchAttributeReplacement ACAPI_Notify_CatchAttributeReplacement
+#define ACAPI_Notification_CatchToolChange ACAPI_Notify_CatchToolChange
+#define ACAPI_Notification_CatchViewEvent ACAPI_Notify_CatchViewEvent
+#define ACAPI_Notification_CatchLockableReservationChange ACAPI_Notify_CatchLockableReservationChange
+#define ACAPI_Element_CatchChangeDefaults ACAPI_Notify_CatchChangeDefaults
+// Archicad 26 only, Archicad 25 has no event handlers.
+#define ACAPI_Notification_RegisterEventHandler ACAPI_Notify_RegisterEventHandler
+#define ACAPI_Notification_UnregisterEventHandler ACAPI_Notify_UnregisterEventHandler
 
 #define ACAPI_ModelAccess_Get3DInfo ACAPI_Element_Get3DInfo
 #define ACAPI_ModelAccess_GetComponent ACAPI_3D_GetComponent
@@ -202,6 +223,7 @@ inline GSErrCode ACAPI_ModelAccess_GetTextureCoord (API_TexCoordPars* texCoordPa
 #define ACAPI_View_Change3DProjectionSets(par1, par2) ACAPI_Environment (APIEnv_Change3DProjectionSetsID, (void*) par1, (void*) par2)
 #define ACAPI_View_GetDocumentFrom3DDefaults(par1) ACAPI_Environment (APIEnv_GetDocumentFrom3DDefaultsID, par1)
 #define ACAPI_View_ChangeDocumentFrom3DDefaults(par1) ACAPI_Environment (APIEnv_ChangeDocumentFrom3DDefaultsID, par1)
+#define ACAPI_View_Get3DImageSets(par1) ACAPI_Environment (APIEnv_Get3DImageSetsID, par1)
 #define ACAPI_View_Get3DWindowSets(par1) ACAPI_Environment (APIEnv_Get3DWindowSetsID, par1)
 #define ACAPI_View_Change3DWindowSets(par1) ACAPI_Environment (APIEnv_Change3DWindowSetsID, par1)
 #define ACAPI_View_GetDocumentFrom3DSettings(par1, par2) ACAPI_Environment (APIEnv_GetDocumentFrom3DSettingsID, par1, par2)
@@ -211,6 +233,10 @@ inline GSErrCode ACAPI_ModelAccess_GetTextureCoord (API_TexCoordPars* texCoordPa
 // switches the database the API works on and leaves the front window as it is, which is
 // what ACAPI_Database_ChangeCurrentDatabase below is for.
 #define ACAPI_Window_ChangeWindow(par1) ACAPI_Automate (APIDo_ChangeWindowID, (void*) par1)
+// APIDo_GoToViewID is what Archicad 27 renamed to ACAPI_View_GoToView (its ACAPI_MigrationHeader.hpp
+// maps the one to the other): it opens a Navigator item, here the Project Map item of a worksheet or
+// detail whose window was never opened, which cannot be made the current database before (#4376).
+#define ACAPI_View_GoToView(par1) ACAPI_Automate (APIDo_GoToViewID, (void*) par1)
 #define ACAPI_Database_GetLayoutDatabases(par1, par2) ACAPI_Database (APIDb_GetLayoutDatabasesID, par1, par2)
 #define ACAPI_Database_GetMasterLayoutDatabases(par1, par2) ACAPI_Database (APIDb_GetMasterLayoutDatabasesID, par1, par2)
 #define ACAPI_Database_GetSectionDatabases(par1, par2) ACAPI_Database (APIDb_GetSectionDatabasesID, par1, par2)
@@ -383,9 +409,9 @@ inline GSErrCode ACAPI_ProjectOperation_GetMiscPlotterInfo (API_MiscPlotterInfo*
     return ACAPI_Environment (APIEnv_GetMiscPlotterInfoID, miscPlotterInfo);
 }
 
-inline GSErrCode ACAPI_View_Zoom ()
+inline GSErrCode ACAPI_View_Zoom (API_Box* zoomBox = nullptr, API_Rect* zoomRect = nullptr, API_Tranmat* tranmat = nullptr)
 {
-    return ACAPI_Automate (APIDo_ZoomID);
+    return ACAPI_Automate (APIDo_ZoomID, (void*) zoomBox, (void*) zoomRect, (void*) tranmat);
 }
 
 // The rendering scene calls of AC27+ (ACAPI_Rendering.h), on the pre-27 dispatchers:
@@ -711,6 +737,39 @@ inline GSErrCode ACAPI_ProjectOperation_SaveAsModuleFile (const IO::Location* lo
     return ACAPI_Automate (APIDo_SaveAsModuleFileID, (void*) location);
 }
 
+// The AC25/26 forms of the AC27 ACAPI_UserInput_* neig filter functions (APIdefs_Interface.h):
+// APIIo_InitNeigFilterID  par1: API_NeigFilter*  par2: API_InitNeigFilterID
+// APIIo_SetNeigFilterID   par1: API_NeigFilter*  par2: API_NeigID
+// APIIo_ClearNeigFilterID par1: API_NeigFilter*  par2: API_NeigID
+// The second parameter is passed by value, cast to a pointer, like the other by-value parameters here.
+inline GSErrCode ACAPI_UserInput_InitNeigFilter (API_NeigFilter* neigFilter, API_InitNeigFilterID initNeigFilterID)
+{
+    return ACAPI_Interface (APIIo_InitNeigFilterID, neigFilter, (void*) (GS::IntPtr) initNeigFilterID);
+}
+
+inline GSErrCode ACAPI_UserInput_SetNeigFilter (API_NeigFilter* neigFilter, API_NeigID neigID)
+{
+    return ACAPI_Interface (APIIo_SetNeigFilterID, neigFilter, (void*) (GS::IntPtr) neigID);
+}
+
+inline GSErrCode ACAPI_UserInput_ClearNeigFilter (API_NeigFilter* neigFilter, API_NeigID neigID)
+{
+    return ACAPI_Interface (APIIo_ClearNeigFilterID, neigFilter, (void*) (GS::IntPtr) neigID);
+}
+
+// The AC25/26 forms of the AC27 ACAPI_UserInput_* drawing constraint functions (APIdefs_Interface.h):
+// APIIo_SetConstraintID   par1: API_ConstraintPars*
+// APIIo_ResetConstraintID par1: ---
+inline GSErrCode ACAPI_UserInput_SetConstraint (API_ConstraintPars* constraintPars)
+{
+    return ACAPI_Interface (APIIo_SetConstraintID, constraintPars);
+}
+
+inline GSErrCode ACAPI_UserInput_ResetConstraint ()
+{
+    return ACAPI_Interface (APIIo_ResetConstraintID);
+}
+
 // The AC25/26 forms of the AC27 ACAPI_UserInput_* input functions (APIdefs_Interface.h):
 // APIIo_GetPointID       par1: API_GetPointType*   par2: [RubberLineInfoProc*]   par3: [Get3DComponentProc*]
 // APIIo_GetLineID        par1: API_GetLineType*    par2: [RubberLineInfoProc*]
@@ -734,6 +793,24 @@ inline GSErrCode ACAPI_UserInput_GetPoly (API_GetPolyType* polyInfo, API_RubberP
 inline GSErrCode ACAPI_UserInput_DrawRubberLine (API_RubberLineType* rubberLine)
 {
     return ACAPI_Interface (APIIo_DrawRubberLineID, rubberLine);
+}
+
+// APIIo_GetArcID         par1: API_GetArcType*     par2: [RubberLineInfoProc*]
+// APIIo_DrawRubberArcID  par1: API_RubberArcType*
+inline GSErrCode ACAPI_UserInput_GetArc (API_GetArcType* arcInfo, RubberLineInfoProc* rubberLineInfoProc = nullptr)
+{
+    return ACAPI_Interface (APIIo_GetArcID, arcInfo, (void*) rubberLineInfoProc);
+}
+
+inline GSErrCode ACAPI_UserInput_DrawRubberArc (API_RubberArcType* rubberArc)
+{
+    return ACAPI_Interface (APIIo_DrawRubberArcID, rubberArc);
+}
+
+// APIEnv_GetMagicWandSetsID par1: API_MagicWandInfo* (APIdefs_Environment.h)
+inline GSErrCode ACAPI_UserInput_GetMagicWandSets (API_MagicWandInfo* magicWandInfo)
+{
+    return ACAPI_Environment (APIEnv_GetMagicWandSetsID, magicWandInfo);
 }
 
 inline GSErrCode ACAPI_Selection_GetSelectedElement (const API_Neig* apiNeig, API_Guid* apiGuid)
@@ -882,6 +959,11 @@ inline GSErrCode ACAPI_Element_GetElemCreatorToolUnId (API_Elem_Head* elemHead, 
 inline GSErrCode ACAPI_Element_GetElementInfoString (const API_Guid* elementGuid, GS::UniString* infoString)
 {
     return ACAPI_Database (APIDb_GetElementInfoStringID, (void*) elementGuid, infoString);
+}
+
+inline GSErrCode ACAPI_Element_ChangeElementInfoString (const API_Guid* elementGuid, const GS::UniString* infoString)
+{
+    return ACAPI_Database (APIDb_ChangeElementInfoStringID, (void*) elementGuid, (void*) infoString);
 }
 
 inline GSErrCode ACAPI_Element_GetCompoundInfoString (const API_Guid* elementGuid, GS::UniString* infoString)
@@ -1374,6 +1456,20 @@ inline GSErrCode TAPIR_Element_GetCategoryValueDefault (API_ElemTypeID typeID, c
 #endif
 }
 
+// Sets the value of one element category in the tool defaults of an element type.
+inline GSErrCode TAPIR_Element_SetCategoryValueDefault (API_ElemTypeID typeID, const API_ElemCategory& category, const API_ElemCategoryValue& categoryValue)
+{
+#ifdef ServerMainVers_2700
+    return ACAPI_Category_SetCategoryValueDefault (typeID, category, categoryValue);
+#else
+#if defined ServerMainVers_2600
+    return ACAPI_Element_SetCategoryValueDefault (typeID, category, categoryValue);
+#else
+    return ACAPI_Element_SetCategoryValueDefault (typeID, APIVarId_Generic, category, categoryValue);
+#endif
+#endif
+}
+
 inline GSErrCode TAPIR_Element_SetCategoryValue (const API_Guid& elemGuid, const API_ElemCategoryValue& categoryValue)
 {
 #ifdef ServerMainVers_2700
@@ -1526,6 +1622,23 @@ inline void SetOverriddenAttribute (API_OverriddenAttribute& target, const API_A
     target.attributeIndex = index;
     target.overridden = true;
 #endif
+}
+
+// The attribute of an API_OverriddenAttribute, when it is overridden (the reverse of SetOverriddenAttribute).
+inline bool GetOverriddenAttribute (const API_OverriddenAttribute& source, API_AttributeIndex& index)
+{
+#ifdef ServerMainVers_2700
+    if (!source.hasValue) {
+        return false;
+    }
+    index = source.value;
+#else
+    if (!source.overridden) {
+        return false;
+    }
+    index = source.attributeIndex;
+#endif
+    return true;
 }
 
 inline Int32 GetAttributeIndex (const API_AttributeIndex& index)

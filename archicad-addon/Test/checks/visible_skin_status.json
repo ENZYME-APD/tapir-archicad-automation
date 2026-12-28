@@ -1,0 +1,149 @@
+{
+  "title": "GetVisibleSkinStatus tells, for a finish-only wall and a finish-and-core wall, which Partial Structure Display modes show a skin, without changing the window",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a building material and a line type for the skins",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "BuildingMaterial" },
+      "save": { "bm": "attributes[0].attributeId.guid" }
+    },
+    {
+      "id": "a line type",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Line" },
+      "save": { "lt": "attributes[0].attributeId.guid" }
+    },
+    {
+      "id": "composite FINISH: two finish skins; composite CORE: one finish and one core skin",
+      "command": "CreateComposites",
+      "creates": false,
+      "params": {
+        "compositeDataArray": [
+          {
+            "name": "TapirCheck skin finish only",
+            "useWith": [ "Wall" ],
+            "skins": [
+              { "type": "Finish", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.02 },
+              { "type": "Finish", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.03 }
+            ],
+            "separators": [
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 }
+            ]
+          },
+          {
+            "name": "TapirCheck skin finish and core",
+            "useWith": [ "Wall" ],
+            "skins": [
+              { "type": "Finish", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.02 },
+              { "type": "Core", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.15 }
+            ],
+            "separators": [
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 }
+            ]
+          }
+        ]
+      },
+      "save": { "compFinish": "attributeIds[0].attributeId.guid", "compCore": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2, "name": "two composites" }
+      ]
+    },
+    {
+      "id": "a wall of each composite, and a basic wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 704, "y": 700 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "structureType": "Composite", "compositeId": { "guid": "${compFinish}" } },
+          { "begCoordinate": { "x": 700, "y": 710 }, "endCoordinate": { "x": 704, "y": 710 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "structureType": "Composite", "compositeId": { "guid": "${compCore}" } },
+          { "begCoordinate": { "x": 700, "y": 720 }, "endCoordinate": { "x": 704, "y": 720 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2, "structureType": "Basic" }
+        ]
+      },
+      "save": { "wFinish": "elements[0].elementId.guid", "wCore": "elements[1].elementId.guid", "wBasic": "elements[2].elementId.guid" }
+    },
+    {
+      "id": "entire structure: every wall has a visible skin; a nonexistent element is an error item",
+      "command": "GetVisibleSkinStatus",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${wFinish}" } },
+          { "elementId": { "guid": "${wCore}" } },
+          { "elementId": { "guid": "${wBasic}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ],
+        "structureDisplay": "EntireStructure"
+      },
+      "expect": [
+        { "path": "visibleSkinStatuses", "len": 4, "name": "one item per element" },
+        { "path": "visibleSkinStatuses[0].hasVisibleSkin", "eq": true, "name": "finish-only wall: visible" },
+        { "path": "visibleSkinStatuses[1].hasVisibleSkin", "eq": true, "name": "finish and core wall: visible" },
+        { "path": "visibleSkinStatuses[2].hasVisibleSkin", "eq": true, "name": "basic wall: visible" },
+        { "path": "visibleSkinStatuses[3].error", "exists": true, "name": "unknown element: an error item" }
+      ]
+    },
+    {
+      "id": "core only: the finish-only wall has no skin to show",
+      "command": "GetVisibleSkinStatus",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wFinish}" } }, { "elementId": { "guid": "${wCore}" } } ],
+        "structureDisplay": "CoreOnly"
+      },
+      "expect": [
+        { "path": "visibleSkinStatuses", "len": 2, "name": "one item per element" },
+        { "path": "visibleSkinStatuses[0].hasVisibleSkin", "eq": false, "name": "finish-only wall: no core skin, nothing visible" },
+        { "path": "visibleSkinStatuses[1].hasVisibleSkin", "eq": true, "name": "finish and core wall: the core is visible" }
+      ]
+    },
+    {
+      "id": "without finishes: the finish-only wall has no skin to show either",
+      "command": "GetVisibleSkinStatus",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wFinish}" } }, { "elementId": { "guid": "${wCore}" } } ],
+        "structureDisplay": "WithoutFinishes"
+      },
+      "expect": [
+        { "path": "visibleSkinStatuses[0].hasVisibleSkin", "eq": false, "name": "finish-only wall: all skins are finishes" },
+        { "path": "visibleSkinStatuses[1].hasVisibleSkin", "eq": true, "name": "finish and core wall: the core remains" }
+      ]
+    },
+    {
+      "id": "structure only: the wall with a core has a visible skin",
+      "command": "GetVisibleSkinStatus",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wCore}" } } ], "structureDisplay": "StructureOnly" },
+      "expect": [
+        { "path": "visibleSkinStatuses[0].hasVisibleSkin", "eq": true, "name": "finish and core wall: the core is structure" }
+      ]
+    },
+    {
+      "id": "the floor plan window itself was not switched to a partial structure display",
+      "command": "GetStructureDisplay",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "structureDisplay", "eq": "EntireStructure", "name": "the current window still shows the entire structure" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteAttributes", "params": { "attributesToDelete": [
+      { "attributeType": "Composite", "attributeId": { "attributeId": { "guid": "${compFinish}" } } },
+      { "attributeType": "Composite", "attributeId": { "attributeId": { "guid": "${compCore}" } } } ] } }
+  ]
+}

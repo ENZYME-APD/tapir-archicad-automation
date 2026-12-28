@@ -16,8 +16,12 @@ English as Indian architects use them (Archicad, script, BIM, property, layer, A
 
 One folder per language, each with:
 
-- `common.js`: what every page shares (header, footer, the dark mode and copy buttons). These parts
-  are translated without being marked (`SHARED_TEXT` and `SHARED_ATTRS` in `site.js`).
+- `common.js`: what every page shares (header, footer, the copy buttons, and the Display menu's
+  title, settings, options, "Reset to defaults" and "Done", and the search panel's labels). These
+  parts are translated without being marked (`SHARED_TEXT` and `SHARED_ATTRS` in `site.js`); the
+  Display panel, the search panel and the phone menu's button, which `site.js` builds, look their
+  English up in it when they are built. The search results themselves (page titles, headings,
+  commands) stay English, as they come from `llms-full.txt`.
 - one file per page or page group, loaded by the pages that name it in their `<html>` element:
   `<html ... data-i18n-pages="home">` loads `<language>/home.js` too. Only a page with
   `data-i18n-pages` gets the language in its `<html lang>`; on the others each translated element
@@ -25,7 +29,7 @@ One folder per language, each with:
 - `data-i18n-partial` on the `<html>` element, next to `data-i18n-pages`, is for a page that stays
   mostly English: it loads the page's dictionaries but keeps `<html lang="en">`, and each translated
   element gets its own `lang`. The reference pages (`archicad-addon/`, `api-coverage/`,
-  `gh-coverage/`) use it with `reference.js`: their heads, headings and introductions are
+  `gh-coverage/`, `field-coverage/`) use it with `reference.js`: their heads, headings and introductions are
   translated, while the commands, schemas and checklists stay English.
 - A script that fills in a part of a marked element (as `api-coverage/` fills `#archicad-range` in
   its introduction) does so in `TapirI18n.ready`: the translation looks the element up by its

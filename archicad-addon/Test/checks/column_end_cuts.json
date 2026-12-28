@@ -1,0 +1,92 @@
+{
+  "title": "CreateColumns, ModifyColumns and GetDetailsOfElements write and read the column end cuts (#3299)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "Column" ],
+  "steps": [
+    {
+      "id": "column with a horizontal bottom cut and a 22.5 degree top cut",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": { "x": 840.0, "y": 840.0, "z": 0.0 },
+            "floorIndex": 0,
+            "height": 3.0,
+            "width": 0.2,
+            "depth": 0.2,
+            "begCut": { "cutType": "Horizontal" },
+            "endCut": { "cutType": "Custom", "customAngle": 0.392699 }
+          }
+        ]
+      },
+      "save": { "c1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "column created with its end cuts" }
+      ]
+    },
+    {
+      "id": "read the end cuts of the new column",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCut.cutType", "eq": "Horizontal", "name": "bottom cut is horizontal" },
+        { "path": "detailsOfElements[0].details.endCut.cutType", "eq": "Custom", "name": "top cut is custom" },
+        { "path": "detailsOfElements[0].details.endCut.customAngle", "approx": 0.392699, "tol": 0.00001, "name": "top cut angle 22.5 degrees" }
+      ]
+    },
+    {
+      "id": "change only the top cut",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": {
+        "columnsWithDetails": [
+          {
+            "elementId": { "guid": "${c1}" },
+            "endCut": { "cutType": "Custom", "customAngle": 0.5 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "top cut written" }
+      ]
+    },
+    {
+      "id": "read the changed top cut",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.endCut.cutType", "eq": "Custom", "name": "top cut is custom" },
+        { "path": "detailsOfElements[0].details.endCut.customAngle", "approx": 0.5, "tol": 0.00001, "name": "top cut angle changed" },
+        { "path": "detailsOfElements[0].details.begCut.cutType", "eq": "Horizontal", "name": "bottom cut kept" }
+      ]
+    },
+    {
+      "id": "a Custom cut without an angle is refused",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": {
+        "columnsWithDetails": [
+          {
+            "elementId": { "guid": "${c1}" },
+            "begCut": { "cutType": "Custom" }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "missing customAngle fails the item" }
+      ]
+    },
+    {
+      "id": "the refused item changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCut.cutType", "eq": "Horizontal", "name": "bottom cut still horizontal" },
+        { "path": "detailsOfElements[0].details.endCut.customAngle", "approx": 0.5, "tol": 0.00001, "name": "top cut still 0.5" }
+      ]
+    }
+  ]
+}

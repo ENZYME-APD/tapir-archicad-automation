@@ -55,6 +55,16 @@
       "subgroup": null
     },
     {
+      "get": null,
+      "set": "ownerElementId",
+      "apiMember": "API_LevelDimensionType::parentGuid",
+      "apiDescription": "Unique ID of referred element if parentType is not API_ZombieElemID. ModifyLevelDimensions takes it with the key GetDetailsOfElements reads (ownerElementId; unlike parentElementId it does not change the Static checkbox); the field above maps the read owner to parentElementId.",
+      "label": null,
+      "labelSource": null,
+      "group": null,
+      "subgroup": null
+    },
+    {
       "get": "ownerElementType",
       "set": null,
       "apiMember": "API_LevelDimensionType::parentType",
@@ -135,6 +145,46 @@
       "subgroup": null
     },
     {
+      "get": "textContent",
+      "set": "textContent",
+      "apiMember": "API_NoteType::contentType",
+      "apiDescription": "Content type of the note (measured or custom), of the main text (note1).",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Content",
+      "subgroup": null
+    },
+    {
+      "get": "customText",
+      "set": "customText",
+      "apiMember": "API_NoteType::contentUStr",
+      "apiDescription": "The custom content of the main text (note1), with its Autotext keys.",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Content",
+      "subgroup": null
+    },
+    {
+      "get": "secondTextContent",
+      "set": "secondTextContent",
+      "apiMember": "API_NoteType::contentType",
+      "apiDescription": "Content type of the note (measured or custom), of the second text (note2).",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Content",
+      "subgroup": null
+    },
+    {
+      "get": "secondCustomText",
+      "set": "secondCustomText",
+      "apiMember": "API_NoteType::contentUStr",
+      "apiDescription": "The custom content of the second text (note2), with its Autotext keys.",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Content",
+      "subgroup": null
+    },
+    {
       "get": "textHeight",
       "set": "textHeight",
       "apiMember": "API_NoteType::noteSize",
@@ -162,6 +212,86 @@
       "label": null,
       "labelSource": null,
       "group": "Text Style",
+      "subgroup": null
+    },
+    {
+      "get": "fontIndex",
+      "set": "fontIndex",
+      "apiMember": "API_NoteType::noteFont",
+      "apiDescription": "Font attribute index, of both texts (note1, note2).",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Style",
+      "subgroup": null
+    },
+    {
+      "get": "fontName",
+      "set": "fontName",
+      "apiMember": "API_NoteType::noteFont",
+      "apiDescription": "The name of the Font attribute noteFont refers to; takes precedence over fontIndex on writing.",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Style",
+      "subgroup": null
+    },
+    {
+      "get": "bold",
+      "set": "bold",
+      "apiMember": "API_NoteType::faceBits",
+      "apiDescription": "APIFace_Bold of the style of both texts.",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Style",
+      "subgroup": null
+    },
+    {
+      "get": "italic",
+      "set": "italic",
+      "apiMember": "API_NoteType::faceBits",
+      "apiDescription": "APIFace_Italic of the style of both texts.",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Style",
+      "subgroup": null
+    },
+    {
+      "get": "underline",
+      "set": "underline",
+      "apiMember": "API_NoteType::faceBits",
+      "apiDescription": "APIFace_Underline of the style of both texts.",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Style",
+      "subgroup": null
+    },
+    {
+      "get": "textBox",
+      "set": "textBox",
+      "apiMember": "API_LevelDimensionType::note1",
+      "apiDescription": "The text box of the main text (API_NoteType of note1): noteAngle, opaque, frame, backgroundPen and framePen, as #/DimensionNote (textAngle, opaque, frame, backgroundPen, framePen).",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Style",
+      "subgroup": null
+    },
+    {
+      "get": "secondTextBox",
+      "set": "secondTextBox",
+      "apiMember": "API_LevelDimensionType::note2",
+      "apiDescription": "The text box of the second text (API_NoteType of note2), with the same fields as textBox.",
+      "label": null,
+      "labelSource": null,
+      "group": "Text Style",
+      "subgroup": null
+    },
+    {
+      "get": "hideWithBaseElem",
+      "set": "hideWithBaseElem",
+      "apiMember": "API_LevelDimensionType::hideWithBaseElem",
+      "apiDescription": "Hide the dimension together with its associated element (Archicad 29 and later).",
+      "label": null,
+      "labelSource": null,
+      "group": "Dimension Type",
       "subgroup": null
     }
   ]

@@ -1,7 +1,7 @@
 /* Deutsch: the Share page (scripts/share/index.html). See ../README.md.
    Channel, label, file and code names, and the palette's Share command, stay English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Share a script - Tapir': 'Ein Skript teilen - Tapir',
+    'Share an Archicad script | Tapir': 'Ein Archicad-Skript teilen | Tapir',
     'Share an Archicad script you wrote: send it on Discord or as a pull request, and it is checked, adapted to work in any office and listed with your name.':
         'Teilen Sie ein Archicad-Skript, das Sie geschrieben haben: Schicken Sie es über Discord oder als Pull Request, und es wird geprüft, für jedes Büro angepasst und mit Ihrem Namen aufgenommen.',
     '<a href="../../">Tapir</a> / <a href="../">Scripts</a> / Share': '<a href="../../">Tapir</a> / <a href="../">Skripte</a> / Teilen',
@@ -106,5 +106,12 @@
     'Post your script': 'Posten Sie Ihr Skript',
     'Share it in <code>#share-a-script</code> on Discord, and we take it from there.':
         'Teilen Sie es in <code>#share-a-script</code> auf Discord, und wir kümmern uns um den Rest.',
-    'Browse scripts': 'Skripte durchsehen'
+    'Browse scripts': 'Skripte durchsehen',
+    // Drawings
+    'An example of what changes':
+        'Ein Beispiel für die Änderungen',
+    '<strong>Your copy.</strong> Your story, your ID patterns and your own property, typed into the script.':
+        '<strong>Ihre Fassung.</strong> Ihr Geschoss, Ihre ID-Muster und Ihre eigene Eigenschaft, fest ins Skript geschrieben.',
+    '<strong>The shared copy.</strong> The same choices, as fields of its window, so every office picks its own.':
+        '<strong>Die geteilte Fassung.</strong> Dieselben Entscheidungen als Felder des Fensters, sodass jedes Büro seine eigenen wählt.'
 });

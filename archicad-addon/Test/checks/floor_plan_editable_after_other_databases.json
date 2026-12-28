@@ -1,0 +1,262 @@
+{
+  "title": "Floor plan walls stay editable and deletable after a worksheet, a layout and a Drawing are made and GetDetailsOfElements reads them with readFromOtherDatabases (#3796)",
+  "minTapir": "2.0.2",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "wall W0 before anything else",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 760, "y": 760 }, "endCoordinate": { "x": 763, "y": 760 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w0": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "1. W0 editable at the start",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w0}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "W0 editable" }
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": { "subsetsData": [ { "name": "Tapir check editable after other databases" } ] },
+      "save": { "subset": "navigatorItems[0].navigatorItemId.guid" }
+    },
+    {
+      "id": "source worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {
+        "worksheetsData": [
+          { "name": "Tapir check editable after other databases source", "referenceId": "TCED1" }
+        ]
+      },
+      "save": {
+        "wsDb": "databases[0].databaseId.guid",
+        "ws": "databases[0].navigatorItemId.guid"
+      }
+    },
+    {
+      "id": "polyline in the worksheet",
+      "command": "CreatePolylines",
+      "params": {
+        "databaseId": { "guid": "${wsDb}" },
+        "polylinesData": [ { "coordinates": [ { "x": 0, "y": 0 }, { "x": 2, "y": 0 }, { "x": 2, "y": 1 } ] } ]
+      },
+      "save": { "polyline": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "layout in the subset",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check editable after other databases layout",
+            "masterLayoutName": "Tapir check editable after other databases master",
+            "parentNavigatorItemId": { "guid": "${subset}" },
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": { "layoutDb": "databases[0].databaseId.guid" }
+    },
+    {
+      "id": "master of the layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${layoutDb}" } } ] },
+      "save": { "master": "layoutSettings[0].masterNavigatorItemId.guid" }
+    },
+    {
+      "id": "Drawing of the worksheet on the layout",
+      "command": "CreateDrawings",
+      "params": {
+        "drawingsData": [
+          {
+            "navigatorItemId": { "guid": "${ws}" },
+            "layoutDatabaseId": { "guid": "${layoutDb}" },
+            "position": { "x": 0.1, "y": 0.08 },
+            "nameType": "ViewOrSourceFileName",
+            "scale": 1,
+            "angle": 0
+          }
+        ]
+      },
+      "save": { "drawing": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "wall W1 after the layout and the Drawing",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 760, "y": 765 }, "endCoordinate": { "x": 763, "y": 765 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "2. W0 and W1 editable after the worksheet, layout and Drawing were made and the floor plan is back",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w0}" } }, { "elementId": { "guid": "${w1}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "W0 and W1 editable" }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements of [Drawing, W1, polyline] without readFromOtherDatabases",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${drawing}" } },
+          { "elementId": { "guid": "${w1}" } },
+          { "elementId": { "guid": "${polyline}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements", "len": 3, "name": "an answer for each element" }
+      ]
+    },
+    {
+      "id": "3. W0 and W1 editable after GetDetailsOfElements without readFromOtherDatabases",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w0}" } }, { "elementId": { "guid": "${w1}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "W0 and W1 editable" }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements of [Drawing, W1, polyline] with readFromOtherDatabases",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${drawing}" } },
+          { "elementId": { "guid": "${w1}" } },
+          { "elementId": { "guid": "${polyline}" } }
+        ],
+        "readFromOtherDatabases": true
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Drawing" },
+        { "path": "detailsOfElements[1].type", "eq": "Wall" },
+        { "path": "detailsOfElements[2].type", "eq": "PolyLine" }
+      ]
+    },
+    {
+      "id": "the floor plan is still the current window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan" }
+      ]
+    },
+    {
+      "id": "4. W0 and W1 editable after GetDetailsOfElements with readFromOtherDatabases",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w0}" } }, { "elementId": { "guid": "${w1}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "W0 and W1 editable" }
+      ]
+    },
+    {
+      "id": "wall W2 after everything",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 760, "y": 770 }, "endCoordinate": { "x": 763, "y": 770 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w2": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "5. a wall made after everything is editable",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w2}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "W2 editable" }
+      ]
+    },
+    {
+      "id": "6. W2 can be moved",
+      "command": "MoveElements",
+      "creates": false,
+      "params": {
+        "elementsWithMoveVectors": [
+          { "elementId": { "guid": "${w2}" }, "moveVector": { "x": 0.0, "y": 1.0, "z": 0.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "W2 moved" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal (shows Archicad's reason when refused)" }
+      ]
+    },
+    {
+      "id": "7. W1 can be deleted",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "W1 deleted" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal (shows Archicad's reason when refused)" }
+      ]
+    },
+    {
+      "id": "8. W0, made before the other databases, can be deleted",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w0}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "W0 deleted" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal (shows Archicad's reason when refused)" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "UnlockElements", "params": { "elements": [ { "elementId": { "guid": "${w0}" } } ] } },
+    { "command": "UnlockElements", "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] } },
+    { "command": "UnlockElements", "params": { "elements": [ { "elementId": { "guid": "${w2}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${w0}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${w2}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${subset}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${master}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${ws}" } } ] } }
+  ]
+}

@@ -60,7 +60,7 @@ runs:
 
     - name: Cache the DevKits
       id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: ${{ inputs.path }}
         key: archicad-devkit-headers-examples=${{ inputs.examples }}-${{ steps.list.outputs.pairs }}

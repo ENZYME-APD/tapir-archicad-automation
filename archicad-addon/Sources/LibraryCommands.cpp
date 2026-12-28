@@ -13,6 +13,9 @@
 #include "ElementGDLParameterCommands.hpp"
 #include "ObjectState.hpp"
 #include "MigrationHelper.hpp"
+#include "LibraryPartEditing.hpp"
+#include <type_traits>
+#include <algorithm>
 #include "Folder.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
@@ -62,6 +65,8 @@ static bool LibPartTypeIdFromString (const GS::UniString& typeStr, API_LibTypeID
     }
     return true;
 }
+
+
 #ifdef ServerMainVers_2800
 #include "ACAPI/Result.hpp"
 #include "ACAPI/Library/LibraryManager.hpp"
@@ -87,40 +92,6 @@ static bool LibPartTypeIdFromString (const GS::UniString& typeStr, API_LibTypeID
 namespace ACLib = ACAPI::Library;
 
 using ACAPI::Library::GSMObject;
-
-struct LibraryPartScriptSection
-{
-    const char* key;
-    std::function<ACAPI::Result<void> (GSMObject::Modifier&, const GS::UniString&)> set;
-    std::function<ACAPI::Result<void> (GSMObject::Modifier&)> remove;
-};
-
-static const LibraryPartScriptSection libraryPartScriptSections[] = {
-    { "master",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetMasterScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteMasterScript (); } },
-    { "parameter",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetParameterScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteParameterScript (); } },
-    { "2d",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.Set2DScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.Delete2DScript (); } },
-    { "3d",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.Set3DScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.Delete3DScript (); } },
-    { "properties",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetPropertiesScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeletePropertiesScript (); } },
-    { "interface",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetInterfaceScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteInterfaceScript (); } },
-    { "forwardMigration",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetForwardMigrationScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteForwardMigrationScript (); } },
-    { "backwardMigration",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetBackwardMigrationScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteBackwardMigrationScript (); } }
-};
 
 // Decodes a base64 encoded PNG into an image, or returns false when it is not a valid PNG.
 static bool DecodeBase64PngImage (const GS::UniString& base64, GX::ImageRef& image)
@@ -204,12 +175,6 @@ static Int32 GetLibIndOfElement (const API_Element& element)
     }
 }
 
-static GS::UniString GetResultErrorText (const ACAPI::Error& error)
-{
-    GS::UniString text (error.text.c_str ());
-    return text.IsEmpty () ? GS::UniString () : " (" + text + ")";
-}
-
 // Finds the library part given by 'libraryPartName' or by the element in 'elementId'.
 static std::optional<ACAPI::Library::LibPart> FindLibPartOfItem (const ACAPI::Library::LibraryManager& libraryManager, const GS::ObjectState& item, GS::ObjectState& error)
 {
@@ -220,9 +185,9 @@ static std::optional<ACAPI::Library::LibPart> FindLibPartOfItem (const ACAPI::Li
             error = CreateErrorResponse (APIERR_BADPARS, "Missing 'libraryPartName' or 'elementId' parameter.");
             return std::nullopt;
         }
-        auto libPart = libraryManager.GetLibPartByName (name);
+        auto libPart = GetLibPartByAnyName (libraryManager, name);
         if (libPart.IsErr ()) {
-            error = CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts.");
+            error = CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts.");
             return std::nullopt;
         }
         return libPart.Unwrap ();
@@ -298,16 +263,6 @@ static bool ReadLibraryPartScripts (const GSMObject& object, const GS::Array<con
     return true;
 }
 
-static const LibraryPartScriptSection* FindLibraryPartScriptSection (const GS::UniString& key)
-{
-    for (const LibraryPartScriptSection& section : libraryPartScriptSections) {
-        if (key == GS::UniString (section.key)) {
-            return &section;
-        }
-    }
-    return nullptr;
-}
-
 struct LibraryPartStringMetadata
 {
     const char* key;
@@ -335,48 +290,6 @@ static const LibraryPartBoolMetadata libraryPartBoolMetadata[] = {
     { "hierarchicalPagesUsed", [] (GSMObject::Modifier& modifier, bool value) { return modifier.SetHierarchicalPagesUsed (value); } }
 };
 
-// Runs modify on the GSM object of the loaded library part called name, and returns the execution result.
-// A part that is not editable is refused. When modify fails, it sets failedWhat (e.g. "setting the '3d' script")
-// and failedText (the error text of the failed call), which go into the error message.
-template <typename LibraryManagerResult>
-static GS::ObjectState ModifyLibraryPart (
-    LibraryManagerResult& libraryManager,
-    const GS::UniString& name,
-    const std::function<GSErrCode (GSMObject::Modifier&)>& modify,
-    const GS::UniString& failedWhat,
-    const GS::UniString& failedText)
-{
-    auto libPart = libraryManager->GetLibPartByName (name);
-    if (libPart.IsErr ()) {
-        return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts.");
-    }
-
-    auto gsmObject = libraryManager->GetGSMObjectOfLibPart (libPart.Unwrap ());
-    if (gsmObject.IsErr ()) {
-        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'.");
-    }
-
-    if (!gsmObject->IsEditable ()) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed. Only a library part loaded from a writable file can be modified; a part of a library package or a read-only library must first be copied into a writable library.");
-    }
-
-    ACAPI::Result<void> modifyResult = gsmObject->Modify (modify);
-    if (!modifyResult.IsErr ()) {
-        return CreateSuccessfulExecutionResult ();
-    }
-
-    GS::UniString errorMessage = "Failed to modify the library part '" + name + "'";
-    GS::UniString errorText = modifyResult.UnwrapErr ().text.c_str ();
-    if (!failedWhat.IsEmpty ()) {
-        errorMessage += ": " + failedWhat + " failed";
-        errorText = failedText;
-    }
-    if (!errorText.IsEmpty ()) {
-        errorMessage += " (" + errorText + ")";
-    }
-    errorMessage += ".";
-    return CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, errorMessage);
-}
 #endif
 
 AddFilesToEmbeddedLibraryCommand::AddFilesToEmbeddedLibraryCommand () :
@@ -398,7 +311,7 @@ GS::Optional<GS::UniString> AddFilesToEmbeddedLibraryCommand::GetInputParameters
             },
             "overwriteExisting": {
                 "type": "boolean",
-                "description": "Optional. When true, an embedded library item already existing on an outputPath is deleted first, so the newly added file replaces the loaded library part. By default false: the existing loaded part stays in use. Requires Archicad 27 or newer."
+                "description": "Optional. When true, an embedded library item already existing on an outputPath is deleted first, so the newly added file replaces the loaded library part. By default false: a file whose outputPath already holds an item is refused with an error, and the existing item stays in use. Replacing requires Archicad 27 or newer."
             }
         },
         "additionalProperties": false,
@@ -460,7 +373,17 @@ GS::ObjectState AddFilesToEmbeddedLibraryCommand::Execute (const GS::ObjectState
 		IO::Location outputFileLoc = embeddedLibraryFolder;
 		outputFileLoc.AppendToLocal (IO::RelativeLocation (outputPath));
 
-        if (overwriteExisting && IO::File (outputFileLoc, IO::File::OnNotFound::Fail).GetStatus () == NoError) {
+        const bool outputExists = IO::File (outputFileLoc, IO::File::OnNotFound::Fail).GetStatus () == NoError;
+        if (outputExists && !overwriteExisting) {
+#ifdef ServerMainVers_2700
+            executionResults (CreateFailedExecutionResult (APIERR_NAMEALREADYUSED, "An item already exists at the given outputPath. Set overwriteExisting to true to replace it."));
+#else
+            executionResults (CreateFailedExecutionResult (APIERR_NAMEALREADYUSED, "An item already exists at the given outputPath. Replacing it with overwriteExisting requires Archicad 27 or newer."));
+#endif
+            continue;
+        }
+
+        if (overwriteExisting && outputExists) {
 #ifdef ServerMainVers_2700
             const bool keepGSMFile = false;
             const bool silentMode = true;
@@ -477,9 +400,13 @@ GS::ObjectState AddFilesToEmbeddedLibraryCommand::Execute (const GS::ObjectState
 
         IO::Location outputFolder = outputFileLoc;
         if (outputFolder.DeleteLastLocalName () != NoError ||
-            IO::fileSystem.CreateFolderTree (outputFolder) != NoError ||
-            IO::fileSystem.Copy (inputFile.GetLocation (), outputFileLoc) != NoError) {
+            IO::fileSystem.CreateFolderTree (outputFolder) != NoError) {
             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "The given outputPath is not a valid relative path."));
+            continue;
+        }
+
+        if (IO::fileSystem.Copy (inputFile.GetLocation (), outputFileLoc) != NoError) {
+            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to copy the file to the given outputPath."));
             continue;
         }
 
@@ -525,17 +452,7 @@ GS::Optional<GS::UniString> DeleteEmbeddedLibraryItemsCommand::GetInputParameter
                 "type": "array",
                 "description": "A list of embedded library items to delete.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "path": {
-                            "type": "string",
-                            "description": "The relative path of the library item inside the embedded library, the same path AddFilesToEmbeddedLibrary takes as outputPath."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "path"
-                    ]
+                    "$ref": "#/EmbeddedLibraryItem"
                 }
             }
         },
@@ -584,15 +501,13 @@ GS::ObjectState DeleteEmbeddedLibraryItemsCommand::Execute (const GS::ObjectStat
         return IO::fileSystem.Contains (location, &exists) == NoError && exists;
     };
 
-    // Index of the item in the input and its location, for every existing item.
-    // They are deleted with one API call; an item that does not exist is a failed result,
-    // because the API reports no error for a location that is not there.
+    // Index of the item in the input and its location, for every existing item. An item that does
+    // not exist is a failed result, because the API reports no error for a location that is not there.
     struct ItemToDelete {
         UIndex       inputIndex;
         IO::Location location;
     };
     GS::Array<ItemToDelete> itemsToDelete;
-    GS::Array<IO::Location> locationsToDelete;
     GS::Array<GS::ObjectState> results;
 
     const bool keepGSMFile = false;
@@ -624,16 +539,46 @@ GS::ObjectState DeleteEmbeddedLibraryItemsCommand::Execute (const GS::ObjectStat
 
         results.Push (CreateSuccessfulExecutionResult ());
         itemsToDelete.Push ({ i, itemLocation });
-        locationsToDelete.Push (itemLocation);
     }
 
-    if (!locationsToDelete.IsEmpty ()) {
-        ACAPI_LibraryManagement_DeleteEmbeddedLibItems (&locationsToDelete, keepGSMFile, silentMode);
-        // The API reports at most one error for the whole list, and none for an item it left in place,
-        // so check item by item: an item that is gone now was deleted, the others are tried one by one.
-        for (const ItemToDelete& item : itemsToDelete) {
-            if (ItemExists (item.location)) {
-                DeleteOneByOne (item);
+    // One item at a time, the deepest paths first, so a file goes before the folder that holds it: one
+    // ACAPI_LibraryManagement_DeleteEmbeddedLibItems call for a file and its folder crashed Archicad
+    // (an access violation in the Library Manager) after some library reloads. An item that went with its
+    // folder is deleted; every item is read back.
+    const auto Depth = [] (const IO::Location& location) {
+        IO::Location parent = location;
+        UIndex depth = 0;
+        while (parent.DeleteLastLocalName () == NoError) {
+            ++depth;
+        }
+        return depth;
+    };
+    std::vector<ItemToDelete> deepestFirst;  // copied one by one: the GS iterators of AC27-28 do not fit vector's range constructor
+    deepestFirst.reserve (itemsToDelete.GetSize ());
+    for (const ItemToDelete& item : itemsToDelete) {
+        deepestFirst.push_back (item);
+    }
+    std::stable_sort (deepestFirst.begin (), deepestFirst.end (), [&] (const ItemToDelete& a, const ItemToDelete& b) {
+        return Depth (a.location) > Depth (b.location);
+    });
+    GS::Array<UIndex> foldersTried;
+    for (const ItemToDelete& item : deepestFirst) {
+        if (ItemExists (item.location)) {
+            if (IO::Folder (item.location).GetStatus () == NoError) {
+                foldersTried.Push (item.inputIndex);
+            }
+            DeleteOneByOne (item);
+        }
+    }
+    // After a folder of the embedded library is deleted (or a delete of it was tried), the Library
+    // Manager's folder cache may still hold it, and the next library part Archicad saves
+    // (CreateLibraryParts) crashed Archicad (measured in 30) in LM::Folder::GetFolderId under
+    // LibPartHandlerRegistry::RefreshFolderCache. Loading the libraries again rebuilds that cache.
+    if (!foldersTried.IsEmpty ()) {
+        const GSErrCode reloadErr = ACAPI_ProjectOperation_ReloadLibraries ();
+        if (reloadErr != NoError) {
+            for (UIndex inputIndex : foldersTried) {
+                results[inputIndex] = CreateFailedExecutionResult (reloadErr, "The folder was deleted, or a delete of it was tried, but the libraries were not loaded again afterwards, so Archicad may still hold the folder: reload them (ReloadLibraries) before a library part is saved.");
             }
         }
     }
@@ -773,10 +718,39 @@ static bool SetParameterDefinitionValue (API_AddParType& addPar, const GS::Objec
     }
 }
 
+// Fills parentUnID (and typeID, when the caller did not set it) from the loaded library part whose
+// main GUID is parentGuid. False when no loaded library part has it, or they could not be listed.
+static bool SetParentFromLoadedMainGuid (const GS::Guid& parentGuid, API_LibPart& newLibPart, bool& listingFailed)
+{
+    listingFailed = false;
+    Int32 partCount = 0;
+    if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        listingFailed = true;
+        return false;
+    }
+    for (Int32 i = 1; i <= partCount; ++i) {
+        API_LibPart libPart = {};
+        libPart.index = i;
+        if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+            continue;
+        }
+        delete libPart.location;
+        if (GS::UnID (libPart.ownUnID).GetMainGuid () == parentGuid) {
+            CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
+            if (newLibPart.typeID == API_ZombieLibID) {
+                newLibPart.typeID = libPart.typeID;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 // Fills parentUnID (and typeID, when the parent is found among the loaded library parts
 // and the caller did not set it) from "parentId" - the parent subtype's unique ID
 // ("{main}-{revision}") or main GUID (what GetAvailableLibraryParts reports) - or from
-// "parentName", the parent subtype's document name.
+// "parentName", the parent subtype's document name. A built-in railing component subtype is
+// also found by its international name in another language's library, which names it differently.
 static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectState& libraryPartData, API_LibPart& newLibPart)
 {
     GS::UniString parentId;
@@ -794,26 +768,12 @@ static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectS
         if (parentApiGuid == APINULLGuid) {
             return CreateErrorResponse (APIERR_BADPARS, "parentId is neither a unique ID ({main}-{revision}) nor a GUID.");
         }
-        const GS::Guid parentGuid = APIGuid2GSGuid (parentApiGuid);
-
-        Int32 partCount = 0;
-        if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
-            return CreateErrorResponse (APIERR_GENERAL, "Failed to enumerate library parts.");
+        bool listingFailed = false;
+        if (SetParentFromLoadedMainGuid (APIGuid2GSGuid (parentApiGuid), newLibPart, listingFailed)) {
+            return {};
         }
-        for (Int32 i = 1; i <= partCount; ++i) {
-            API_LibPart libPart = {};
-            libPart.index = i;
-            if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
-                continue;
-            }
-            delete libPart.location;
-            if (GS::UnID (libPart.ownUnID).GetMainGuid () == parentGuid) {
-                CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
-                if (newLibPart.typeID == API_ZombieLibID) {
-                    newLibPart.typeID = libPart.typeID;
-                }
-                return {};
-            }
+        if (listingFailed) {
+            return CreateErrorResponse (APIERR_GENERAL, "Failed to enumerate library parts.");
         }
         return CreateErrorResponse (APIERR_BADPARS, "No loaded library part has the GUID given as parentId.");
     }
@@ -824,6 +784,11 @@ static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectS
         const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
         delete libPart.location;
         if (err != NoError) {
+            const GS::Guid builtInGuid = GetBuiltInRailingSubtypeMainGuid (parentName);
+            bool listingFailed = false;
+            if (!builtInGuid.IsNull () && SetParentFromLoadedMainGuid (builtInGuid, newLibPart, listingFailed)) {
+                return {};
+            }
             return CreateErrorResponse (err, GS::UniString::Printf ("Not found library part with name '%T' for parentName.", parentName.ToPrintf ()));
         }
         CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
@@ -941,6 +906,7 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
     API_LibPart libPart = {};
     libPart.typeID = API_ZombieLibID;
     libPart.isTemplate = false;
+    libraryPartData.Get ("isSubtype", libPart.isTemplate);
     libPart.isPlaceable = true;
 #ifndef ServerMainVers_2800
     // Archicad 28 removed the platform signature from API_LibPart.
@@ -954,6 +920,9 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
     }
 
     GS::Optional<GS::ObjectState> error = ResolveParentLibraryPart (libraryPartData, libPart);
+    if (!error.HasValue ()) {
+        error = CheckParentSubtypeCanBeInherited (libPart.parentUnID);
+    }
     if (error.HasValue ()) {
         return error;
     }
@@ -998,7 +967,9 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
     IO::Location outputFileLoc = embeddedLibraryFolder;
     outputFileLoc.AppendToLocal (IO::RelativeLocation (relativePath));
 
+    bool replacedExisting = false;
     if (IO::File (outputFileLoc, IO::File::OnNotFound::Fail).GetStatus () == NoError) {
+        replacedExisting = true;
         if (!overwriteExisting) {
             return CreateErrorResponse (APIERR_NAMEALREADYUSED, "A library part file already exists on this path in the embedded library; set overwriteExisting to replace it.");
         }
@@ -1125,6 +1096,28 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
     }
     delete savedLibPart.location;
 
+    // Archicad saves a part below a parent that is not a subtype template without a unique ID and a
+    // parent (not placeable, found by no command that takes a unique ID; measured in Archicad 29 and 30).
+    // Such a part is read back and not kept.
+    if (savedLibPart.ownUnID[0] == 0) {
+        GS::UniString message = "Archicad saved the library part without a unique ID, as Archicad does below a parent that is not a subtype template: create the parent with isSubtype true, or make it a subtype with SetLibraryPartMetadata.";
+#ifdef ServerMainVers_2700
+        const bool keepGSMFile = false;
+        const bool silentMode = true;
+        if (ACAPI_LibraryManagement_DeleteEmbeddedLibItem (&outputFileLoc, keepGSMFile, silentMode) == NoError) {
+            message += " The part was not kept.";
+        } else {
+            message += GS::UniString::Printf (" Deleting it failed: delete '%T' with DeleteEmbeddedLibraryItems.", relativePath.ToPrintf ());
+        }
+#else
+        message += GS::UniString::Printf (" The file stays at '%T' in the embedded library.", relativePath.ToPrintf ());
+#endif
+        if (replacedExisting) {
+            message += " The library part that was on this path before was deleted (overwriteExisting).";
+        }
+        return CreateErrorResponse (APIERR_BADPARS, message);
+    }
+
     result.Add ("name", GS::UniString (savedLibPart.docu_UName));
     result.Add ("unId", GS::UniString (savedLibPart.ownUnID));
     result.Add ("guid", GS::UnID (savedLibPart.ownUnID).GetMainGuid ().ToUniString ());
@@ -1151,122 +1144,7 @@ GS::Optional<GS::UniString> CreateLibraryPartsCommand::GetInputParametersSchema 
                 "type": "array",
                 "description": "The library parts to create in the embedded library.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the new library part, as shown in the library and used by CreateObjects as libraryPartName."
-                        },
-                        "parentId": {
-                            "type": "string",
-                            "description": "The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required."
-                        },
-                        "parentName": {
-                            "type": "string",
-                            "description": "The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given."
-                        },
-                        "type": {
-                            "$ref": "#/LibraryPartType",
-                            "description": "Optional. The type of the new library part. By default the type of the parent found by parentName or by a parentId GUID, and Object otherwise."
-                        },
-                        "path": {
-                            "type": "string",
-                            "description": "Optional. The relative path of the .gsm file inside the embedded library, the same kind of path AddFilesToEmbeddedLibrary takes as outputPath. By default '<name>.gsm'."
-                        },
-                        "a": {
-                            "type": "number",
-                            "description": "Optional. The default value of the A (X size) parameter. 1.0 by default."
-                        },
-                        "b": {
-                            "type": "number",
-                            "description": "Optional. The default value of the B (Y size) parameter. 1.0 by default."
-                        },
-                        "masterScript": {
-                            "type": "string",
-                            "description": "Optional. The GDL master script."
-                        },
-                        "script2D": {
-                            "type": "string",
-                            "description": "Optional. The GDL 2D script."
-                        },
-                        "script3D": {
-                            "type": "string",
-                            "description": "Optional. The GDL 3D script."
-                        },
-                        "parameterScript": {
-                            "type": "string",
-                            "description": "Optional. The GDL parameter script (value lists, locks, hiding)."
-                        },
-                        "uiScript": {
-                            "type": "string",
-                            "description": "Optional. The GDL user interface script."
-                        },
-                        "propertiesScript": {
-                            "type": "string",
-                            "description": "Optional. The GDL properties (component listing) script."
-                        },
-                        "parameters": {
-                            "type": "array",
-                            "description": "Optional. The parameters of the library part besides A and B, in the order they appear in the settings dialog. Only simple (non-array) parameters can be defined.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "The GDL variable name of the parameter (at most 31 characters)."
-                                    },
-                                    "type": {
-                                        "type": "string",
-                                        "description": "The type of the parameter, named as GetGDLParametersOfElements reports it.",
-                                        "enum": [
-                                            "Integer",
-                                            "Length",
-                                            "Angle",
-                                            "RealNumber",
-                                            "LightSwitch",
-                                            "RGBColor",
-                                            "Intensity",
-                                            "LineType",
-                                            "Material",
-                                            "FillPattern",
-                                            "PenColor",
-                                            "String",
-                                            "Boolean",
-                                            "Separator",
-                                            "Title",
-                                            "BuildingMaterial",
-                                            "Profile"
-                                        ]
-                                    },
-                                    "value": {
-                                        "description": "Optional. The default value: a number for the numeric and attribute index types, a string for String and Title, true or false for Boolean, 'On' or 'Off' for LightSwitch.",
-                                        "oneOf": [
-                                            { "type": "number" },
-                                            { "type": "string" },
-                                            { "type": "boolean" }
-                                        ]
-                                    },
-                                    "description": {
-                                        "type": "string",
-                                        "description": "Optional. The display name of the parameter in the settings dialog."
-                                    },
-                                    "isHidden": {
-                                        "type": "boolean",
-                                        "description": "Optional. When true, the parameter is hidden from the settings dialog. False by default."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "name",
-                                    "type"
-                                ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
+                    "$ref": "#/LibraryPartData"
                 }
             },
             "overwriteExisting": {
@@ -1292,37 +1170,7 @@ GS::Optional<GS::UniString> CreateLibraryPartsCommand::GetRawResponseSchema () c
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "name": {
-                                    "type": "string",
-                                    "description": "The name of the created library part."
-                                },
-                                "unId": {
-                                    "type": "string",
-                                    "description": "The unique ID of the created library part ('{main}-{revision}'), usable as parentId of further library parts."
-                                },
-                                "guid": {
-                                    "type": "string",
-                                    "description": "The main GUID of the created library part, as GetAvailableLibraryParts reports it."
-                                },
-                                "index": {
-                                    "type": "integer",
-                                    "description": "The index of the created library part in the loaded libraries."
-                                },
-                                "path": {
-                                    "type": "string",
-                                    "description": "The relative path of the .gsm file inside the embedded library; DeleteEmbeddedLibraryItems takes it as path."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "name",
-                                "unId",
-                                "guid",
-                                "index",
-                                "path"
-                            ]
+                            "$ref": "#/LibraryPartCreationDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -1610,6 +1458,12 @@ static GS::Array<API_LibraryInfo> LocalLibrariesFromParameters (const GS::Object
     parameters.Get ("libraries", items);
     GS::Array<API_LibraryInfo> out;
     for (const GS::ObjectState& item : items) {
+        // An item of GetLibraries names its type: only its local libraries are set, the
+        // others stay loaded as they are.
+        GS::UniString type;
+        if (item.Get ("type", type) && type != "LocalLibrary") {
+            continue;
+        }
         GS::UniString path;
         if (!item.Get ("path", path) || path.IsEmpty ()) {
             continue;
@@ -1655,7 +1509,29 @@ GS::String SetLibrariesCommand::GetName () const
 
 GS::Optional<GS::UniString> SetLibrariesCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (LibraryPathsSchema);
+    return R"({
+        "type": "object",
+        "properties": {
+            "libraries": {
+                "type": "array",
+                "description": "The local library folders or container files to load, by absolute path; the local libraries loaded now that are not in the list are unloaded. The libraries GetLibraries returns can be given as they are, so its answer sets the list back: an item whose type is not LocalLibrary is skipped, as built-in, embedded, server and web libraries stay loaded as they are.",
+                "items": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/LibraryLocation"
+                        },
+                        {
+                            "$ref": "#/Library"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "libraries"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> SetLibrariesCommand::GetRawResponseSchema () const
@@ -1668,19 +1544,26 @@ GS::Optional<GS::UniString> SetLibrariesCommand::GetRawResponseSchema () const
 GS::ObjectState SetLibrariesCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // The local libraries become exactly the given ones; built-in, embedded, server
-    // and web libraries stay as they are.
+    // and web libraries stay as they are. The given ones take the place of the first
+    // local library in the list (the end without one), so setting the local libraries
+    // GetLibraries returned gives the same list again.
     GS::Array<API_LibraryInfo> current;
     if (ACAPI_LibraryManagement_GetLibraries (&current) != NoError) {
         return CreateFailedExecutionResult (APIERR_COMMANDFAILED, "Failed to read the libraries.");
     }
+    const GS::Array<API_LibraryInfo> given = LocalLibrariesFromParameters (parameters);
     GS::Array<API_LibraryInfo> libs;
+    bool givenAdded = false;
     for (const API_LibraryInfo& lib : current) {
         if (lib.libraryType != API_LibraryTypeID::API_LocalLibrary) {
             libs.Push (lib);
+        } else if (!givenAdded) {
+            libs.Append (given);
+            givenAdded = true;
         }
     }
-    for (const API_LibraryInfo& lib : LocalLibrariesFromParameters (parameters)) {
-        libs.Push (lib);
+    if (!givenAdded) {
+        libs.Append (given);
     }
     return ApplyLibraries (libs);
 }
@@ -1920,55 +1803,28 @@ GS::ObjectState ReloadLibrariesCommand::Execute (const GS::ObjectState& /*parame
 
 // ACAPI_LibraryManagement_GetGDLDate and ChangeGDLDate read and write an Int32 array of six:
 // year, month, day, hour, minute and second.
+// Month and day start at 0, not 1: Archicad 26 and 28 report a date GetGDLDate returns that
+// SetGDLDate's schema refused with a 'minimum' error (#2470), and hour, minute and second
+// already allowed 0, so it is a 0 month or day. The date read must always be accepted back.
 static const char* GDLDateComponentNames[] = { "year", "month", "day", "hour", "minute", "second" };
 static const USize GDLDateComponentCount = 6;
+// The limits of the GDLDate schema definition (no limit for the year). SetGDLDate checks them itself
+// too, for a request that skipped the schema validation, as happened while the "$ref"s were not
+// resolved (#3223).
+static const Int32 GDLDateComponentMinimums[] = { 0, 0, 0, 0, 0, 0 };
+static const Int32 GDLDateComponentMaximums[] = { 0, 12, 31, 23, 59, 59 };
 
-static GS::UniString GetGDLDateSchema (const char* description)
+// The number of days of a month (1 to 12) in the Gregorian calendar. Archicad stores any day up to
+// 31, so a 30 February was set and read back (#3515).
+static Int32 GetDaysInMonth (Int32 year, Int32 month)
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": ")") + description + R"(",
-        "properties": {
-            "year": {
-                "type": "integer"
-            },
-            "month": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 12
-            },
-            "day": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 31
-            },
-            "hour": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 23
-            },
-            "minute": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 59
-            },
-            "second": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 59
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "year",
-            "month",
-            "day",
-            "hour",
-            "minute",
-            "second"
-        ]
-    })";
+    static const Int32 daysInMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    if (month == 2 && ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)) {
+        return 29;
+    }
+    return daysInMonth[month - 1];
 }
+
 
 GetGDLDateCommand::GetGDLDateCommand () :
     CommandBase (CommonSchema::Used)
@@ -1982,10 +1838,12 @@ GS::String GetGDLDateCommand::GetName () const
 
 GS::Optional<GS::UniString> GetGDLDateCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
-            "date": )") + GetGDLDateSchema ("The date GDL scripts see.") + R"(
+            "date": {
+                "$ref": "#/GDLDate"
+            }
         },
         "additionalProperties": false,
         "required": [
@@ -2022,10 +1880,13 @@ GS::String SetGDLDateCommand::GetName () const
 
 GS::Optional<GS::UniString> SetGDLDateCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
-            "date": )") + GetGDLDateSchema ("The date GDL scripts should see, in the format GetGDLDate returns.") + R"(
+            "date": {
+                "$ref": "#/GDLDate",
+                "description": "The date GDL scripts should see, in the format GetGDLDate returns."
+            }
         },
         "additionalProperties": false,
         "required": [
@@ -2043,9 +1904,11 @@ GS::Optional<GS::UniString> SetGDLDateCommand::GetRawResponseSchema () const
 
 GS::ObjectState SetGDLDateCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
+    // The input schema already refuses a wrong date; every field and limit is checked here as well,
+    // so a request that skipped that validation (#3223) changes nothing either.
     GS::ObjectState dateOs;
     if (!parameters.Get ("date", dateOs)) {
-        return CreateFailedExecutionResult (APIERR_BADPARS, "The date parameter is missing.");
+        return CreateFailedExecutionResult (APIERR_BADPARS, "The date must be an object with year, month, day, hour, minute and second.");
     }
 
     Int32 date[GDLDateComponentCount] = {};
@@ -2053,6 +1916,19 @@ GS::ObjectState SetGDLDateCommand::Execute (const GS::ObjectState& parameters, G
         if (!dateOs.Get (GDLDateComponentNames[i], date[i])) {
             return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString ("The date has no ") + GDLDateComponentNames[i] + ".");
         }
+        if (i > 0 && (date[i] < GDLDateComponentMinimums[i] || date[i] > GDLDateComponentMaximums[i])) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("The %s of the date must be between %d and %d, not %d.",
+                GDLDateComponentNames[i], (int) GDLDateComponentMinimums[i], (int) GDLDateComponentMaximums[i], (int) date[i]));
+        }
+    }
+
+    // A 0 month (which Archicad can report) has no length to check the day against.
+    const Int32 year = date[0];
+    const Int32 month = date[1];
+    const Int32 day = date[2];
+    if (month >= 1 && day > GetDaysInMonth (year, month)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Month %d of %d has %d days, so the day of the date cannot be %d.",
+            (int) month, (int) year, (int) GetDaysInMonth (year, month), (int) day));
     }
 
     GSErrCode err = ACAPI_LibraryManagement_ChangeGDLDate (date);
@@ -2134,7 +2010,7 @@ GS::Optional<GS::UniString> GetAvailableLibraryPartsCommand::GetInputParametersS
         "properties": {
             "filterByTypeId": {
                 "$ref": "#/LibraryPartType",
-                "description": "Optional. Filter by libpart type (matches the value returned by LibPartTypeIdToString)."
+                "description": "Optional. Only list the library parts of this type, the typeId of the response. 'Pict' and 'Picture' both list the pictures."
             }
         },
         "additionalProperties": false
@@ -2149,34 +2025,18 @@ GS::Optional<GS::UniString> GetAvailableLibraryPartsCommand::GetRawResponseSchem
             "libraryParts": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "guid": { "type": "string" },
-                        "index": { "type": "integer" },
-                        "documentName": { "type": "string" },
-                        "fileName": { "type": "string" },
-                        "typeId": { "$ref": "#/LibraryPartType" },
-                        "type": {
-                            "type": "string",
-                            "enum": ["Object", "Image", "Text", "BinaryListCrit", "Other"],
-                            "description": "The kind of the library part file: a GDL object, an image, a text file, a binary list criteria file or other. Available from Archicad 28; missing when it cannot be read."
-                        }
-                    }
+                    "$ref": "#/AvailableLibraryPart"
                 }
             },
             "skippedCount": {
                 "type": "integer",
-                "description": "Library parts that ACAPI_LibraryPart_Get failed to read. Non-zero means the inventory is partial."
+                "description": "Library parts that ACAPI_LibraryPart_Get failed to read. Non-zero means the inventory is partial. An index Archicad reports as invalid (APIERR_BADPARS) holds no library part and is not counted."
             },
             "skippedSample": {
                 "type": "array",
                 "description": "First five failed indices with their ACAPI error code, for diagnostic.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": { "type": "integer" },
-                        "code": { "type": "integer" }
-                    }
+                    "$ref": "#/SkippedLibraryPart"
                 }
             }
         },
@@ -2185,7 +2045,7 @@ GS::Optional<GS::UniString> GetAvailableLibraryPartsCommand::GetRawResponseSchem
     })";
 }
 
-static GS::UniString LibPartTypeIdToString (Int32 typeID)
+GS::UniString LibPartTypeIdToString (Int32 typeID)
 {
     switch (typeID) {
         case APILib_SpecID:          return "Spec";
@@ -2208,6 +2068,44 @@ static GS::UniString LibPartTypeIdToString (Int32 typeID)
         // dynamic "TypeN" value so callers can validate the response
         // against the LibraryPartType enum without surprises.
         default:                     return "Unknown";
+    }
+}
+
+// The typeID of API_LibPart is obsolete since library part subtypes (see API_LibTypeID): Archicad
+// reports APILib_ObjectID for most GDL library parts, windows, doors, skylights and lamps
+// included (#2633). For those the creator tool of the library part, read from Archicad's library
+// part registry, tells the real type; any other typeID is kept as it is.
+API_LibTypeID GetLibPartTypeId (const API_LibPart& libPart)
+{
+    if (libPart.typeID != APILib_ObjectID && libPart.typeID != API_ZombieLibID) {
+        return libPart.typeID;
+    }
+
+    // GetLibPartToolVariation searches the library part itself, so it gets a copy without
+    // the location, and whatever location it allocates is freed afterwards.
+    API_LibPart searchedLibPart = libPart;
+    searchedLibPart.location = nullptr;
+    API_ToolBoxItem toolboxItem = {};
+    const GSErrCode err = ACAPI_LibraryPart_GetLibPartToolVariation (&searchedLibPart, &toolboxItem);
+    delete searchedLibPart.location;
+    if (err != NoError) {
+        return libPart.typeID;
+    }
+
+#ifdef ServerMainVers_2600
+    const API_ElemTypeID creatorTypeID = toolboxItem.type.typeID;
+#else
+    const API_ElemTypeID creatorTypeID = toolboxItem.typeID;
+#endif
+    switch (creatorTypeID) {
+        case API_WindowID:   return APILib_WindowID;
+        case API_DoorID:     return APILib_DoorID;
+        case API_SkylightID: return APILib_SkylightID;
+        case API_LampID:     return APILib_LampID;
+        case API_ZoneID:     return APILib_RoomID;
+        case API_LabelID:    return APILib_LabelID;
+        case API_ObjectID:   return APILib_ObjectID;
+        default:             return libPart.typeID;
     }
 }
 
@@ -2257,6 +2155,11 @@ GS::ObjectState GetAvailableLibraryPartsCommand::Execute (const GS::ObjectState&
         API_LibPart libPart = {};
         libPart.index = i;
         err = ACAPI_LibraryPart_Get (&libPart);
+        if (err == APIERR_BADPARS) {
+            // An index Archicad says is invalid holds no library part: Archicad counts such
+            // indices in ACAPI_LibraryPart_GetNum (92 to 99 in an empty project, in Archicad 29 and 30).
+            continue;
+        }
         if (err != NoError) {
             // libPart.location is not allocated on failure.
             if (skippedCount < maxSkippedSample) {
@@ -2269,7 +2172,7 @@ GS::ObjectState GetAvailableLibraryPartsCommand::Execute (const GS::ObjectState&
             continue;
         }
 
-        const GS::UniString typeId = LibPartTypeIdToString (libPart.typeID);
+        const GS::UniString typeId = LibPartTypeIdToString (GetLibPartTypeId (libPart));
         const bool matchesFilter = filterTypeId.IsEmpty () || typeId == filterTypeId;
 
         if (matchesFilter) {
@@ -2324,18 +2227,7 @@ GS::Optional<GS::UniString> GetLibrariesOfLibPartsCommand::GetInputParametersSch
                 "type": "array",
                 "description": "Library parts to look up, each given by exactly one of name and guid.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "File name of the library part with extension (the fileName GetAvailableLibraryParts returns). Fails when it is ambiguous."
-                        },
-                        "guid": {
-                            "type": "string",
-                            "description": "The guid GetAvailableLibraryParts returns."
-                        }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/LibraryPartNameOrGuid"
                 }
             }
         },
@@ -2353,33 +2245,7 @@ GS::Optional<GS::UniString> GetLibrariesOfLibPartsCommand::GetRawResponseSchema 
                 "type": "array",
                 "description": "One entry per input library part, in the same order.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "library": {
-                            "type": "object",
-                            "properties": {
-                                "displayName": { "type": "string" },
-                                "path": { "type": "string" },
-                                "isEmbedded": { "type": "boolean" },
-                                "isBuiltIn": { "type": "boolean" },
-                                "isPackage": { "type": "boolean" },
-                                "isLocal": { "type": "boolean" },
-                                "isMissing": { "type": "boolean" }
-                            }
-                        },
-                        "libraryTreePath": {
-                            "type": "array",
-                            "description": "The path in the Library Manager tree, not a physical location.",
-                            "items": { "type": "string" }
-                        },
-                        "error": {
-                            "type": "object",
-                            "properties": {
-                                "code": { "type": "integer" },
-                                "message": { "type": "string" }
-                            }
-                        }
-                    }
+                    "$ref": "#/LibraryOfLibraryPart"
                 }
             }
         },
@@ -2461,7 +2327,7 @@ GS::ObjectState GetLibrariesOfLibPartsCommand::Execute (const GS::ObjectState& p
 
         // Result and LibPart have no default constructor and no copy assignment.
         const ACAPI::Result<ACAPI::Library::LibPart> libPart = hasName
-            ? manager->GetLibPartByName (name)
+            ? GetLibPartByAnyName (*manager, name)
             : manager->GetLibPartByLibInd (libPartIndex);
         if (libPart.IsErr ()) {
             librariesAdder (CreateLibraryErrorEntry (libPart.UnwrapErr ().kind, "Library part not found."));
@@ -2541,6 +2407,17 @@ static GSErrCode ResolveLibraryPart (const GS::ObjectState& identifier, API_LibP
     } else if (identifier.Get ("name", name)) {
         GS::ucscpy (libPart.docu_UName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
         err = ACAPI_LibraryPart_Search (&libPart, false, false);
+        if (err != NoError) {
+            // The search only knows the document name; the file name, and either one with or without ".gsm",
+            // are found among the loaded library parts.
+            const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
+            if (foundIndex > 0) {
+                delete libPart.location;
+                libPart = {};
+                libPart.index = foundIndex;
+                err = ACAPI_LibraryPart_Get (&libPart);
+            }
+        }
         errorMessage = GS::UniString::Printf ("Not found library part with name '%T'.", name.ToPrintf ());
     } else if (identifier.Get ("unId", unId)) {
         CHTruncate (unId.ToCStr ().Get (), libPart.ownUnID, sizeof (libPart.ownUnID));
@@ -2636,46 +2513,7 @@ GS::Optional<GS::UniString> GetLibraryPartTypeDetailsCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "properties": {
-                                "index": { "type": "integer", "description": "The current index of the library part. It may change when the libraries are reloaded." },
-                                "name": { "type": "string", "description": "The name of the library part." },
-                                "fileName": { "type": "string", "description": "The file name of the library part." },
-                                "unId": { "type": "string", "description": "The full unique ID (main and revision GUID) of the library part." },
-                                "parentUnId": { "type": "string", "description": "The full unique ID of the direct parent subtype of the library part." },
-                                "typeId": { "$ref": "#/LibraryPartType" },
-                                "isPlaceable": { "type": "boolean" },
-                                "isTemplate": { "type": "boolean" },
-                                "objectDetails": {
-                                    "type": "object",
-                                    "description": "The detail flags of an Object, Lamp, Label or Room library part.",
-                                    "properties": {
-                                        "fixSize": { "type": "boolean" },
-                                        "autoHotspot": { "type": "boolean" }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [ "fixSize", "autoHotspot" ]
-                                },
-                                "doorWindowDetails": {
-                                    "type": "object",
-                                    "description": "The details of a Door or Window library part.",
-                                    "properties": {
-                                        "mirThick": { "type": "number" },
-                                        "wallInset": { "type": "number" },
-                                        "leftFram": { "type": "number" },
-                                        "righFram": { "type": "number" },
-                                        "topFram": { "type": "number" },
-                                        "botFram": { "type": "number" },
-                                        "orientation": { "type": "integer", "description": "The orientation setting (API_Orient value) of the door or window." },
-                                        "contours3D": { "type": "boolean" }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [ "mirThick", "wallInset", "leftFram", "righFram", "topFram", "botFram", "orientation", "contours3D" ]
-                                },
-                                "creatorElementType": { "$ref": "#/ElementType", "description": "The type of the element the library part is placed as (its creator tool). Missing when Archicad does not report one." },
-                                "creatorVariation": { "type": "string", "description": "The four character variation ID of the creator tool, when it is not the generic variation." }
-                            },
-                            "additionalProperties": false,
-                            "required": [ "index", "name", "fileName", "unId", "parentUnId", "typeId", "isPlaceable", "isTemplate" ]
+                            "$ref": "#/LibraryPartTypeDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -2714,7 +2552,7 @@ GS::ObjectState GetLibraryPartTypeDetailsCommand::Execute (const GS::ObjectState
         details.Add ("fileName", GS::UniString (libPart.file_UName));
         details.Add ("unId", GS::UniString (libPart.ownUnID));
         details.Add ("parentUnId", GS::UniString (libPart.parentUnID));
-        details.Add ("typeId", LibPartTypeIdToString (libPart.typeID));
+        details.Add ("typeId", LibPartTypeIdToString (GetLibPartTypeId (libPart)));
         details.Add ("isPlaceable", libPart.isPlaceable);
         details.Add ("isTemplate", libPart.isTemplate);
 
@@ -2840,12 +2678,7 @@ GS::Optional<GS::UniString> IsLibraryPartSubtypeOfCommand::GetRawResponseSchema 
                     "type": "object",
                     "oneOf": [
                         {
-                            "properties": {
-                                "unId": { "type": "string", "description": "The full unique ID of the checked library part." },
-                                "isSubtypeOf": { "type": "boolean", "description": "True if the ancestor is anywhere up the subtype hierarchy of the library part. False for the ancestor itself: a library part is not a subtype of itself." }
-                            },
-                            "additionalProperties": false,
-                            "required": [ "unId", "isSubtypeOf" ]
+                            "$ref": "#/LibraryPartSubtypeCheck"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -2954,21 +2787,7 @@ GS::Optional<GS::UniString> GetMissingLibPartNamesCommand::GetRawResponseSchema 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId"
-                                },
-                                "libPartName": {
-                                    "type": "string",
-                                    "description": "The name of the element's library part, also when the library containing it is not loaded."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId",
-                                "libPartName"
-                            ]
+                            "$ref": "#/MissingLibraryPartName"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -3068,24 +2887,7 @@ GS::Optional<GS::UniString> GetUnusedLibraryPartsCommand::GetRawResponseSchema (
                 "type": "array",
                 "description": "The loaded library parts that no element of the project is placed from, in index order.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "guid": { "type": "string" },
-                        "index": { "type": "integer" },
-                        "documentName": { "type": "string" },
-                        "fileName": { "type": "string" },
-                        "typeId": { "$ref": "#/LibraryPartType" },
-                        "isPlaceable": { "type": "boolean" }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "guid",
-                        "index",
-                        "documentName",
-                        "fileName",
-                        "typeId",
-                        "isPlaceable"
-                    ]
+                    "$ref": "#/UnusedLibraryPart"
                 }
             },
             "usedLibraryPartCount": {
@@ -3271,9 +3073,7 @@ GS::ObjectState GetUnusedLibraryPartsCommand::Execute (const GS::ObjectState& pa
     GS::HashSet<Int32> usedLibInds;
     Int32 scannedElementCount = 0;
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;
@@ -3334,14 +3134,6 @@ GS::ObjectState GetUnusedLibraryPartsCommand::Execute (const GS::ObjectState& pa
         }
         const bool isPlaceable = libPart.isPlaceable;
         const bool isMissing = libPart.missingDef;
-        GS::ObjectState entry;
-        entry.Add ("guid", GS::UnID (libPart.ownUnID).GetMainGuid ().ToUniString ());
-        entry.Add ("index", static_cast<Int32> (libPart.index));
-        entry.Add ("documentName", GS::UniString (libPart.docu_UName));
-        entry.Add ("fileName", GS::UniString (libPart.file_UName));
-        entry.Add ("typeId", LibPartTypeIdToString (libPart.typeID));
-        entry.Add ("isPlaceable", isPlaceable);
-        const API_LibTypeID typeId = libPart.typeID;
         // ACAPI_LibraryPart_Get allocates libPart.location.
         delete libPart.location;
         libPart.location = nullptr;
@@ -3350,9 +3142,20 @@ GS::ObjectState GetUnusedLibraryPartsCommand::Execute (const GS::ObjectState& pa
             ++usedLibraryPartCount;
             continue;
         }
-        if (isMissing || (!includeNotPlaceable && !isPlaceable) || (filterTypeId != API_ZombieLibID && typeId != filterTypeId)) {
+        if (isMissing || (!includeNotPlaceable && !isPlaceable)) {
             continue;
         }
+        const API_LibTypeID typeId = GetLibPartTypeId (libPart);
+        if (filterTypeId != API_ZombieLibID && typeId != filterTypeId) {
+            continue;
+        }
+        GS::ObjectState entry;
+        entry.Add ("guid", GS::UnID (libPart.ownUnID).GetMainGuid ().ToUniString ());
+        entry.Add ("index", static_cast<Int32> (libPart.index));
+        entry.Add ("documentName", GS::UniString (libPart.docu_UName));
+        entry.Add ("fileName", GS::UniString (libPart.file_UName));
+        entry.Add ("typeId", LibPartTypeIdToString (typeId));
+        entry.Add ("isPlaceable", isPlaceable);
         unusedAdder (entry);
     }
     if (unreadCount > 0) {
@@ -3691,14 +3494,7 @@ GS::Optional<GS::UniString> FindLibraryPartsCommand::GetInputParametersSchema ()
         "type": "object",
         "properties": {
             "kind": {
-                "type": "string",
-                "enum": [
-                    "All",
-                    "Object",
-                    "Image",
-                    "Text"
-                ],
-                "description": "Optional. Which library parts to find: all of them (default), GDL objects, images or text files, as selected by the Library Manager's own selectors."
+                "$ref": "#/LibraryPartKind"
             },
             "nameContains": {
                 "type": "string",
@@ -3722,22 +3518,7 @@ GS::Optional<GS::UniString> FindLibraryPartsCommand::GetRawResponseSchema () con
                 "type": "array",
                 "description": "The matching library parts.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the library part."
-                        },
-                        "path": {
-                            "type": "string",
-                            "description": "The location of the library part file."
-                        },
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of the library part in the loaded libraries."
-                        }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/FoundLibraryPart"
                 }
             }
         },
@@ -3838,34 +3619,7 @@ GS::Optional<GS::UniString> GetLibraryPartDetailsCommand::GetInputParametersSche
                 "type": "array",
                 "description": "The library parts to read, each by its name or by its index.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm')."
-                        },
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of the library part, as returned by FindLibraryParts."
-                        },
-                        "password": {
-                            "type": "string",
-                            "description": "Optional. The password of a password protected library part, used to read its scripts."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "oneOf": [
-                        {
-                            "required": [
-                                "name"
-                            ]
-                        },
-                        {
-                            "required": [
-                                "index"
-                            ]
-                        }
-                    ]
+                    "$ref": "#/LibraryPartNameOrIndex"
                 }
             },
             "subTypeOf": {
@@ -3896,186 +3650,7 @@ GS::Optional<GS::UniString> GetLibraryPartDetailsCommand::GetRawResponseSchema (
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "name": {
-                                    "type": "string",
-                                    "description": "The name of the library part."
-                                },
-                                "path": {
-                                    "type": "string",
-                                    "description": "The location of the library part file."
-                                },
-                                "index": {
-                                    "type": "integer",
-                                    "description": "The index of the library part in the loaded libraries."
-                                },
-                                "libraryTreePath": {
-                                    "type": "object",
-                                    "description": "The place of the library part in the library tree.",
-                                    "properties": {
-                                        "parts": {
-                                            "type": "array",
-                                            "description": "The names along the path, from the root.",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        "lastPart": {
-                                            "type": "string",
-                                            "description": "The last name of the path."
-                                        },
-                                        "isRoot": {
-                                            "type": "boolean",
-                                            "description": "True if the path is the root of the library tree."
-                                        },
-                                        "parentParts": {
-                                            "type": "array",
-                                            "description": "The names along the path of the parent, from the root. Omitted for the root.",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        "teamworkId": {
-                                            "type": "string",
-                                            "description": "The Teamwork identifier of the path. Omitted when Archicad has none for it, e.g. outside Teamwork."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "parts",
-                                        "lastPart",
-                                        "isRoot"
-                                    ]
-                                },
-                                "library": {
-                                    "type": "object",
-                                    "description": "The library containing the library part.",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the library."
-                                        },
-                                        "localizedName": {
-                                            "type": "string",
-                                            "description": "The localized name of the library, when it has one. Archicad 29 or newer."
-                                        },
-                                        "path": {
-                                            "type": "string",
-                                            "description": "The location of the library."
-                                        },
-                                        "isServer": {
-                                            "type": "boolean",
-                                            "description": "True if it is a Teamwork server library."
-                                        },
-                                        "twServerPath": {
-                                            "type": "string",
-                                            "description": "The path of the library on the Teamwork server. Only for server libraries."
-                                        },
-                                        "twServerUrl": {
-                                            "type": "string",
-                                            "description": "The URL of the Teamwork server. Only for server libraries."
-                                        }
-                                    },
-                                    "additionalProperties": false
-                                },
-                                "gsmObject": {
-                                    "type": "object",
-                                    "description": "The GDL object data. Omitted for a library part that is not a GDL object, e.g. an image.",
-                                    "properties": {
-                                        "guid": {
-                                            "type": "string",
-                                            "description": "The main GUID of the library part, the guid field of GetAvailableLibraryParts."
-                                        },
-                                        "isSubType": {
-                                            "type": "boolean",
-                                            "description": "True if the library part is a subtype other library parts can be derived from."
-                                        },
-                                        "subTypeGuid": {
-                                            "type": "string",
-                                            "description": "The main GUID of the subtype (parent) of the library part."
-                                        },
-                                        "isInSubTypeOf": {
-                                            "type": "boolean",
-                                            "description": "True if the library part is in the subtype given by subTypeOf. Only when subTypeOf is given."
-                                        },
-                                        "isUIDefault": {
-                                            "type": "boolean",
-                                            "description": "True if the library part is marked as the default user interface (UI default)."
-                                        },
-                                        "license": {
-                                            "type": "string",
-                                            "description": "The license of the library part."
-                                        },
-                                        "licenseVersion": {
-                                            "type": "string",
-                                            "description": "The version of the license of the library part."
-                                        },
-                                        "contents": {
-                                            "type": "object",
-                                            "description": "Which sections the library part has.",
-                                            "properties": {
-                                                "interfaceScript": {
-                                                    "type": "boolean"
-                                                },
-                                                "forwardMigrationScript": {
-                                                    "type": "boolean"
-                                                },
-                                                "backwardMigrationScript": {
-                                                    "type": "boolean"
-                                                },
-                                                "2dVectorImage": {
-                                                    "type": "boolean"
-                                                },
-                                                "previewPicture": {
-                                                    "type": "boolean"
-                                                },
-                                                "gdlPictures": {
-                                                    "type": "boolean"
-                                                },
-                                                "darkPreviewPicture": {
-                                                    "type": "boolean",
-                                                    "description": "Archicad 29 or newer."
-                                                },
-                                                "darkGdlPictures": {
-                                                    "type": "boolean",
-                                                    "description": "Archicad 29 or newer."
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "interfaceScript",
-                                                "forwardMigrationScript",
-                                                "backwardMigrationScript",
-                                                "2dVectorImage",
-                                                "previewPicture",
-                                                "gdlPictures"
-                                            ]
-                                        },
-                                        "scripts": {
-                                            "type": "object",
-                                            "description": "The scripts of the library part. Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password.",
-                                            "properties": {
-                                                "interface": {
-                                                    "type": "string"
-                                                },
-                                                "forwardMigration": {
-                                                    "type": "string"
-                                                },
-                                                "backwardMigration": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "additionalProperties": false
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "contents"
-                                    ]
-                                }
-                            },
-                            "additionalProperties": false
+                            "$ref": "#/LibraryPartDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4110,7 +3685,7 @@ GS::ObjectState GetLibraryPartDetailsCommand::Execute (const GS::ObjectState& pa
     std::optional<GS::UnID> subTypeToCheck;
     GS::UniString subTypeOf;
     if (parameters.Get ("subTypeOf", subTypeOf)) {
-        auto subTypeLibPart = libraryManager->GetLibPartByName (subTypeOf);
+        auto subTypeLibPart = GetLibPartByAnyName (*libraryManager, subTypeOf);
         if (subTypeLibPart.IsErr ()) {
             return CreateErrorResponse (subTypeLibPart.UnwrapErr ().kind, "No loaded library part with the name '" + subTypeOf + "' given in subTypeOf.");
         }
@@ -4139,13 +3714,13 @@ GS::ObjectState GetLibraryPartDetailsCommand::Execute (const GS::ObjectState& pa
 
         auto libPart = [&] () {
             if (hasName) {
-                return libraryManager->GetLibPartByName (name);
+                return GetLibPartByAnyName (*libraryManager, name);
             }
             return libraryManager->GetLibPartByLibInd (index);
         } ();
         if (libPart.IsErr ()) {
             detailsAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, hasName ?
-                "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts." :
+                "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts." :
                 "No loaded library part with the index " + GS::ValueToUniString (index) + "."));
             continue;
         }
@@ -4203,32 +3778,9 @@ GS::Optional<GS::UniString> ModifyLibraryListCommand::GetInputParametersSchema (
             },
             "remove": {
                 "type": "array",
-                "description": "Loaded libraries to remove, each by its name or by its path.",
+                "description": "Loaded libraries to remove, each by its name or by its path. Only the library on the given path is removed, also when another loaded library has the same name; a name that several loaded libraries have is refused, as it does not say which one to remove. The list is read back after the change: an item fails when its library is still loaded, or when Archicad removed another library in its place, which is then loaded again.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the library, as returned by GetLibraries."
-                        },
-                        "path": {
-                            "type": "string",
-                            "description": "The absolute path of the library, as returned by GetLibraries."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "oneOf": [
-                        {
-                            "required": [
-                                "name"
-                            ]
-                        },
-                        {
-                            "required": [
-                                "path"
-                            ]
-                        }
-                    ]
+                    "$ref": "#/LibraryToRemove"
                 }
             }
         },
@@ -4273,6 +3825,10 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
+    // The list before the change, to read back what Archicad removed.
+    GS::Array<API_LibraryInfo> librariesBefore;
+    const bool hasLibrariesBefore = ACAPI_LibraryManagement_GetLibraries (&librariesBefore) == NoError;
+
     // Every library to remove is looked up before the list changes; then one
     // modification applies all additions and removals.
     std::vector<std::optional<GS::UniString>> pathsToAdd;
@@ -4287,19 +3843,47 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
         pathsToAdd.push_back (path);
     }
 
-    std::vector<std::optional<ACLib::Library>> librariesToRemove;
+    // The Library Manager's RemoveLibrary removes a library of the same name as the one
+    // it is given (#4364): a local library whose name another loaded library shares is
+    // removed by its location with SetLibraries instead, and a name that several
+    // loaded libraries have is refused, as it does not say which one to remove.
+    const auto countLibrariesNamed = [&] (const GS::UniString& name) -> size_t {
+        return libraryManager->FindLibraries ([&] (const ACLib::Library& lib) -> bool {
+            auto libraryName = lib.GetName ();
+            return libraryName.IsOk () && libraryName->IsEqual (name, CaseInsensitive);
+        }).size ();
+    };
+
+    struct LibraryRemoval {
+        std::optional<ACLib::Library>   library;            // removed by the Library Manager
+        std::optional<IO::Location>     location;           // must be gone from the list afterwards
+        std::optional<GS::UniString>    name;
+        bool                            byLocation = false; // removed with SetLibraries
+    };
+    std::vector<LibraryRemoval> librariesToRemove (removals.GetSize ());
     std::vector<GS::ObjectState> removeResults (removals.GetSize ());
+    std::vector<bool> removeLookedUp (removals.GetSize (), false);
     for (UIndex i = 0; i < removals.GetSize (); ++i) {
         GS::UniString name;
         GS::UniString path;
         if (removals[i].Get ("name", name) && !name.IsEmpty ()) {
             auto library = libraryManager->GetLibraryByName (name);
             if (library.IsErr ()) {
-                librariesToRemove.push_back (std::nullopt);
                 removeResults[i] = CreateFailedExecutionResult (library.UnwrapErr ().kind, "No loaded library with the name '" + name + "'.");
                 continue;
             }
-            librariesToRemove.push_back (*library);
+            if (countLibrariesNamed (name) > 1) {
+                removeResults[i] = CreateFailedExecutionResult (APIERR_BADPARS, "Several loaded libraries have the name '" + name + "'; remove it by its path, nothing was removed.");
+                continue;
+            }
+            librariesToRemove[i].library = *library;
+            librariesToRemove[i].name = name;
+            // Only a local library has a location of its own: built-in ones share one.
+            auto libraryLocation = library->GetLocation ();
+            auto isLocal = library->IsLocal ();
+            if (libraryLocation.IsOk () && isLocal.IsOk () && *isLocal) {
+                librariesToRemove[i].location = *libraryLocation;
+            }
         } else if (removals[i].Get ("path", path) && !path.IsEmpty ()) {
             const IO::Location location (path);
             auto library = libraryManager->FindLibrary ([&] (const ACLib::Library& lib) -> bool {
@@ -4307,19 +3891,32 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
                 return libraryLocation.IsOk () && SameLocation (*libraryLocation, location);
             });
             if (library.IsErr ()) {
-                librariesToRemove.push_back (std::nullopt);
                 removeResults[i] = CreateFailedExecutionResult (library.UnwrapErr ().kind, "No loaded library on the path '" + path + "'.");
                 continue;
             }
-            librariesToRemove.push_back (*library);
+            auto libraryName = library->GetName ();
+            auto isLocal = library->IsLocal ();
+            if (libraryName.IsOk ()) {
+                librariesToRemove[i].name = *libraryName;
+            }
+            if (isLocal.IsOk () && *isLocal) {
+                librariesToRemove[i].location = location;
+            }
+            if (libraryName.IsOk () && isLocal.IsOk () && *isLocal && hasLibrariesBefore && countLibrariesNamed (*libraryName) > 1) {
+                librariesToRemove[i].byLocation = true;
+            } else {
+                librariesToRemove[i].library = *library;
+            }
         } else {
-            librariesToRemove.push_back (std::nullopt);
             removeResults[i] = CreateFailedExecutionResult (APIERR_BADPARS, "Missing 'name' or 'path' parameter.");
+            continue;
         }
+        removeLookedUp[i] = true;
     }
 
     std::vector<GSErrCode> addErrors (pathsToAdd.size (), NoError);
     std::vector<GSErrCode> removeErrors (librariesToRemove.size (), NoError);
+    std::vector<GS::UniString> removeMessages (librariesToRemove.size ());
     auto modifyResult = libraryManager->ModifyLibraryList ([&] (ACLib::LibraryManager::Modifier& modifier) -> GSErrCode {
         for (size_t i = 0; i < pathsToAdd.size (); ++i) {
             if (pathsToAdd[i].has_value ()) {
@@ -4328,14 +3925,96 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
             }
         }
         for (size_t i = 0; i < librariesToRemove.size (); ++i) {
-            if (librariesToRemove[i].has_value ()) {
-                auto result = modifier.RemoveLibrary (librariesToRemove[i].value ());
+            if (librariesToRemove[i].library.has_value ()) {
+                auto result = modifier.RemoveLibrary (librariesToRemove[i].library.value ());
                 removeErrors[i] = result.IsOk () ? NoError : result.UnwrapErr ().kind;
             }
         }
         return NoError;
     });
     const GSErrCode modifyError = modifyResult.IsOk () ? NoError : modifyResult.UnwrapErr ().kind;
+
+    if (modifyError == NoError) {
+        // The libraries whose name another one shares: the list again without their locations.
+        bool anyByLocation = false;
+        for (const LibraryRemoval& removal : librariesToRemove) {
+            anyByLocation = anyByLocation || removal.byLocation;
+        }
+        if (anyByLocation) {
+            GS::Array<API_LibraryInfo> current;
+            GSErrCode err = ACAPI_LibraryManagement_GetLibraries (&current);
+            if (err == NoError) {
+                GS::Array<API_LibraryInfo> kept;
+                for (const API_LibraryInfo& lib : current) {
+                    bool drop = false;
+                    for (const LibraryRemoval& removal : librariesToRemove) {
+                        drop = drop || (removal.byLocation && SameLocation (lib.location, *removal.location));
+                    }
+                    if (!drop) {
+                        kept.Push (lib);
+                    }
+                }
+                err = ACAPI_LibraryManagement_SetLibraries (&kept);
+            }
+            for (size_t i = 0; i < librariesToRemove.size (); ++i) {
+                if (librariesToRemove[i].byLocation && err != NoError) {
+                    removeErrors[i] = err;
+                }
+            }
+        }
+
+        // Read back: each library asked for is gone, and no other one went with it.
+        GS::Array<API_LibraryInfo> librariesAfter;
+        if (hasLibrariesBefore && ACAPI_LibraryManagement_GetLibraries (&librariesAfter) == NoError) {
+            const auto isLoaded = [&] (const IO::Location& location) -> bool {
+                for (const API_LibraryInfo& lib : librariesAfter) {
+                    if (SameLocation (lib.location, location)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            for (size_t i = 0; i < librariesToRemove.size (); ++i) {
+                const LibraryRemoval& removal = librariesToRemove[i];
+                if (removeLookedUp[i] && removeErrors[i] == NoError && removal.location.has_value () && isLoaded (*removal.location)) {
+                    removeErrors[i] = APIERR_COMMANDFAILED;
+                    removeMessages[i] = "Archicad kept the library loaded.";
+                }
+            }
+
+            GS::Array<API_LibraryInfo> lost;
+            for (const API_LibraryInfo& lib : librariesBefore) {
+                if (lib.libraryType != API_LibraryTypeID::API_LocalLibrary) {
+                    continue;
+                }
+                bool requested = false;
+                for (size_t i = 0; i < librariesToRemove.size (); ++i) {
+                    const LibraryRemoval& removal = librariesToRemove[i];
+                    requested = requested || (removeLookedUp[i] && removal.location.has_value () && SameLocation (lib.location, *removal.location));
+                }
+                if (!requested && !isLoaded (lib.location)) {
+                    lost.Push (lib);
+                }
+            }
+            if (!lost.IsEmpty ()) {
+                // Archicad removed a library nobody asked for: it is loaded again.
+                GS::Array<API_LibraryInfo> restored = librariesAfter;
+                restored.Append (lost);
+                const GSErrCode restoreError = ACAPI_LibraryManagement_SetLibraries (&restored);
+                for (const API_LibraryInfo& lib : lost) {
+                    for (size_t i = 0; i < librariesToRemove.size (); ++i) {
+                        const LibraryRemoval& removal = librariesToRemove[i];
+                        if (!removal.library.has_value () || !removal.name.has_value () || !removal.name->IsEqual (lib.name, CaseInsensitive)) {
+                            continue;
+                        }
+                        removeErrors[i] = APIERR_COMMANDFAILED;
+                        removeMessages[i] = "Archicad removed the library on the path '" + lib.location.ToDisplayText () + "' instead, " +
+                            (restoreError == NoError ? GS::UniString ("which was loaded again.") : GS::UniString ("and loading it again failed."));
+                    }
+                }
+            }
+        }
+    }
 
     GS::ObjectState response;
     const auto& addResultsAdder = response.AddList<GS::ObjectState> ("addResults");
@@ -4352,10 +4031,10 @@ GS::ObjectState ModifyLibraryListCommand::Execute (const GS::ObjectState& parame
     }
     const auto& removeResultsAdder = response.AddList<GS::ObjectState> ("removeResults");
     for (size_t i = 0; i < librariesToRemove.size (); ++i) {
-        if (!librariesToRemove[i].has_value ()) {
+        if (!removeLookedUp[i]) {
             removeResultsAdder (removeResults[i]);
         } else if (removeErrors[i] != NoError) {
-            removeResultsAdder (CreateFailedExecutionResult (removeErrors[i], "Failed to remove the library."));
+            removeResultsAdder (CreateFailedExecutionResult (removeErrors[i], removeMessages[i].IsEmpty () ? GS::UniString ("Failed to remove the library.") : removeMessages[i]));
         } else if (modifyError != NoError) {
             removeResultsAdder (CreateFailedExecutionResult (modifyError, "Failed to modify the library list."));
         } else {
@@ -4389,17 +4068,7 @@ GS::Optional<GS::UniString> GetLibraryPartMetadataCommand::GetInputParametersSch
                 "type": "array",
                 "description": "The library parts to read the metadata of.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'Door 26.gsm')."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
+                    "$ref": "#/LibraryPartName"
                 }
             }
         },
@@ -4422,42 +4091,7 @@ GS::Optional<GS::UniString> GetLibraryPartMetadataCommand::GetRawResponseSchema 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "description": {
-                                    "type": "string",
-                                    "description": "The description of the library part."
-                                },
-                                "keywords": {
-                                    "type": "string",
-                                    "description": "The keywords of the library part as stored, usually a comma separated list used for searching."
-                                },
-                                "author": {
-                                    "type": "string",
-                                    "description": "The author of the library part."
-                                },
-                                "isPlaceable": {
-                                    "type": "boolean",
-                                    "description": "True if the library part can be placed in the plan; false e.g. for macros."
-                                },
-                                "isPasswordProtected": {
-                                    "type": "boolean",
-                                    "description": "True if the library part is password protected and encrypted."
-                                },
-                                "isHierarchicalPagesUsed": {
-                                    "type": "boolean",
-                                    "description": "True if the user interface of the library part uses hierarchical pages."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "description",
-                                "keywords",
-                                "author",
-                                "isPlaceable",
-                                "isPasswordProtected",
-                                "isHierarchicalPagesUsed"
-                            ]
+                            "$ref": "#/LibraryPartMetadataDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4474,9 +4108,18 @@ GS::Optional<GS::UniString> GetLibraryPartMetadataCommand::GetRawResponseSchema 
 }
 
 #ifdef ServerMainVers_2800
+// Archicad answers a text of the library part that its file does not hold (a part made by
+// CreateLibraryParts has no description, keywords or author section) with an error ("The .gsm file
+// doesn't contain description"; measured in Archicad 29 and 30). That text is empty.
 template <typename T>
 static bool AddLibraryPartMetadataField (GS::ObjectState& metadata, const char* key, const ACAPI::Result<T>& result, const GS::UniString& name, GS::ObjectState& error)
 {
+    if constexpr (std::is_same_v<T, GS::UniString>) {
+        if (result.IsErr () && IsMissingLibraryPartSectionError (result.UnwrapErr ())) {
+            metadata.Add (key, GS::UniString ());
+            return true;
+        }
+    }
     if (result.IsErr ()) {
         GS::UniString errorMessage = "Failed to read the " + GS::UniString (key) + " of the library part '" + name + "'";
         const GS::UniString errorText (result.UnwrapErr ().text.c_str ());
@@ -4515,9 +4158,9 @@ GS::ObjectState GetLibraryPartMetadataCommand::Execute (const GS::ObjectState& p
             continue;
         }
 
-        auto libPart = libraryManager->GetLibPartByName (name);
+        auto libPart = GetLibPartByAnyName (*libraryManager, name);
         if (libPart.IsErr ()) {
-            metadataAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts."));
+            metadataAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts."));
             continue;
         }
 
@@ -4567,17 +4210,7 @@ GS::Optional<GS::UniString> GetLibraryPartOriginalLocationsCommand::GetInputPara
                 "type": "array",
                 "description": "The library parts to look up.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of the library part, as returned by GetAvailableLibraryParts."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index"
-                    ]
+                    "$ref": "#/LibraryPartByIndex"
                 }
             }
         },
@@ -4600,17 +4233,7 @@ GS::Optional<GS::UniString> GetLibraryPartOriginalLocationsCommand::GetRawRespon
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "path": {
-                                    "type": "string",
-                                    "description": "The path of the file the library part originally came from, e.g. before it was embedded into the project."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "path"
-                            ]
+                            "$ref": "#/LibraryPartOriginalLocation"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4802,21 +4425,7 @@ GS::Optional<GS::UniString> GetLibraryPartSectionsCommand::GetInputParametersSch
                 "type": "array",
                 "description": "The library parts to list the sections of.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of a loaded library part, as GetAvailableLibraryParts returns it."
-                        },
-                        "password": {
-                            "type": "string",
-                            "description": "The password of a protected library part. Needed to read the size of its protected sections."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index"
-                    ]
+                    "$ref": "#/LibraryPartIndexAndPassword"
                 }
             }
         },
@@ -4838,48 +4447,7 @@ GS::Optional<GS::UniString> GetLibraryPartSectionsCommand::GetRawResponseSchema 
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "index": {
-                                    "type": "integer",
-                                    "description": "The index of the library part."
-                                },
-                                "sections": {
-                                    "type": "array",
-                                    "description": "The sections of the library part, in the order Archicad lists them.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "sectionType": {
-                                                "type": "string",
-                                                "description": "The four-character code of the section type, as GetLibraryPartSection takes it."
-                                            },
-                                            "subIdent": {
-                                                "type": "integer",
-                                                "description": "The sub-identifier that tells apart sections of the same type."
-                                            },
-                                            "size": {
-                                                "type": "integer",
-                                                "description": "The size of the section content in bytes. Missing when Archicad could not read the section, for example a protected one without its password."
-                                            },
-                                            "isText": {
-                                                "type": "boolean",
-                                                "description": "True when Archicad returns the section as text (scripts, comments), which GetLibraryPartSection reads. Binary sections, such as previews, are only listed. Missing when Archicad could not read the section."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "sectionType",
-                                            "subIdent"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "index",
-                                "sections"
-                            ]
+                            "$ref": "#/LibraryPartSections"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4935,11 +4503,28 @@ GS::ObjectState GetLibraryPartSectionsCommand::Execute (const GS::ObjectState& p
             sectionEntry.Add ("sectionType", SectionTypeToString (section.sectType));
             sectionEntry.Add ("subIdent", static_cast<Int32> (section.subIdent));
 
-            // Archicad fills sectionStr only for text sections; the handle holds the raw content of every section.
+            // Archicad fills sectionStr only for text sections; the handle holds the raw content of binary sections,
+            // but it may be left empty for a text section, whose size is then the length of its text in UTF-8.
             GSHandle sectionHdl = nullptr;
             GS::UniString sectionStr;
-            if (ACAPI_LibraryPart_GetSection (index, &section, &sectionHdl, &sectionStr, hasPassword ? &password : nullptr) == NoError) {
-                const Int32 size = sectionHdl != nullptr ? static_cast<Int32> (BMGetHandleSize (sectionHdl)) : 0;
+            GSErrCode sectionErr = ACAPI_LibraryPart_GetSection (index, &section, &sectionHdl, &sectionStr, hasPassword ? &password : nullptr);
+            if (sectionErr != NoError) {
+                // A section without text is read once more without asking for the text.
+                BMKillHandle (&sectionHdl);
+                sectionStr.Clear ();
+                sectionErr = ACAPI_LibraryPart_GetSection (index, &section, &sectionHdl, nullptr, hasPassword ? &password : nullptr);
+            }
+            if (sectionErr == APIERR_NOLIBSECT) {
+                // Archicad lists the copyright section of a part made by CreateLibraryParts but
+                // answers that the part has no such section when it is read: it holds nothing.
+                sectionEntry.Add ("size", 0);
+                sectionEntry.Add ("isText", false);
+            }
+            if (sectionErr == NoError) {
+                Int32 size = sectionHdl != nullptr ? static_cast<Int32> (BMGetHandleSize (sectionHdl)) : 0;
+                if (size == 0 && !sectionStr.IsEmpty ()) {
+                    size = static_cast<Int32> (std::string (sectionStr.ToCStr (CC_UTF8).Get ()).size ());
+                }
                 sectionEntry.Add ("size", size);
                 sectionEntry.Add ("isText", !sectionStr.IsEmpty () || size == 0);
             }
@@ -5075,80 +4660,7 @@ GS::Optional<GS::UniString> SetLibraryPartScriptsCommand::GetInputParametersSche
                 "type": "array",
                 "description": "The library parts to modify, with the scripts to set and to delete in each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-                        },
-                        "scripts": {
-                            "type": "object",
-                            "description": "Optional. The scripts to set. Only the scripts given here are changed, the others are kept. An empty string makes that script section empty, it does not delete it; use deleteScripts for that.",
-                            "properties": {
-                                "master": {
-                                    "type": "string",
-                                    "description": "The master script."
-                                },
-                                "parameter": {
-                                    "type": "string",
-                                    "description": "The parameter script."
-                                },
-                                "2d": {
-                                    "type": "string",
-                                    "description": "The 2D script."
-                                },
-                                "3d": {
-                                    "type": "string",
-                                    "description": "The 3D script."
-                                },
-                                "properties": {
-                                    "type": "string",
-                                    "description": "The properties script."
-                                },
-                                "interface": {
-                                    "type": "string",
-                                    "description": "The interface (user interface) script."
-                                },
-                                "forwardMigration": {
-                                    "type": "string",
-                                    "description": "The forward migration script."
-                                },
-                                "backwardMigration": {
-                                    "type": "string",
-                                    "description": "The backward migration script."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "minProperties": 1
-                        },
-                        "deleteScripts": {
-                            "type": "array",
-                            "description": "Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.",
-                            "items": {
-                                "type": "string",
-                                "enum": [
-                                    "master",
-                                    "parameter",
-                                    "2d",
-                                    "3d",
-                                    "properties",
-                                    "interface",
-                                    "forwardMigration",
-                                    "backwardMigration"
-                                ]
-                            },
-                            "minItems": 1,
-                            "uniqueItems": true
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ],
-                    "anyOf": [
-                        { "required": ["scripts"] },
-                        { "required": ["deleteScripts"] }
-                    ]
+                    "$ref": "#/LibraryPartScriptsUpdate"
                 }
             }
         },
@@ -5188,9 +4700,11 @@ GS::ObjectState SetLibraryPartScriptsCommand::Execute (const GS::ObjectState& pa
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The results go into the response after fileChanges.Finish, which may still turn one into a failure.
+    GS::Array<GS::ObjectState> results;
+    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
 
+    LibraryPartFileChanges fileChanges;
     ACAPI_CallUndoableCommand ("Set Library Part Scripts", [&]() -> GSErrCode {
         for (const GS::ObjectState& libraryPart : libraryParts) {
             GS::UniString name;
@@ -5257,11 +4771,14 @@ GS::ObjectState SetLibraryPartScriptsCommand::Execute (const GS::ObjectState& pa
                     }
                 }
                 return NoError;
-            }, failedWhat, failedText));
+            }, failedWhat, failedText, fileChanges, results.GetSize ()));
         }
         return NoError;
     });
 
+    fileChanges.Finish (results);
+    GS::ObjectState response;
+    response.Add ("executionResults", results);
     return response;
 #else
     UNUSED_PARAMETER (parameters);
@@ -5288,62 +4805,7 @@ GS::Optional<GS::UniString> SetLibraryPartMetadataCommand::GetInputParametersSch
                 "type": "array",
                 "description": "The library parts to modify and the metadata to set in each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-                        },
-                        "metadata": {
-                            "type": "object",
-                            "description": "The metadata to set. Only the fields given here are changed, the others are kept.",
-                            "properties": {
-                                "author": {
-                                    "type": "string",
-                                    "description": "The author of the library part."
-                                },
-                                "keywords": {
-                                    "type": "string",
-                                    "description": "The keywords of the library part."
-                                },
-                                "license": {
-                                    "type": "string",
-                                    "description": "The license of the library part."
-                                },
-                                "licenseVersion": {
-                                    "type": "string",
-                                    "description": "The version of the license."
-                                },
-                                "password": {
-                                    "type": "string",
-                                    "description": "The new password of the library part."
-                                },
-                                "placeable": {
-                                    "type": "boolean",
-                                    "description": "Whether the library part can be placed in the project."
-                                },
-                                "uiDefault": {
-                                    "type": "boolean",
-                                    "description": "The UI Default flag of the library part."
-                                },
-                                "isSubtype": {
-                                    "type": "boolean",
-                                    "description": "Whether the library part is a subtype template."
-                                },
-                                "hierarchicalPagesUsed": {
-                                    "type": "boolean",
-                                    "description": "Whether the library part uses hierarchical pages in its user interface."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "minProperties": 1
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "metadata"
-                    ]
+                    "$ref": "#/LibraryPartMetadataUpdate"
                 }
             }
         },
@@ -5383,9 +4845,11 @@ GS::ObjectState SetLibraryPartMetadataCommand::Execute (const GS::ObjectState& p
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The results go into the response after fileChanges.Finish, which may still turn one into a failure.
+    GS::Array<GS::ObjectState> results;
+    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
 
+    LibraryPartFileChanges fileChanges;
     ACAPI_CallUndoableCommand ("Set Library Part Metadata", [&]() -> GSErrCode {
         for (const GS::ObjectState& libraryPart : libraryParts) {
             GS::UniString name;
@@ -5437,11 +4901,14 @@ GS::ObjectState SetLibraryPartMetadataCommand::Execute (const GS::ObjectState& p
                     }
                 }
                 return NoError;
-            }, failedWhat, failedText));
+            }, failedWhat, failedText, fileChanges, results.GetSize ()));
         }
         return NoError;
     });
 
+    fileChanges.Finish (results);
+    GS::ObjectState response;
+    response.Add ("executionResults", results);
     return response;
 #else
     UNUSED_PARAMETER (parameters);
@@ -5507,37 +4974,14 @@ GS::String SetLibraryPartParametersCommand::GetName () const
 
 GS::Optional<GS::UniString> SetLibraryPartParametersCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "libraryParts": {
                 "type": "array",
                 "description": "The library parts to modify and the parameter values to set in each.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-                        },
-                        "parameters": )") + SetGDLParameterValuesSchema + R"(,
-                        "descriptions": {
-                            "type": "array",
-                            "description": "The new descriptions of all parameters of the library part, one for each parameter in the order of its parameter list. Defaults to the current descriptions.",
-                            "items": {
-                                "type": "string"
-                            }
-                        },
-                        "merge": {
-                            "type": "boolean",
-                            "description": "When true, the changed parameter list is merged into the parameters of the library part (MergeParameters of the Archicad API) instead of replacing them (SetParameters). Defaults to false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "parameters"
-                    ]
+                    "$ref": "#/LibraryPartParametersUpdate"
                 }
             }
         },
@@ -5577,9 +5021,11 @@ GS::ObjectState SetLibraryPartParametersCommand::Execute (const GS::ObjectState&
         return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    GS::ObjectState response;
-    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    // The results go into the response after fileChanges.Finish, which may still turn one into a failure.
+    GS::Array<GS::ObjectState> results;
+    const auto executionResults = [&results] (const GS::ObjectState& result) { results.Push (result); };
 
+    LibraryPartFileChanges fileChanges;
     ACAPI_CallUndoableCommand ("Set Library Part Parameters", [&]() -> GSErrCode {
         for (const GS::ObjectState& libraryPart : libraryParts) {
             GS::UniString name;
@@ -5602,20 +5048,21 @@ GS::ObjectState SetLibraryPartParametersCommand::Execute (const GS::ObjectState&
                 continue;
             }
 
-            auto libPart = libraryManager->GetLibPartByName (name);
+            auto libPart = GetLibPartByFileName (*libraryManager, name);
             if (libPart.IsErr ()) {
-                executionResults (CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts."));
+                executionResults (CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName returned by GetAvailableLibraryParts."));
                 continue;
             }
 
-            auto gsmObject = libraryManager->GetGSMObjectOfLibPart (libPart.Unwrap ());
+            LibraryPartFileChanges::FileIndex fileIndex;
+            auto gsmObject = fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex);
             if (gsmObject.IsErr ()) {
-                executionResults (CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'."));
+                executionResults (CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'" + GetResultErrorText (gsmObject.UnwrapErr ()) + "."));
                 continue;
             }
 
             if (!gsmObject->IsEditable ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed. Only a library part loaded from a writable file can be modified; a part of a library package or a read-only library must first be copied into a writable library."));
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed." + NotEditableLibraryPartHint));
                 continue;
             }
 
@@ -5678,11 +5125,15 @@ GS::ObjectState SetLibraryPartParametersCommand::Execute (const GS::ObjectState&
                 continue;
             }
 
+            fileChanges.Changed (fileIndex, results.GetSize ());
             executionResults (CreateSuccessfulExecutionResult ());
         }
         return NoError;
     });
 
+    fileChanges.Finish (results);
+    GS::ObjectState response;
+    response.Add ("executionResults", results);
     return response;
 #else
     UNUSED_PARAMETER (parameters);
@@ -5711,32 +5162,8 @@ GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSche
                 "items": {
                     "type": "object",
                     "oneOf": [
-                        {
-                            "type": "object",
-                            "properties": {
-                                "libraryPartName": {
-                                    "type": "string",
-                                    "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "libraryPartName"
-                            ]
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "elementId": {
-                                    "$ref": "#/ElementId",
-                                    "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is read."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementId"
-                            ]
-                        }
+                        { "$ref": "#/LibraryPartScriptQueryByName" },
+                        { "$ref": "#/LibraryPartScriptQueryByElement" }
                     ]
                 }
             },
@@ -5744,14 +5171,7 @@ GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetInputParametersSche
                 "type": "array",
                 "description": "The scripts to read. All five by default.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "master",
-                        "parameter",
-                        "2d",
-                        "3d",
-                        "properties"
-                    ]
+                    "$ref": "#/LibraryPartReadableScriptType"
                 },
                 "minItems": 1
             },
@@ -5779,43 +5199,7 @@ GS::Optional<GS::UniString> GetLibraryPartScriptsCommand::GetRawResponseSchema (
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "libraryPartName": {
-                                    "type": "string",
-                                    "description": "The name of the library part file with its extension."
-                                },
-                                "unID": {
-                                    "type": "string",
-                                    "description": "The unique ID of the library part, its main and revision GUID."
-                                },
-                                "scripts": {
-                                    "type": "object",
-                                    "description": "The requested scripts, by the keys used in the input.",
-                                    "additionalProperties": {
-                                        "type": "object",
-                                        "properties": {
-                                            "present": {
-                                                "type": "boolean",
-                                                "description": "Whether the library part has this script section."
-                                            },
-                                            "script": {
-                                                "type": "string",
-                                                "description": "The script text. Left out when the section is not present."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "present"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "libraryPartName",
-                                "scripts"
-                            ]
+                            "$ref": "#/LibraryPartScriptsDetails"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5926,20 +5310,17 @@ GS::Optional<GS::UniString> GetLibraryPartFileInfoCommand::GetInputParametersSch
                 "type": "array",
                 "description": "The scripts to read. All five by default.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "master",
-                        "parameter",
-                        "2d",
-                        "3d",
-                        "properties"
-                    ]
+                    "$ref": "#/LibraryPartReadableScriptType"
                 },
                 "minItems": 1
             },
             "password": {
                 "type": "string",
                 "description": "The password of password protected library parts. Reading a script of a protected part without the right password is an error for that file."
+            },
+            "includeParameters": {
+                "type": "boolean",
+                "description": "Also returns the parameters of each file with their default values and descriptions, in the format of GetLibraryPartParameterValues. Default is false, so a caller that only wants the scripts gets them even when the parameters of a file cannot be read."
             }
         },
         "additionalProperties": false,
@@ -5961,47 +5342,7 @@ GS::Optional<GS::UniString> GetLibraryPartFileInfoCommand::GetRawResponseSchema 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "path": {
-                                    "type": "string",
-                                    "description": "The path of the file, as given in the input."
-                                },
-                                "unID": {
-                                    "type": "string",
-                                    "description": "The unique ID of the library part, its main and revision GUID."
-                                },
-                                "subTypeUnID": {
-                                    "type": "string",
-                                    "description": "The unique ID of the subtype the library part belongs to."
-                                },
-                                "scripts": {
-                                    "type": "object",
-                                    "description": "The requested scripts, by the keys used in the input.",
-                                    "additionalProperties": {
-                                        "type": "object",
-                                        "properties": {
-                                            "present": {
-                                                "type": "boolean",
-                                                "description": "Whether the library part has this script section."
-                                            },
-                                            "script": {
-                                                "type": "string",
-                                                "description": "The script text. Left out when the section is not present."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "present"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "path",
-                                "scripts"
-                            ]
+                            "$ref": "#/LibraryPartFileInfo"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -6033,6 +5374,9 @@ GS::ObjectState GetLibraryPartFileInfoCommand::Execute (const GS::ObjectState& p
 
     GS::UniString password;
     parameters.Get ("password", password);
+
+    bool includeParameters = false;
+    parameters.Get ("includeParameters", includeParameters);
 
     auto libraryManager = ACAPI::Library::GetLibraryManager ();
     if (libraryManager.IsErr ()) {
@@ -6068,6 +5412,25 @@ GS::ObjectState GetLibraryPartFileInfoCommand::Execute (const GS::ObjectState& p
             continue;
         }
 
+        // The parameters as stored in the file, read the way GetLibraryPartParameterValues reads those of a
+        // loaded part (#1265), when asked for. A file whose parameters cannot be read is then an error, not a file
+        // without parameters.
+        GS::Array<GS::ObjectState> parametersOut;
+        if (includeParameters) {
+            auto gdlParameters = object.GetParameters ();
+            if (gdlParameters.IsErr ()) {
+                filesOut (CreateErrorResponse (gdlParameters.UnwrapErr ().kind, "Failed to read the parameters of the file '" + path + "'" + GetResultErrorText (gdlParameters.UnwrapErr ()) + "."));
+                continue;
+            }
+            // The parameters are still returned when their descriptions cannot be read, only without them.
+            std::vector<GS::UniString> descriptions;
+            auto parameterDescriptions = object.GetParameterDescriptions ();
+            if (parameterDescriptions.IsOk ()) {
+                descriptions = parameterDescriptions.Unwrap ();
+            }
+            parametersOut = LibPartParametersToObjectStates (gdlParameters.Unwrap (), descriptions);
+        }
+
         GS::ObjectState fileOut;
         fileOut.Add ("path", path);
         auto unID = object.GetUnID ();
@@ -6079,6 +5442,12 @@ GS::ObjectState GetLibraryPartFileInfoCommand::Execute (const GS::ObjectState& p
             fileOut.Add ("subTypeUnID", subTypeUnID.Unwrap ().ToUniString ());
         }
         fileOut.Add ("scripts", scriptsOut);
+        if (includeParameters) {
+            const auto& parametersAdder = fileOut.AddList<GS::ObjectState> ("parameters");
+            for (const GS::ObjectState& parameter : parametersOut) {
+                parametersAdder (parameter);
+            }
+        }
         filesOut (fileOut);
     }
 
@@ -6108,34 +5477,7 @@ GS::Optional<GS::UniString> CopyLibraryPartsCommand::GetInputParametersSchema ()
                 "type": "array",
                 "description": "The library parts to copy, each given by its name or by an element placed from it, with the name of the copy.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "libraryPartName": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm'). Give this or elementId."
-                        },
-                        "elementId": {
-                            "$ref": "#/ElementId",
-                            "description": "An object, lamp, window, door, skylight, zone or curtain wall frame, panel, junction or accessory; the library part it is placed from is copied. Give this or libraryPartName."
-                        },
-                        "newName": {
-                            "type": "string",
-                            "description": "The file name of the copy with its extension (e.g. 'My Door copy.gsm'). It must not contain a folder.",
-                            "minLength": 1
-                        },
-                        "targetFolder": {
-                            "type": "string",
-                            "description": "Optional. The absolute path of an existing folder to put the copy into. By default the folder of the embedded library. The copy can only be found by name after the reload when the folder belongs to a loaded library."
-                        },
-                        "keepMainGuid": {
-                            "type": "boolean",
-                            "description": "Optional. When true, the copy keeps the main GUID of the original. By default false: the copy gets a new unique ID."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "newName"
-                    ]
+                    "$ref": "#/LibraryPartCopyData"
                 }
             }
         },
@@ -6158,26 +5500,7 @@ GS::Optional<GS::UniString> CopyLibraryPartsCommand::GetRawResponseSchema () con
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "libraryPartName": {
-                                    "type": "string",
-                                    "description": "The file name of the copy with its extension."
-                                },
-                                "unID": {
-                                    "type": "string",
-                                    "description": "The unique ID of the copy, its main and revision GUID."
-                                },
-                                "path": {
-                                    "type": "string",
-                                    "description": "The absolute path of the copy."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "libraryPartName",
-                                "path"
-                            ]
+                            "$ref": "#/CopiedLibraryPart"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -6347,22 +5670,7 @@ GS::Optional<GS::UniString> GetLibraryPartIdentitiesCommand::GetInputParametersS
                 "type": "array",
                 "description": "The library parts, each given by its index or by the path of its file.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of a loaded library part, as GetAvailableLibraryParts returns it."
-                        },
-                        "path": {
-                            "type": "string",
-                            "description": "The path of a library part file, for example a .gsm file."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "oneOf": [
-                        { "required": ["index"] },
-                        { "required": ["path"] }
-                    ]
+                    "$ref": "#/LibraryPartIndexOrPath"
                 }
             }
         },
@@ -6384,44 +5692,7 @@ GS::Optional<GS::UniString> GetLibraryPartIdentitiesCommand::GetRawResponseSchem
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "path": {
-                                    "type": "string",
-                                    "description": "The path of the library part file."
-                                },
-                                "unId": {
-                                    "type": "string",
-                                    "description": "The unique ID of the library part, '{main GUID}-{revision GUID}'."
-                                },
-                                "mainGuid": {
-                                    "$ref": "#/Guid",
-                                    "description": "The main GUID of the unique ID. It stays the same across the revisions of a library part."
-                                },
-                                "revisionGuid": {
-                                    "$ref": "#/Guid",
-                                    "description": "The revision GUID of the unique ID. It changes whenever the library part is saved."
-                                },
-                                "refGuid": {
-                                    "$ref": "#/Guid",
-                                    "description": "The reference GUID of the library part file. Missing when Archicad could not tell it."
-                                },
-                                "lockStatus": {
-                                    "type": "string",
-                                    "enum": ["Free", "Editable", "Locked", "NotAvailable", "NotExist"],
-                                    "description": "The Teamwork lock status of the library part file. Missing when Archicad could not tell it."
-                                },
-                                "isServerLibraryPart": {
-                                    "type": "boolean",
-                                    "description": "True when the library part is in a BIMcloud or Teamwork server library."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "path",
-                                "unId",
-                                "isServerLibraryPart"
-                            ]
+                            "$ref": "#/LibraryPartIdentity"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -6456,17 +5727,7 @@ GS::Optional<GS::UniString> GetLibraryPartParameterValuesCommand::GetInputParame
                 "type": "array",
                 "description": "The library parts to read.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm')."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
+                    "$ref": "#/LibraryPartParameterValuesByName"
                 }
             }
         },
@@ -6489,57 +5750,7 @@ GS::Optional<GS::UniString> GetLibraryPartParameterValuesCommand::GetRawResponse
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "name": {
-                                    "type": "string",
-                                    "description": "The name of the library part, as given."
-                                },
-                                "parameters": {
-                                    "type": "array",
-                                    "description": "The parameters of the library part with their default values, in the format of GetGDLParametersOfElements. Separators, titles and dictionary parameters have no value here and are left out.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "name": {
-                                                "type": "string",
-                                                "description": "The name of the parameter."
-                                            },
-                                            "type": {
-                                                "type": "string",
-                                                "enum": ["Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", "Boolean", "BuildingMaterial", "Profile"],
-                                                "description": "The type of the parameter."
-                                            },
-                                            "dimension1": {
-                                                "type": "integer",
-                                                "description": "The 1st dimension of an array parameter."
-                                            },
-                                            "dimension2": {
-                                                "type": "integer",
-                                                "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-                                            },
-                                            "value": {
-                                                "description": "The default value of the parameter: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. Angles are in radians. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-                                            },
-                                            "description": {
-                                                "type": "string",
-                                                "description": "The description of the parameter, the text shown for it in the settings dialog. Missing when Archicad gives no description for it."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "name",
-                                            "type",
-                                            "value"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "name",
-                                "parameters"
-                            ]
+                            "$ref": "#/LibraryPartParameterValues"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -6577,9 +5788,9 @@ GS::ObjectState GetLibraryPartParameterValuesCommand::Execute (const GS::ObjectS
             continue;
         }
 
-        auto libPart = libraryManager->GetLibPartByName (name);
+        auto libPart = GetLibPartByAnyName (*libraryManager, name);
         if (libPart.IsErr ()) {
-            libraryPartsAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts."));
+            libraryPartsAdder (CreateErrorResponse (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts."));
             continue;
         }
 
@@ -6766,6 +5977,23 @@ GS::String GetLastValidEmbeddedLibraryPartNameCommand::GetName () const
     return "GetLastValidEmbeddedLibraryPartName";
 }
 
+GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own. An empty name gives an error."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    })";
+}
+
 GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -6773,11 +6001,11 @@ GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetRawRe
         "properties": {
             "name": {
                 "type": "string",
-                "description": "The name of the last valid library part of the embedded library."
+                "description": "The library part name that was looked up, as given in the input."
             },
             "path": {
                 "type": "string",
-                "description": "The path of the file of that library part."
+                "description": "The path of the last valid embedded library part of that name."
             }
         },
         "additionalProperties": false,
@@ -6788,19 +6016,111 @@ GS::Optional<GS::UniString> GetLastValidEmbeddedLibraryPartNameCommand::GetRawRe
     })";
 }
 
-GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetLastValidEmbeddedLibraryPartNameCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
+    // The name is the input of the API call (see ACAPI_LibraryPart_GetLastValidEmbeddedLPName in the DevKit):
+    // Archicad looks up the last valid embedded library part of that name and only fills the location.
     GS::UniString name;
+    parameters.Get ("name", name);
+    if (name.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "The name of the library part to look up is empty.");
+    }
+
+    // A copy goes to the API call, so the answer names the name that was asked for.
+    GS::UniString lookupName = name;
     IO::Location location;
-    const GSErrCode err = ACAPI_LibraryPart_GetLastValidEmbeddedLPName (&name, &location);
+    const GSErrCode err = ACAPI_LibraryPart_GetLastValidEmbeddedLPName (&lookupName, &location);
     if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to get the last valid library part of the embedded library.");
+        return CreateErrorResponse (err, "Failed to get the last valid embedded library part named '" + name + "'.");
+    }
+
+    bool exists = false;
+    if (IO::fileSystem.Contains (location, &exists) != NoError || !exists) {
+        // Archicad answered a file that does not exist, also for a part saved in this session (#4072). The
+        // loaded library parts of that name in the embedded library are read instead; the last one is taken.
+        IO::Location embeddedLibraryFolder;
+        if (GetEmbeddedLibraryFolder (embeddedLibraryFolder) == NoError) {
+            // The folder's text with a separator after it, so a folder whose name only begins the same does not match.
+            GS::UniString folderText = embeddedLibraryFolder.ToDisplayText ();
+            if (!folderText.EndsWith ("/") && !folderText.EndsWith ("\\")) {
+                folderText += folderText.Contains ("\\") ? "\\" : "/";
+            }
+            Int32 partCount = 0;
+            if (ACAPI_LibraryPart_GetNum (&partCount) == NoError) {
+                bool found = false;
+                IO::Location foundLocation;
+                for (Int32 i = 1; i <= partCount; ++i) {
+                    API_LibPart libPart = {};
+                    libPart.index = i;
+                    if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+                        continue;
+                    }
+                    if (libPart.location != nullptr && GS::UniString (libPart.docu_UName) == name && libPart.location->ToDisplayText ().BeginsWith (folderText)) {
+                        bool partFileExists = false;
+                        if (IO::fileSystem.Contains (*libPart.location, &partFileExists) == NoError && partFileExists) {
+                            found = true;
+                            foundLocation = *libPart.location;
+                        }
+                    }
+                    delete libPart.location;
+                    libPart.location = nullptr;
+                }
+                if (found) {
+                    GS::ObjectState response;
+                    response.Add ("name", name);
+                    response.Add ("path", foundLocation.ToDisplayText ());
+                    return response;
+                }
+            }
+        }
+
+        // Name the location Archicad answered, file name first (a test report shows only the start of a message),
+        // so a lookup that misses tells where Archicad looked.
+        GS::UniString fileName;
+        IO::Name lastLocalName;
+        if (location.GetLastLocalName (&lastLocalName) == NoError) {
+            fileName = lastLocalName.ToString ();
+        }
+        return CreateErrorResponse (APIERR_GENERAL, "Archicad answered the file '" + fileName + "', which does not exist: the embedded library has no valid library part named '" + name + "' (" + location.ToDisplayText () + ").");
     }
 
     GS::ObjectState response;
     response.Add ("name", name);
     response.Add ("path", location.ToDisplayText ());
     return response;
+}
+
+// Whether the whole name matches the pattern, case-insensitively; * stands for any run of characters.
+static bool NameMatchesWildcardPattern (const GS::UniString& name, const GS::UniString& pattern)
+{
+    const GS::UniString text = GetLowerCasedString (name);
+    const GS::UniString pat = GetLowerCasedString (pattern);
+    const UIndex textLength = text.GetLength ();
+    const UIndex patLength = pat.GetLength ();
+    UIndex t = 0;
+    UIndex p = 0;
+    bool hasStar = false;
+    UIndex starP = 0;
+    UIndex starT = 0;
+    while (t < textLength) {
+        if (p < patLength && pat[p] == '*') {
+            hasStar = true;
+            starP = ++p;
+            starT = t;
+        } else if (p < patLength && pat[p] == text[t]) {
+            ++p;
+            ++t;
+        } else if (hasStar) {
+            p = starP;
+            t = ++starT;
+        } else {
+            return false;
+        }
+    }
+    while (p < patLength && pat[p] == '*') {
+        ++p;
+    }
+    return p == patLength;
 }
 
 SearchLibraryPartsCommand::SearchLibraryPartsCommand () :
@@ -6844,38 +6164,7 @@ GS::Optional<GS::UniString> SearchLibraryPartsCommand::GetRawResponseSchema () c
                 "type": "array",
                 "description": "The library parts found. Archicad returns at most 50.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of the library part, as GetAvailableLibraryParts returns it."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the library part."
-                        },
-                        "fileName": {
-                            "type": "string",
-                            "description": "The file name of the library part."
-                        },
-                        "unId": {
-                            "type": "string",
-                            "description": "The unique ID of the library part, '{main GUID}-{revision GUID}'."
-                        },
-                        "parentUnId": {
-                            "type": "string",
-                            "description": "The unique ID of the parent of the library part."
-                        },
-                        "typeId": {
-                            "$ref": "#/LibraryPartType"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "name",
-                        "unId"
-                    ]
+                    "$ref": "#/LibraryPartSearchResult"
                 }
             }
         },
@@ -6906,28 +6195,76 @@ GS::ObjectState SearchLibraryPartsCommand::Execute (const GS::ObjectState& param
     constexpr Int32 maxResults = 50;
     API_LibPart results[maxResults] = {};
     Int32 numFound = 0;
-    const GSErrCode err = ACAPI_LibraryPart_PatternSearch (&ancestor, pattern, results, &numFound);
+    GSErrCode err = ACAPI_LibraryPart_PatternSearch (&ancestor, pattern, results, &numFound);
+    if (err != NoError) {
+        numFound = 0;
+        if (err != APIERR_BADID) {
+            for (API_LibPart& libPart : results) {
+                delete libPart.location;
+                libPart.location = nullptr;
+            }
+            return CreateErrorResponse (err, "Failed to search the library parts derived from " + ancestorUnId + ".");
+        }
+    }
 
     GS::ObjectState response;
     const auto& libraryParts = response.AddList<GS::ObjectState> ("libraryParts");
-    if (err == NoError) {
-        for (Int32 i = 0; i < numFound && i < maxResults; ++i) {
-            const API_LibPart& libPart = results[i];
-            GS::ObjectState libraryPart;
-            libraryPart.Add ("index", static_cast<Int32> (libPart.index));
-            libraryPart.Add ("name", GS::UniString (libPart.docu_UName));
-            libraryPart.Add ("fileName", GS::UniString (libPart.file_UName));
-            libraryPart.Add ("unId", GS::UniString (libPart.ownUnID));
-            libraryPart.Add ("parentUnId", GS::UniString (libPart.parentUnID));
-            libraryPart.Add ("typeId", LibPartTypeIdToString (libPart.typeID));
-            libraryParts (libraryPart);
-        }
+    GS::HashSet<Int32> foundIndices;
+    const auto addLibraryPart = [&] (const API_LibPart& libPart) {
+        foundIndices.Add (static_cast<Int32> (libPart.index));
+        GS::ObjectState libraryPart;
+        libraryPart.Add ("index", static_cast<Int32> (libPart.index));
+        libraryPart.Add ("name", GS::UniString (libPart.docu_UName));
+        libraryPart.Add ("fileName", GS::UniString (libPart.file_UName));
+        libraryPart.Add ("unId", GS::UniString (libPart.ownUnID));
+        libraryPart.Add ("parentUnId", GS::UniString (libPart.parentUnID));
+        libraryPart.Add ("typeId", LibPartTypeIdToString (libPart.typeID));
+        libraryParts (libraryPart);
+    };
+    for (Int32 i = 0; i < numFound && i < maxResults; ++i) {
+        addLibraryPart (results[i]);
     }
 
     // The results were zero-initialised, so a location the API did not allocate is nullptr.
     for (API_LibPart& libPart : results) {
         delete libPart.location;
         libPart.location = nullptr;
+    }
+
+    // Archicad's pattern search does not know the library parts saved in this session (#4066: in Archicad 30 it
+    // found neither a new part below the Model Element nor its new child), while the loaded libraries do. So the
+    // loaded parts derived from the ancestor whose name matches the pattern are added, up to the same limit.
+    // Only when Archicad's own search found nothing: reading every loaded part is slow with a large library,
+    // and a search that answered knows the ancestor.
+    Int32 partCount = 0;
+    if (numFound == 0 && ACAPI_LibraryPart_GetNum (&partCount) == NoError) {
+        bool ancestorKnown = (err == NoError);
+        for (Int32 i = 1; i <= partCount && foundIndices.GetSize () < static_cast<USize> (maxResults); ++i) {
+            API_LibPart libPart = {};
+            libPart.index = i;
+            if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+                continue;
+            }
+            delete libPart.location;
+            libPart.location = nullptr;
+            if (!ancestorKnown) {
+                std::string partMainGuid;
+                std::string partRevisionGuid;
+                ancestorKnown = SplitLibPartUnId (libPart.ownUnID, partMainGuid, partRevisionGuid) &&
+                    APIGuidFromString (partMainGuid.c_str ()) == APIGuidFromString (mainGuid.c_str ());
+            }
+            if (foundIndices.Contains (i) || !NameMatchesWildcardPattern (GS::UniString (libPart.docu_UName), pattern)) {
+                continue;
+            }
+            // NoError: the ancestor is a strict ancestor of the part, so the ancestor itself is not found.
+            if (ACAPI_LibraryPart_CheckLibPartSubtypeOf (libPart.ownUnID, ancestor.ownUnID) == NoError) {
+                ancestorKnown = true;
+                addLibraryPart (libPart);
+            }
+        }
+        if (ancestorKnown) {
+            err = NoError;
+        }
     }
 
     if (err != NoError) {
@@ -7035,18 +6372,20 @@ GS::ObjectState SetLibraryPartPictureImagesCommand::Execute (const GS::ObjectSta
         return CreateFailedExecutionResult (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    auto libPart = libraryManager->GetLibPartByName (name);
+    auto libPart = GetLibPartByAnyName (*libraryManager, name);
     if (libPart.IsErr ()) {
-        return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts.");
+        return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName or documentName returned by GetAvailableLibraryParts.");
     }
 
-    auto gsmObject = libraryManager->GetGSMObjectOfLibPart (libPart.Unwrap ());
+    LibraryPartFileChanges fileChanges;
+    LibraryPartFileChanges::FileIndex fileIndex;
+    auto gsmObject = fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex);
     if (gsmObject.IsErr ()) {
-        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'.");
+        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'" + GetResultErrorText (gsmObject.UnwrapErr ()) + ".");
     }
 
     if (!gsmObject->IsEditable ()) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed. Only a library part loaded from a writable file can be modified; a part of a library package or a read-only library must first be copied into a writable library.");
+        return CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed." + NotEditableLibraryPartHint);
     }
 
     GS::ObjectState result = CreateSuccessfulExecutionResult ();
@@ -7093,9 +6432,14 @@ GS::ObjectState SetLibraryPartPictureImagesCommand::Execute (const GS::ObjectSta
             }
             modifyErrorMessage += ".";
             result = CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, modifyErrorMessage);
+        } else {
+            fileChanges.Changed (fileIndex, 0);
         }
         return NoError;
     });
+
+    // The object loaded from a file does not belong to the library, so it may stay alive meanwhile.
+    fileChanges.Finish (result);
 
     return result;
 #else

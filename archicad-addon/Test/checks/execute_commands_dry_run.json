@@ -1,0 +1,97 @@
+{
+  "title": "ExecuteCommands with dryRun: the answers of a real run, then everything rolled back",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "a polyline to move",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "coordinates": [ { "x": 2600.0, "y": 2600.0 }, { "x": 2603.0, "y": 2603.0 }, { "x": 2606.0, "y": 2600.0 } ] }
+        ]
+      },
+      "save": { "p1": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "a dry run that moves the polyline and creates a second one",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "dryRun": true,
+        "commands": [
+          {
+            "command": "MoveElements",
+            "parameters": {
+              "elementsWithMoveVectors": [ { "elementId": { "guid": "${p1}" }, "moveVector": { "x": 5.0, "y": 0.0, "z": 0.0 } } ]
+            }
+          },
+          {
+            "command": "CreatePolylines",
+            "parameters": {
+              "polylinesData": [
+                { "coordinates": [ { "x": 2600.0, "y": 2610.0 }, { "x": 2603.0, "y": 2613.0 } ] }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "ghost": "results[1].response.elements[0].elementId.guid" },
+      "expect": [
+        { "path": "success", "eq": true, "name": "every command of the batch would succeed" },
+        { "path": "dryRun", "eq": true, "name": "the answer says it was a dry run" },
+        { "path": "rolledBack", "eq": true, "name": "the answer says the batch was rolled back" },
+        { "path": "results", "len": 2, "name": "the answers of both commands" },
+        { "path": "results[0].response.executionResults[0].success", "eq": true, "name": "the move answered as a real run does" },
+        { "path": "results[1].response.elements[0].elementId.guid", "exists": true, "name": "the create answered with the id the element had" },
+        { "path": "failure", "exists": false }
+      ]
+    },
+    {
+      "id": "the dry run left the project unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${p1}" } }, { "elementId": { "guid": "${ghost}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coordinates[0].x", "approx": 2600.0, "tol": 0.001, "name": "the polyline was not moved" },
+        { "path": "detailsOfElements[1].error.code", "exists": true, "name": "the polyline the dry run created does not exist" }
+      ]
+    },
+    {
+      "id": "a dry run whose second command fails answers as a failed real run",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "dryRun": true,
+        "commands": [
+          {
+            "command": "MoveElements",
+            "parameters": {
+              "elementsWithMoveVectors": [ { "elementId": { "guid": "${p1}" }, "moveVector": { "x": 5.0, "y": 0.0, "z": 0.0 } } ]
+            }
+          },
+          {
+            "command": "DeleteElements",
+            "parameters": { "elements": [ { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } } ] }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "the batch would fail" },
+        { "path": "failure.commandIndex", "eq": 1, "name": "the failing command is named" },
+        { "path": "dryRun", "eq": true },
+        { "path": "rolledBack", "eq": true }
+      ]
+    },
+    {
+      "id": "the polyline is still where it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.coordinates[0].x", "approx": 2600.0, "tol": 0.001 }
+      ]
+    }
+  ]
+}

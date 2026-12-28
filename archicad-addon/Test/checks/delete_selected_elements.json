@@ -1,0 +1,98 @@
+{
+  "title": "DeleteSelectedElements deletes exactly the selected walls, and its dry run lists them without deleting",
+  "minTapir": "1.7.3",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "three free-standing walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 704, "y": 700 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": { "x": 700, "y": 710 }, "endCoordinate": { "x": 704, "y": 710 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": { "x": 700, "y": 720 }, "endCoordinate": { "x": 704, "y": 720 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid", "w3": "elements[2].elementId.guid" }
+    },
+    {
+      "id": "dry run with an empty selection",
+      "command": "DeleteSelectedElements",
+      "creates": false,
+      "params": { "dryRun": true },
+      "expect": [
+        { "path": "dryRun", "eq": true, "name": "answers that it was a dry run" },
+        { "path": "success", "eq": true, "name": "nothing to refuse" },
+        { "path": "wouldDelete", "eq": false, "name": "nothing is selected, so nothing would be deleted" },
+        { "path": "elements", "len": 0, "name": "no selected element is listed" }
+      ]
+    },
+    {
+      "id": "select walls 1 and 2",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": { "addElementsToSelection": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ] },
+      "expect": [
+        { "path": "executionResultsOfAddToSelection[0].success", "eq": true, "name": "wall 1 selected" },
+        { "path": "executionResultsOfAddToSelection[1].success", "eq": true, "name": "wall 2 selected" }
+      ]
+    },
+    {
+      "id": "dry run with two walls selected",
+      "command": "DeleteSelectedElements",
+      "creates": false,
+      "params": { "dryRun": true },
+      "expect": [
+        { "path": "dryRun", "eq": true, "name": "answers that it was a dry run" },
+        { "path": "success", "eq": true, "name": "the walls can be edited" },
+        { "path": "wouldDelete", "eq": true, "name": "something would be deleted" },
+        { "path": "elements", "len": 2, "name": "the two selected walls are listed" },
+        { "path": "elements[*].elementId.guid", "contains": "${w1}", "name": "wall 1 is listed" },
+        { "path": "elements[*].elementId.guid", "contains": "${w2}", "name": "wall 2 is listed" }
+      ]
+    },
+    {
+      "id": "the dry run deleted nothing",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [
+        { "path": "elements", "len": 3, "name": "all three walls are still there" }
+      ]
+    },
+    {
+      "id": "delete the selection for real",
+      "command": "DeleteSelectedElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "deleted" },
+        { "path": "dryRun", "exists": false, "name": "a real run has no dryRun field" }
+      ]
+    },
+    {
+      "id": "only the unselected wall is left",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one wall left" },
+        { "path": "elements[0].elementId.guid", "eq": "${w3}", "name": "it is wall 3, the one that was not selected" }
+      ]
+    },
+    {
+      "id": "the selection is empty after the delete",
+      "command": "GetSelectedElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "elements", "len": 0, "name": "nothing is selected" }
+      ]
+    }
+  ]
+}

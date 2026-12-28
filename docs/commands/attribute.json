@@ -1,0 +1,648 @@
+{
+ "version": 1,
+ "groups": [
+  "Attribute Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "parts": [
+  {
+   "part": 1,
+   "json": "https://archicad-api.com/commands/attribute-1.json",
+   "markdown": "https://archicad-api.com/commands/attribute-1.md",
+   "commands": [
+    "GetAttributesByType",
+    "GetAttributeIndexes",
+    "GetAttributesFromProject",
+    "DeleteAttributes",
+    "ImportAttributesFromProject",
+    "GetUsedAttributes",
+    "ConsolidateLines",
+    "ConsolidateFills",
+    "CreateAttributeFolders",
+    "DeleteAttributeFolders",
+    "RenameAttributeFolders",
+    "MoveAttributesAndFolders",
+    "ReindexLayers",
+    "ReindexAttributes",
+    "DeleteAndReplaceAttributes",
+    "GetUnusedAttributes",
+    "GetMissingAttributes"
+   ]
+  },
+  {
+   "part": 2,
+   "json": "https://archicad-api.com/commands/attribute-2.json",
+   "markdown": "https://archicad-api.com/commands/attribute-2.md",
+   "commands": [
+    "CreateLayers",
+    "CreateLayerCombinations",
+    "CreateLines",
+    "CreateFills",
+    "CreateZoneCategories",
+    "CreateMEPSystems",
+    "CreatePenTables",
+    "ModifyPens",
+    "CreateProfiles",
+    "CreateBuildingMaterials",
+    "CreateComposites",
+    "CreateSurfaces",
+    "GetBuildingMaterialPhysicalProperties",
+    "GetLayerCombinations",
+    "GetCurrentLayerCombination",
+    "ActivateLayerCombination"
+   ]
+  },
+  {
+   "part": 3,
+   "json": "https://archicad-api.com/commands/attribute-3.json",
+   "markdown": "https://archicad-api.com/commands/attribute-3.md",
+   "commands": [
+    "GetLayerOfElementDefaults",
+    "SetLayerOfElementDefaults",
+    "RenameAttributes",
+    "DuplicateAttributes",
+    "ModifyLayers",
+    "GetLines",
+    "GetFills",
+    "GetZoneCategories",
+    "GetMEPSystems",
+    "GetPenTables",
+    "GetCurrentPenTable",
+    "GetPens",
+    "SetPens",
+    "GetProfiles",
+    "GetComposites",
+    "GetSurfaces",
+    "GetLayers",
+    "GetBuildingMaterials",
+    "GetFontsByName"
+   ]
+  },
+  {
+   "part": 4,
+   "json": "https://archicad-api.com/commands/attribute-4.json",
+   "markdown": "https://archicad-api.com/commands/attribute-4.md",
+   "commands": [
+    "GetGraphicOverrideRules"
+   ]
+  },
+  {
+   "part": 5,
+   "json": "https://archicad-api.com/commands/attribute-5.json",
+   "markdown": "https://archicad-api.com/commands/attribute-5.md",
+   "commands": [
+    "GetGraphicOverrideRulesByName"
+   ]
+  },
+  {
+   "part": 6,
+   "json": "https://archicad-api.com/commands/attribute-6.json",
+   "markdown": "https://archicad-api.com/commands/attribute-6.md",
+   "commands": [
+    "CreateGraphicOverrideRules"
+   ]
+  },
+  {
+   "part": 7,
+   "json": "https://archicad-api.com/commands/attribute-7.json",
+   "markdown": "https://archicad-api.com/commands/attribute-7.md",
+   "commands": [
+    "ModifyGraphicOverrideRules"
+   ]
+  },
+  {
+   "part": 8,
+   "json": "https://archicad-api.com/commands/attribute-8.json",
+   "markdown": "https://archicad-api.com/commands/attribute-8.md",
+   "commands": [
+    "DeleteGraphicOverrideRules",
+    "GetGraphicOverrideCombinations",
+    "CreateGraphicOverrideCombinations",
+    "ModifyGraphicOverrideCombinations",
+    "DeleteGraphicOverrideCombinations",
+    "CreateGraphicOverrideRuleGroups",
+    "GetGraphicOverrideRuleGroups",
+    "SetGraphicOverrideRuleOrder",
+    "RenameGraphicOverrideRuleGroups",
+    "DeleteGraphicOverrideRuleGroups",
+    "SetGraphicOverrideRuleGroupOrder",
+    "MoveGraphicOverrideRules",
+    "GetUserDataOfAttributes",
+    "SetUserDataOfAttributes",
+    "DeleteUserDataOfAttributes"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "name": "GetAttributesByType",
+   "group": "Attribute Commands",
+   "version": "1.1.3",
+   "description": "Returns the details of every attribute of the given type, including the path of the attribute folder holding it (Archicad 26 and newer).",
+   "part": 1
+  },
+  {
+   "name": "GetAttributeIndexes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Reports for each given attribute type how many attributes there are, the first valid and the highest index in use, and the free indexes between them (for example those of deleted attributes).",
+   "part": 1
+  },
+  {
+   "name": "GetAttributesFromProject",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Reads the attributes of the given types from another project or template file without opening it, for example to compare them with the attributes of the open project.",
+   "part": 1
+  },
+  {
+   "name": "DeleteAttributes",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Deletes the given attributes.",
+   "part": 1
+  },
+  {
+   "name": "ImportAttributesFromProject",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Imports Line, Fill, ZoneCategory, PenTable, OperationProfile, Composite, Profile and LayerCombination attributes from another project or template file into the open project, with their complete definition (symbol and percent fills included), like Append or Overwrite by name in Archicad's Attribute Manager.",
+   "part": 1
+  },
+  {
+   "name": "GetUsedAttributes",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Gets how many attributes of each type are in use (layers, lines, fills, composites, surfaces, ...), as Archicad reports them for the usedAttributes JSON query: the counts in usedAttributes, the report as text in raw.",
+   "part": 1
+  },
+  {
+   "name": "ConsolidateLines",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Runs the Line Consolidation menu command of Archicad on the current window, as the menu does, and reports whether it ran together with what Archicad answered.",
+   "part": 1
+  },
+  {
+   "name": "ConsolidateFills",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Runs the Fill Consolidation menu command of Archicad on the current window, as the menu does, and reports whether it ran together with what Archicad answered.",
+   "part": 1
+  },
+  {
+   "name": "CreateAttributeFolders",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Creates attribute folders, each given by attribute type and path (the folder names from the root folder down).",
+   "part": 1
+  },
+  {
+   "name": "DeleteAttributeFolders",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Deletes attribute folders, each given by attribute type and path, together with all the subfolders and deletable attributes they contain (a folder holding an attribute that cannot be deleted is kept).",
+   "part": 1
+  },
+  {
+   "name": "RenameAttributeFolders",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Renames attribute folders, each given by attribute type and path, to the given new names.",
+   "part": 1
+  },
+  {
+   "name": "MoveAttributesAndFolders",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Moves attributes and attribute folders (with their contents) into the target folder, which must be of the same attribute type; an empty target path is the root folder.",
+   "part": 1
+  },
+  {
+   "name": "ReindexLayers",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Moves layers to new indices.",
+   "part": 1
+  },
+  {
+   "name": "ReindexAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Moves fills, line types, surfaces, building materials and zone categories to new indices, the way ReindexLayers moves layers.",
+   "part": 1
+  },
+  {
+   "name": "DeleteAndReplaceAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Deletes fills, line types, surfaces, building materials, profiles, zone categories or layers and replaces each by another attribute of the same type wherever it was used, like Delete and Replace in the Attribute Manager.",
+   "part": 1
+  },
+  {
+   "name": "GetUnusedAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Lists the unused layers, fills, surfaces, building materials, composites, profiles, line types, pen tables and zone categories (index, id and name), for the given types or all of them.",
+   "part": 1
+  },
+  {
+   "name": "GetMissingAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Lists the references of placed elements to layers, fills, surfaces, building materials, composites, profiles, line types, pen tables and zone categories that do not exist in the project, for the given types or all of them, and of the tool defaults, Favorites, graphic override rules, Model View Options combinations and attributes: the structured counterpart of the missing attributes report of Archicad's GDL palette.",
+   "part": 1
+  },
+  {
+   "name": "CreateLayers",
+   "group": "Attribute Commands",
+   "version": "1.0.3",
+   "description": "Creates or overwrites Layer attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreateLayerCombinations",
+   "group": "Attribute Commands",
+   "version": "1.2.4",
+   "description": "Creates or overwrites Layer Combination attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreateLines",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Creates or overwrites Line attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreateFills",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Creates or overwrites Fill attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreateZoneCategories",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Creates or overwrites Zone Category attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreateMEPSystems",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Creates or overwrites MEP System attributes (domain, pens, fill, center line type, surface and insulation surface) based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreatePenTables",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Creates or overwrites Pen Table attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "ModifyPens",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Changes the color, width and description of single pens of the Pen Table in effect for the model views (the default) or the layouts, keeping every other pen as it is.",
+   "part": 2
+  },
+  {
+   "name": "CreateProfiles",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Creates or overwrites Profile attributes as a copy of an existing Profile's geometry, based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreateBuildingMaterials",
+   "group": "Attribute Commands",
+   "version": "1.0.1",
+   "description": "Creates or overwrites Building Material attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreateComposites",
+   "group": "Attribute Commands",
+   "version": "1.0.2",
+   "description": "Creates or overwrites Composite attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "CreateSurfaces",
+   "group": "Attribute Commands",
+   "version": "1.2.2",
+   "description": "Creates or overwrites Surface attributes based on the given parameters.",
+   "part": 2
+  },
+  {
+   "name": "GetBuildingMaterialPhysicalProperties",
+   "group": "Attribute Commands",
+   "version": "0.1.3",
+   "description": "Retrieves the physical properties of the given Building Materials.",
+   "part": 2
+  },
+  {
+   "name": "GetLayerCombinations",
+   "group": "Attribute Commands",
+   "version": "1.2.4",
+   "description": "Returns the details of layer combination attributes.",
+   "part": 2
+  },
+  {
+   "name": "GetCurrentLayerCombination",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Returns the layer combination in effect in the current window.",
+   "part": 2
+  },
+  {
+   "name": "ActivateLayerCombination",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Activates the given layer combination in the current window, like choosing it in the Quick Layers palette.",
+   "part": 2
+  },
+  {
+   "name": "GetLayerOfElementDefaults",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Returns the layer of the tool defaults of the given element types: the layer new elements of that type are placed on.",
+   "part": 3
+  },
+  {
+   "name": "SetLayerOfElementDefaults",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Sets the layer of the tool defaults of the given element types, so new elements of that type are placed on it.",
+   "part": 3
+  },
+  {
+   "name": "RenameAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Renames attributes of any type (layers, layer combinations, composites, surfaces, ...).",
+   "part": 3
+  },
+  {
+   "name": "DuplicateAttributes",
+   "group": "Attribute Commands",
+   "version": "2.0.2",
+   "description": "Duplicates attributes of any type that can be created (layers, line types, fills, composites, surfaces, layer combinations, zone categories, profiles, pen tables, MEP systems, operation profiles, building materials), each given by attributeId or by attributeType and attributeIndex, under a new name.",
+   "part": 3
+  },
+  {
+   "name": "ModifyLayers",
+   "group": "Attribute Commands",
+   "version": "2.0.1",
+   "description": "Changes the given settings of existing layers: shown or hidden, locked, wireframe, the intersection group and the name.",
+   "part": 3
+  },
+  {
+   "name": "GetLines",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Line attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetFills",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Fill attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetZoneCategories",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Zone Category attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetMEPSystems",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given MEP System attributes (domain, pens, fill, center line type, surface and insulation surface).",
+   "part": 3
+  },
+  {
+   "name": "GetPenTables",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Pen Table attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetCurrentPenTable",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Returns the current Pen Table (its index, attribute identifier and name) and its number of pens.",
+   "part": 3
+  },
+  {
+   "name": "GetPens",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Returns the given pens, or all of them, in effect in the current window: index, color, width and description.",
+   "part": 3
+  },
+  {
+   "name": "SetPens",
+   "group": "Attribute Commands",
+   "version": "2.0.0",
+   "description": "Changes the color, width and description of the given pens in effect in the current window, the pens GetPens returns, in one undo step.",
+   "part": 3
+  },
+  {
+   "name": "GetProfiles",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Profile attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetComposites",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Composite attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetSurfaces",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Surface attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetLayers",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Layer attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetBuildingMaterials",
+   "group": "Attribute Commands",
+   "version": "1.5.4",
+   "description": "Returns the details of the given Building Material attributes.",
+   "part": 3
+  },
+  {
+   "name": "GetFontsByName",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Finds loaded fonts by name through Archicad's font search and returns their index (as Text and Label fields reference fonts in fontIndex) and name, or an error for a name no loaded font has.",
+   "part": 3
+  },
+  {
+   "name": "GetGraphicOverrideRules",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Gets all graphic override rules of the project, with their rule group, criterion and style.",
+   "part": 4
+  },
+  {
+   "name": "GetGraphicOverrideRulesByName",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Gets graphic override rules by name, with their rule group, criterion and style.",
+   "part": 5
+  },
+  {
+   "name": "CreateGraphicOverrideRules",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Creates graphic override rules.",
+   "part": 6
+  },
+  {
+   "name": "ModifyGraphicOverrideRules",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Modifies the name, criterion or style of graphic override rules.",
+   "part": 7
+  },
+  {
+   "name": "DeleteGraphicOverrideRules",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Deletes graphic override rules.",
+   "part": 8
+  },
+  {
+   "name": "GetGraphicOverrideCombinations",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Gets all graphic override combinations of the project with the rules they contain.",
+   "part": 8
+  },
+  {
+   "name": "CreateGraphicOverrideCombinations",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Creates graphic override combinations from existing rules.",
+   "part": 8
+  },
+  {
+   "name": "ModifyGraphicOverrideCombinations",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Modifies the name and/or the rules of graphic override combinations.",
+   "part": 8
+  },
+  {
+   "name": "DeleteGraphicOverrideCombinations",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Deletes graphic override combinations.",
+   "part": 8
+  },
+  {
+   "name": "CreateGraphicOverrideRuleGroups",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Creates empty graphic override rule groups.",
+   "part": 8
+  },
+  {
+   "name": "GetGraphicOverrideRuleGroups",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Gets all graphic override rule groups of the project with the rules they contain, empty groups included.",
+   "part": 8
+  },
+  {
+   "name": "SetGraphicOverrideRuleOrder",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Sets the order of the rules in graphic override rule groups, found by name.",
+   "part": 8
+  },
+  {
+   "name": "RenameGraphicOverrideRuleGroups",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Renames graphic override rule groups, found by name.",
+   "part": 8
+  },
+  {
+   "name": "DeleteGraphicOverrideRuleGroups",
+   "group": "Attribute Commands",
+   "version": "1.7.2",
+   "description": "Deletes graphic override rule groups, found by name.",
+   "part": 8
+  },
+  {
+   "name": "SetGraphicOverrideRuleGroupOrder",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Sets the order of the graphic override rule groups, found by name.",
+   "part": 8
+  },
+  {
+   "name": "MoveGraphicOverrideRules",
+   "group": "Attribute Commands",
+   "version": "1.7.3",
+   "description": "Moves graphic override rules to another rule group, or to another place in their own group.",
+   "part": 8
+  },
+  {
+   "name": "GetUserDataOfAttributes",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Reads the key-value pairs stored on attributes by SetUserDataOfAttributes.",
+   "part": 8
+  },
+  {
+   "name": "SetUserDataOfAttributes",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Stores string values under keys in the user data of attributes, for scripts to keep their own state on an attribute.",
+   "part": 8
+  },
+  {
+   "name": "DeleteUserDataOfAttributes",
+   "group": "Attribute Commands",
+   "version": "1.8.0",
+   "description": "Removes the user data of attributes, every key at once.",
+   "part": 8
+  }
+ ]
+}

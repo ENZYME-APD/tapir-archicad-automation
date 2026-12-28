@@ -1,18 +1,19 @@
 {
   "title": "Finding and inspecting library parts: a parent and a child part of the embedded library through the library part commands of the classic API",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "requiresEmpty": [],
   "steps": [
     {
-      "id": "parent part under the General GDL Object (by main GUID)",
+      "id": "parent part under the Model Element (by its GUID, the same in every language)",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
         "libraryParts": [
           {
             "name": "TapirCheckLibInspect Parent",
-            "parentId": "F938E33A-329D-4A36-BE3E-85E126820996",
+            "isSubtype": true,
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibInspect/TapirCheckLibInspect Parent.gsm",
             "a": 1.0,
             "b": 1.0,
@@ -26,6 +27,71 @@
       },
       "expect": [
         { "path": "libraryParts[0].error", "exists": false, "name": "parent created" }
+      ]
+    },
+    {
+      "id": "the Model Element, the parent's parent, as the library reports it",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "TapirCheckLibInspect Parent" } ] },
+      "save": { "modelElementUnIdOfParent": "libraryParts[0].parentUnId" },
+      "expect": [
+        { "path": "libraryParts[0].parentUnId", "contains": "}-{", "name": "the parent names its parent's unique ID" }
+      ]
+    },
+    {
+      "id": "the General GDL Object, the Model Element's parent",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "unId": "${modelElementUnIdOfParent}" } ] },
+      "save": { "rootUnId": "libraryParts[0].parentUnId" },
+      "expect": [
+        { "path": "libraryParts[0].parentUnId", "contains": "}-{", "name": "the Model Element names its parent's unique ID" }
+      ]
+    },
+    {
+      "id": "the General GDL Object's name in this Archicad's library, which other languages translate (#4003)",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "unId": "${rootUnId}" } ] },
+      "save": { "rootName": "libraryParts[0].name" },
+      "expect": [
+        { "path": "libraryParts[0].name", "exists": true, "name": "the General GDL Object's name is read" }
+      ]
+    },
+    {
+      "id": "[by GUID, by unique ID, by name] the General GDL Object cannot be the parent (#2622)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheckLibInspect Root 1",
+            "parentId": "F938E33A-329D-4A36-BE3E-85E126820996",
+            "path": "TapirCheckLibInspect/TapirCheckLibInspect Root 1.gsm",
+            "script3D": "BLOCK A, B, 1"
+          },
+          {
+            "name": "TapirCheckLibInspect Root 2",
+            "parentId": "{F938E33A-329D-4A36-BE3E-85E126820996}-{00000000-0000-0000-0000-000000000000}",
+            "path": "TapirCheckLibInspect/TapirCheckLibInspect Root 2.gsm",
+            "script3D": "BLOCK A, B, 1"
+          },
+          {
+            "name": "TapirCheckLibInspect Root 3",
+            "parentName": "${rootName}",
+            "path": "TapirCheckLibInspect/TapirCheckLibInspect Root 3.gsm",
+            "script3D": "BLOCK A, B, 1"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 3, "name": "one item per input" },
+        { "path": "libraryParts[0].error.message", "contains": "Model Element", "name": "by GUID: refused, naming the parent to use" },
+        { "path": "libraryParts[0].unId", "exists": false, "name": "by GUID: nothing created" },
+        { "path": "libraryParts[1].error.message", "contains": "Model Element", "name": "by unique ID: refused" },
+        { "path": "libraryParts[2].error.message", "contains": "Model Element", "name": "by name: refused" }
       ]
     },
     {
@@ -109,7 +175,7 @@
         "detailsChildIndex": "libraryParts[0].index",
         "detailsChildUnId": "libraryParts[0].unId",
         "detailsChildParentUnId": "libraryParts[0].parentUnId",
-        "gdlObjectUnId": "libraryParts[1].parentUnId"
+        "modelElementUnId": "libraryParts[1].parentUnId"
       },
       "expect": [
         { "path": "libraryParts", "len": 3, "name": "one item per input" },
@@ -120,7 +186,7 @@
         { "path": "libraryParts[0].isPlaceable", "eq": true, "name": "child: placeable" },
         { "path": "libraryParts[0].objectDetails", "exists": true, "name": "child: object details" },
         { "path": "libraryParts[1].name", "eq": "TapirCheckLibInspect Parent", "name": "parent found by name" },
-        { "path": "libraryParts[1].parentUnId", "contains": "F938E33A-329D-4A36-BE3E-85E126820996", "name": "parent: under the General GDL Object" },
+        { "path": "libraryParts[1].parentUnId", "contains": "}-{", "name": "parent: under the Model Element (its unique ID)" },
         { "path": "libraryParts[2].error", "exists": true, "name": "index 0: an error item" }
       ]
     },
@@ -145,7 +211,7 @@
       ]
     },
     {
-      "id": "[child, parent] subtype of any revision of the General GDL Object",
+      "id": "[child, parent] subtype of any revision of the Model Element",
       "command": "IsLibraryPartSubtypeOf",
       "creates": false,
       "params": {
@@ -153,7 +219,7 @@
           { "index": "${childIndex}" },
           { "name": "TapirCheckLibInspect Parent" }
         ],
-        "ancestor": { "unId": "${gdlObjectUnId}" },
+        "ancestor": { "unId": "${modelElementUnId}" },
         "matchAncestorByMainId": true
       },
       "expect": [
@@ -210,11 +276,11 @@
       ]
     },
     {
-      "id": "search below the General GDL Object",
+      "id": "search below the Model Element",
       "command": "SearchLibraryParts",
       "creates": false,
       "params": {
-        "ancestorUnId": "${gdlObjectUnId}",
+        "ancestorUnId": "${modelElementUnId}",
         "pattern": "TapirCheckLibInspect*"
       },
       "expect": [
@@ -380,14 +446,40 @@
       ]
     },
     {
-      "id": "last valid part of the embedded library",
+      "id": "last valid embedded part of the parent's name (#3518)",
       "command": "GetLastValidEmbeddedLibraryPartName",
       "creates": false,
-      "params": {},
+      "params": {
+        "name": "TapirCheckLibInspect Parent"
+      },
       "expect": [
-        { "path": "error", "exists": false, "name": "found (the embedded library holds the two new parts)" },
-        { "path": "name", "exists": true },
-        { "path": "path", "exists": true }
+        { "path": "error", "exists": false, "name": "found (the embedded library holds the parent)" },
+        { "path": "name", "eq": "TapirCheckLibInspect Parent", "name": "the name looked up, not an empty one" },
+        { "path": "path", "contains": "TapirCheckLibInspect Parent", "name": "the path of the parent's file" }
+      ]
+    },
+    {
+      "id": "[unknown name] last valid embedded part: an error (#3518)",
+      "command": "GetLastValidEmbeddedLibraryPartName",
+      "creates": false,
+      "params": {
+        "name": "TapirCheckLibInspect No Such Part"
+      },
+      "expect": [
+        { "path": "error", "exists": true, "name": "no part of that name: an error, not a made-up path" },
+        { "path": "path", "exists": false }
+      ]
+    },
+    {
+      "id": "[empty name] last valid embedded part: an error (#3518)",
+      "command": "GetLastValidEmbeddedLibraryPartName",
+      "creates": false,
+      "params": {
+        "name": ""
+      },
+      "expect": [
+        { "path": "error", "exists": true, "name": "empty name: an error, not the ' 1' path of the report" },
+        { "path": "path", "exists": false }
       ]
     }
   ],

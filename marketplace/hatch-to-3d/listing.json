@@ -1,0 +1,18 @@
+{
+    "slug": "hatch-to-3d",
+    "name": "Hatch to 3D",
+    "summary": "Turns selected floor plan hatches into Morph volumes, with each height taken from the hatch's foreground fill pen or its Element ID.",
+    "category": "modeling-geometry",
+    "tags": ["hatches", "morphs", "3d", "floor-plan"],
+    "author": { "name": "radry", "github": "radry" },
+    "license": "MIT",
+    "entry": "HatchTo3D.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "1.7.3",
+            "changelog": "First version."
+        }
+    ]
+}

@@ -1,0 +1,62 @@
+{
+  "title": "GetAttributesFromProject and ImportAttributesFromProject refuse a project file that does not exist and read or import nothing",
+  "minTapir": "2.0.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the Lines of the open project, before",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Line" },
+      "save": { "linesBefore": "attributes[*].attributeId.guid" },
+      "expect": [{ "path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has Lines" }]
+    },
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "params": { "folderTypes": ["Temporary"] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [{ "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" }]
+    },
+    {
+      "id": "reading the attributes of a project file that does not exist is refused",
+      "command": "GetAttributesFromProject",
+      "creates": false,
+      "params": { "projectFilePath": "${tmp}/TapirCheckNoSuchProject.pln", "attributeTypes": ["Line"] },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        {
+          "path": "error.message",
+          "contains": "TapirCheckNoSuchProject.pln",
+          "name": "the message names the missing file"
+        },
+        { "path": "error.message", "contains": "does not exist", "name": "the message says why" },
+        { "path": "attributesByType", "exists": false, "name": "nothing was read" }
+      ]
+    },
+    {
+      "id": "importing from a project file that does not exist is refused (dry run)",
+      "command": "ImportAttributesFromProject",
+      "creates": false,
+      "params": { "projectFilePath": "${tmp}/TapirCheckNoSuchProject.pln", "attributeTypes": ["Line", "Fill"], "dryRun": true },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        {
+          "path": "error.message",
+          "contains": "TapirCheckNoSuchProject.pln",
+          "name": "the message names the missing file"
+        },
+        { "path": "error.message", "contains": "does not exist", "name": "the message says why" },
+        { "path": "attributesByType", "exists": false, "name": "nothing was imported" }
+      ]
+    },
+    {
+      "id": "the Lines of the open project are the same as before",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Line" },
+      "expect": [{ "path": "attributes[*].attributeId.guid", "eq": "${linesBefore}", "name": "no Line was added or removed" }]
+    }
+  ]
+}

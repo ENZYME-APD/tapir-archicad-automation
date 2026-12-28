@@ -1,0 +1,61 @@
+{
+  "title": "Reading every Favorite of the template does not abort Archicad (analytical supports and loads, #3289)",
+  "minTapir": "2.0.3",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "every Favorite of the template",
+      "command": "GetAllFavorites",
+      "creates": false,
+      "params": {},
+      "save": {
+        "names": "favorites[*].name"
+      },
+      "expect": [
+        {"path": "favorites", "exists": true, "name": "the template has Favorites"}
+      ]
+    },
+    {
+      "id": "details of every Favorite",
+      "command": "GetFavoriteDetails",
+      "creates": false,
+      "params": {
+        "favorites": "${names}"
+      },
+      "expect": [
+        {"path": "favoriteDetails", "exists": true, "name": "one answer per Favorite, Archicad still alive"}
+      ]
+    },
+    {
+      "id": "settings of every Favorite",
+      "command": "GetFavoriteSettings",
+      "creates": false,
+      "params": {
+        "favorites": "${names}"
+      },
+      "expect": [
+        {"path": "favoriteSettings", "exists": true, "name": "one answer per Favorite, Archicad still alive"}
+      ]
+    },
+    {
+      "id": "the Favorite scan of GetMissingAttributes",
+      "command": "GetMissingAttributes",
+      "creates": false,
+      "params": {
+        "sources": ["favorite"]
+      },
+      "expect": [
+        {"path": "missingAttributes", "exists": true, "name": "the scan reads every Favorite and answers"}
+      ]
+    },
+    {
+      "id": "Archicad is alive",
+      "command": "API.IsAlive",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "isAlive", "eq": true}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,421 @@
+{
+ "title": "ZoomToElements and FitInWindow center the floor plan on the given walls or on everything, ZoomToElements keeps or replaces the selection, and ResetZoom steps back in the zoom history",
+ "minTapir": "1.8.0",
+ "steps": [
+  {
+   "id": "floor plan",
+   "command": "ChangeWindow",
+   "creates": false,
+   "params": {
+    "windowType": "FloorPlan",
+    "storyIndex": 0
+   }
+  },
+  {
+   "id": "wall A at x 700..702 and wall B 60 m away, at x 760..762",
+   "command": "CreateWalls",
+   "params": {
+    "wallsData": [
+     {
+      "begCoordinate": {
+       "x": 700,
+       "y": 700
+      },
+      "endCoordinate": {
+       "x": 702,
+       "y": 700
+      },
+      "floorIndex": 0,
+      "zCoordinate": 0,
+      "height": 3.0,
+      "thickness": 0.2
+     },
+     {
+      "begCoordinate": {
+       "x": 760,
+       "y": 760
+      },
+      "endCoordinate": {
+       "x": 762,
+       "y": 760
+      },
+      "floorIndex": 0,
+      "zCoordinate": 0,
+      "height": 3.0,
+      "thickness": 0.2
+     }
+    ]
+   },
+   "save": {
+    "wA": "elements[0].elementId.guid",
+    "wB": "elements[1].elementId.guid"
+   }
+  },
+  {
+   "id": "state 0: zoom to a box around wall A",
+   "command": "SetZoom",
+   "creates": false,
+   "params": {
+    "zoomBox": {
+     "xMin": 695,
+     "yMin": 695,
+     "xMax": 707,
+     "yMax": 705
+    }
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "zoomed"
+    }
+   ]
+  },
+  {
+   "id": "state 1: zoom to wall B with ZoomToElements, keeping the (empty) selection",
+   "command": "ZoomToElements",
+   "creates": false,
+   "params": {
+    "elements": [
+     {
+      "elementId": {
+       "guid": "${wB}"
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "zoomed"
+    }
+   ]
+  },
+  {
+   "id": "the window is centered on wall B",
+   "command": "GetView2DTransformations",
+   "creates": false,
+   "params": {},
+   "save": {
+    "z1xMin": "transformations[0].zoom.xMin",
+    "z1xMax": "transformations[0].zoom.xMax",
+    "z1yMin": "transformations[0].zoom.yMin",
+    "z1yMax": "transformations[0].zoom.yMax"
+   },
+   "expect": [
+    {
+     "expr": "(${z1xMin} + ${z1xMax}) / 2",
+     "approx": 761.0,
+     "tol": 0.5,
+     "name": "centered on wall B in X"
+    },
+    {
+     "expr": "(${z1yMin} + ${z1yMax}) / 2",
+     "approx": 760.0,
+     "tol": 0.5,
+     "name": "centered on wall B in Y"
+    },
+    {
+     "expr": "${z1xMax} - ${z1xMin}",
+     "lt": 40.0,
+     "name": "zoomed in on one wall, not showing both"
+    }
+   ]
+  },
+  {
+   "id": "ZoomToElements put the selection back as it was: empty",
+   "command": "GetSelectedElements",
+   "creates": false,
+   "params": {},
+   "expect": [
+    {
+     "path": "elements",
+     "len": 0,
+     "name": "nothing selected"
+    }
+   ]
+  },
+  {
+   "id": "ZoomToElements with a nonexistent element",
+   "command": "ZoomToElements",
+   "creates": false,
+   "params": {
+    "elements": [
+     {
+      "elementId": {
+       "guid": "00000000-0000-0000-0000-00000000BEEF"
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": false,
+     "name": "fails when none of the elements could be selected"
+    }
+   ]
+  },
+  {
+   "id": "state 2: fit everything in the window",
+   "command": "FitInWindow",
+   "creates": false,
+   "params": {},
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "fitted"
+    }
+   ]
+  },
+  {
+   "id": "everything is in the window: both walls inside it, whatever else the template has",
+   "command": "GetView2DTransformations",
+   "creates": false,
+   "params": {},
+   "save": {
+    "z2xMin": "transformations[0].zoom.xMin",
+    "z2xMax": "transformations[0].zoom.xMax",
+    "z2yMin": "transformations[0].zoom.yMin",
+    "z2yMax": "transformations[0].zoom.yMax"
+   },
+   "expect": [
+    {
+     "expr": "${z2xMin}",
+     "lt": 699.0,
+     "name": "wall A is inside on the left (x 700)"
+    },
+    {
+     "expr": "${z2xMax}",
+     "gt": 763.0,
+     "name": "wall B is inside on the right (x 762)"
+    },
+    {
+     "expr": "${z2yMin}",
+     "lt": 699.0,
+     "name": "wall A is inside at the bottom (y 700)"
+    },
+    {
+     "expr": "${z2yMax}",
+     "gt": 761.0,
+     "name": "wall B is inside at the top (y 760)"
+    },
+    {
+     "expr": "${z2xMax} - ${z2xMin}",
+     "gt": 62.0,
+     "name": "wide enough for both walls"
+    },
+    {
+     "expr": "${z2yMax} - ${z2yMin}",
+     "gt": 60.0,
+     "name": "high enough for both walls"
+    }
+   ]
+  },
+  {
+   "id": "state 3: fit wall A with FitInWindow",
+   "command": "FitInWindow",
+   "creates": false,
+   "params": {
+    "elements": [
+     {
+      "elementId": {
+       "guid": "${wA}"
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "fitted"
+    }
+   ]
+  },
+  {
+   "id": "the window is centered on wall A",
+   "command": "GetView2DTransformations",
+   "creates": false,
+   "params": {},
+   "save": {
+    "z3xMin": "transformations[0].zoom.xMin",
+    "z3xMax": "transformations[0].zoom.xMax",
+    "z3yMin": "transformations[0].zoom.yMin",
+    "z3yMax": "transformations[0].zoom.yMax"
+   },
+   "expect": [
+    {
+     "expr": "(${z3xMin} + ${z3xMax}) / 2",
+     "approx": 701.0,
+     "tol": 0.5,
+     "name": "centered on wall A in X"
+    },
+    {
+     "expr": "(${z3yMin} + ${z3yMax}) / 2",
+     "approx": 700.0,
+     "tol": 0.5,
+     "name": "centered on wall A in Y"
+    },
+    {
+     "expr": "${z3xMax} - ${z3xMin}",
+     "lt": 40.0,
+     "name": "zoomed in on one wall"
+    }
+   ]
+  },
+  {
+   "id": "ResetZoom: one step back, to the fit of everything (state 2)",
+   "command": "ResetZoom",
+   "creates": false,
+   "params": {
+    "numberOfStepsBack": 1
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "stepped back"
+    }
+   ]
+  },
+  {
+   "id": "the window shows what it showed in state 2",
+   "command": "GetView2DTransformations",
+   "creates": false,
+   "params": {},
+   "save": {
+    "z4xMin": "transformations[0].zoom.xMin",
+    "z4xMax": "transformations[0].zoom.xMax"
+   },
+   "expect": [
+    {
+     "expr": "${z4xMin} - ${z2xMin}",
+     "approx": 0.0,
+     "tol": 0.01,
+     "name": "same left edge as state 2"
+    },
+    {
+     "expr": "${z4xMax} - ${z2xMax}",
+     "approx": 0.0,
+     "tol": 0.01,
+     "name": "same right edge as state 2"
+    },
+    {
+     "expr": "${z4xMax} - ${z4xMin}",
+     "gt": 62.0,
+     "name": "wide enough for both walls"
+    }
+   ]
+  },
+  {
+   "id": "ResetZoom: two more steps back, to the zoom box around wall A (state 0)",
+   "command": "ResetZoom",
+   "creates": false,
+   "params": {
+    "numberOfStepsBack": 2
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "stepped back"
+    }
+   ]
+  },
+  {
+   "id": "the window shows the box around wall A again",
+   "command": "GetView2DTransformations",
+   "creates": false,
+   "params": {},
+   "save": {
+    "z5xMin": "transformations[0].zoom.xMin",
+    "z5xMax": "transformations[0].zoom.xMax"
+   },
+   "expect": [
+    {
+     "expr": "(${z5xMin} + ${z5xMax}) / 2",
+     "approx": 701.0,
+     "tol": 0.5,
+     "name": "centered on wall A in X"
+    },
+    {
+     "expr": "${z5xMax} - ${z5xMin}",
+     "lt": 40.0,
+     "name": "zoomed in on wall A, not showing both"
+    }
+   ]
+  },
+  {
+   "id": "ResetZoom further back than the history is long",
+   "command": "ResetZoom",
+   "creates": false,
+   "params": {
+    "numberOfStepsBack": 30000
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": false,
+     "name": "refused: the history is shorter"
+    }
+   ]
+  },
+  {
+   "id": "ZoomToElements with keepSelection false leaves wall B selected",
+   "command": "ZoomToElements",
+   "creates": false,
+   "params": {
+    "elements": [
+     {
+      "elementId": {
+       "guid": "${wB}"
+      }
+     }
+    ],
+    "keepSelection": false
+   },
+   "expect": [
+    {
+     "path": "success",
+     "eq": true,
+     "name": "zoomed"
+    }
+   ]
+  },
+  {
+   "id": "wall B is the selection",
+   "command": "GetSelectedElements",
+   "creates": false,
+   "params": {},
+   "expect": [
+    {
+     "path": "elements",
+     "len": 1,
+     "name": "one selected element"
+    },
+    {
+     "path": "elements[0].elementId.guid",
+     "eq": "${wB}",
+     "name": "wall B"
+    }
+   ]
+  }
+ ],
+ "teardown": [
+  {
+   "command": "ChangeSelectionOfElements",
+   "params": {
+    "removeElementsFromSelection": [
+     {
+      "elementId": {
+       "guid": "${wB}"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

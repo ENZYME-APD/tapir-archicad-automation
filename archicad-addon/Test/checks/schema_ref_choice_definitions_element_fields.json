@@ -1,0 +1,79 @@
+{
+  "title": "Input schemas whose oneOf/anyOf choices are $refs (PR #2520), Archicad 29 and later: SetElementFields writes a plain value (the element field table exists from Archicad 29; the schema steps are in schema_ref_choice_definitions.json)",
+  "minTapir": "2.0.3",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "wall 2",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 1250.0,
+              "y": 1255.0
+            },
+            "endCoordinate": {
+              "x": 1256.0,
+              "y": 1255.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "w2": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "wall 2 / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    },
+    {
+      "id": "SetElementFields plain value",
+      "command": "SetElementFields",
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "fields": {
+              "height": 2.9
+            }
+          }
+        ]
+      },
+      "creates": false,
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "height set"
+        }
+      ]
+    },
+    {
+      "id": "SetElementFields plain value / Archicad still answers",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "expect": [
+        {
+          "path": "version",
+          "exists": true,
+          "name": "alive"
+        }
+      ]
+    }
+  ]
+}

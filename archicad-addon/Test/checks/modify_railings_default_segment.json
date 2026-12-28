@@ -1,0 +1,314 @@
+{
+  "title": "ModifyRailings sets the default segment of a railing with its top rail and rail models, and GetDetailsOfElements reads it back",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 680.0,
+                "y": 720.0
+              },
+              {
+                "x": 684.0,
+                "y": 720.0
+              },
+              {
+                "x": 684.0,
+                "y": 723.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "r": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing created"
+        }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the default segment",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.referenceLineLocation",
+          "exists": true,
+          "name": "default segment read"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.height",
+          "exists": true,
+          "name": "rail model of the default segment"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.toprailModel.visible",
+          "exists": true,
+          "name": "top rail model of the default segment"
+        }
+      ]
+    },
+    {
+      "id": "first values: the default segment and its top rail and rail models",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {
+              "referenceLineLocation": "Left",
+              "lateralOffset": 0.07,
+              "verticalOffset": 0.06,
+              "slantAngle": 0.1,
+              "skewAngle": 0.2,
+              "relativeSkewingAngle": true,
+              "visible": false,
+              "toprailModel": {
+                "visible": false
+              },
+              "railModel": {
+                "relative": false,
+                "horizontalOffset": 0.01,
+                "height": 0.4
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the default segment and its top rail and rail models"
+        }
+      ]
+    },
+    {
+      "id": "read the first values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.referenceLineLocation",
+          "eq": "Left",
+          "name": "default segment referenceLineLocation"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.lateralOffset",
+          "approx": 0.07,
+          "name": "default segment lateralOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.verticalOffset",
+          "approx": 0.06,
+          "name": "default segment verticalOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.slantAngle",
+          "approx": 0.1,
+          "name": "default segment slantAngle"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.skewAngle",
+          "approx": 0.2,
+          "name": "default segment skewAngle"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.relativeSkewingAngle",
+          "eq": true,
+          "name": "default segment relativeSkewingAngle"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.visible",
+          "eq": false,
+          "name": "default segment visible"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.relative",
+          "eq": false,
+          "name": "default segment rail model relative"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.horizontalOffset",
+          "approx": 0.01,
+          "name": "default segment rail model horizontalOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.height",
+          "approx": 0.4,
+          "name": "default segment rail model height"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.toprailModel.visible",
+          "eq": false,
+          "name": "default segment top rail model hidden"
+        }
+      ]
+    },
+    {
+      "id": "second values",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {
+              "referenceLineLocation": "Left",
+              "lateralOffset": 0.05,
+              "verticalOffset": 0.02,
+              "slantAngle": 0.05,
+              "skewAngle": 0.1,
+              "relativeSkewingAngle": false,
+              "visible": true,
+              "toprailModel": {
+                "visible": true
+              },
+              "railModel": {
+                "relative": true,
+                "horizontalOffset": 0.025,
+                "height": 0.45
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values"
+        }
+      ]
+    },
+    {
+      "id": "read the second values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.referenceLineLocation",
+          "eq": "Left",
+          "name": "default segment changed referenceLineLocation"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.lateralOffset",
+          "approx": 0.05,
+          "name": "default segment changed lateralOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.verticalOffset",
+          "approx": 0.02,
+          "name": "default segment changed verticalOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.slantAngle",
+          "approx": 0.05,
+          "name": "default segment changed slantAngle"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.skewAngle",
+          "approx": 0.1,
+          "name": "default segment changed skewAngle"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.relativeSkewingAngle",
+          "eq": false,
+          "name": "default segment changed relativeSkewingAngle"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.visible",
+          "eq": true,
+          "name": "default segment changed visible"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.relative",
+          "eq": true,
+          "name": "default segment rail model changed relative"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.horizontalOffset",
+          "approx": 0.025,
+          "name": "default segment rail model changed horizontalOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railModel.height",
+          "approx": 0.45,
+          "name": "default segment rail model changed height"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.toprailModel.visible",
+          "eq": true,
+          "name": "default segment top rail model shown"
+        }
+      ]
+    },
+    {
+      "id": "an empty defaultSegment is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "empty defaultSegment refused"
+        }
+      ]
+    }
+  ]
+}

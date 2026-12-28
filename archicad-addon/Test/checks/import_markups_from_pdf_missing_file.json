@@ -1,0 +1,94 @@
+{
+  "title": "ImportMarkupsFromPDF refuses a PDF file that does not exist without showing a dialog and creates no issue (a real import needs a PDF with markups, which a check cannot write)",
+  "minTapir": "1.7.3",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "project starts without issues",
+      "command": "GetIssues",
+      "creates": false,
+      "params": {},
+      "stopOnFail": true,
+      "expect": [
+        {
+          "path": "issues",
+          "len": 0,
+          "name": "no issues in the empty project"
+        }
+      ]
+    },
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "folderTypes": [
+          "Temporary"
+        ]
+      },
+      "save": {
+        "tmp": "folderPaths[0].path"
+      },
+      "expect": [
+        {
+          "path": "folderPaths[0].path",
+          "exists": true,
+          "name": "a temporary folder"
+        }
+      ]
+    },
+    {
+      "id": "[a PDF that does not exist]",
+      "command": "ImportMarkupsFromPDF",
+      "creates": false,
+      "params": {
+        "pdfFilePath": "${tmp}/TapirCheckNoSuchMarkups.pdf"
+      },
+      "expect": [
+        {
+          "path": "executionResult.success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResult.error.message",
+          "contains": "does not exist",
+          "name": "says the file does not exist"
+        },
+        {
+          "path": "issues",
+          "len": 0,
+          "name": "no issue reported as created"
+        }
+      ]
+    },
+    {
+      "id": "nothing was created",
+      "command": "GetIssues",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "issues",
+          "len": 0,
+          "name": "still no issues"
+        }
+      ]
+    },
+    {
+      "id": "pdfFilePath is required",
+      "command": "ImportMarkupsFromPDF",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "__envelopeError__",
+          "exists": true,
+          "name": "refused by the input schema"
+        }
+      ]
+    }
+  ]
+}

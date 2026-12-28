@@ -1,0 +1,130 @@
+{
+  "title": "ImportClassificationsXml imports a Classification Manager system with its items and lists what it created, keeps it with the skip policy, merges a new item into it and fails on invalid XML",
+  "minTapir": "2.0.0",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "import the system with the skip policies",
+      "command": "ImportClassificationsXml",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>\n<BuildingInformation>\n    <Classification>\n        <System>\n            <Name>Tapir check import system</Name>\n            <EditionVersion>1</EditionVersion>\n            <EditionDate>\n                <Year>2026</Year>\n                <Month>1</Month>\n                <Day>1</Day>\n            </EditionDate>\n            <Description/>\n            <Source/>\n            <Items>\n                <Item>\n                    <ID>10</ID>\n                    <Name>Tapir check Walls</Name>\n                    <Description/>\n                    <Children>\n                <Item>\n                    <ID>10.1</ID>\n                    <Name>Tapir check External walls</Name>\n                    <Description/>\n                    <Children></Children>\n                </Item></Children>\n                </Item>\n                <Item>\n                    <ID>20</ID>\n                    <Name>Tapir check Floors</Name>\n                    <Description/>\n                    <Children></Children>\n                </Item>\n            </Items>\n        </System>\n    </Classification>\n</BuildingInformation>\n",
+        "systemConflictPolicy": "skip",
+        "itemConflictPolicy": "skip"
+      },
+      "expect": [
+        { "path": "executionResult.success", "eq": true, "name": "imported" },
+        { "path": "created", "len": 4, "name": "the system and its three items created" },
+        { "path": "removed", "len": 0, "name": "nothing removed" }
+      ]
+    },
+    {
+      "id": "the system is listed",
+      "command": "GetAllClassificationSystems",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "classificationSystems[*].name",
+          "contains": "Tapir check import system",
+          "name": "the imported system"
+        }
+      ]
+    },
+    {
+      "id": "its id by its name",
+      "command": "ResolveNames",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "names": [ { "name": "Tapir check import system", "kind": "Classification" } ] },
+      "save": { "sys": "results[0].found[0].classificationSystemId.guid" },
+      "expect": [
+        { "path": "results[0].found", "len": 1, "name": "one system with that name" },
+        {
+          "path": "results[0].found[0].classificationSystemName",
+          "eq": "Tapir check import system",
+          "name": "named so"
+        }
+      ]
+    },
+    {
+      "id": "its items",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": { "classificationSystemId": { "guid": "${sys}" } },
+      "expect": [
+        { "path": "classificationItems", "len": 2, "name": "two top level items" },
+        { "path": "classificationItems[*].classificationItem.id", "contains": "10", "name": "item 10" },
+        { "path": "classificationItems[*].classificationItem.id", "contains": "20", "name": "item 20" },
+        {
+          "path": "classificationItems[*].classificationItem.name",
+          "contains": "Tapir check Walls",
+          "name": "item 10 has its name"
+        }
+      ]
+    },
+    {
+      "id": "the same import again with skip: the system is kept",
+      "command": "ImportClassificationsXml",
+      "creates": false,
+      "params": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>\n<BuildingInformation>\n    <Classification>\n        <System>\n            <Name>Tapir check import system</Name>\n            <EditionVersion>1</EditionVersion>\n            <EditionDate>\n                <Year>2026</Year>\n                <Month>1</Month>\n                <Day>1</Day>\n            </EditionDate>\n            <Description/>\n            <Source/>\n            <Items>\n                <Item>\n                    <ID>10</ID>\n                    <Name>Tapir check Walls</Name>\n                    <Description/>\n                    <Children>\n                <Item>\n                    <ID>10.1</ID>\n                    <Name>Tapir check External walls</Name>\n                    <Description/>\n                    <Children></Children>\n                </Item></Children>\n                </Item>\n                <Item>\n                    <ID>20</ID>\n                    <Name>Tapir check Floors</Name>\n                    <Description/>\n                    <Children></Children>\n                </Item>\n            </Items>\n        </System>\n    </Classification>\n</BuildingInformation>\n",
+        "systemConflictPolicy": "skip",
+        "itemConflictPolicy": "skip"
+      },
+      "expect": [
+        { "path": "executionResult.success", "eq": true, "name": "imported" },
+        { "path": "created", "len": 0, "name": "nothing created" },
+        { "path": "removed", "len": 0, "name": "nothing removed" }
+      ]
+    },
+    {
+      "id": "merge a file with item 30 and a second item 10 into the system, keeping existing items",
+      "command": "ImportClassificationsXml",
+      "creates": false,
+      "params": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>\n<BuildingInformation>\n    <Classification>\n        <System>\n            <Name>Tapir check import system</Name>\n            <EditionVersion>1</EditionVersion>\n            <EditionDate>\n                <Year>2026</Year>\n                <Month>1</Month>\n                <Day>1</Day>\n            </EditionDate>\n            <Description/>\n            <Source/>\n            <Items>\n                <Item>\n                    <ID>10</ID>\n                    <Name>Tapir check Walls again</Name>\n                    <Description/>\n                    <Children></Children>\n                </Item>\n                <Item>\n                    <ID>30</ID>\n                    <Name>Tapir check Roofs</Name>\n                    <Description/>\n                    <Children></Children>\n                </Item>\n            </Items>\n        </System>\n    </Classification>\n</BuildingInformation>\n",
+        "systemConflictPolicy": "merge",
+        "itemConflictPolicy": "skip"
+      },
+      "expect": [
+        { "path": "executionResult.success", "eq": true, "name": "imported" },
+        { "path": "created", "len": 1, "name": "only item 30 is new" },
+        { "path": "removed", "len": 0, "name": "nothing removed" }
+      ]
+    },
+    {
+      "id": "the merged system has three top level items, item 10 kept",
+      "command": "API.GetAllClassificationsInSystem",
+      "creates": false,
+      "params": { "classificationSystemId": { "guid": "${sys}" } },
+      "expect": [
+        { "path": "classificationItems", "len": 3, "name": "three top level items" },
+        { "path": "classificationItems[*].classificationItem.id", "contains": "30", "name": "item 30 is new" },
+        {
+          "path": "classificationItems[*].classificationItem.name",
+          "contains": "Tapir check Walls",
+          "name": "item 10 kept its name"
+        }
+      ]
+    },
+    {
+      "id": "[an xml that is not a Classification Manager export]",
+      "command": "ImportClassificationsXml",
+      "creates": false,
+      "params": { "xml": "this is not xml", "systemConflictPolicy": "skip", "itemConflictPolicy": "skip" },
+      "expect": [
+        { "path": "executionResult.success", "eq": false, "name": "refused" },
+        { "path": "created", "len": 0, "name": "nothing created" },
+        { "path": "removed", "len": 0, "name": "nothing removed" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteClassificationSystems",
+      "params": { "classificationSystemIds": [ { "classificationSystemId": { "guid": "${sys}" } } ] }
+    }
+  ]
+}

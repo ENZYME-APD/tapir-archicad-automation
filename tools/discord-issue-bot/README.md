@@ -55,6 +55,43 @@ do not carry the 👀. The run log lists, for every channel, how many
 messages follow the 👀, and for each of them what happened, including why
 one was skipped or left for the next run.
 
+## The share channel
+
+A channel named `share-a-script` (or listed in `DISCORD_SHARE_CHANNEL_IDS`,
+which is also scanned) is for sharing scripts and asking for them. A script is
+filed without the classifier. A message with a `.py` attachment (up to four files, together
+under 48,000 characters) or a fenced code block of five lines or more:
+
+1. becomes a GitHub issue labelled `script-share` and `discord` holding the
+   author's words, quoted, and every file exactly as sent, in a code block
+   with the Discord jump link and the usual `discord-message-id` marker;
+2. gets a reply with the issue link, saying the script will be adapted and
+   that the author is asked to confirm it, and that shared scripts are
+   published under the MIT licence unless the author says otherwise;
+3. is then prepared by the issue bot, which turns the issue into one pull
+   request adding `marketplace/<slug>/` (see `CLAUDE.md`, "Script
+   marketplace").
+
+Every other message in the channel is classified like a message of any watched
+channel: a request for a new script ("Could the bot make a script that ...")
+is a feature request, filed as an `enhancement` issue, which the issue bot
+writes into `marketplace/` (see `CLAUDE.md`, "Script marketplace"); chat is
+only checked off, and an image without text is not classified. A file that
+is too large, not UTF-8 text, or not `.py` is not shared; a download that fails
+stops the scan of the channel at that message, which the next run reads
+again with a fresh attachment link (a script that keeps failing holds the
+channel only until it is older than `LOOKBACK_MINUTES`). The bot creates the `script-share` label if the
+repository does not have it, because an issue created with a missing label
+loses it silently and would never be prepared.
+
+Attachments are fetched only from Discord's CDN (`cdn.discordapp.com`,
+`media.discordapp.net`), without the bot token, and are never run. A marker
+line inside a shared script is broken with a zero-width space so that it
+cannot make the duplicate check skip another report; the script is otherwise
+unchanged. The channel is found by its name; set `SHARE_CHANNEL_NAME` if it
+is called something else, or `DISCORD_SHARE_CHANNEL_IDS` (a repository
+variable) to name it by ID.
+
 Duplicates are prevented twice over: a message carrying the bot's own ✅
 reaction is skipped, and before creating an issue the bot searches
 existing issues for the Discord message ID (which is embedded in every
@@ -87,6 +124,38 @@ draft pull request, as for any issue a person opens. If a dispatch fails,
 a comment on the issue or the `claude-fix` label still starts it. To start
 it for issues filed earlier, run the workflow by hand with *dry run*
 checked and their numbers in *triage issues*.
+
+## Starting a scan from Discord
+
+`/triage` in the Discord server starts this workflow at once (options `dry_run`
+and `lookback_minutes`), for the people allowed to use it, which helps when
+GitHub drops scheduled runs. It is a separate small Worker, not part of this
+workflow: see [triage-command/](triage-command/README.md).
+
+## Filing one message from Discord
+
+**File as issue** in a message's Apps menu (right-click the message, or its
+*...* menu, then *Apps*) files that message straight away, for the same
+people. The Worker starts this workflow with `picked_channel_id`,
+`picked_message_id` and `picked_by`, and the script (`PICKED_*` variables)
+handles only that message:
+
+- It is filed whatever the classifier thinks of it and however short it is,
+  as a person decided; the classifier only writes the title, summary and
+  type (bug or feature). The issue says who picked it.
+- Only a message of a person is filed, and only in a channel the scan
+  watches or a public thread of one: its text goes into a public issue, so a
+  message in a staff-only channel or a private thread is refused. In the share
+  channel (or a thread of it) a message with a script is filed as a
+  `script-share` issue, and any other message as in every channel.
+- A message filed before (its ✅, or an issue with its ID) is not filed again.
+- The 👀 checkpoint stays where it is, and the daily cap does not apply: it
+  is one message a person chose. The scheduled scan skips it by its ✅.
+- Its run has a concurrency group of its own, so a scan waiting behind
+  another cannot cancel it.
+
+It files only the message picked, not the author's messages after it, which
+the scheduled scan reads together as one report.
 
 ## One-time setup
 
@@ -156,7 +225,11 @@ important ones and the rest fall back to defaults:
 | `MIN_CONFIDENCE`     | `0.7`           | classifier confidence required to file an issue  |
 | `MIN_MESSAGE_LENGTH` | `25`            | messages shorter than this are never considered  |
 | `DRY_RUN`            | `false`         | classify and log only, no issues/replies         |
+| `DISCORD_SHARE_CHANNEL_IDS` | (none)   | comma-separated IDs of share channels, scanned in addition to `DISCORD_CHANNEL_IDS` (see The share channel) |
+| `SHARE_CHANNEL_NAME` | `share-a-script` | name of the channel where scripts are shared (and requested) |
 | `CLEANUP_SEEN_MARKS` | `false`         | only remove the bot's 👀 from every message except the newest per channel, then exit |
+| `PICKED_CHANNEL_ID`, `PICKED_MESSAGE_ID` | (none) | set together: file only this message, picked with *File as issue* (see Filing one message from Discord); the workflow's `picked_*` inputs |
+| `PICKED_BY`          | (none)          | who picked it, named in the issue                |
 
 Running it locally works too:
 

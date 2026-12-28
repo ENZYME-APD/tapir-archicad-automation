@@ -1,0 +1,135 @@
+{
+  "title": "ModifyMorphs, ModifyWindows and ModifyDoors refuse a wall and leave it unchanged; CreateSections cuts a 300-character name to the 255 characters that fit (#3185)",
+  "minTapir": "2.0.2",
+  "steps": [
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 960.0, "y": 960.0 },
+            "endCoordinate": { "x": 966.0, "y": 960.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "the wall as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "save": {
+        "height": "detailsOfElements[0].details.height",
+        "endX": "detailsOfElements[0].details.endCoordinate.x"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Wall", "name": "it is a wall" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "tol": 1e-6, "name": "height as created" }
+      ]
+    },
+    {
+      "id": "ModifyMorphs on the wall",
+      "command": "ModifyMorphs",
+      "creates": false,
+      "params": {
+        "morphsWithDetails": [
+          {
+            "elementId": { "guid": "${wall}" },
+            "translation": { "x": 1.0, "y": 2.0, "z": 0.5 },
+            "castShadow": false
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "wall refused as a morph" },
+        { "path": "executionResults[0].error.message", "contains": "not a Morph", "name": "says it is not a morph" }
+      ]
+    },
+    {
+      "id": "ModifyWindows on the wall",
+      "command": "ModifyWindows",
+      "creates": false,
+      "params": {
+        "windowsWithDetails": [
+          { "elementId": { "guid": "${wall}" }, "width": 1.4, "height": 1.5, "pen": 7 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "wall refused as a window" },
+        { "path": "executionResults[0].error.message", "contains": "not a Window or a Door", "name": "says it is not a window" }
+      ]
+    },
+    {
+      "id": "ModifyDoors on the wall",
+      "command": "ModifyDoors",
+      "creates": false,
+      "params": {
+        "doorsWithDetails": [
+          { "elementId": { "guid": "${wall}" }, "width": 1.0, "height": 2.2, "pen": 7 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "wall refused as a door" },
+        { "path": "executionResults[0].error.message", "contains": "not a Window or a Door", "name": "says it is not a door" }
+      ]
+    },
+    {
+      "id": "the wall is unchanged",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Wall", "name": "still a wall" },
+        { "path": "detailsOfElements[0].details.height", "approx": "${height}", "tol": 1e-6, "name": "height unchanged" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": "${endX}", "tol": 1e-6, "name": "end point unchanged" }
+      ]
+    },
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a section with a 300-character name",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "mainCoordinates": [ { "x": 960.0, "y": 970.0 }, { "x": 966.0, "y": 970.0 } ],
+            "depth": 5.0,
+            "name": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+            "details": { "horizontalRange": "Limited" }
+          }
+        ]
+      },
+      "save": { "section": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "its name is cut to the 255 characters that fit",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.name", "eq": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234", "name": "first 255 characters kept" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "title": "SetLayerOfElementDefaults changes only the layer of the Wall, Slab and Column tool defaults, so the next wall and slab are placed on it (GetLayerOfElementDefaults reads it back), and refuses an unknown element type and a layer that does not exist",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "two layers",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check defaults layer 1", "isHidden": false, "isLocked": false },
+          { "name": "Tapir check defaults layer 2", "isHidden": false, "isLocked": false }
+        ]
+      },
+      "save": { "layer1": "attributeIds[0].attributeId.guid", "layer2": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer 1 created" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "layer 2 created" }
+      ]
+    },
+    {
+      "id": "indices of the two layers",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [{ "attributeId": { "guid": "${layer1}" } }, { "attributeId": { "guid": "${layer2}" } }] },
+      "save": { "idx1": "layers[0].index", "idx2": "layers[1].index" },
+      "expect": [
+        { "path": "layers[0].name", "eq": "Tapir check defaults layer 1" },
+        { "path": "layers[1].name", "eq": "Tapir check defaults layer 2" }
+      ]
+    },
+    {
+      "id": "the layers of the Wall, Slab, Column and Beam tool defaults before",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": ["Wall", "Slab", "Column", "Beam"] },
+      "save": {
+        "prevWall": "layersOfElementDefaults[0].layerId.guid",
+        "prevSlab": "layersOfElementDefaults[1].layerId.guid",
+        "prevColumn": "layersOfElementDefaults[2].layerId.guid",
+        "prevBeam": "layersOfElementDefaults[3].layerId.guid"
+      },
+      "expect": [
+        { "path": "layersOfElementDefaults", "len": 4, "name": "one item per element type" },
+        { "path": "layersOfElementDefaults[0].elementType", "eq": "Wall" },
+        { "path": "layersOfElementDefaults[0].layerName", "exists": true, "name": "a layer name" },
+        { "path": "layersOfElementDefaults[1].elementType", "eq": "Slab" },
+        { "path": "layersOfElementDefaults[2].elementType", "eq": "Column" },
+        { "path": "layersOfElementDefaults[3].elementType", "eq": "Beam" }
+      ]
+    },
+    {
+      "id": "[Wall to layer 1, Slab to layer 2, Column to layer 1, unknown element type, layer that does not exist]",
+      "command": "SetLayerOfElementDefaults",
+      "creates": false,
+      "params": {
+        "layersOfElementDefaults": [
+          { "elementType": "Wall", "layerId": { "guid": "${layer1}" } },
+          { "elementType": "Slab", "layerId": { "guid": "${layer2}" } },
+          { "elementType": "Column", "layerId": { "guid": "${layer1}" } },
+          { "elementType": "Unknown", "layerId": { "guid": "${layer1}" } },
+          { "elementType": "Wall", "layerId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 5, "name": "one result per item" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Wall changed" },
+        { "path": "executionResults[1].success", "eq": true, "name": "Slab changed" },
+        { "path": "executionResults[2].success", "eq": true, "name": "Column changed" },
+        { "path": "executionResults[3].success", "eq": false, "name": "unknown element type refused" },
+        { "path": "executionResults[3].error.message", "contains": "Unknown element type" },
+        { "path": "executionResults[4].success", "eq": false, "name": "layer that does not exist refused" },
+        { "path": "executionResults[4].error.message", "eq": "Layer not found." }
+      ]
+    },
+    {
+      "id": "the tool defaults are on the new layers, Beam and the refused items changed nothing",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": ["Wall", "Slab", "Column", "Beam", "Unknown"] },
+      "expect": [
+        { "path": "layersOfElementDefaults", "len": 5 },
+        {
+          "path": "layersOfElementDefaults[0].layerId.guid",
+          "eq": "${layer1}",
+          "name": "Wall: layer 1 (the refused item left it)"
+        },
+        { "path": "layersOfElementDefaults[0].layerName", "eq": "Tapir check defaults layer 1" },
+        { "path": "layersOfElementDefaults[1].layerId.guid", "eq": "${layer2}", "name": "Slab: layer 2" },
+        { "path": "layersOfElementDefaults[1].layerName", "eq": "Tapir check defaults layer 2" },
+        { "path": "layersOfElementDefaults[2].layerId.guid", "eq": "${layer1}", "name": "Column: layer 1" },
+        { "path": "layersOfElementDefaults[3].layerId.guid", "eq": "${prevBeam}", "name": "Beam: not changed" },
+        {
+          "path": "layersOfElementDefaults[4].error.code",
+          "exists": true,
+          "name": "unknown element type is an error item"
+        },
+        { "path": "layersOfElementDefaults[4].error.message", "contains": "Unknown element type" }
+      ]
+    },
+    {
+      "id": "wall from the tool defaults",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1700.0, "y": 1700.0 },
+            "endCoordinate": { "x": 1705.0, "y": 1700.0 },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "structureType": "Basic",
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }]
+    },
+    {
+      "id": "slab from the tool defaults",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          {
+            "level": 0.0,
+            "polygonCoordinates": [
+              { "x": 1700.0, "y": 1710.0 },
+              { "x": 1703.0, "y": 1710.0 },
+              { "x": 1703.0, "y": 1713.0 },
+              { "x": 1700.0, "y": 1713.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "slab": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "slab created" }]
+    },
+    {
+      "id": "the new elements are on the layers of their tool defaults",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${slab}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "eq": "${idx1}", "name": "the wall is on layer 1" },
+        { "path": "detailsOfElements[1].layerIndex", "eq": "${idx2}", "name": "the slab is on layer 2" }
+      ]
+    },
+    {
+      "id": "the Wall, Slab and Column tool defaults back to their layers",
+      "command": "SetLayerOfElementDefaults",
+      "creates": false,
+      "params": {
+        "layersOfElementDefaults": [
+          { "elementType": "Wall", "layerId": { "guid": "${prevWall}" } },
+          { "elementType": "Slab", "layerId": { "guid": "${prevSlab}" } },
+          { "elementType": "Column", "layerId": { "guid": "${prevColumn}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3 },
+        { "path": "executionResults[0].success", "eq": true },
+        { "path": "executionResults[1].success", "eq": true },
+        { "path": "executionResults[2].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the tool defaults are on their first layers again",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": ["Wall", "Slab", "Column"] },
+      "expect": [
+        { "path": "layersOfElementDefaults[0].layerId.guid", "eq": "${prevWall}" },
+        { "path": "layersOfElementDefaults[1].layerId.guid", "eq": "${prevSlab}" },
+        { "path": "layersOfElementDefaults[2].layerId.guid", "eq": "${prevColumn}" }
+      ]
+    },
+    {
+      "id": "the elements already placed keep their layers",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${slab}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "eq": "${idx1}", "name": "the wall is still on layer 1" },
+        { "path": "detailsOfElements[1].layerIndex", "eq": "${idx2}", "name": "the slab is still on layer 2" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetLayerOfElementDefaults",
+      "params": {
+        "layersOfElementDefaults": [
+          { "elementType": "Wall", "layerId": { "guid": "${prevWall}" } },
+          { "elementType": "Slab", "layerId": { "guid": "${prevSlab}" } },
+          { "elementType": "Column", "layerId": { "guid": "${prevColumn}" } }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer1}" } } },
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer2}" } } }
+        ]
+      }
+    }
+  ]
+}

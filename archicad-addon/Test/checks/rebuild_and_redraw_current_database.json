@@ -1,0 +1,135 @@
+{
+  "title": "RedrawCurrentDatabase and RebuildCurrentDatabase run on the floor plan and on the 3D window and leave the model as it was",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "a wall to see that nothing changes",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1500, "y": 1500 },
+            "endCoordinate": { "x": 1506, "y": 1500 },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" } ]
+    },
+    {
+      "id": "the wall before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.begCoordinate.x",
+          "approx": 1500,
+          "tol": 1e-06,
+          "name": "begins at x 1500"
+        },
+        {
+          "path": "detailsOfElements[0].details.endCoordinate.x",
+          "approx": 1506,
+          "tol": 1e-06,
+          "name": "ends at x 1506"
+        }
+      ]
+    },
+    {
+      "id": "redraw the floor plan",
+      "command": "RedrawCurrentDatabase",
+      "creates": false,
+      "expect": [ { "path": "success", "eq": true, "name": "redrawn (nothing else is observable)" } ]
+    },
+    {
+      "id": "rebuild the floor plan",
+      "command": "RebuildCurrentDatabase",
+      "creates": false,
+      "expect": [ { "path": "success", "eq": true, "name": "rebuilt (nothing else is observable)" } ]
+    },
+    {
+      "id": "the wall after the floor plan was redrawn and rebuilt",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.begCoordinate.x",
+          "approx": 1500,
+          "tol": 1e-06,
+          "name": "still begins at x 1500"
+        },
+        {
+          "path": "detailsOfElements[0].details.endCoordinate.x",
+          "approx": 1506,
+          "tol": 1e-06,
+          "name": "still ends at x 1506"
+        }
+      ]
+    },
+    {
+      "id": "the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "3DModel" },
+      "expect": [ { "path": "success", "eq": true, "name": "3D window" } ]
+    },
+    {
+      "id": "redraw the 3D window",
+      "command": "RedrawCurrentDatabase",
+      "creates": false,
+      "expect": [ { "path": "success", "eq": true, "name": "redrawn" } ]
+    },
+    {
+      "id": "rebuild the 3D window",
+      "command": "RebuildCurrentDatabase",
+      "creates": false,
+      "expect": [ { "path": "success", "eq": true, "name": "rebuilt" } ]
+    },
+    {
+      "id": "the wall is in the rebuilt 3D model",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMin",
+          "approx": 1500,
+          "tol": 0.3,
+          "name": "its box starts near x 1500"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMax",
+          "approx": 1506,
+          "tol": 0.3,
+          "name": "its box ends near x 1506"
+        },
+        { "path": "boundingBoxes3D[0].boundingBox3D.zMax", "approx": 2.5, "tol": 0.01, "name": "2.5 m high" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    }
+  ],
+  "teardown": [ { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } } ]
+}

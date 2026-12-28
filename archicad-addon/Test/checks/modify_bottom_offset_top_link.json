@@ -1,0 +1,128 @@
+{
+  "title": "ModifyColumns and ModifyWalls: bottomOffset alone moves the top of a story-linked element with its base, and sending the link and topOffset with it keeps the top (#3147)",
+  "minTapir": "2.0.2",
+  "steps": [
+    {
+      "id": "two columns linked to the story above, 0.78 m above its level",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          { "coordinates": { "x": 980.0, "y": 780.0, "z": 0.0 }, "floorIndex": 0, "width": 0.3, "depth": 0.3, "relativeTopStory": 1, "topOffset": 0.78 },
+          { "coordinates": { "x": 983.0, "y": 780.0, "z": 0.0 }, "floorIndex": 0, "width": 0.3, "depth": 0.3, "relativeTopStory": 1, "topOffset": 0.78 }
+        ]
+      },
+      "save": { "c1": "elements[0].elementId.guid", "c2": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "first column created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "second column created" }
+      ]
+    },
+    {
+      "id": "two walls linked to the story above, 0.78 m above its level",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 980.0, "y": 785.0 }, "endCoordinate": { "x": 984.0, "y": 785.0 }, "floorIndex": 0, "zCoordinate": 0.0,
+            "thickness": 0.2, "structureType": "Basic", "referenceLineLocation": "Center", "offset": 0.0, "relativeTopStory": 1, "topOffset": 0.78 },
+          { "begCoordinate": { "x": 980.0, "y": 790.0 }, "endCoordinate": { "x": 984.0, "y": 790.0 }, "floorIndex": 0, "zCoordinate": 0.0,
+            "thickness": 0.2, "structureType": "Basic", "referenceLineLocation": "Center", "offset": 0.0, "relativeTopStory": 1, "topOffset": 0.78 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "first wall created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "second wall created" }
+      ]
+    },
+    {
+      "id": "the elements are linked before the change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } }, { "elementId": { "guid": "${w1}" } } ] },
+      "save": { "columnHeight": "detailsOfElements[0].details.height", "wallHeight": "detailsOfElements[1].details.height" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.relativeTopStory", "eq": 1, "name": "column linked" },
+        { "path": "detailsOfElements[0].details.topOffset", "approx": 0.78, "tol": 0.0001 },
+        { "path": "detailsOfElements[1].details.relativeTopStory", "eq": 1, "name": "wall linked" },
+        { "path": "detailsOfElements[1].details.topOffset", "approx": 0.78, "tol": 0.0001 }
+      ]
+    },
+    {
+      "id": "bottomOffset alone on the first column",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [ { "elementId": { "guid": "${c1}" }, "bottomOffset": -0.02 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "bottomOffset alone on the first wall",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${w1}" }, "bottomOffset": -0.02 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the top moved with the base: same height and link, topOffset 0.02 lower",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } }, { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": -0.02, "tol": 0.0001 },
+        { "path": "detailsOfElements[0].details.relativeTopStory", "eq": 1, "name": "column still linked" },
+        { "path": "detailsOfElements[0].details.topOffset", "approx": 0.76, "tol": 0.0001, "name": "column topOffset lowered by the same amount" },
+        { "path": "detailsOfElements[0].details.height", "approx": "${columnHeight}", "tol": 0.0001, "name": "column height kept" },
+        { "path": "detailsOfElements[1].details.bottomOffset", "approx": -0.02, "tol": 0.0001 },
+        { "path": "detailsOfElements[1].details.relativeTopStory", "eq": 1, "name": "wall still linked" },
+        { "path": "detailsOfElements[1].details.topOffset", "approx": 0.76, "tol": 0.0001, "name": "wall topOffset lowered by the same amount" },
+        { "path": "detailsOfElements[1].details.height", "approx": "${wallHeight}", "tol": 0.0001, "name": "wall height kept" }
+      ]
+    },
+    {
+      "id": "bottomOffset with the link and topOffset on the second column",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [ { "elementId": { "guid": "${c2}" }, "bottomOffset": -0.02, "relativeTopStory": 1, "topOffset": 0.78 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "bottomOffset with the link and topOffset on the second wall",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${w2}" }, "bottomOffset": -0.02, "relativeTopStory": 1, "topOffset": 0.78 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the top stayed where it was: topOffset kept, height 0.02 larger",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c2}" } }, { "elementId": { "guid": "${w2}" } } ] },
+      "save": { "columnHeight2": "detailsOfElements[0].details.height", "wallHeight2": "detailsOfElements[1].details.height" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.bottomOffset", "approx": -0.02, "tol": 0.0001 },
+        { "path": "detailsOfElements[0].details.relativeTopStory", "eq": 1 },
+        { "path": "detailsOfElements[0].details.topOffset", "approx": 0.78, "tol": 0.0001, "name": "column topOffset kept" },
+        { "path": "detailsOfElements[1].details.bottomOffset", "approx": -0.02, "tol": 0.0001 },
+        { "path": "detailsOfElements[1].details.relativeTopStory", "eq": 1 },
+        { "path": "detailsOfElements[1].details.topOffset", "approx": 0.78, "tol": 0.0001, "name": "wall topOffset kept" }
+      ]
+    },
+    {
+      "id": "the kept top makes the elements 0.02 m taller",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c2}" } } ] },
+      "expect": [
+        { "expr": "${columnHeight2} - ${columnHeight}", "approx": 0.02, "tol": 0.0001, "name": "column height grew by 0.02" },
+        { "expr": "${wallHeight2} - ${wallHeight}", "approx": 0.02, "tol": 0.0001, "name": "wall height grew by 0.02" }
+      ]
+    }
+  ]
+}

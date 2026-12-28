@@ -1,0 +1,93 @@
+{
+  "title": "ModifyLabels moves a label without a leader line by the offset given to all three coordinates, not by an extra end - begin offset (#3234)",
+  "minTapir": "2.0.3",
+  "steps": [
+    {
+      "id": "a text label without a leader line",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text",
+            "text": "Tapir check 3234",
+            "floorInd": 0,
+            "leaderLine": { "hasLeaderLine": false },
+            "begCoordinate": { "x": 1322.0, "y": 1302.0 },
+            "midCoordinate": { "x": 1322.0, "y": 1302.0 },
+            "endCoordinate": { "x": 1322.0, "y": 1302.0 }
+          }
+        ]
+      },
+      "save": { "label": "elements[0].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "where Archicad placed it",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": false, "name": "no leader line" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1322.0, "name": "begin x as given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1302.0, "name": "begin y as given" }
+      ]
+    },
+    {
+      "id": "move all three coordinates by (-0.209, -0.411)",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          {
+            "elementId": { "guid": "${label}" },
+            "begCoordinate": { "x": 1321.791, "y": 1301.589 },
+            "midCoordinate": { "x": 1323.0106291, "y": 1302.304894446 },
+            "endCoordinate": { "x": 1324.0106291, "y": 1302.304894446 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "label moved" }
+      ]
+    },
+    {
+      "id": "read the moved label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1321.791, "name": "begin x moved by the offset only" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1301.589, "name": "begin y moved by the offset only" },
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": false, "name": "still no leader line" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir check 3234", "name": "text kept" }
+      ]
+    },
+    {
+      "id": "move it by its begin point alone",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${label}" }, "begCoordinate": { "x": 1330.0, "y": 1310.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "label moved" }
+      ]
+    },
+    {
+      "id": "read it again",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1330.0, "name": "begin x where asked" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1310.0, "name": "begin y where asked" }
+      ]
+    }
+  ]
+}

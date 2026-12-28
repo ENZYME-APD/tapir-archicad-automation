@@ -1,0 +1,158 @@
+{
+  "title": "ModifyStory renames a story, changes its level line display, height and level while a worksheet window is in front, and leaves the worksheet in front (#3434)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the stories before",
+      "command": "GetStories",
+      "creates": false,
+      "params": {},
+      "save": { "top": "lastStory" },
+      "expect": [
+        { "path": "stories", "exists": true }
+      ]
+    },
+    {
+      "id": "story A above the top story",
+      "command": "InsertStory",
+      "creates": false,
+      "params": { "storyIndex": "${top}", "position": "Above", "name": "Tapir Check A", "height": 3.0 },
+      "save": { "a": "story.index", "aLevel": "story.level" },
+      "expect": [
+        { "path": "story.height", "approx": 3.0, "tol": 0.001 }
+      ]
+    },
+    {
+      "id": "story B above A",
+      "command": "InsertStory",
+      "creates": false,
+      "params": { "storyIndex": "${a}", "position": "Above", "name": "Tapir Check B", "height": 2.5 },
+      "save": { "b": "story.index" },
+      "expect": [
+        { "path": "story.height", "approx": 2.5, "tol": 0.001 }
+      ]
+    },
+    {
+      "id": "a worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {
+        "worksheetsData": [
+          { "name": "TapirCheck Story Worksheet", "referenceId": "TCSW-1" }
+        ]
+      },
+      "save": { "wNav": "databases[0].navigatorItemId.guid", "wDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "worksheet created" }
+      ]
+    },
+    {
+      "id": "open the worksheet",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${wDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the worksheet is in front",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "Worksheet" }
+      ]
+    },
+    {
+      "id": "rename A and hide its level line from the worksheet",
+      "command": "ModifyStory",
+      "creates": false,
+      "params": { "storyIndex": "${a}", "name": "Tapir Modified A", "dispOnSections": false },
+      "expect": [
+        { "path": "error", "exists": false },
+        { "path": "story.name", "eq": "Tapir Modified A" },
+        { "path": "story.dispOnSections", "eq": false }
+      ]
+    },
+    {
+      "id": "the height of A from the worksheet moves B up",
+      "command": "ModifyStory",
+      "creates": false,
+      "params": { "storyIndex": "${a}", "height": 3.5 },
+      "save": { "aLevel1": "story.level" },
+      "expect": [
+        { "path": "error", "exists": false },
+        { "path": "story.height", "approx": 3.5, "tol": 0.001 },
+        { "expr": "${aLevel1} - ${aLevel}", "approx": 0, "tol": 0.001, "name": "A stays on its level" }
+      ]
+    },
+    {
+      "id": "the level of B from the worksheet",
+      "command": "ModifyStory",
+      "creates": false,
+      "params": { "storyIndex": "${b}", "level": "${aLevel}", "height": 2.0 },
+      "expect": [
+        { "path": "error.message", "contains": "story below", "name": "a level on A is refused before anything changes" }
+      ]
+    },
+    {
+      "id": "B is on the top of A",
+      "command": "ModifyStory",
+      "creates": false,
+      "params": { "storyIndex": "${b}", "name": "Tapir Modified B" },
+      "save": { "bLevel1": "story.level" },
+      "expect": [
+        { "path": "error", "exists": false },
+        { "path": "story.name", "eq": "Tapir Modified B" },
+        { "expr": "${bLevel1} - ${aLevel}", "approx": 3.5, "tol": 0.001, "name": "B starts where A ends" }
+      ]
+    },
+    {
+      "id": "A up to the level of B, with a height, from the worksheet",
+      "command": "ModifyStory",
+      "creates": false,
+      "params": { "storyIndex": "${a}", "level": "${bLevel1}", "height": 2.0 },
+      "save": { "aLevel2": "story.level" },
+      "expect": [
+        { "path": "error", "exists": false },
+        { "path": "story.height", "approx": 2.0, "tol": 0.001 },
+        { "expr": "${aLevel2} - ${bLevel1}", "approx": 0, "tol": 0.001, "name": "A is on the requested level" }
+      ]
+    },
+    {
+      "id": "the worksheet is still in front",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "Worksheet" }
+      ]
+    },
+    {
+      "id": "no story added or deleted",
+      "command": "GetStories",
+      "creates": false,
+      "params": {},
+      "save": { "lastEnd": "lastStory" },
+      "expect": [
+        { "expr": "${lastEnd} - ${b}", "eq": 0, "name": "B is still the top story" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } },
+    { "command": "DeleteStory", "params": { "storyIndex": "${b}", "deleteElements": true } },
+    { "command": "DeleteStory", "params": { "storyIndex": "${a}", "deleteElements": true } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${wNav}" } } ] } }
+  ]
+}
