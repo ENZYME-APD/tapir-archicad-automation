@@ -490,7 +490,7 @@
    "name": "RunParameterScriptOfElements",
    "group": "Element Commands",
    "version": "1.7.3",
-   "description": "Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements.",
+   "description": "Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements. An element that is not placed from a library part (a wall, a slab) has no parameter script and gets an error item.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -640,7 +640,7 @@
         },
         "circleBased": {
          "type": "boolean",
-         "description": "True for a round column cross section, false for rectangular. Ignored if profileId is also given. Applied to all segments."
+         "description": "True for a round column cross section, false for rectangular. A round cross section has one size, its diameter: the width, or else the depth, sets both. Ignored if profileId is also given. Applied to all segments."
         },
         "isWidthAndHeightLinked": {
          "type": "boolean",
@@ -2038,7 +2038,8 @@
      "description": "True if the material is overridden on the element level."
     },
     "attributeId": {
-     "$ref": "#/AttributeId"
+     "$ref": "#/AttributeId",
+     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
     }
    },
    "additionalProperties": false,

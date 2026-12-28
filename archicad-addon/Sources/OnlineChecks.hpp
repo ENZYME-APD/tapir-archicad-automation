@@ -7,7 +7,8 @@
 // and what it remembers of the last time it did, in Documents/Tapir/online-checks.json:
 //   { "version": 2,
 //     "updateChecks": { "<Archicad main version>": { "checkedAt": <seconds since 1970>, "latestVersion": ...,
-//         "latestVersionName": ..., "latestVersionDownloadUrl": ..., "latestInstallerDownloadUrl": ... }, ... },
+//         "latestVersionName": ..., "latestVersionDownloadUrl": ..., "latestInstallerDownloadUrl": ...,
+//         "automaticVersion": ..., "automaticAttempts": <number> }, ... },
 //     "scriptDownloadedAt": <seconds since 1970> }
 // The update check is kept per Archicad version, because the release it found is read for that version's add-on file:
 // the Archicads of one user share the file but not their update results. The script download is shared, like the
@@ -23,10 +24,6 @@ enum class Check {
 
 OnlineChecksSetting Setting ();
 
-// Writes the setting into config.json (only its onlineChecks member, the rest of the file as it is) and ticks the
-// Tapir menu's item for it. False when config.json could not be read or written.
-bool SetSetting (OnlineChecksSetting setting);
-
 // Whether Tapir goes online by itself for check now (the setting and when it last succeeded).
 bool IsDue (Check check);
 
@@ -41,8 +38,10 @@ void RecordScriptDownload ();
 void RecordUpdateCheck (const VersionChecker::Release& release);
 bool LastUpdateCheck (VersionChecker::Release& release);
 
-// Ticks the Tapir menu's item of the current setting.
-void ApplyMenuItemStates ();
+// How often the installer was started to install the release version automatically in this Archicad version
+// (AutomaticUpdateRules.hpp).
+int AutomaticUpdateAttempts (const GS::UniString& version);
+void SetAutomaticUpdateAttempts (const GS::UniString& version, int attempts);
 
 // What happened at this start: whether each check went online.
 struct StartDecisions {

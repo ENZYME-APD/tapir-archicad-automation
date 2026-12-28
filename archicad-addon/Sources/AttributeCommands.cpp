@@ -1,6 +1,7 @@
 #include "AttributeCommands.hpp"
 #include "ApplicationCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "NotificationCommands.hpp"
 #include "GraphicOverrideCriterion.hpp"
 #include "ObjectStateJSONConversion.hpp"
 #include "GSUnID.hpp"
@@ -4367,8 +4368,8 @@ static bool SetProfileNominalSize (ProfileVectorImage& pvi, const ProfileNominal
 // The profileModifiers of a profile: each edge-offset parameter of pvi with its id, the edges it
 // moves, the anchors of its dimension, its value measured on pvi and its name from parameterNames (the profile attribute's profile_vectorImageParameterNames), when
 // given. GetProfiles measures them on the profile attribute, GetProfileValuesOfElements on the
-// stretched profile of an element (#2587).
-static GS::Array<GS::ObjectState> GetProfileModifiers (const ProfileVectorImage& pvi, const GS::HashTable<PVI::ProfileParameterId, GS::UniString>* parameterNames)
+// stretched profile of an element (#2587), where elementValues has the element's own values by modifier name.
+static GS::Array<GS::ObjectState> GetProfileModifiers (const ProfileVectorImage& pvi, const GS::HashTable<PVI::ProfileParameterId, GS::UniString>* parameterNames, const GS::HashTable<GS::UniString, API_Property>* elementValues = nullptr)
 {
     GS::Array<GS::ObjectState> modifiers;
     const GS::HashTable<GS::Guid, HatchObject>& hatches = pvi.GetConstHatchObjects ();
@@ -4392,6 +4393,10 @@ static GS::Array<GS::ObjectState> GetProfileModifiers (const ProfileVectorImage&
             const GS::UniString* name = nullptr;
             if (parameterNames->Get (paramId, &name) && name != nullptr) {
                 modifier.Add ("name", *name);
+                const API_Property* elementValue = nullptr;
+                if (elementValues != nullptr && elementValues->Get (*name, &elementValue)) {
+                    value = elementValue->value.singleVariant.variant.doubleValue;
+                }
             }
         }
         if (value.HasValue ()) {
@@ -6043,6 +6048,28 @@ GS::ObjectState CreateAttributesCommandBase::Execute (const GS::ObjectState& par
             continue;
         }
 
+        // The attribute as it was, read on its own (SetTypeSpecificParameters may have released handles of attr),
+        // to write it back when the read-back below finds that Archicad did not keep what was asked.
+        API_Attribute original = {};
+        API_AttributeDef originalDef = {};
+        GS::UniString originalName;
+        bool hasOriginal = false;
+        if (doesExist && HasWrittenParametersCheck ()) {
+            original.header.typeID = attrTypeID;
+            original.header.guid = attr.header.guid;
+            original.header.uniStringNamePtr = &originalName;
+            hasOriginal = (ACAPI_Attribute_Get (&original) == NoError);
+            if (hasOriginal && ACAPI_Attribute_GetDef (attrTypeID, original.header.index, &originalDef) != NoError) {
+                originalDef = {};
+            }
+        }
+        const GS::OnExit disposeOriginal ([&] () {
+            if (hasOriginal) {
+                DisposeAttribute (original);
+                ACAPI_DisposeAttrDefsHdls (&originalDef);
+            }
+        });
+
         const GSErrCode err = doesExist ? ACAPI_Attribute_Modify (&attr, &attrDef) : ACAPI_Attribute_Create (&attr, &attrDef);
         ACAPI_DisposeAttrDefsHdls (&attrDef);
         if (err != NoError) {
@@ -6050,10 +6077,40 @@ GS::ObjectState CreateAttributesCommandBase::Execute (const GS::ObjectState& par
             continue;
         }
 
+        const GS::Optional<GS::UniString> notKept = CheckWrittenParameters (data, attr.header.guid);
+        if (notKept.HasValue ()) {
+            // A refused write is put back: a new attribute is deleted again, an overwritten one gets its old settings.
+            GS::UniString message = *notKept;
+            if (!doesExist) {
+                message += (DeleteAttribute (attrTypeID, attr.header.index) == NoError)
+                    ? " The new attribute was deleted again."
+                    : " The new attribute could not be deleted again.";
+            } else if (hasOriginal) {
+                original.header.uniStringNamePtr = &originalName;
+                message += (ACAPI_Attribute_Modify (&original, &originalDef) == NoError)
+                    ? " The attribute was put back as it was."
+                    : " The attribute could not be put back as it was.";
+            } else {
+                message += " The attribute could not be put back, as it could not be read before the change.";
+            }
+            attributeIds (CreateErrorResponse (APIERR_GENERAL, message));
+            continue;
+        }
+
         attributeIds (CreateAttributeIdObjectState (attr.header.guid));
     }
 
     return response;
+}
+
+bool CreateAttributesCommandBase::HasWrittenParametersCheck () const
+{
+    return false;
+}
+
+GS::Optional<GS::UniString> CreateAttributesCommandBase::CheckWrittenParameters (const GS::ObjectState&, const API_Guid&) const
+{
+    return GS::NoValue;
 }
 
 CreateBuildingMaterialsCommand::CreateBuildingMaterialsCommand () :
@@ -6069,93 +6126,7 @@ GS::Optional<GS::UniString> CreateBuildingMaterialsCommand::GetInputParametersSc
             "buildingMaterialDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Building Materials.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Building Material.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Building Material to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Building Material to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Building Material with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "id": {
-                            "type": "string",
-                            "description": "Identifier."
-                        },
-                        "manufacturer": {
-                            "type": "string",
-                            "description": "Manufacturer."
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "Decription."
-                        },
-                        "connPriority": {
-                            "type": "integer",
-                            "description": "Intersection priority."
-                        },
-                        "cutFillIndex": {
-                            "type": "integer",
-                            "description": "Index of the Cut Fill."
-                        },
-                        "cutFillPen": {
-                            "type": "integer",
-                            "description": "Cut Fill Foreground Pen."
-                        },
-                        "cutFillBackgroundPen": {
-                            "type": "integer",
-                            "description": "Cut Fill Background Pen."
-                        },
-                        "cutSurfaceIndex": {
-                            "type": "integer",
-                            "description": "Index of the Cut Surface."
-                        },
-                        "thermalConductivity": {
-                            "type": "number",
-                            "description": "Thermal Conductivity."
-                        },
-                        "density": {
-                            "type": "number",
-                            "description": "Density."
-                        },
-                        "heatCapacity": {
-                            "type": "number",
-                            "description": "Heat Capacity."
-                        },
-                        "embodiedEnergy": {
-                            "type": "number",
-                            "description": "Embodied Energy."
-                        },
-                        "embodiedCarbon": {
-                            "type": "number",
-                            "description": "Embodied Carbon."
-                        },
-                        "showUncutLines": {
-                            "type": "boolean",
-                            "description": "Show Contours in Model Views."
-                        },
-                        "collisionDetection": {
-                            "type": "boolean",
-                            "description": "Whether the Building Material participates in collision detection."
-                        },
-                        "cutFillOrientation": {
-                            "$ref": "#/CutFillOrientation",
-                            "description": "ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/BuildingMaterialCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -6269,45 +6240,7 @@ GS::Optional<GS::UniString> CreateLayersCommand::GetInputParametersSchema () con
             "layerDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Layers.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Layer.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Layer to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Layer to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Layer with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "isHidden": {
-                            "type": "boolean",
-                            "description": "Hide/Show."
-                        },
-                        "isLocked": {
-                            "type": "boolean",
-                            "description": "Lock/Unlock."
-                        },
-                        "isWireframe": {
-                            "type": "boolean",
-                            "description": "Force the model to wireframe."
-                        },
-                        "intersectionGroupNr": {
-                            "type": "integer",
-                            "description": "Intersection group. Elements on layers having the same group will be intersected."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/LayerCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -6538,63 +6471,7 @@ GS::Optional<GS::UniString> CreateLinesCommand::GetInputParametersSchema () cons
             "lineDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Lines.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Line.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Line to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Line to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "scaleWithPlan": {
-                            "type": "boolean",
-                            "description": "If true, the line type parameters are defined in meters at the given defineScale and scale on printout with the actual plan scale. If false (default), the parameters are fixed values in millimeters as the line will appear on the printout."
-                        },
-                        "defineScale": {
-                            "type": "number",
-                            "description": "The floor plan scale the line type is defined with. Only used if scaleWithPlan is true."
-                        },
-                        "lineType": {
-                            "$ref": "#/LineTypeKind",
-                            "description": "Solid, Dashed, or Symbol. Defaults to Solid."
-                        },
-                        "period": {
-                            "type": "number",
-                            "description": "The length of one period (Dashed and Symbol line types)."
-                        },
-                        "height": {
-                            "type": "number",
-                            "description": "The height of the symbol line (Symbol line type only)."
-                        },
-                        "dashItems": {
-                            "type": "array",
-                            "description": "Dash-gap pairs describing one period (Dashed line type only).",
-                            "items": {
-                                "$ref": "#/LineDashItem"
-                            }
-                        },
-                        "lineItems": {
-                            "type": "array",
-                            "description": "Symbol items describing one period (Symbol line type only).",
-                            "items": {
-                                "$ref": "#/LineSymbolItemData"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/LineAttributeCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -6748,124 +6625,7 @@ GS::Optional<GS::UniString> CreateFillsCommand::GetInputParametersSchema () cons
             "fillDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Fills.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Fill.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Fill to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Fill to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "subType": {
-                            "$ref": "#/FillSubType",
-                            "description": "Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part."
-                        },
-                        "scaleWithPlan": {
-                            "type": "boolean",
-                            "description": "The fill is scale dependent."
-                        },
-                        "useForWalls": {
-                            "type": "boolean",
-                            "description": "This fill can be used for cut fills."
-                        },
-                        "useForDraft": {
-                            "type": "boolean",
-                            "description": "This fill can be used for drafting fills."
-                        },
-                        "useForCover": {
-                            "type": "boolean",
-                            "description": "This fill can be used for cover fills."
-                        },
-                        "horizontalSpacing": {
-                            "type": "number",
-                            "description": "The fill's spacing factor in the X direction (Vector fills)."
-                        },
-                        "verticalSpacing": {
-                            "type": "number",
-                            "description": "The fill's spacing factor in the Y direction (Vector fills)."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "The angle of the fill in radians (Vector, Symbol, and gradient fills)."
-                        },
-                        "bitPattern": {
-                            "type": "string",
-                            "description": "16 hex characters (8 bytes) describing the fill's bitmap pattern, one line of the pattern per byte, matching the Pattern field of the Attribute Manager XML export."
-                        },
-                        "gradientStart": {
-                            "description": "Gradient start point (LinearGradient/RadialGradient fills only).",
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "gradientEnd": {
-                            "description": "Gradient end point (LinearGradient/RadialGradient fills only).",
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "symbolOffset1": {
-                            "description": "First offset vector of the repeating symbol motif, X1/Y1 in the Fill Types dialog (Symbol fills only).",
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "symbolOffset2": {
-                            "description": "Second offset vector of the repeating symbol motif, X2/Y2 in the Fill Types dialog (Symbol fills only).",
-                            "$ref": "#/Coordinate2D"
-                        },
-                        "percent": {
-                            "type": "number",
-                            "description": "Translucency percentage [0..1] (gradient and Solid fills). A Solid fill with a percent below 1 is created as a percent fill (like the 25 % fill), 1 makes it a full Solid fill."
-                        },
-                        "texture": {
-                            "description": "Used for Image and gradient fills. Only name, rotationAngle, xSize, ySize, mirrorX, and mirrorY are used for Fills.",
-                            "$ref": "#/Texture"
-                        },
-                        "lineItems": {
-                            "type": "array",
-                            "description": "Vectorial fill line items (Vector fills only).",
-                            "items": {
-                                "$ref": "#/FillLineItem"
-                            }
-                        },
-                        "symbolLines": {
-                            "type": "array",
-                            "description": "Line items of the fill's repeating symbol pattern (Symbol fills only).",
-                            "items": {
-                                "$ref": "#/FillSymbolLine"
-                            }
-                        },
-                        "symbolArcs": {
-                            "type": "array",
-                            "description": "Arc items of the fill's repeating symbol pattern (Symbol fills only).",
-                            "items": {
-                                "$ref": "#/FillSymbolArc"
-                            }
-                        },
-                        "symbolHotspots": {
-                            "type": "array",
-                            "description": "Hotspot coordinates of the fill's repeating symbol pattern (Symbol fills only).",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            }
-                        },
-                        "symbolSolidFills": {
-                            "type": "array",
-                            "description": "Filled polygons of the fill's repeating symbol pattern (Symbol fills only), as GetFills returns them.",
-                            "items": {
-                                "$ref": "#/FillSymbolSolidFill"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/FillCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -7299,48 +7059,7 @@ GS::Optional<GS::UniString> CreateZoneCategoriesCommand::GetInputParametersSchem
             "zoneCategoryDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Zone Categories.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Zone Category.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Zone Category to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Zone Category to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Zone Category with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "categoryCode": {
-                            "type": "string",
-                            "description": "Code of the Zone Category."
-                        },
-                        "color": {
-                            "$ref": "#/ColorRGB"
-                        },
-                        "stampName": {
-                            "type": "string",
-                            "description": "Document name of the zone stamp library part (GSM) to use, e.g. the value returned by GetZoneCategories or shown as StampDocumentName in an Attribute Manager XML export. Only used together with stampMainGuid/stampRevGuid; ignored otherwise."
-                        },
-                        "stampMainGuid": {
-                            "type": "string",
-                            "description": "Main GUID of the zone stamp library part to use, e.g. the value returned by GetZoneCategories for an existing Zone Category or shown as MainGuid in an Attribute Manager XML export. If omitted, the stamp is copied from the Zone Category being overwritten, or from an existing Zone Category of the project when creating a new one."
-                        },
-                        "stampRevGuid": {
-                            "type": "string",
-                            "description": "Revision GUID of the zone stamp library part to use, e.g. the value shown as RevGuid in an Attribute Manager XML export. Required together with stampMainGuid."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/ZoneCategoryCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -7480,65 +7199,7 @@ GS::Optional<GS::UniString> CreateMEPSystemsCommand::GetInputParametersSchema ()
             "mepSystemDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new MEP Systems.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create an MEP System.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing MEP System to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing MEP System to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing MEP System with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "domain": {
-                            "$ref": "#/MEPDomain",
-                            "description": "Only elements belonging to the same domain can use this system."
-                        },
-                        "contourPen": {
-                            "type": "integer",
-                            "description": "The index of the contour pen [1..255]."
-                        },
-                        "fillPen": {
-                            "type": "integer",
-                            "description": "The index of the fill (foreground) pen [1..255]."
-                        },
-                        "fillBackgroundPen": {
-                            "type": "integer",
-                            "description": "The index of the background pen [0..255]. 0 means transparent background."
-                        },
-                        "centerLinePen": {
-                            "type": "integer",
-                            "description": "The index of the center line pen [1..255]."
-                        },
-                        "fillId": {
-                            "description": "Identifier of the fill pattern attribute.",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "centerLineTypeId": {
-                            "description": "Identifier of the center line type attribute.",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "materialId": {
-                            "description": "Identifier of the surface (material) attribute applied to the 3D model of the elements of the system.",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "insulationMaterialId": {
-                            "description": "Identifier of the surface (material) attribute applied to the insulation of the elements of the system.",
-                            "$ref": "#/AttributeIdArrayItem"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/MEPSystemCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -7616,6 +7277,20 @@ GS::Optional<GS::ObjectState> CreateMEPSystemsCommand::SetTypeSpecificParameters
     return {};
 }
 
+// The boolean fields of a surface's texture (the Texture schema definition) and their status bits.
+static const std::pair<const char*, short> SurfaceTextureFlags[] = {
+    { "FillRectangle", APITxtr_FillRectNatur },
+    { "FitPicture", APITxtr_FitPictNatur },
+    { "mirrorX", APITxtr_MirrorX },
+    { "mirrorY", APITxtr_MirrorY },
+    { "useAlphaChannel", APITxtr_UseAlpha },
+    { "alphaChannelChangesTransparency", APITxtr_TransPattern },
+    { "alphaChannelChangesSurfaceColor", APITxtr_SurfacePattern },
+    { "alphaChannelChangesAmbientColor", APITxtr_AmbientPattern },
+    { "alphaChannelChangesSpecularColor", APITxtr_SpecularPattern },
+    { "alphaChannelChangesDiffuseColor", APITxtr_DiffusePattern }
+};
+
 CreateSurfacesCommand::CreateSurfacesCommand () :
     CreateAttributesCommandBase ("CreateSurfaces", API_MaterialID, "surfaceDataArray")
 {
@@ -7629,75 +7304,7 @@ GS::Optional<GS::UniString> CreateSurfacesCommand::GetInputParametersSchema () c
             "surfaceDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new surfaces.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a surface.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Surface to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing surface to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing surface with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "materialType": {
-                            "$ref": "#/SurfaceType"
-                        },
-                        "ambientReflection": {
-                            "type": "number",
-                            "description": "Ambient percentage [0..100]."
-                        },
-                        "diffuseReflection": {
-                            "type": "number",
-                            "description": "Diffuse percentage [0..100]."
-                        },
-                        "specularReflection": {
-                            "type": "number",
-                            "description": "Specular percentage [0..100]."
-                        },
-                        "transparency": {
-                            "type": "number",
-                            "description": "Transparency percentage [0..100]."
-                        },
-                        "shine": {
-                            "type": "number",
-                            "description": "The shininess factor multiplied by 100 [0..10000]."
-                        },
-                        "transparencyAttenuation": {
-                            "type": "number",
-                            "description": "Transparency attenuation multiplied by 100 [0..10000]."
-                        },
-                        "emissionAttenuation": {
-                            "type": "number",
-                            "description": "Emission attenuation multiplied by 100 [0..10000]."
-                        },
-                        "surfaceColor": {
-                            "$ref": "#/ColorRGB"
-                        },
-                        "specularColor": {
-                            "$ref": "#/ColorRGB"
-                        },
-                        "emissionColor": {
-                            "$ref": "#/ColorRGB"
-                        },
-                        "fillId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "texture": {
-                            "$ref": "#/Texture"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/SurfaceCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -7788,8 +7395,25 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::SetTypeSpecificParameters (
 
     GS::ObjectState textureObj;
     if (parameters.Get ("texture", textureObj)) {
-        attribute.material.texture.status |= APITxtr_LinkMat;
-        SetUCharProperty(&textureObj, "name", attribute.material.texture.texName);
+        GS::UniString textureName;
+        const bool hasName = textureObj.Get ("name", textureName);
+        if (hasName) {
+            // An overwritten surface was read by ACAPI_Attribute_Get, so fileLoc still points to the old
+            // picture, which Archicad uses instead of texName (#4463). Release it, so the name is looked up.
+            DisposeAttribute (attribute);
+            attribute.material.texture.fileLoc = nullptr;
+        }
+        if (hasName && textureName.IsEmpty ()) {
+            // An empty name removes the texture: with only texName emptied, Archicad kept the old picture
+            // through the link flag and its internal texture index (#4463). A surface without a texture has
+            // its whole texture record zeroed, as a new one has.
+            attribute.material.texture = {};
+        } else {
+            attribute.material.texture.status |= APITxtr_LinkMat;
+            if (hasName) {
+                SetUCharProperty (&textureObj, "name", attribute.material.texture.texName);
+            }
+        }
 
         double rotationAngle;
         if (textureObj.Get ("rotationAngle", rotationAngle)) {
@@ -7803,49 +7427,77 @@ GS::Optional<GS::ObjectState> CreateSurfacesCommand::SetTypeSpecificParameters (
         if (textureObj.Get ("ySize", ySize)) {
             attribute.material.texture.ySize = ySize;
         }
-        bool fillRectangle;
-        if (textureObj.Get ("FillRectangle", fillRectangle) && fillRectangle) {
-            attribute.material.texture.status |= APITxtr_FillRectNatur;
-        }
-        bool fitPicture;
-        if (textureObj.Get ("FitPicture", fitPicture) && fitPicture) {
-            attribute.material.texture.status |= APITxtr_FitPictNatur;
-        }
-        bool mirrorX;
-        if (textureObj.Get ("mirrorX", mirrorX) && mirrorX) {
-            attribute.material.texture.status |= APITxtr_MirrorX;
-        }
-        bool mirrorY;
-        if (textureObj.Get ("mirrorY", mirrorY) && mirrorY) {
-            attribute.material.texture.status |= APITxtr_MirrorY;
-        }
-        bool useAlphaChannel;
-        if (textureObj.Get ("useAlphaChannel", useAlphaChannel) && useAlphaChannel) {
-            attribute.material.texture.status |= APITxtr_UseAlpha;
-        }
-        bool alphaChannelChangesTransparency;
-        if (textureObj.Get ("alphaChannelChangesTransparency", alphaChannelChangesTransparency) && alphaChannelChangesTransparency) {
-            attribute.material.texture.status |= APITxtr_TransPattern;
-        }
-        bool alphaChannelChangesSurfaceColor;
-        if (textureObj.Get ("alphaChannelChangesSurfaceColor", alphaChannelChangesSurfaceColor) && alphaChannelChangesSurfaceColor) {
-            attribute.material.texture.status |= APITxtr_SurfacePattern;
-        }
-        bool alphaChannelChangesAmbientColor;
-        if (textureObj.Get ("alphaChannelChangesAmbientColor", alphaChannelChangesAmbientColor) && alphaChannelChangesAmbientColor) {
-            attribute.material.texture.status |= APITxtr_AmbientPattern;
-        }
-        bool alphaChannelChangesSpecularColor;
-        if (textureObj.Get ("alphaChannelChangesSpecularColor", alphaChannelChangesSpecularColor) && alphaChannelChangesSpecularColor) {
-            attribute.material.texture.status |= APITxtr_SpecularPattern;
-        }
-        bool alphaChannelChangesDiffuseColor;
-        if (textureObj.Get ("alphaChannelChangesDiffuseColor", alphaChannelChangesDiffuseColor) && alphaChannelChangesDiffuseColor) {
-            attribute.material.texture.status |= APITxtr_DiffusePattern;
+        // A flag given as false is cleared, so an overwritten surface can switch it off (#4463).
+        for (const auto& flag : SurfaceTextureFlags) {
+            bool value;
+            if (textureObj.Get (flag.first, value)) {
+                if (value) {
+                    attribute.material.texture.status |= flag.second;
+                } else {
+                    attribute.material.texture.status &= (short) ~flag.second;
+                }
+            }
         }
     }
 
     return {};
+}
+
+bool CreateSurfacesCommand::HasWrittenParametersCheck () const
+{
+    return true;
+}
+
+GS::Optional<GS::UniString> CreateSurfacesCommand::CheckWrittenParameters (const GS::ObjectState& parameters, const API_Guid& guid) const
+{
+    GS::ObjectState textureObj;
+    if (!parameters.Get ("texture", textureObj)) {
+        return GS::NoValue;
+    }
+
+    API_Attribute written = {};
+    written.header.typeID = API_MaterialID;
+    written.header.guid = guid;
+    if (ACAPI_Attribute_Get (&written) != NoError) {
+        return GS::UniString ("The surface was written, but it could not be read back to check its texture.");
+    }
+    const GS::UniString writtenName (written.material.texture.texName);
+    const short writtenStatus = written.material.texture.status;
+    DisposeAttribute (written);
+
+    GS::Array<GS::UniString> notKept;
+    GS::UniString textureName;
+    if (textureObj.Get ("name", textureName)) {
+        // Archicad may keep the name with the extension of the picture it found.
+        GS::UniString writtenLower = writtenName;
+        writtenLower.SetToLowerCase ();
+        GS::UniString askedLower = textureName;
+        askedLower.SetToLowerCase ();
+        const bool sameName = writtenLower == askedLower ||
+            (!askedLower.IsEmpty () && writtenLower.BeginsWith (GS::UniString (askedLower + ".")));
+        if (!sameName) {
+            notKept.Push (GS::UniString::Printf ("name (asked '%T', kept '%T')", textureName.ToPrintf (), writtenName.ToPrintf ()));
+        }
+    }
+    for (const auto& flag : SurfaceTextureFlags) {
+        bool value;
+        if (textureObj.Get (flag.first, value) && ((writtenStatus & flag.second) != 0) != value) {
+            notKept.Push (GS::UniString (flag.first));
+        }
+    }
+
+    if (notKept.IsEmpty ()) {
+        return GS::NoValue;
+    }
+    GS::UniString message ("Archicad did not keep these texture fields of the surface: ");
+    for (UIndex i = 0; i < notKept.GetSize (); ++i) {
+        if (i > 0) {
+            message += ", ";
+        }
+        message += notKept[i];
+    }
+    message += ".";
+    return message;
 }
 
 CreatePenTablesCommand::CreatePenTablesCommand () :
@@ -7866,48 +7518,7 @@ GS::Optional<GS::UniString> CreatePenTablesCommand::GetInputParametersSchema () 
             "penTableDataArray": {
                 "type": "array",
                 "description" : "Array of data to create new Pen Tables.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Pen Table.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Pen Table to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Pen Table to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Pen Table with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "isActiveForModel": {
-                            "type": "boolean",
-                            "description": "Make this the active Pen Table for the model window. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one."
-                        },
-                        "isActiveForLayout": {
-                            "type": "boolean",
-                            "description": "Make this the active Pen Table for layouts. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one."
-                        },
-                        "sourceAttributeId": {
-                            "description": "Identifier of the Pen Table whose 255 pens are used as the starting point, before the pens listed in the pens array are applied on top. Defaults to the Pen Table being overwritten itself (so unlisted pens keep their current color/width/description), or an arbitrary existing Pen Table in the project when creating a brand new one (or a plain black, 0.1 mm pen for all 255 if the project has no Pen Table at all yet).",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "pens": {
-                            "type": "array",
-                            "description": "The pens to set in the Pen Table, on top of the 255 pens copied from sourceAttributeId (or the current Pen Table, or an arbitrary existing one - see sourceAttributeId). Only list the pens you actually want to change.",
-                            "items": {
-                                "$ref": "#/PenData"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/PenTableCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -8375,40 +7986,7 @@ GS::Optional<GS::UniString> ModifyLayersCommand::GetInputParametersSchema () con
             "layers": {
                 "type": "array",
                 "description": "The layers to change. Only the given fields of a layer are changed; every other setting of it is kept.",
-                "items": {
-                    "type": "object",
-                    "description": "An existing layer and the settings to change.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Identifier of the existing Layer to change.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "New name. It must not be empty, and no other Layer may have it."
-                        },
-                        "isHidden": {
-                            "type": "boolean",
-                            "description": "Hide/Show."
-                        },
-                        "isLocked": {
-                            "type": "boolean",
-                            "description": "Lock/Unlock."
-                        },
-                        "isWireframe": {
-                            "type": "boolean",
-                            "description": "Force the model to wireframe."
-                        },
-                        "intersectionGroupNr": {
-                            "type": "integer",
-                            "description": "Intersection group. Elements on layers having the same group will be intersected."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId"
-                    ]
-                }
+                "items": { "$ref": "#/LayerModificationData" }
             }
         },
         "additionalProperties": false,
@@ -8535,201 +8113,7 @@ GS::Optional<GS::UniString> CreateProfilesCommand::GetInputParametersSchema () c
             "profileDataArray": {
                 "type": "array",
                 "description": "Array of data to create new Profiles.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create or modify a Profile. Its geometry (the cross-section shape) comes from sourceAttributeId (an existing Profile's geometry, copied), from newSkins (AC27+ only, caller-supplied polygon geometry), or both combined. When creating a brand-new Profile (overwriteExisting false, or true but no existing match), at least one of the two must be given. When overwriteExisting targets an existing Profile, both are optional - the existing Profile's own current geometry is preserved by default (e.g. to change only wallType, or to add newSkins on top of the unchanged existing shape). skinOverrides and newSkins' edgeOverrides target skins/edges by the identifiers/indices GetProfiles reports.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Profile to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Profile to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Profile with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "sourceAttributeId": {
-                            "description": "Identifier of an existing Profile whose geometry (cross-section shape) will be copied as the starting point. Optional if newSkins is given: omit it to build the Profile's geometry entirely from newSkins instead of copying anything (AC27+ only).",
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "wallType": {
-                            "type": "boolean",
-                            "description": "Profile available for walls. Defaults to the source Profile's value."
-                        },
-                        "beamType": {
-                            "type": "boolean",
-                            "description": "Profile available for beams. Defaults to the source Profile's value."
-                        },
-                        "coluType": {
-                            "type": "boolean",
-                            "description": "Profile available for columns. Defaults to the source Profile's value."
-                        },
-                        "handrailType": {
-                            "type": "boolean",
-                            "description": "Profile available for handrails. Defaults to the source Profile's value."
-                        },
-                        "otherGDLObjectType": {
-                            "type": "boolean",
-                            "description": "Profile available for other GDL based objects. Defaults to the source Profile's value."
-                        },
-                        "skinOverrides": {
-                            "type": "array",
-                            "description": "Modifications to apply to specific skins of the copied geometry, e.g. to change a skin's building material without rebuilding the profile's shape. Each skinId comes from a prior GetProfiles call's skins[].skinId on the source Profile (or, when overwriteExisting is true, on the Profile being overwritten).",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "skinId": {
-                                        "type": "string",
-                                        "description": "Identifies which skin to modify, from GetProfiles' skins[].skinId."
-                                    },
-                                    "buildingMaterialId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "surfaceId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "fillId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "contourPen": {
-                                        "type": "integer"
-                                    },
-                                    "contourLineTypeId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "isCore": {
-                                        "type": "boolean"
-                                    },
-                                    "isFinish": {
-                                        "type": "boolean"
-                                    },
-                                    "visibleCutEndLines": {
-                                        "type": "boolean"
-                                    },
-                                    "cutEndLinePen": {
-                                        "type": "integer"
-                                    },
-                                    "cutEndLineTypeId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "areaMethod": {
-                                        "$ref": "#/ProfileAreaMethod",
-                                        "description": "Sets the component area method of this skin (read it with GetProfiles' skins[].areaMethod). None removes it."
-                                    },
-                                    "edgeOverrides": {
-                                        "type": "array",
-                                        "description": "Modifications to specific edges of this skin, targeted by their position (0-based) in GetProfiles' skins[].edges.",
-                                        "items": {
-                                            "$ref": "#/ProfileEdgeOverride"
-                                        }
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "skinId"
-                                ]
-                            }
-                        },
-                        "moveVertices": {
-                            "type": "array",
-                            "description": "Moves vertices of the copied (or, when overwriting, the preserved existing) geometry in place, e.g. to change the height of a wall profile by moving its top band, without rebuilding its skins: the skins keep their skinIds, edges and edge settings, so the profileModifiers, the stretch zones and every edge flag are kept. Applied in order, after skinOverrides and before newSkins. Hotspots and fixed modifier anchors inside the region are moved too, and so is a stretch zone limit inside it: a vertical stretch zone limit (a height) when the region has no xMin/xMax, a horizontal one when it has no yMin/yMax.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "region": {
-                                        "type": "object",
-                                        "description": "Selects the vertices to move: those with xMin <= x <= xMax and yMin <= y <= yMax, in the coordinates GetProfiles reports in skins[].outlineCoords. Each omitted bound leaves that side open, so { \"yMin\": 2.5 } selects every vertex at or above 2.5. Omit region to move every vertex.",
-                                        "properties": {
-                                            "xMin": {
-                                                "type": "number"
-                                            },
-                                            "xMax": {
-                                                "type": "number"
-                                            },
-                                            "yMin": {
-                                                "type": "number"
-                                            },
-                                            "yMax": {
-                                                "type": "number"
-                                            }
-                                        },
-                                        "additionalProperties": false
-                                    },
-                                    "vector": {
-                                        "$ref": "#/Coordinate2D",
-                                        "description": "The displacement of the selected vertices."
-                                    },
-                                    "skinIds": {
-                                        "type": "array",
-                                        "description": "Moves only the vertices of these skins (GetProfiles' skins[].skinId). Omit to move the vertices of every skin.",
-                                        "items": {
-                                            "type": "string"
-                                        }
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "vector"
-                                ]
-                            }
-                        },
-                        "newSkins": {
-                            "type": "array",
-                            "description": "AC27+ only. Adds brand-new skins built from caller-supplied polygon geometry, instead of (or in addition to) whatever was copied from sourceAttributeId. Combine with sourceAttributeId to add skins to a copied Profile, or omit sourceAttributeId to build a Profile's geometry entirely from newSkins.",
-                            "items": {
-                                "$ref": "#/ProfileSkinData"
-                            }
-                        },
-                        "replaceSkins": {
-                            "type": "boolean",
-                            "description": "AC27+ only. When overwriteExisting targets an existing Profile, discard every one of its existing skins (and any sourceAttributeId geometry given alongside it) before applying newSkins, instead of adding newSkins on top of the preserved existing geometry. Use this to fully replace a Profile's cross-section with a caller-authored shape while keeping its guid and scalar fields (wallType etc.) - e.g. to sync a Profile's geometry from another project, where sourceAttributeId can't be used because it only resolves within the same file. Also discards any existing profileModifiers, since those are tied to the specific geometry being replaced. Ignored when creating a brand-new Profile (there is nothing to discard yet)."
-                        },)" // split: MSVC limits one string literal to 16380 characters
-                        R"(
-                        "openingReferenceLines": {
-                            "type": "array",
-                            "description": "Replaces every opening reference line of the Profile (Profile Editor, \"Opening Reference\"; read them with GetProfiles' openingReferenceLines) with these lines; an empty array removes them all, so doors and windows in walls with this Profile are placed by its bounding box again. Omit to keep the lines the copied or overwritten Profile has. A wall profile normally has two, one on each side. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates; the new lines take the pen and line type of the Profile's existing opening reference lines.",
-                            "items": {
-                                "$ref": "#/ProfileOpeningReferenceLine"
-                            }
-                        },
-                        "newProfileModifiers": {
-                            "type": "array",
-                            "description": "Adds offset modifiers (Profile Manager, Modifiers) to the Profile, read back with GetProfiles' profileModifiers. Applied after skinOverrides, moveVertices and newSkins, so edges and anchors refer to the final shape; their skinIds come from GetProfiles, so a Profile built from newSkins gets its modifiers in a second CreateProfiles call with overwriteExisting. A modifier's value is the distance its dimension measures on the shape: draw the shape so it measures the default value you want. Archicad has no function to delete one modifier: to remove modifiers, rebuild the Profile with replaceSkins (which drops them all) and add the ones to keep again.",
-                            "items": {
-                                "$ref": "#/ProfileModifierCreationData"
-                            }
-                        },
-                        "renameProfileModifiers": {
-                            "type": "array",
-                            "description": "Renames offset modifiers of the Profile. Applied before newProfileModifiers.",
-                            "items": {
-                                "$ref": "#/ProfileModifierRename"
-                            }
-                        },
-                        "stretchZones": {
-                            "$ref": "#/ProfileStretchZonesData"
-                        },
-                        "nominalSize": {
-                            "$ref": "#/ProfileNominalSize",
-                            "description": "Sets the nominal width and height lines of the Profile (Profile Editor; read them with GetProfiles' nominalSize) at these positions, replacing the ones it has. right must be greater than left and top greater than bottom. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates. Omit to keep the Profile's nominal size lines."
-                        },
-                        "addHotspots": {
-                            "type": "array",
-                            "description": "Adds hotspots to the Profile at these positions (Profile Editor; read them with GetProfiles' hotspots), in the final coordinates after skinOverrides, moveVertices and newSkins. The Profile's existing hotspots are kept: Archicad ties a hotspot on a skin vertex to that vertex, and the Archicad API cannot tie it again once removed, so hotspots cannot be removed or moved here. New hotspots take the settings of the Profile's first hotspot.",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name"
-                    ]
-                }
+                "items": { "$ref": "#/ProfileCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -9098,97 +8482,13 @@ GS::String CreateCompositesCommand::GetName () const
 
 GS::Optional<GS::UniString> CreateCompositesCommand::GetInputParametersSchema () const
 {
-    return R"SCHEMA({
+    return R"({
         "type": "object",
         "properties": {
             "compositeDataArray": {
                 "type": "array",
-                "description" : "Array of data to create Composites.",
-                "items": {
-                    "type": "object",
-                    "description": "Data to create a Composite.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Composite to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Composite to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Composite with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "useWith": {
-                            "type": "array",
-                            "description" : "Array of types the composite can used with. If omitted when overwriting an existing Composite, its current setting is kept.",
-                            "items": {
-                                "type": "string",
-                                "description": "Element type (Wall, Slab, Roof, or Shell)"
-                            }
-                        },
-                        "skins": {
-                            "type": "array",
-                            "description" : "Array of skin data. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current skins are kept.",
-                            "items" : {
-                                "type": "object",
-                                "description" : "Data to represent a skin.",
-                                "properties" : {
-                                    "type": {
-                                        "type": "string",
-                                        "description" : "Skin type (Core, Finish, or Other)"
-                                    },
-                                    "buildingMaterialId" : {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "framePen" : {
-                                        "type": "integer",
-                                        "description" : "Skin frame pen index."
-                                    },
-                                    "thickness" : {
-                                        "type": "number",
-                                        "description" : "Skin thickness (in meters)."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required" : [
-                                    "type",
-                                    "buildingMaterialId",
-                                    "framePen",
-                                    "thickness"
-                                ]
-                            }
-                        },
-                        "separators": {
-                            "type": "array",
-                            "description" : "Array of skin separator data. The number of items must be the number of skins plus one. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current separators are kept (only possible if the number of skins does not change).",
-                            "items" : {
-                                "type": "object",
-                                "description" : "Data to represent a skin separator.",
-                                "properties" : {
-                                    "lineTypeId": {
-                                        "$ref": "#/AttributeIdArrayItem"
-                                    },
-                                    "linePen" : {
-                                        "type": "integer",
-                                            "description" : "Separator line pen index."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required" : [
-                                    "lineTypeId",
-                                    "linePen"
-                                ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
-                }
+                "description": "Array of data to create Composites.",
+                "items": { "$ref": "#/CompositeCreationData" }
             },
             "overwriteExisting": {
                 "type": "boolean",
@@ -9196,10 +8496,10 @@ GS::Optional<GS::UniString> CreateCompositesCommand::GetInputParametersSchema ()
             }
         },
         "additionalProperties": false,
-        "required" : [
+        "required": [
             "compositeDataArray"
         ]
-    })SCHEMA";
+    })";
 }
 
 GS::Optional<GS::UniString> CreateCompositesCommand::GetRawResponseSchema () const
@@ -14896,6 +14196,61 @@ GS::ObjectState DuplicateAttributesCommand::Execute (const GS::ObjectState& para
     return response;
 }
 
+// The sizes of the profile a wall, or a segment of a beam or column, uses. Archicad has a built-in property for
+// each, with the same guid in every language (GetAllProperties lists them). GetProfileValuesOfElements and
+// SetProfileValuesOfElements name them by field.
+struct ProfileSizeProperty {
+    const char* field;
+    bool isHeight;
+    bool isStretch;
+    API_Guid propertyGuid;
+};
+
+static const GS::Array<ProfileSizeProperty>& GetProfileSizeProperties ()
+{
+    static const GS::Array<ProfileSizeProperty> sizeProperties {
+        { "width",         false, false, APIGuidFromString ("6D5B0B90-2266-40B6-8CDE-B2638101F78D") },
+        { "height",        true,  false, APIGuidFromString ("D1A91234-F6F1-45D9-966F-407A686062FB") },
+        { "nominalWidth",  false, false, APIGuidFromString ("98E721E3-372F-4D9E-85EC-2C763372CEBD") },
+        { "nominalHeight", true,  false, APIGuidFromString ("F7028EBA-7D6D-4475-A9B3-61470DF7FDDD") },
+        { "widthStretch",  false, true,  APIGuidFromString ("B6FB6EFE-ED97-4F4D-814B-D9FEC39E63FC") },
+        { "heightStretch", true,  true,  APIGuidFromString ("B9FFB90F-9C1A-4BC4-8A4E-5EE02A800513") }
+    };
+    return sizeProperties;
+}
+
+// Reads a property whose value is a single number; false when the element has no such value.
+static bool GetNumberProperty (const API_Guid& elemGuid, const API_Guid& propertyGuid, API_Property& property)
+{
+    return ACAPI_Element_GetPropertyValue (elemGuid, propertyGuid, property) == NoError &&
+        property.status == API_Property_HasValue &&
+        property.definition.collectionType == API_PropertySingleCollectionType &&
+        property.definition.valueType == API_PropertyRealValueType;
+}
+
+// The values of the profile modifiers of a wall, or of a segment of a beam or column, by the name of the modifier:
+// Archicad has a dynamic built-in property for each modifier name (as Element_Test of the DevKit uses them).
+static GS::HashTable<GS::UniString, API_Property> GetProfileModifierProperties (const API_Guid& profileOwner)
+{
+    GS::HashTable<GS::UniString, API_Property> modifierProperties;
+    GS::Array<API_PropertyDefinition> definitions;
+#ifdef ServerMainVers_2800
+    const API_PropertyDefinitionFilter filter = API_PropertyDefinitionFilter_BuiltIn;
+#else
+    const API_PropertyDefinitionFilter filter = API_PropertyDefinitionFilter_FundamentalBuiltIn;
+#endif
+    if (ACAPI_Element_GetPropertyDefinitions (profileOwner, filter, definitions) != NoError) {
+        return modifierProperties;
+    }
+    for (const API_PropertyDefinition& definition : definitions) {
+        API_Property property;
+        if (definition.definitionType == API_PropertyDynamicBuiltInDefinitionType && GetNumberProperty (profileOwner, definition.guid, property)) {
+            modifierProperties.Add (definition.name, property);
+        }
+    }
+    return modifierProperties;
+}
+
 // One item of GetProfileValuesOfElements (#2587): a profile as an element uses it, measured on
 // the element's stretched profile. The modifier names come from the profile attribute profileAttr;
 // segmentIndex is the beam or column segment, or -1 for a wall. Either profile may be null, not
@@ -14904,7 +14259,9 @@ GS::ObjectState DuplicateAttributesCommand::Execute (const GS::ObjectState& para
 // are then measured on the element's original (unstretched) profile, and modifiersIncludeStretch
 // says which one they come from. measuredOnProfileAttribute is set when Archicad returned no profile
 // of the element at all and originalProfile is the geometry of the profile attribute itself.
-static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretchedProfile, const ProfileVectorImage* originalProfile, const API_AttributeIndex& profileAttr, Int32 segmentIndex, bool measuredOnProfileAttribute = false)
+// None of these profiles is sure to have the values the element was given, so the sizes and the modifier values
+// are read from the built-in properties of profileOwner (the wall, or the segment) where it has them.
+static GS::ObjectState GetElementProfileValue (const API_Guid& profileOwner, const ProfileVectorImage* stretchedProfile, const ProfileVectorImage* originalProfile, const API_AttributeIndex& profileAttr, Int32 segmentIndex, bool measuredOnProfileAttribute = false)
 {
     const ProfileVectorImage& sizeProfile = stretchedProfile != nullptr ? *stretchedProfile : *originalProfile;
 
@@ -14917,9 +14274,21 @@ static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretch
         profile.Add ("profileId", *profileId);
     }
     const Box2DData bounds = sizeProfile.GetBuildingBounds ();
-    profile.Add ("width", bounds.xMax - bounds.xMin);
-    profile.Add ("height", bounds.yMax - bounds.yMin);
-    if (measuredOnProfileAttribute) {
+    for (const ProfileSizeProperty& size : GetProfileSizeProperties ()) {
+        API_Property property;
+        if (GetNumberProperty (profileOwner, size.propertyGuid, property)) {
+            profile.Add (size.field, property.value.singleVariant.variant.doubleValue);
+        }
+    }
+    const bool hasOwnWidth = profile.Contains ("width");
+    const bool hasOwnHeight = profile.Contains ("height");
+    if (!hasOwnWidth) {
+        profile.Add ("width", bounds.xMax - bounds.xMin);
+    }
+    if (!hasOwnHeight) {
+        profile.Add ("height", bounds.yMax - bounds.yMin);
+    }
+    if (measuredOnProfileAttribute && !(hasOwnWidth && hasOwnHeight)) {
         profile.Add ("measuredOnProfileAttribute", true);
     }
 
@@ -14935,7 +14304,8 @@ static GS::ObjectState GetElementProfileValue (const ProfileVectorImage* stretch
     const auto& modifiersList = profile.AddList<GS::ObjectState> ("profileModifiers");
     if (modifiersProfile != nullptr) {
         profile.Add ("modifiersIncludeStretch", modifiersProfile == stretchedProfile);
-        for (const GS::ObjectState& modifier : GetProfileModifiers (*modifiersProfile, hasDefs ? profileDefs.profile_vectorImageParameterNames : nullptr)) {
+        const GS::HashTable<GS::UniString, API_Property> modifierProperties = GetProfileModifierProperties (profileOwner);
+        for (const GS::ObjectState& modifier : GetProfileModifiers (*modifiersProfile, hasDefs ? profileDefs.profile_vectorImageParameterNames : nullptr, &modifierProperties)) {
             modifiersList (modifier);
         }
     }
@@ -15035,7 +14405,7 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                     continue;
                 }
                 if (memo.stretchedProfile != nullptr || memo.customOrigProfile != nullptr) {
-                    profiles.Push (GetElementProfileValue (memo.stretchedProfile, memo.customOrigProfile, element.wall.profileAttr, -1));
+                    profiles.Push (GetElementProfileValue (elementGuid, memo.stretchedProfile, memo.customOrigProfile, element.wall.profileAttr, -1));
                 }
             }
         } else {
@@ -15058,6 +14428,7 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                 }
                 const GSSize segmentIndex = static_cast<GSSize> (segmentProfile.segmentIndex);
                 API_AttributeIndex profileAttr = APIInvalidAttributeIndex;
+                API_Guid segmentGuid = APINULLGuid;
                 if (segmentIndex < nSegments) {
                     const API_AssemblySegmentData& segmentData = isBeam ? memo.beamSegments[segmentIndex].assemblySegmentData : memo.columnSegments[segmentIndex].assemblySegmentData;
                     // Only Profile segments get an item; Archicad may also return the cross section
@@ -15066,8 +14437,9 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                         continue;
                     }
                     profileAttr = segmentData.profileAttr;
+                    segmentGuid = isBeam ? memo.beamSegments[segmentIndex].head.guid : memo.columnSegments[segmentIndex].head.guid;
                 }
-                profiles.Push (GetElementProfileValue (segmentProfile.stretchedProfile, segmentProfile.customOrigProfile, profileAttr, static_cast<Int32> (segmentProfile.segmentIndex)));
+                profiles.Push (GetElementProfileValue (segmentGuid, segmentProfile.stretchedProfile, segmentProfile.customOrigProfile, profileAttr, static_cast<Int32> (segmentProfile.segmentIndex)));
             }
             // No segment profile came back, as for a single-segment Profile beam (#3085): Archicad may
             // keep that profile in the element's own customOrigProfile and stretchedProfile memos. They
@@ -15086,7 +14458,8 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                     const API_AttributeIndex profileAttr = isBeam
                         ? memo.beamSegments[profileSegment].assemblySegmentData.profileAttr
                         : memo.columnSegments[profileSegment].assemblySegmentData.profileAttr;
-                    profiles.Push (GetElementProfileValue (memo.stretchedProfile, memo.customOrigProfile, profileAttr, static_cast<Int32> (profileSegment)));
+                    const API_Guid segmentGuid = isBeam ? memo.beamSegments[profileSegment].head.guid : memo.columnSegments[profileSegment].head.guid;
+                    profiles.Push (GetElementProfileValue (segmentGuid, memo.stretchedProfile, memo.customOrigProfile, profileAttr, static_cast<Int32> (profileSegment)));
                 }
             }
             // The segment profiles are optional in the memo, and Archicad 29 returns none for some
@@ -15119,7 +14492,8 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
                     continue;
                 }
                 if (attributeDefs.profile_vectorImageItems != nullptr) {
-                    GS::ObjectState attributeItem = GetElementProfileValue (nullptr, attributeDefs.profile_vectorImageItems, segmentData.profileAttr, static_cast<Int32> (i), true);
+                    const API_Guid segmentGuid = isBeam ? memo.beamSegments[i].head.guid : memo.columnSegments[i].head.guid;
+                    GS::ObjectState attributeItem = GetElementProfileValue (segmentGuid, nullptr, attributeDefs.profile_vectorImageItems, segmentData.profileAttr, static_cast<Int32> (i), true);
                     if (itemIndex != MaxUIndex) {
                         profiles[itemIndex] = attributeItem;
                     } else {
@@ -15138,6 +14512,428 @@ GS::ObjectState GetProfileValuesOfElementsCommand::Execute (const GS::ObjectStat
         }
         profileValuesOfElements (result);
     }
+
+    return response;
+}
+
+// The profile of a wall, or of a segment of a beam or column, that SetProfileValuesOfElements changes: the element
+// that has its properties, and the profile attribute.
+struct ElementProfileOwner {
+    API_Guid guid = APINULLGuid;
+    API_AttributeIndex profileAttr = APIInvalidAttributeIndex;
+};
+
+template <typename SegmentType>
+static GSErrCode FindProfileSegment (const SegmentType* segments, const GS::Optional<Int32>& segmentIndex, ElementProfileOwner& owner, GS::UniString& error)
+{
+    const Int32 nSegments = segments == nullptr ? 0 : static_cast<Int32> (BMGetPtrSize (reinterpret_cast<GSConstPtr> (segments)) / sizeof (SegmentType));
+    if (segmentIndex.HasValue () && (segmentIndex.Get () < 0 || segmentIndex.Get () >= nSegments)) {
+        error = GS::UniString::Printf ("The element has no segment %d.", (int) segmentIndex.Get ());
+        return APIERR_BADINDEX;
+    }
+    for (Int32 i = 0; i < nSegments; ++i) {
+        const API_AssemblySegmentData& segmentData = segments[i].assemblySegmentData;
+        if (segmentData.modelElemStructureType != API_ProfileStructure || (segmentIndex.HasValue () && segmentIndex.Get () != i)) {
+            continue;
+        }
+        if (owner.guid != APINULLGuid) {
+            error = "More than one segment of the element has a custom profile, so segmentIndex is needed.";
+            return APIERR_BADPARS;
+        }
+        owner.guid = segments[i].head.guid;
+        owner.profileAttr = segmentData.profileAttr;
+    }
+    return NoError;
+}
+
+static GSErrCode FindElementProfileOwner (const API_Guid& elemGuid, const GS::Optional<Int32>& segmentIndex, API_Element& element, ElementProfileOwner& owner, GS::UniString& error)
+{
+    element = {};
+    element.header.guid = elemGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        error = "Failed to get the element.";
+        return err;
+    }
+    const API_ElemTypeID typeId = GetElemTypeId (element.header);
+    if (typeId == API_WallID) {
+        if (segmentIndex.HasValue ()) {
+            error = "A wall has no segments, so segmentIndex cannot be given.";
+            return APIERR_BADPARS;
+        }
+        if (element.wall.modelElemStructureType == API_ProfileStructure) {
+            owner.guid = elemGuid;
+            owner.profileAttr = element.wall.profileAttr;
+        }
+    } else if (typeId == API_BeamID || typeId == API_ColumnID) {
+        API_ElementMemo memo = {};
+        const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+        err = ACAPI_Element_GetMemo (elemGuid, &memo, typeId == API_BeamID ? APIMemoMask_BeamSegment : APIMemoMask_ColumnSegment);
+        if (err != NoError) {
+            error = "Failed to get the segments of the element.";
+            return err;
+        }
+        err = typeId == API_BeamID
+            ? FindProfileSegment (memo.beamSegments, segmentIndex, owner, error)
+            : FindProfileSegment (memo.columnSegments, segmentIndex, owner, error);
+        if (err != NoError) {
+            return err;
+        }
+    } else {
+        error = "Not a wall, beam or column.";
+        return APIERR_BADELEMENTTYPE;
+    }
+    if (owner.guid == APINULLGuid) {
+        error = segmentIndex.HasValue () ? "The segment has no custom profile." : "The element has no custom profile.";
+        return APIERR_BADPARS;
+    }
+    return NoError;
+}
+
+// The value the profile attribute itself has for a modifier: what an element without a value of its own shows.
+static GS::Optional<double> GetProfileModifierValueOfAttribute (const API_AttributeIndex& profileAttr, const GS::UniString& name)
+{
+    API_AttributeDefExt profileDefs = {};
+    if (!IsPositiveAttributeIndex (profileAttr) || ACAPI_Attribute_GetDefExt (API_ProfileID, profileAttr, &profileDefs) != NoError) {
+        return GS::NoValue;
+    }
+    GS::Optional<double> value;
+    if (profileDefs.profile_vectorImageItems != nullptr && profileDefs.profile_vectorImageParameterNames != nullptr) {
+        profileDefs.profile_vectorImageParameterNames->Enumerate ([&] (const PVI::ProfileParameterId& id, const GS::UniString& parameterName) {
+            if (parameterName == name) {
+                value = ProfileVectorImageOperations::CalculateParameterValue (*profileDefs.profile_vectorImageItems, id);
+            }
+        });
+    }
+    ACAPI_DisposeAttrDefsHdlsExt (&profileDefs);
+    return value;
+}
+
+// One value SetProfileValuesOfElements writes.
+struct ProfileValueChange {
+    GS::UniString name;             // of the modifier, or the field of the size
+    API_Property property;          // as it was before the change
+    bool reset = false;
+    GS::Optional<double> expected;  // none for a reset whose profile value cannot be measured
+};
+
+static GSErrCode AddProfileValueChange (const API_Guid& owner, const GS::UniString& name, const API_Property* property, bool reset, const GS::Optional<double>& expected, GS::Array<ProfileValueChange>& changes, GS::UniString& error)
+{
+    if (property == nullptr) {
+        error = GS::UniString::Printf ("The profile of the element has no '%T' to set.", name.ToPrintf ());
+        return APIERR_BADPARS;
+    }
+    if (!ACAPI_Element_IsPropertyDefinitionValueEditable (owner, property->definition.guid)) {
+        error = GS::UniString::Printf ("Archicad does not let '%T' of the element be changed.", name.ToPrintf ());
+        return APIERR_READONLY;
+    }
+    ProfileValueChange change;
+    change.name = name;
+    change.property = *property;
+    change.reset = reset;
+    change.expected = expected;
+    changes.Push (change);
+    return NoError;
+}
+
+// Reads the profileModifiers and sizes of an item into changes, the modifiers first: they also change the sizes.
+static GSErrCode CollectProfileValueChanges (const GS::ObjectState& item, const ElementProfileOwner& owner, GS::Array<ProfileValueChange>& changes, GS::UniString& error)
+{
+    GS::Array<GS::ObjectState> modifiers;
+    if (item.Get ("profileModifiers", modifiers) && !modifiers.IsEmpty ()) {
+        const GS::HashTable<GS::UniString, API_Property> modifierProperties = GetProfileModifierProperties (owner.guid);
+        GS::HashSet<GS::UniString> names;
+        for (const GS::ObjectState& modifier : modifiers) {
+            GS::UniString name;
+            modifier.Get ("name", name);
+            if (!names.Add (name)) {
+                error = GS::UniString::Printf ("The modifier '%T' is given more than once.", name.ToPrintf ());
+                return APIERR_BADPARS;
+            }
+            double value = 0.0;
+            bool reset = false;
+            modifier.Get ("reset", reset);
+            const bool hasValue = modifier.Get ("value", value);
+            if (hasValue == reset) {
+                error = GS::UniString::Printf ("The modifier '%T' needs either a value or reset: true.", name.ToPrintf ());
+                return APIERR_BADPARS;
+            }
+            const API_Property* property = nullptr;
+            modifierProperties.Get (name, &property);
+            const GS::Optional<double> expected = reset ? GetProfileModifierValueOfAttribute (owner.profileAttr, name) : GS::Optional<double> (value);
+            const GSErrCode err = AddProfileValueChange (owner.guid, name, property, reset, expected, changes, error);
+            if (err != NoError) {
+                return err;
+            }
+        }
+    }
+
+    bool hasWidth = false;
+    bool hasHeight = false;
+    for (const ProfileSizeProperty& size : GetProfileSizeProperties ()) {
+        double value = 0.0;
+        if (!item.Get (size.field, value)) {
+            continue;
+        }
+        bool& isGiven = size.isHeight ? hasHeight : hasWidth;
+        if (isGiven) {
+            error = size.isHeight
+                ? "Give only one of height, nominalHeight and heightStretch: each of them sets the others."
+                : "Give only one of width, nominalWidth and widthStretch: each of them sets the others.";
+            return APIERR_BADPARS;
+        }
+        isGiven = true;
+        if (value < 0.0 || (value == 0.0 && !size.isStretch)) {
+            error = GS::UniString::Printf ("%s must be a positive number.", size.field);
+            return APIERR_BADPARS;
+        }
+        API_Property property;
+        const bool hasProperty = GetNumberProperty (owner.guid, size.propertyGuid, property);
+        const GSErrCode err = AddProfileValueChange (owner.guid, size.field, hasProperty ? &property : nullptr, false, value, changes, error);
+        if (err != NoError) {
+            return err;
+        }
+    }
+    if (changes.IsEmpty ()) {
+        error = "No profile value is given.";
+        return APIERR_BADPARS;
+    }
+    return NoError;
+}
+
+static constexpr double ProfileValueTolerance = 0.00001;    // meters
+
+// Archicad gives no error for a value the profile cannot take: it keeps the old one, or another. Returns the
+// first change the element does not have, or an empty string.
+static GS::UniString DescribeProfileValueNotKept (const API_Guid& owner, const GS::Array<ProfileValueChange>& changes)
+{
+    for (const ProfileValueChange& change : changes) {
+        API_Property property;
+        if (!GetNumberProperty (owner, change.property.definition.guid, property)) {
+            return GS::UniString::Printf ("Archicad gives no value for '%T' after the change.", change.name.ToPrintf ());
+        }
+        const double value = property.value.singleVariant.variant.doubleValue;
+        if (change.expected.HasValue () && fabs (value - change.expected.Get ()) > ProfileValueTolerance) {
+            return GS::UniString::Printf ("Archicad did not keep '%T': it is %.5f instead of %.5f.", change.name.ToPrintf (), value, change.expected.Get ());
+        }
+    }
+    return {};
+}
+
+// The profile values of the element as they are now, to put them back: the modifiers that change, then the stretch
+// of both directions, which with the modifiers gives all sizes.
+static GS::Array<API_Property> GetProfileValuesToRestore (const API_Guid& owner, const GS::Array<ProfileValueChange>& changes)
+{
+    GS::Array<API_Property> properties;
+    for (const ProfileValueChange& change : changes) {
+        if (change.property.definition.definitionType == API_PropertyDynamicBuiltInDefinitionType) {
+            properties.Push (change.property);
+        }
+    }
+    for (const ProfileSizeProperty& size : GetProfileSizeProperties ()) {
+        API_Property property;
+        if (size.isStretch && GetNumberProperty (owner, size.propertyGuid, property) && ACAPI_Element_IsPropertyDefinitionValueEditable (owner, size.propertyGuid)) {
+            property.isDefault = false;
+            properties.Push (property);
+        }
+    }
+    return properties;
+}
+
+static bool RestoreProfileValues (const API_Guid& owner, const GS::Array<API_Property>& properties)
+{
+    if (ACAPI_Element_SetProperties (owner, properties) != NoError) {
+        return false;
+    }
+    for (const API_Property& before : properties) {
+        API_Property property;
+        if (!GetNumberProperty (owner, before.definition.guid, property) ||
+            fabs (property.value.singleVariant.variant.doubleValue - before.value.singleVariant.variant.doubleValue) > ProfileValueTolerance) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static GS::ObjectState SetProfileValuesOfElement (const GS::ObjectState& item, const API_Guid& elemGuid)
+{
+    GS::Optional<Int32> segmentIndex;
+    Int32 index = 0;
+    if (item.Get ("segmentIndex", index)) {
+        segmentIndex = index;
+    }
+
+    API_Element element = {};
+    ElementProfileOwner owner;
+    GS::Array<ProfileValueChange> changes;
+    GS::UniString error;
+    GSErrCode err = FindElementProfileOwner (elemGuid, segmentIndex, element, owner, error);
+    if (err == NoError) {
+        err = CollectProfileValueChanges (item, owner, changes, error);
+    }
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, err == APIERR_READONLY ? AddElementEditRefusal (error, err, element.header) : error);
+    }
+
+    const GS::Array<API_Property> before = GetProfileValuesToRestore (owner.guid, changes);
+    GS::Array<API_Property> properties;
+    for (const ProfileValueChange& change : changes) {
+        API_Property property = change.property;
+        property.isDefault = change.reset;
+        if (!change.reset) {
+            property.value.singleVariant.variant.doubleValue = change.expected.Get ();
+        }
+        properties.Push (property);
+    }
+    err = ACAPI_Element_SetProperties (owner.guid, properties);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to set the profile values of the element.", err, element.header));
+    }
+
+    const GS::UniString notKept = DescribeProfileValueNotKept (owner.guid, changes);
+    if (!notKept.IsEmpty ()) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDPAR, notKept + (RestoreProfileValues (owner.guid, before)
+            ? " The profile values of the element were put back."
+            : " The earlier profile values of the element could not be put back; undo the command in Archicad."));
+    }
+    return CreateSuccessfulExecutionResult ();
+}
+
+SetProfileValuesOfElementsCommand::SetProfileValuesOfElementsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String SetProfileValuesOfElementsCommand::GetName () const
+{
+    return "SetProfileValuesOfElements";
+}
+
+GS::Optional<GS::UniString> SetProfileValuesOfElementsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elementsWithProfileValues": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "elementId": {
+                            "$ref": "#/ElementId",
+                            "description": "The wall, beam or column."
+                        },
+                        "segmentIndex": {
+                            "type": "integer",
+                            "description": "The segment of the beam or column, as GetProfileValuesOfElements gives it. Needed when more than one segment has a custom profile. Not for a wall."
+                        },
+                        "profileModifiers": {
+                            "type": "array",
+                            "description": "The offset modifiers to change.",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "description": "The name of the modifier in the profile, as GetProfileValuesOfElements gives it."
+                                    },
+                                    "value": {
+                                        "type": "number",
+                                        "description": "The new value, in meters."
+                                    },
+                                    "reset": {
+                                        "type": "boolean",
+                                        "description": "With true instead of a value, the element loses its own value and follows the profile again."
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        },
+                        "width": {
+                            "type": "number",
+                            "description": "The total width of the profile, as GetProfileValuesOfElements gives it. Give at most one of width, nominalWidth and widthStretch, as each of them sets the others."
+                        },
+                        "height": {
+                            "type": "number",
+                            "description": "The total height of the profile, as GetProfileValuesOfElements gives it. Give at most one of height, nominalHeight and heightStretch, as each of them sets the others."
+                        },
+                        "nominalWidth": {
+                            "type": "number",
+                            "description": "The nominal width of the profile."
+                        },
+                        "nominalHeight": {
+                            "type": "number",
+                            "description": "The nominal height of the profile."
+                        },
+                        "widthStretch": {
+                            "type": "number",
+                            "description": "The width of the horizontal stretch zone of the profile."
+                        },
+                        "heightStretch": {
+                            "type": "number",
+                            "description": "The height of the vertical stretch zone of the profile."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "elementId"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementsWithProfileValues"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> SetProfileValuesOfElementsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "executionResults": {
+                "$ref": "#/ExecutionResults"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "executionResults"
+        ]
+    })";
+}
+
+GS::ObjectState SetProfileValuesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> elementsWithProfileValues;
+    if (!parameters.Get ("elementsWithProfileValues", elementsWithProfileValues)) {
+        return CreateErrorResponse (APIERR_BADPARS, "Invalid or missing 'elementsWithProfileValues' parameter.");
+    }
+
+    GS::ObjectState response;
+    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+
+    ElementChangeReporter changeReporter;
+    changeReporter.AddElementIdsOf (elementsWithProfileValues);
+
+    ACAPI_CallUndoableCommand ("Set Profile Values Of Elements", [&] () -> GSErrCode {
+        for (const GS::ObjectState& item : elementsWithProfileValues) {
+            const GS::ObjectState* elementId = item.Get ("elementId");
+            if (elementId == nullptr) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Missing 'elementId' parameter."));
+                continue;
+            }
+            const GS::ObjectState result = SetProfileValuesOfElement (item, GetGuidFromObjectState (*elementId));
+            changeReporter.MarkChangedIfSucceeded (item, result);
+            executionResults (result);
+        }
+        return NoError;
+    });
+    changeReporter.Report ();
 
     return response;
 }

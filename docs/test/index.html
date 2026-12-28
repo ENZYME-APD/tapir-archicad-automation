@@ -178,11 +178,12 @@
                     <div class="ui-win-body">
                         <div class="ui-row"><span>Next automatic pass in 12 min 40 s</span><span>&#9744; Pause automatic testing</span></div>
                         <span class="muted">Tapir in Archicad: AC29: your Tapir 2.1.0 &nbsp;|&nbsp; AC30: your Tapir 2.1.0</span>
-                        <div class="ui-table">
-                            <span class="head">PR</span><span class="head">Title</span><span class="head">Branch</span><span class="head">Checks</span><span class="head">Builds</span><span class="head">Last</span>
-                            <span class="sel">#1088</span><span class="sel">ModifyStairs keeps the direction it was given</span><span class="sel">claude/issue-1080-stairs</span><span class="sel">12</span><span class="sel">AC29, AC30</span><span class="sel">AC29 PASS 12/12; AC30 PASS 12/12</span>
-                            <span>#1093</span><span>Zone stamps in CreateZones</span><span>claude/issue-1091-zones</span><span>8</span><span>AC29, AC30</span><span>AC30 FAIL 7/8</span>
-                            <span class="off">#1097</span><span class="off">Grasshopper: Railings component</span><span class="off">claude/issue-1095-railings</span><span class="off">4</span><span class="off">AC30</span><span class="off">-</span>
+                        <div class="ui-row"><span>Find: ______________</span><span>Label: All labels &#9662;</span><span>State: All states &#9662;</span><span>All 3 shown</span></div>
+                        <div class="ui-table c7">
+                            <span class="head">PR</span><span class="head">Title</span><span class="head">Labels</span><span class="head">Branch</span><span class="head">Checks</span><span class="head">Builds</span><span class="head">Last</span>
+                            <span class="sel">#1088</span><span class="sel">ModifyStairs keeps the direction it was given</span><span class="sel">needs-test</span><span class="sel">own</span><span class="sel">12</span><span class="sel">AC29, AC30</span><span class="sel">AC29 PASS 12/12; AC30 PASS 12/12</span>
+                            <span>#1093</span><span>Zone stamps in CreateZones</span><span>needs-test</span><span>own</span><span>8</span><span>AC29, AC30</span><span>AC30 FAIL 7/8</span>
+                            <span class="off">#1097</span><span class="off">Grasshopper: Railings component</span><span class="off">-</span><span class="off">somebody fork</span><span class="off">4</span><span class="off">AC30</span><span class="off">-</span>
                         </div>
                         <div class="ui-row">
                             <div class="ui-buttons"><span class="primary">Test selected</span><span>Test everything due</span><span>Refresh</span><span>Open on GitHub</span><span>Put my add-on back</span></div>
@@ -199,6 +200,7 @@
                     <h3 data-i18n>The list and the buttons</h3>
                     <ul>
                         <li data-i18n><strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can't test; that's fine.</li>
+                        <li data-i18n><strong>Find, Label and State</strong> above the list shorten it to what you are looking for, for example what is <em>Ready to test</em>. They only change what you see: automatic testing tests the rest too. <em>Reset filters</em> shows everything again.</li>
                         <li data-i18n><strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.</li>
                         <li data-i18n><strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.</li>
                         <li data-i18n><strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.</li>

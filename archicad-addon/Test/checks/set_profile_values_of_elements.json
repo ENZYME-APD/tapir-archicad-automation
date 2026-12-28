@@ -1,0 +1,1220 @@
+{
+  "title": "SetProfileValuesOfElements sets the modifiers and sizes of the profile of a wall, a beam or column segment, and GetProfileValuesOfElements reads them back (#2587)",
+  "minTapir": "3.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a building material",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": {
+        "attributeType": "BuildingMaterial"
+      },
+      "save": {
+        "bm": "attributes[0].attributeId.guid"
+      }
+    },
+    {
+      "id": "a 0.3 x 0.5 Profile for walls, beams and columns",
+      "command": "CreateProfiles",
+      "creates": false,
+      "params": {
+        "profileDataArray": [
+          {
+            "name": "TapirCheck Profile set values",
+            "wallType": true,
+            "beamType": true,
+            "coluType": true,
+            "handrailType": false,
+            "otherGDLObjectType": false,
+            "newSkins": [
+              {
+                "contours": [
+                  {
+                    "polygonCoordinates": [
+                      {
+                        "x": 0.0,
+                        "y": 0.0
+                      },
+                      {
+                        "x": 0.3,
+                        "y": 0.0
+                      },
+                      {
+                        "x": 0.3,
+                        "y": 0.5
+                      },
+                      {
+                        "x": 0.0,
+                        "y": 0.5
+                      }
+                    ]
+                  }
+                ],
+                "buildingMaterialId": {
+                  "attributeId": {
+                    "guid": "${bm}"
+                  }
+                },
+                "contourPen": 4,
+                "isCore": true,
+                "isFinish": false
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "p": "attributeIds[0].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].error",
+          "exists": false,
+          "name": "profile created"
+        }
+      ]
+    },
+    {
+      "id": "the skin of the profile",
+      "command": "GetProfiles",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          {
+            "attributeId": {
+              "guid": "${p}"
+            }
+          }
+        ],
+        "fields": [
+          "skins"
+        ]
+      },
+      "save": {
+        "skin": "profiles[0].skins[0].skinId"
+      }
+    },
+    {
+      "id": "a modifier 'Offset' of 0.1 on the right side, and stretch zones both ways",
+      "command": "CreateProfiles",
+      "creates": false,
+      "params": {
+        "overwriteExisting": true,
+        "profileDataArray": [
+          {
+            "attributeId": {
+              "guid": "${p}"
+            },
+            "name": "TapirCheck Profile set values",
+            "newProfileModifiers": [
+              {
+                "name": "Offset",
+                "edges": [
+                  {
+                    "skinId": "${skin}",
+                    "edgeIndex": 2
+                  }
+                ],
+                "begin": {
+                  "type": "Fixed",
+                  "position": {
+                    "x": 0.2,
+                    "y": 0.0
+                  }
+                },
+                "end": {
+                  "type": "Edge",
+                  "skinId": "${skin}",
+                  "edgeIndex": 2
+                },
+                "projectionAngle": 0.0
+              }
+            ],
+            "stretchZones": {
+              "horizontal": {
+                "min": 0.05,
+                "max": 0.15
+              },
+              "vertical": {
+                "min": 0.2,
+                "max": 0.3
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].error",
+          "exists": false,
+          "name": "modifier and stretch zones added"
+        }
+      ]
+    },
+    {
+      "id": "two Profile walls and a Basic one",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 720.0,
+              "y": 700.0
+            },
+            "endCoordinate": {
+              "x": 724.0,
+              "y": 700.0
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "structureType": "Profile",
+            "profileId": {
+              "guid": "${p}"
+            }
+          },
+          {
+            "begCoordinate": {
+              "x": 720.0,
+              "y": 703.0
+            },
+            "endCoordinate": {
+              "x": 724.0,
+              "y": 703.0
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "structureType": "Profile",
+            "profileId": {
+              "guid": "${p}"
+            }
+          },
+          {
+            "begCoordinate": {
+              "x": 720.0,
+              "y": 706.0
+            },
+            "endCoordinate": {
+              "x": 724.0,
+              "y": 706.0
+            },
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "height": 2.5,
+            "structureType": "Basic",
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "w1": "elements[0].elementId.guid",
+        "w2": "elements[1].elementId.guid",
+        "basic": "elements[2].elementId.guid"
+      }
+    },
+    {
+      "id": "a beam of one segment and one of two",
+      "command": "CreateBeams",
+      "params": {
+        "beamsData": [
+          {
+            "begCoordinate": {
+              "x": 720.0,
+              "y": 710.0
+            },
+            "endCoordinate": {
+              "x": 724.0,
+              "y": 710.0
+            },
+            "floorIndex": 0,
+            "zCoordinate": 3.0,
+            "profileId": {
+              "guid": "${p}"
+            }
+          },
+          {
+            "begCoordinate": {
+              "x": 720.0,
+              "y": 713.0
+            },
+            "endCoordinate": {
+              "x": 724.0,
+              "y": 713.0
+            },
+            "floorIndex": 0,
+            "zCoordinate": 3.0,
+            "segmentCount": 2,
+            "profileId": {
+              "guid": "${p}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "b1": "elements[0].elementId.guid",
+        "b2": "elements[1].elementId.guid"
+      }
+    },
+    {
+      "id": "a column",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": {
+              "x": 730.0,
+              "y": 700.0,
+              "z": 0.0
+            },
+            "floorIndex": 0,
+            "height": 2.5,
+            "profileId": {
+              "guid": "${p}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "c1": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "give every profile the same start: modifier 0.1, 0.3 wide, 0.5 high",
+      "command": "SetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithProfileValues": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.1
+              }
+            ],
+            "width": 0.3,
+            "height": 0.5
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.1
+              }
+            ],
+            "width": 0.3,
+            "height": 0.5
+          },
+          {
+            "elementId": {
+              "guid": "${b1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.1
+              }
+            ],
+            "width": 0.3,
+            "height": 0.5
+          },
+          {
+            "elementId": {
+              "guid": "${c1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.1
+              }
+            ],
+            "width": 0.3,
+            "height": 0.5
+          },
+          {
+            "elementId": {
+              "guid": "${b2}"
+            },
+            "segmentIndex": 0,
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.1
+              }
+            ],
+            "width": 0.3,
+            "height": 0.5
+          },
+          {
+            "elementId": {
+              "guid": "${b2}"
+            },
+            "segmentIndex": 1,
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.1
+              }
+            ],
+            "width": 0.3,
+            "height": 0.5
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[3].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[4].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[5].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "read the start",
+      "command": "GetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${b1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${b2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${c1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "profileValuesOfElements[0].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "wall: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "wall: width"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "wall: height"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "other wall: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "other wall: width"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "other wall: height"
+        },
+        {
+          "path": "profileValuesOfElements[2].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "beam: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[2].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "beam: width"
+        },
+        {
+          "path": "profileValuesOfElements[2].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "beam: height"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "two-segment beam, segment 0: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "two-segment beam, segment 0: width"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "two-segment beam, segment 0: height"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[1].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "two-segment beam, segment 1: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[1].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "two-segment beam, segment 1: width"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[1].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "two-segment beam, segment 1: height"
+        },
+        {
+          "path": "profileValuesOfElements[4].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "column: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[4].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "column: width"
+        },
+        {
+          "path": "profileValuesOfElements[4].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "column: height"
+        },
+        {
+          "path": "profileValuesOfElements[2].profiles[0].measuredOnProfileAttribute",
+          "exists": false,
+          "name": "the beam's own size is read"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].nominalWidth",
+          "approx": 0.3,
+          "tol": 0.0005
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].nominalHeight",
+          "approx": 0.5,
+          "tol": 0.0005
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].widthStretch",
+          "approx": 0.1,
+          "tol": 0.0005
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].heightStretch",
+          "approx": 0.1,
+          "tol": 0.0005
+        }
+      ]
+    },
+    {
+      "id": "3D size at the start",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${b1}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "w1a": "boundingBoxes3D[0].boundingBox3D.yMin",
+        "w1b": "boundingBoxes3D[0].boundingBox3D.yMax",
+        "b1a": "boundingBoxes3D[1].boundingBox3D.yMin",
+        "b1b": "boundingBoxes3D[1].boundingBox3D.yMax"
+      }
+    },
+    {
+      "id": "set modifiers, total, nominal and stretch zone sizes",
+      "command": "SetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithProfileValues": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.25
+              }
+            ]
+          },
+          {
+            "elementId": {
+              "guid": "${b1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.2
+              }
+            ],
+            "height": 0.7
+          },
+          {
+            "elementId": {
+              "guid": "${b2}"
+            },
+            "segmentIndex": 1,
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.2
+              }
+            ]
+          },
+          {
+            "elementId": {
+              "guid": "${c1}"
+            },
+            "nominalWidth": 0.6,
+            "heightStretch": 0.3
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true
+        },
+        {
+          "path": "executionResults[3].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "read them back",
+      "command": "GetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${b1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${b2}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${c1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "profileValuesOfElements[0].profiles[0].profileModifiers[0].value",
+          "approx": 0.25,
+          "tol": 0.0005,
+          "name": "wall: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].width",
+          "approx": 0.45,
+          "tol": 0.0005,
+          "name": "wall: width"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "wall: height"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "the other wall is unchanged: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "the other wall is unchanged: width"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "the other wall is unchanged: height"
+        },
+        {
+          "path": "profileValuesOfElements[2].profiles[0].profileModifiers[0].value",
+          "approx": 0.2,
+          "tol": 0.0005,
+          "name": "beam: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[2].profiles[0].width",
+          "approx": 0.4,
+          "tol": 0.0005,
+          "name": "beam: width"
+        },
+        {
+          "path": "profileValuesOfElements[2].profiles[0].height",
+          "approx": 0.7,
+          "tol": 0.0005,
+          "name": "beam: height"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "the other segment is unchanged: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "the other segment is unchanged: width"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "the other segment is unchanged: height"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[1].profileModifiers[0].value",
+          "approx": 0.2,
+          "tol": 0.0005,
+          "name": "segment 1: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[1].width",
+          "approx": 0.4,
+          "tol": 0.0005,
+          "name": "segment 1: width"
+        },
+        {
+          "path": "profileValuesOfElements[3].profiles[1].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "segment 1: height"
+        },
+        {
+          "path": "profileValuesOfElements[4].profiles[0].nominalWidth",
+          "approx": 0.6,
+          "tol": 0.0005,
+          "name": "column: nominal width"
+        },
+        {
+          "path": "profileValuesOfElements[4].profiles[0].height",
+          "approx": 0.7,
+          "tol": 0.0005,
+          "name": "column: height"
+        },
+        {
+          "path": "profileValuesOfElements[4].profiles[0].heightStretch",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "column: height stretch"
+        },
+        {
+          "path": "profileValuesOfElements[4].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "column: modifier unchanged"
+        }
+      ]
+    },
+    {
+      "id": "3D size after the change",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${b1}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "w2a": "boundingBoxes3D[0].boundingBox3D.yMin",
+        "w2b": "boundingBoxes3D[0].boundingBox3D.yMax",
+        "b2a": "boundingBoxes3D[1].boundingBox3D.yMin",
+        "b2b": "boundingBoxes3D[1].boundingBox3D.yMax"
+      },
+      "expect": [
+        {
+          "expr": "(${w2b} - ${w2a}) - (${w1b} - ${w1a})",
+          "approx": 0.15,
+          "tol": 0.001,
+          "name": "the wall is 0.15 wider in 3D"
+        },
+        {
+          "expr": "(${b2b} - ${b2a}) - (${b1b} - ${b1a})",
+          "approx": 0.1,
+          "tol": 0.001,
+          "name": "the beam is 0.1 wider in 3D"
+        }
+      ]
+    },
+    {
+      "id": "a width the profile cannot be stretched to, with a modifier it can take",
+      "command": "SetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithProfileValues": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "value": 0.15
+              }
+            ],
+            "width": 0.01
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "both have their earlier values",
+      "command": "GetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "profileValuesOfElements[0].profiles[0].profileModifiers[0].value",
+          "approx": 0.25,
+          "tol": 0.0005,
+          "name": "wall: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].width",
+          "approx": 0.45,
+          "tol": 0.0005,
+          "name": "wall: width"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "wall: height"
+        }
+      ]
+    },
+    {
+      "id": "reset the modifier, back to 0.3 wide",
+      "command": "SetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithProfileValues": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset",
+                "reset": true
+              }
+            ],
+            "width": 0.3
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the wall follows the profile again",
+      "command": "GetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "profileValuesOfElements[0].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "wall: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "wall: width"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "wall: height"
+        }
+      ]
+    },
+    {
+      "id": "refused items",
+      "command": "SetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithProfileValues": [
+          {
+            "elementId": {
+              "guid": "${basic}"
+            },
+            "width": 0.4
+          },
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "No such modifier",
+                "value": 0.2
+              }
+            ]
+          },
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "width": 0.4,
+            "nominalWidth": 0.4
+          },
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "profileModifiers": [
+              {
+                "name": "Offset"
+              }
+            ]
+          },
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "segmentIndex": 0,
+            "width": 0.4
+          },
+          {
+            "elementId": {
+              "guid": "${b2}"
+            },
+            "width": 0.4
+          },
+          {
+            "elementId": {
+              "guid": "${b2}"
+            },
+            "segmentIndex": 2,
+            "width": 0.4
+          },
+          {
+            "elementId": {
+              "guid": "00000000-0000-0000-0000-00000000BEEF"
+            },
+            "width": 0.4
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "a Basic wall"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "an unknown modifier"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": false,
+          "name": "two widths"
+        },
+        {
+          "path": "executionResults[3].success",
+          "eq": false,
+          "name": "neither value nor reset"
+        },
+        {
+          "path": "executionResults[4].success",
+          "eq": false,
+          "name": "nothing to set"
+        },
+        {
+          "path": "executionResults[5].success",
+          "eq": false,
+          "name": "a segment of a wall"
+        },
+        {
+          "path": "executionResults[6].success",
+          "eq": false,
+          "name": "two segments, none given"
+        },
+        {
+          "path": "executionResults[7].success",
+          "eq": false,
+          "name": "no such segment"
+        },
+        {
+          "path": "executionResults[8].success",
+          "eq": false,
+          "name": "no such element"
+        }
+      ]
+    },
+    {
+      "id": "nothing changed",
+      "command": "GetProfileValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${b2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "profileValuesOfElements[0].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "wall: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "wall: width"
+        },
+        {
+          "path": "profileValuesOfElements[0].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "wall: height"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005,
+          "name": "segment 0: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005,
+          "name": "segment 0: width"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "segment 0: height"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[1].profileModifiers[0].value",
+          "approx": 0.2,
+          "tol": 0.0005,
+          "name": "segment 1: modifier"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[1].width",
+          "approx": 0.4,
+          "tol": 0.0005,
+          "name": "segment 1: width"
+        },
+        {
+          "path": "profileValuesOfElements[1].profiles[1].height",
+          "approx": 0.5,
+          "tol": 0.0005,
+          "name": "segment 1: height"
+        }
+      ]
+    },
+    {
+      "id": "the profile itself is unchanged",
+      "command": "GetProfiles",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          {
+            "attributeId": {
+              "guid": "${p}"
+            }
+          }
+        ],
+        "fields": [
+          "width",
+          "height",
+          "profileModifiers"
+        ]
+      },
+      "expect": [
+        {
+          "path": "profiles[0].width",
+          "approx": 0.3,
+          "tol": 0.0005
+        },
+        {
+          "path": "profiles[0].height",
+          "approx": 0.5,
+          "tol": 0.0005
+        },
+        {
+          "path": "profiles[0].profileModifiers[0].value",
+          "approx": 0.1,
+          "tol": 0.0005
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Profile",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${p}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

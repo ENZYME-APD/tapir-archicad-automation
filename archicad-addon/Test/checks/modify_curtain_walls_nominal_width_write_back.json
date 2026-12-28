@@ -1,0 +1,169 @@
+{
+  "title": "ModifyCurtainWalls takes back the nominalWidth GetDetailsOfElements returned, also the 0 of a curtain wall made with the tool defaults, and changes nothing with it (#4129)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "set width: create a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 1040.0, "y": 1040.0 }, { "x": 1046.0, "y": 1040.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cwSet": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "set width: curtain wall created" }
+      ]
+    },
+    {
+      "id": "set width: nominalWidth 0.3",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [ { "elementId": { "guid": "${cwSet}" }, "nominalWidth": 0.3 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "set width: nominalWidth 0.3 accepted" }
+      ]
+    },
+    {
+      "id": "set width: read the details",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwSet}" } } ] },
+      "save": {
+        "setWidth": "detailsOfElements[0].details.nominalWidth",
+        "setInside": "detailsOfElements[0].details.distanceInside",
+        "setOutside": "detailsOfElements[0].details.distanceOutside"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nominalWidth", "approx": 0.3, "name": "set width: nominalWidth reads 0.3" }
+      ]
+    },
+    {
+      "id": "set width: write back the nominalWidth read, alone",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [ { "elementId": { "guid": "${cwSet}" }, "nominalWidth": "${setWidth}" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "set width: the nominalWidth read is accepted alone" }
+      ]
+    },
+    {
+      "id": "set width: read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwSet}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nominalWidth", "approx": "${setWidth}", "name": "set width: nominalWidth unchanged" },
+        { "path": "detailsOfElements[0].details.distanceInside", "approx": "${setInside}", "name": "set width: distanceInside unchanged" },
+        { "path": "detailsOfElements[0].details.distanceOutside", "approx": "${setOutside}", "name": "set width: distanceOutside unchanged" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "set width: height unchanged" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].x", "approx": 1040.0, "name": "set width: reference line start unchanged" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 1046.0, "name": "set width: reference line end unchanged" }
+      ]
+    },
+    {
+      "id": "set width: write back the nominalWidth read, with a new offset",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [ { "elementId": { "guid": "${cwSet}" }, "nominalWidth": "${setWidth}", "offset": 0.05 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "set width: the nominalWidth read is accepted with a new offset" }
+      ]
+    },
+    {
+      "id": "set width: read back after the new offset",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwSet}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nominalWidth", "approx": "${setWidth}", "name": "set width: nominalWidth unchanged with the new offset" },
+        { "path": "detailsOfElements[0].details.offset", "approx": 0.05, "name": "set width: the new offset is kept" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "set width: height unchanged with the new offset" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].x", "approx": 1040.0, "name": "set width: reference line start unchanged with the new offset" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 1046.0, "name": "set width: reference line end unchanged with the new offset" }
+      ]
+    },
+    {
+      "id": "tool defaults: create a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 1060.0, "y": 1060.0 }, { "x": 1066.0, "y": 1060.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cwDef": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "tool defaults: curtain wall created" }
+      ]
+    },
+    {
+      "id": "tool defaults: read the details",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwDef}" } } ] },
+      "save": {
+        "defWidth": "detailsOfElements[0].details.nominalWidth",
+        "defInside": "detailsOfElements[0].details.distanceInside",
+        "defOutside": "detailsOfElements[0].details.distanceOutside"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nominalWidth", "exists": true, "name": "tool defaults: details report nominalWidth" }
+      ]
+    },
+    {
+      "id": "tool defaults: write back the nominalWidth read, alone",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [ { "elementId": { "guid": "${cwDef}" }, "nominalWidth": "${defWidth}" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "tool defaults: the nominalWidth read is accepted alone" }
+      ]
+    },
+    {
+      "id": "tool defaults: read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwDef}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nominalWidth", "approx": "${defWidth}", "name": "tool defaults: nominalWidth unchanged" },
+        { "path": "detailsOfElements[0].details.distanceInside", "approx": "${defInside}", "name": "tool defaults: distanceInside unchanged" },
+        { "path": "detailsOfElements[0].details.distanceOutside", "approx": "${defOutside}", "name": "tool defaults: distanceOutside unchanged" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "tool defaults: height unchanged" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].x", "approx": 1060.0, "name": "tool defaults: reference line start unchanged" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 1066.0, "name": "tool defaults: reference line end unchanged" }
+      ]
+    },
+    {
+      "id": "tool defaults: write back the nominalWidth read, with a new offset",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [ { "elementId": { "guid": "${cwDef}" }, "nominalWidth": "${defWidth}", "offset": 0.05 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "tool defaults: the nominalWidth read is accepted with a new offset" }
+      ]
+    },
+    {
+      "id": "tool defaults: read back after the new offset",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwDef}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nominalWidth", "approx": "${defWidth}", "name": "tool defaults: nominalWidth unchanged with the new offset" },
+        { "path": "detailsOfElements[0].details.offset", "approx": 0.05, "name": "tool defaults: the new offset is kept" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "tool defaults: height unchanged with the new offset" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].x", "approx": 1060.0, "name": "tool defaults: reference line start unchanged with the new offset" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 1066.0, "name": "tool defaults: reference line end unchanged with the new offset" }
+      ]
+    }
+  ]
+}

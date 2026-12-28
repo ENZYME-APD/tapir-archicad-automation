@@ -4,8 +4,10 @@
 #include "File.hpp"
 #include "Location.hpp"
 
-#include <vector>
+#include <functional>
 #include <memory>
+#include <string>
+#include <vector>
 
 class Config
 {
@@ -82,18 +84,33 @@ public:
     const std::vector<Repository>& Repositories () const { return repositories; }
     const std::vector<LocalFolder>& LocalFolders () const { return localFolders; }
     bool AskUpdatingAddOnBeforeEachExecution () const { return askUpdatingAddOnBeforeEachExecution; }
+    // Offer an update that the online check of Archicad's start found, once, as soon as that check is done.
+    bool AskUpdatingAddOnAtStart () const { return askUpdatingAddOnAtStart; }
+    // Tapir updates itself when Archicad closes ("Update Tapir Automatically" in the Tapir menu). Only when
+    // the user turned it on: an update nobody asked for could replace a build they rely on, or spread a bug to everyone.
+    bool AutoUpdateAddOn () const { return autoUpdateAddOn; }
     const GS::UniString& uvLocation() const { return uvLocationStr; }
     const GS::UniString& pythonLocation () const { return pythonLocationStr; }
-    // Optional, for testing: the address the Script Manager reads the marketplace catalogue from instead of the
-    // site-data branch (empty: the default address, see ScriptManager.cpp).
+    // Optional: the address the Script Manager reads the marketplace catalogue from instead of the site-data branch
+    // (empty: the default address, see ScriptManager.cpp): a web address, a path (UNC or a mounted volume) or a file://
+    // address. The catalogue of an office policy's marketplace source (OfficePolicy.hpp, #3040) goes before it.
     const GS::UniString& MarketplaceCatalogueUrl () const { return marketplaceCatalogueUrlStr; }
     // When Tapir goes online by itself: "everyStart", "daily" or "onRequest" (OnlineCheckRules.hpp). Empty when
     // the file has no such key, which reads as "daily".
     const GS::UniString& OnlineChecksValue () const { return onlineChecksStr; }
+    // Optional, the names shown for the built-in scripts and the user's own scripts (Tapir >
+    // Settings... > Rename...); empty or missing: "Built-in" and "My scripts". Only names: nothing is found by them.
+    const GS::UniString& BuiltInScriptsDisplayName () const { return builtInScriptsDisplayNameStr; }
+    const GS::UniString& MyScriptsDisplayName () const { return myScriptsDisplayNameStr; }
 
-    // The file, and reading it again at once (after OnlineChecks::SetSetting wrote it).
+    // The file, and reading it again at once (after EditFile wrote it).
     static IO::Location GetConfigFileLocation ();
     void Reload ();
+
+    // Changes the text of config.json with edit (SetTopLevelJsonString and SetTopLevelJsonBool of
+    // OnlineCheckRules.hpp, which keep the rest of the file as it is), writes it when edit returns true and reads it
+    // again. False when the file could not be read or written or edit returned false; the file is then unchanged.
+    bool EditFile (const std::function<bool (std::string& text)>& edit);
 
 private:
     Config ();
@@ -109,8 +126,12 @@ private:
     std::vector<Repository> repositories;
     std::vector<LocalFolder> localFolders;
     bool askUpdatingAddOnBeforeEachExecution;
+    bool askUpdatingAddOnAtStart = false;
+    bool autoUpdateAddOn = false;
     GS::UniString uvLocationStr;
     GS::UniString pythonLocationStr;
     GS::UniString marketplaceCatalogueUrlStr;
     GS::UniString onlineChecksStr;
+    GS::UniString builtInScriptsDisplayNameStr;
+    GS::UniString myScriptsDisplayNameStr;
 };

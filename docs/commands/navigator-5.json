@@ -22,6 +22,61 @@
  },
  "commands": [
   {
+   "name": "GetAddOnViewpoints",
+   "group": "Navigator Commands",
+   "version": "1.8.0",
+   "description": "Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded). The output is aligned with the input array; an item that cannot be read gets an error. Available from Archicad 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "viewpointIds": {
+      "type": "array",
+      "items": {
+       "$ref": "#/AddOnViewpointIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewpointIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "viewpoints": {
+      "type": "array",
+      "description": "The details of each given add-on viewpoint item, in the order of the input, or an error for an item that cannot be read.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/AddOnViewpointDetails"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "viewpoints"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetAddOnViewpointsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/GetAddOnViewpoints.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpoints.py",
+    "description": "Prints the type, ID, name and data of the add-on viewpoint roots with GetAddOnViewpoints. Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the type, ID, name and data of the add-on viewpoint roots with GetAddOnViewpoints.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nroots = aclib.RunTapirCommand ('GetAddOnViewpointRoots')['viewpointIds']\nif not roots:\n    raise SystemExit ('No add-on viewpoint in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAddOnViewpoints', {'viewpointIds': roots}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpoints"
+  },
+  {
    "name": "CreateAddOnViewpoints",
    "group": "Navigator Commands",
    "version": "1.8.0",
@@ -203,6 +258,47 @@
   }
  ],
  "schemaDefinitions": {
+  "AddOnViewpointDetails": {
+   "type": "object",
+   "properties": {
+    "viewpointId": {
+     "$ref": "#/AddOnViewpointId",
+     "description": "The identifier of the add-on viewpoint item."
+    },
+    "parentViewpointId": {
+     "$ref": "#/AddOnViewpointId",
+     "description": "The identifier of the root or group the item is in. Missing when Archicad reports no parent, as for a root."
+    },
+    "itemType": {
+     "$ref": "#/AddOnViewpointTypeOrUndefined"
+    },
+    "displayId": {
+     "type": "string",
+     "description": "The ID shown for the item in the Project Map."
+    },
+    "displayName": {
+     "type": "string",
+     "description": "The name shown for the item in the Project Map."
+    },
+    "viewSettingsFlags": {
+     "type": "integer",
+     "description": "The view settings flags of the item, as Archicad stores them (a bit field)."
+    },
+    "data": {
+     "type": "string",
+     "description": "The data the add-on attached to the item, base64 encoded. Empty when there is none."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "viewpointId",
+    "itemType",
+    "displayId",
+    "displayName",
+    "viewSettingsFlags",
+    "data"
+   ]
+  },
   "AddOnViewpointType": {
    "type": "string",
    "description": "Whether to create a root, a group or a leaf node. Roots and groups can't be created in a Teamwork project.",
@@ -268,6 +364,16 @@
     "viewpointId"
    ],
    "description": "A wrapper containing an add-on viewpoint identifier."
+  },
+  "AddOnViewpointTypeOrUndefined": {
+   "type": "string",
+   "description": "Whether the item is a root, a group or a leaf node.",
+   "enum": [
+    "Root",
+    "Group",
+    "Leaf",
+    "Undefined"
+   ]
   },
   "Guid": {
    "type": "string",

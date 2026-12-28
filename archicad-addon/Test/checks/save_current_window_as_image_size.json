@@ -1,0 +1,856 @@
+{
+  "title": "SaveCurrentWindowAsImage gives the image the asked width, height or resolution, and puts the zoom of the window, or the size of the 3D window, back",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "params": {"folderTypes": ["Temporary"]},
+      "save": {"tmp": "folderPaths[0].path"},
+      "expect": [{"path": "folderPaths[0].path", "exists": true}]
+    },
+    {
+      "id": "a worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"worksheetsData": [{"name": "TapirCheck window image size", "referenceId": "TCWI-1"}]},
+      "save": {"wDb": "databases[0].databaseId.guid", "wNav": "databases[0].navigatorItemId.guid"},
+      "expect": [{"path": "databases[0].databaseId.guid", "exists": true}]
+    },
+    {
+      "id": "its window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"databaseId": {"guid": "${wDb}"}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "a drawing of 20 m x 10 m, all the worksheet holds",
+      "command": "CreatePolylines",
+      "stopOnFail": true,
+      "params": {
+        "polylinesData": [
+          {
+            "coordinates": [
+              {"x": 100, "y": 50},
+              {"x": 120, "y": 50},
+              {"x": 120, "y": 60},
+              {"x": 100, "y": 60},
+              {"x": 100, "y": 50},
+              {"x": 120, "y": 60}
+            ]
+          }
+        ]
+      },
+      "save": {"poly": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "scale 1:100",
+      "command": "SetCurrentWindowDrawingScale",
+      "creates": false,
+      "params": {"scale": 100},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the window shows a part of the drawing and space beside it",
+      "command": "SetZoom",
+      "creates": false,
+      "params": {"zoomBox": {"xMin": 95, "yMin": 45, "xMax": 110, "yMax": 55}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the zoom before",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "save": {
+        "zxMin": "transformations[0].zoom.xMin",
+        "zyMin": "transformations[0].zoom.yMin",
+        "zxMax": "transformations[0].zoom.xMax",
+        "zyMax": "transformations[0].zoom.yMax"
+      }
+    },
+    {
+      "id": "width 900",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_1.png", "width": 900},
+      "save": {"w1": "width", "h1": "height"},
+      "expect": [
+        {"path": "width", "eq": 900},
+        {
+          "expr": "${h1} / ${w1} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        },
+        {"path": "zoom.xMin", "approx": "${zxMin}", "tol": 0.0001, "name": "answers the zoom of the window"}
+      ]
+    },
+    {
+      "id": "the zoom is put back",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "transformations[0].zoom.xMin", "approx": "${zxMin}", "tol": 0.0001, "name": "xMin as before"},
+        {"path": "transformations[0].zoom.yMin", "approx": "${zyMin}", "tol": 0.0001, "name": "yMin as before"},
+        {"path": "transformations[0].zoom.xMax", "approx": "${zxMax}", "tol": 0.0001, "name": "xMax as before"},
+        {"path": "transformations[0].zoom.yMax", "approx": "${zyMax}", "tol": 0.0001, "name": "yMax as before"}
+      ]
+    },
+    {
+      "id": "height 850",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_2.png", "height": 850},
+      "save": {"w2": "width", "h2": "height"},
+      "expect": [
+        {"path": "height", "eq": 850},
+        {
+          "expr": "${h2} / ${w2} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        }
+      ]
+    },
+    {
+      "id": "width 333",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_3.png", "width": 333},
+      "save": {"w3": "width", "h3": "height"},
+      "expect": [
+        {"path": "width", "eq": 333},
+        {
+          "expr": "${h3} / ${w3} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        }
+      ]
+    },
+    {
+      "id": "width 601",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_4.png", "width": 601},
+      "save": {"w4": "width", "h4": "height"},
+      "expect": [
+        {"path": "width", "eq": 601},
+        {
+          "expr": "${h4} / ${w4} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        }
+      ]
+    },
+    {
+      "id": "resolution 50",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_5.png", "resolution": 50},
+      "save": {"w5": "width", "h5": "height"},
+      "expect": [
+        {
+          "expr": "${h5} / ${w5} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        }
+      ]
+    },
+    {
+      "id": "resolution 100",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_6.png", "resolution": 100},
+      "save": {"w6": "width", "h6": "height"},
+      "expect": [
+        {
+          "expr": "${h6} / ${w6} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        },
+        {"expr": "${w6} / ${w5}", "approx": 2, "tol": 0.02, "name": "twice the resolution, twice the width"},
+        {"path": "width", "gt": 787, "name": "200 mm at 100 dpi are 787 pixels, and a margin"}
+      ]
+    },
+    {
+      "id": "width 600 as jpg",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize.jpg", "width": 600},
+      "save": {"w7": "width", "h7": "height"},
+      "expect": [
+        {"path": "width", "eq": 600},
+        {
+          "expr": "${h7} / ${w7} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        }
+      ]
+    },
+    {
+      "id": "width 600 as bmp",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize.bmp", "width": 600},
+      "save": {"w8": "width", "h8": "height"},
+      "expect": [
+        {"path": "width", "eq": 600},
+        {
+          "expr": "${h8} / ${w8} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        }
+      ]
+    },
+    {
+      "id": "width 600 as tif",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize.tif", "width": 600},
+      "save": {"w9": "width", "h9": "height"},
+      "expect": [
+        {"path": "width", "eq": 600},
+        {
+          "expr": "${h9} / ${w9} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        }
+      ]
+    },
+    {
+      "id": "width 4001",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_10.png", "width": 4001},
+      "expect": [
+        {"path": "error.message", "contains": "4000 pixels", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "height 4001",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_11.png", "height": 4001},
+      "expect": [
+        {"path": "error.message", "contains": "4000 pixels", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "2400 dpi",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_12.png", "resolution": 2400},
+      "expect": [
+        {"path": "error.message", "contains": "4000 pixels", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "width and height",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_13.png", "width": 500, "height": 500},
+      "expect": [
+        {"path": "error.message", "contains": "only one of", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "width and resolution",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_14.png", "width": 500, "resolution": 100},
+      "expect": [
+        {"path": "error.message", "contains": "only one of", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "a size of the current zoom only",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_15.png", "width": 500, "entireDrawing": false},
+      "expect": [
+        {"path": "error.message", "contains": "entireDrawing", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "an existing file is kept",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize.bmp", "width": 700, "overwrite": false},
+      "expect": [{"path": "error.message", "contains": "already exists", "name": "refused, saying why"}]
+    },
+    {
+      "id": "the zoom after the refusals",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "transformations[0].zoom.xMin", "approx": "${zxMin}", "tol": 0.0001, "name": "xMin as before"},
+        {"path": "transformations[0].zoom.yMin", "approx": "${zyMin}", "tol": 0.0001, "name": "yMin as before"},
+        {"path": "transformations[0].zoom.xMax", "approx": "${zxMax}", "tol": 0.0001, "name": "xMax as before"},
+        {"path": "transformations[0].zoom.yMax", "approx": "${zyMax}", "tol": 0.0001, "name": "yMax as before"}
+      ]
+    },
+    {
+      "id": "scale 1:200",
+      "command": "SetCurrentWindowDrawingScale",
+      "creates": false,
+      "params": {"scale": 200},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "resolution 100 at 1:200",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_17.png", "resolution": 100},
+      "save": {"w10": "width", "h10": "height"},
+      "expect": [
+        {
+          "expr": "${h10} / ${w10} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        },
+        {"expr": "${w6} / ${w10}", "approx": 2, "tol": 0.02, "name": "half the size on paper, half the width"}
+      ]
+    },
+    {
+      "id": "the window zoomed far in",
+      "command": "SetZoom",
+      "creates": false,
+      "params": {"zoomBox": {"xMin": 109.99, "yMin": 54.99, "xMax": 110.01, "yMax": 55.01}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the far zoom",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "save": {
+        "nxMin": "transformations[0].zoom.xMin",
+        "nyMin": "transformations[0].zoom.yMin",
+        "nxMax": "transformations[0].zoom.xMax",
+        "nyMax": "transformations[0].zoom.yMax"
+      }
+    },
+    {
+      "id": "width 900 from far zoomed in",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_18.png", "width": 900},
+      "save": {"w11": "width", "h11": "height"},
+      "expect": [
+        {"path": "width", "eq": 900},
+        {
+          "expr": "${h11} / ${w11} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        }
+      ]
+    },
+    {
+      "id": "resolution 100 from far zoomed in",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_19.png", "resolution": 100},
+      "save": {"w12": "width", "h12": "height"},
+      "expect": [
+        {
+          "expr": "${h12} / ${w12} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        },
+        {"expr": "${w12} / ${w10}", "approx": 1, "tol": 0.02, "name": "the same width"}
+      ]
+    },
+    {
+      "id": "the far zoom is put back",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "transformations[0].zoom.xMin", "approx": "${nxMin}", "tol": 0.0001, "name": "xMin as before"},
+        {"path": "transformations[0].zoom.yMin", "approx": "${nyMin}", "tol": 0.0001, "name": "yMin as before"},
+        {"path": "transformations[0].zoom.xMax", "approx": "${nxMax}", "tol": 0.0001, "name": "xMax as before"},
+        {"path": "transformations[0].zoom.yMax", "approx": "${nyMax}", "tol": 0.0001, "name": "yMax as before"}
+      ]
+    },
+    {
+      "id": "the window zoomed far out",
+      "command": "SetZoom",
+      "creates": false,
+      "params": {"zoomBox": {"xMin": -10000, "yMin": -10000, "xMax": 10000, "yMax": 10000}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "resolution 100 from far zoomed out",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_20.png", "resolution": 100},
+      "save": {"w13": "width", "h13": "height"},
+      "expect": [
+        {
+          "expr": "${h13} / ${w13} / ((${zyMax} - ${zyMin}) / (${zxMax} - ${zxMin}))",
+          "approx": 1,
+          "tol": 0.02,
+          "name": "in the proportions of the window"
+        },
+        {"expr": "${w13} / ${w10}", "approx": 1, "tol": 0.02, "name": "the same width"}
+      ]
+    },
+    {
+      "id": "without a size: what the window shows",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_ws_21.png"},
+      "expect": [{"path": "width", "gt": 0, "name": "width of the image"}, {"path": "height", "gt": 0, "name": "height of the image"}]
+    },
+    {
+      "id": "the Layout Book",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": {"navigatorMapId": "LayoutBook"},
+      "save": {"book": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid"}
+    },
+    {
+      "id": "a layout of 420 x 297 mm",
+      "command": "CreateLayout",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "TapirCheck window image size",
+            "masterLayoutName": "TapirCheck window image size master",
+            "paperWidth": 420,
+            "paperHeight": 297,
+            "position": "last"
+          }
+        ]
+      },
+      "save": {"layout": "databases[0].databaseId.guid"},
+      "expect": [{"path": "databases[0].databaseId.guid", "exists": true}]
+    },
+    {
+      "id": "its window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"databaseId": {"guid": "${layout}"}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the zoom of the layout",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "save": {
+        "lxMin": "transformations[0].zoom.xMin",
+        "lyMin": "transformations[0].zoom.yMin",
+        "lxMax": "transformations[0].zoom.xMax",
+        "lyMax": "transformations[0].zoom.yMax"
+      }
+    },
+    {
+      "id": "the layout, width 700",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_layout_22.png", "width": 700},
+      "expect": [{"path": "width", "eq": 700}, {"path": "height", "gt": 0}]
+    },
+    {
+      "id": "the layout at 60 dpi",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_layout_23.png", "resolution": 60},
+      "expect": [
+        {"path": "width", "gt": 992, "name": "420 mm at 60 dpi are 992 pixels, and a margin"},
+        {"path": "height", "gt": 701, "name": "297 mm are 701 pixels, and a margin"}
+      ]
+    },
+    {
+      "id": "the zoom of the layout is put back",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "transformations[0].zoom.xMin", "approx": "${lxMin}", "tol": 0.0001, "name": "xMin as before"},
+        {"path": "transformations[0].zoom.yMin", "approx": "${lyMin}", "tol": 0.0001, "name": "yMin as before"},
+        {"path": "transformations[0].zoom.xMax", "approx": "${lxMax}", "tol": 0.0001, "name": "xMax as before"},
+        {"path": "transformations[0].zoom.yMax", "approx": "${lyMax}", "tol": 0.0001, "name": "yMax as before"}
+      ]
+    },
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {"begCoordinate": {"x": 0, "y": 0}, "endCoordinate": {"x": 12, "y": 0}, "zCoordinate": 0, "height": 3, "thickness": 0.3},
+          {"begCoordinate": {"x": 0, "y": 0}, "endCoordinate": {"x": 0, "y": 5}, "zCoordinate": 0, "height": 3, "thickness": 0.3}
+        ]
+      },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "the zoom of the floor plan",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "save": {
+        "pxMin": "transformations[0].zoom.xMin",
+        "pyMin": "transformations[0].zoom.yMin",
+        "pxMax": "transformations[0].zoom.xMax",
+        "pyMax": "transformations[0].zoom.yMax"
+      }
+    },
+    {
+      "id": "the floor plan with the walls, width 800",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_plan_24.png", "width": 800},
+      "expect": [{"path": "width", "eq": 800}, {"path": "height", "gt": 0}]
+    },
+    {
+      "id": "the zoom of the floor plan is put back",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "transformations[0].zoom.xMin", "approx": "${pxMin}", "tol": 0.0001, "name": "xMin as before"},
+        {"path": "transformations[0].zoom.yMin", "approx": "${pyMin}", "tol": 0.0001, "name": "yMin as before"},
+        {"path": "transformations[0].zoom.xMax", "approx": "${pxMax}", "tol": 0.0001, "name": "xMax as before"},
+        {"path": "transformations[0].zoom.yMax", "approx": "${pyMax}", "tol": 0.0001, "name": "yMax as before"}
+      ]
+    },
+    {
+      "id": "the story",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"navigatorMapId": "ProjectMap"},
+      "save": {
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type",
+          "eq": "StoryItem"
+        }
+      ]
+    },
+    {
+      "id": "a folder for its view",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"folderName": "TapirCheck window image size"},
+      "save": {"folder": "navigatorItemId.guid"}
+    },
+    {
+      "id": "a view of the story",
+      "command": "CreateViewsInViewMap",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "viewsData": [
+          {
+            "navigatorItemId": {"guid": "${story}"},
+            "parentNavigatorItemId": {"guid": "${folder}"},
+            "name": "TapirCheck window image size"
+          }
+        ]
+      },
+      "save": {"view": "navigatorItems[0].navigatorItemId.guid"}
+    },
+    {
+      "id": "rotated by 1 rad",
+      "command": "SetViewRotation",
+      "creates": false,
+      "params": {"navigatorItemIdsWithRotation": [{"navigatorItemId": {"guid": "${view}"}, "rotation": 1.0}]},
+      "expect": [{"path": "executionResults[0].success", "eq": true}]
+    },
+    {
+      "id": "the rotated view",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"navigatorItemId": {"guid": "${view}"}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "its zoom and rotation",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "save": {
+        "rxMin": "transformations[0].zoom.xMin",
+        "ryMin": "transformations[0].zoom.yMin",
+        "rxMax": "transformations[0].zoom.xMax",
+        "ryMax": "transformations[0].zoom.yMax",
+        "rrot": "transformations[0].rotation"
+      },
+      "expect": [{"path": "transformations[0].rotation", "ne": 0, "name": "the window is rotated"}]
+    },
+    {
+      "id": "the rotated floor plan, width 800",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_rotated_25.png", "width": 800},
+      "expect": [{"path": "width", "eq": 800}, {"path": "height", "gt": 0}]
+    },
+    {
+      "id": "its zoom and rotation are put back",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "transformations[0].zoom.xMin", "approx": "${rxMin}", "tol": 0.0001, "name": "xMin as before"},
+        {"path": "transformations[0].zoom.yMin", "approx": "${ryMin}", "tol": 0.0001, "name": "yMin as before"},
+        {"path": "transformations[0].zoom.xMax", "approx": "${rxMax}", "tol": 0.0001, "name": "xMax as before"},
+        {"path": "transformations[0].zoom.yMax", "approx": "${ryMax}", "tol": 0.0001, "name": "yMax as before"},
+        {"path": "transformations[0].rotation", "approx": "${rrot}", "tol": 1e-06, "name": "rotation as before"}
+      ]
+    },
+    {
+      "id": "a section",
+      "command": "CreateSections",
+      "stopOnFail": true,
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": {"x": -2, "y": -3},
+            "endCoordinate": {"x": 14, "y": -3},
+            "name": "TapirCheck window image size",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": {"section": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true}]
+    },
+    {
+      "id": "its database",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"elements": [{"elementId": {"guid": "${section}"}}]},
+      "save": {"sDb": "detailsOfElements[0].databaseId.guid"}
+    },
+    {
+      "id": "the section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"databaseId": {"guid": "${sDb}"}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the zoom of the section",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "save": {
+        "sxMin": "transformations[0].zoom.xMin",
+        "syMin": "transformations[0].zoom.yMin",
+        "sxMax": "transformations[0].zoom.xMax",
+        "syMax": "transformations[0].zoom.yMax"
+      }
+    },
+    {
+      "id": "the section, width 810",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_section_26.png", "width": 810},
+      "expect": [{"path": "width", "eq": 810}, {"path": "height", "gt": 0}]
+    },
+    {
+      "id": "the zoom of the section is put back",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "transformations[0].zoom.xMin", "approx": "${sxMin}", "tol": 0.0001, "name": "xMin as before"},
+        {"path": "transformations[0].zoom.yMin", "approx": "${syMin}", "tol": 0.0001, "name": "yMin as before"},
+        {"path": "transformations[0].zoom.xMax", "approx": "${sxMax}", "tol": 0.0001, "name": "xMax as before"},
+        {"path": "transformations[0].zoom.yMax", "approx": "${syMax}", "tol": 0.0001, "name": "yMax as before"}
+      ]
+    },
+    {
+      "id": "3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"windowType": "3DModel"},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the 3D window before the check",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": {"h0": "hSize", "v0": "vSize"},
+      "expect": [{"path": "hSize", "gt": 0}]
+    },
+    {
+      "id": "a 3D window of 640 x 480, which Archicad fits the zoom to",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": {"hSize": 640, "vSize": 480},
+      "expect": [{"path": "hSize", "eq": 640}, {"path": "vSize", "eq": 480}]
+    },
+    {
+      "id": "the 3D window before",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": {
+        "dhSize": "hSize",
+        "dvSize": "vSize",
+        "dzoomScaleX": "zoomScaleX",
+        "dzoomScaleY": "zoomScaleY",
+        "dzoomDispX": "zoomDispX",
+        "dzoomDispY": "zoomDispY"
+      },
+      "expect": [{"path": "hSize", "eq": 640}]
+    },
+    {
+      "id": "the 3D window, 1600 x 900",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_3D_27.png", "width": 1600, "height": 900},
+      "expect": [{"path": "width", "eq": 1600}, {"path": "height", "eq": 900}]
+    },
+    {
+      "id": "the 3D window, 3000 x 4000",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_3D_28.png", "width": 3000, "height": 4000},
+      "expect": [{"path": "width", "eq": 3000}, {"path": "height", "eq": 4000}]
+    },
+    {
+      "id": "the 3D window, width only",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_3D_29.png", "width": 1600},
+      "expect": [
+        {"path": "error.message", "contains": "width and height together", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "the 3D window, a resolution",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_3D_30.png", "resolution": 150},
+      "expect": [
+        {"path": "error.message", "contains": "width and height together", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "the 3D window, 30000 x 30000",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": {"imageFilePath": "${tmp}/TapirCheckWindowSize_3D_31.png", "width": 30000, "height": 30000},
+      "expect": [
+        {"path": "error.message", "contains": "100 million", "name": "refused, saying why"},
+        {"path": "imageFilePath", "exists": false, "name": "no image"}
+      ]
+    },
+    {
+      "id": "the size and zoom of the 3D window are put back",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "hSize", "eq": "${dhSize}"},
+        {"path": "vSize", "eq": "${dvSize}"},
+        {"path": "zoomScaleX", "approx": "${dzoomScaleX}", "tol": 0.0001},
+        {"path": "zoomScaleY", "approx": "${dzoomScaleY}", "tol": 0.0001},
+        {"path": "zoomDispX", "approx": "${dzoomDispX}", "tol": 0.0001},
+        {"path": "zoomDispY", "approx": "${dzoomDispY}", "tol": 0.0001}
+      ]
+    },
+    {
+      "id": "put back: the view without rotation",
+      "command": "SetViewRotation",
+      "creates": false,
+      "params": {"navigatorItemIdsWithRotation": [{"navigatorItemId": {"guid": "${view}"}, "rotation": 0.0}]},
+      "expect": [{"path": "executionResults[0].success", "eq": true}]
+    },
+    {
+      "id": "put back: the floor plan turned back by the view",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"navigatorItemId": {"guid": "${view}"}},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "put back: floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "the floor plan is not rotated any more",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "transformations[0].rotation", "approx": 0, "tol": 1e-06}]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "Set3DWindowSettings",
+      "params": {"hSize": "${h0}", "vSize": "${v0}"}
+    },
+    {
+      "command": "ChangeWindow",
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${view}"}}]}
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${folder}"}}]}
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${wNav}"}}]}
+    }
+  ]
+}
