@@ -25,6 +25,7 @@
 #include "OnlineChecks.hpp"
 #include "ShareDialog.hpp"
 #include "SettingsDialog.hpp"
+#include "ToolbarReflow.hpp"
 #include "Config.hpp"
 #include "FileSystem.hpp"
 
@@ -4018,6 +4019,7 @@ GSErrCode Initialize (void)
     }
     // At a start without a lookup, installs what an earlier lookup found; after a lookup UpdateLookupCompleted does.
     TapirPalette::StartAutomaticUpdate ();
+    ToolbarReflow::Start ();
 
     SetInitializeTime (std::chrono::steady_clock::now () - initializeStart);
     return err;
@@ -4025,6 +4027,7 @@ GSErrCode Initialize (void)
 
 GSErrCode FreeData (void)
 {
+    ToolbarReflow::Stop ();
     // A palette script still running at quit kept its output reader thread alive after the add-on was unloaded,
     // and Archicad crashed in that thread (GS::Process::GetStandardErrorChannel on the destroyed palette).
     TapirPalette::StopRunningScriptOnQuit ();

@@ -120,7 +120,7 @@ public:
     static void StartModelActivityTimer ();
 
     // Archicad gave the palette another frame (docked elsewhere, floating): makes it fit what is in it again.
-    static void FitToFrame ();
+    static bool FitToFrame ();   // whether nothing of it is cut off then
 
     static constexpr short ScriptShortcutSlotCount = 6;
     // The folder that takes every script placed in no folder, made when one needs it
