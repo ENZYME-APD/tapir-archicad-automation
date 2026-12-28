@@ -2163,6 +2163,54 @@ size_t LineFamilyTypeSize (const API_Elem_Head& head)
     }
 }
 
+bool SetSplineBezierDirs (const GS::Array<GS::ObjectState>& handles, API_ElementMemo& memo)
+{
+    const Int32 nHandles = (Int32) handles.GetSize ();
+    memo.bezierDirs = reinterpret_cast<API_SplineDir**> (BMAllocateHandle (nHandles * sizeof (API_SplineDir), ALLOCATE_CLEAR, 0));
+    if (memo.bezierDirs == nullptr) {
+        return false;
+    }
+    for (Int32 i = 0; i < nHandles; ++i) {
+        API_SplineDir& dir = (*memo.bezierDirs)[i];
+        handles[i].Get ("direction", dir.dirAng);
+        handles[i].Get ("previousLength", dir.lenPrev);
+        handles[i].Get ("nextLength", dir.lenNext);
+    }
+    return true;
+}
+
+GS::UniString GetSplineBezierHandlesNotKept (const API_Guid& splineGuid, const GS::Array<GS::ObjectState>& handles)
+{
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (splineGuid, &memo, APIMemoMask_All) != NoError || memo.bezierDirs == nullptr) {
+        return " bezierHandles (they could not be read back).";
+    }
+    const Int32 nKept = (Int32) (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.bezierDirs)) / sizeof (API_SplineDir));
+    if (nKept != (Int32) handles.GetSize ()) {
+        return GS::UniString::Printf (" bezierHandles (it has %d, not %d).", nKept, (Int32) handles.GetSize ());
+    }
+    constexpr double Eps = 1e-6;
+    GS::UniString notKept;
+    for (Int32 i = 0; i < nKept; ++i) {
+        double direction = 0.0, previousLength = 0.0, nextLength = 0.0;
+        handles[i].Get ("direction", direction);
+        handles[i].Get ("previousLength", previousLength);
+        handles[i].Get ("nextLength", nextLength);
+        const API_SplineDir& kept = (*memo.bezierDirs)[i];
+        if (!IsSameDirection (kept.dirAng, direction)) {
+            notKept += GS::UniString::Printf (" bezierHandles[%d].direction (it is %g, not %g).", i, kept.dirAng, direction);
+        }
+        if (std::abs (kept.lenPrev - previousLength) > Eps) {
+            notKept += GS::UniString::Printf (" bezierHandles[%d].previousLength (it is %g, not %g).", i, kept.lenPrev, previousLength);
+        }
+        if (std::abs (kept.lenNext - nextLength) > Eps) {
+            notKept += GS::UniString::Printf (" bezierHandles[%d].nextLength (it is %g, not %g).", i, kept.lenNext, nextLength);
+        }
+    }
+    return notKept;
+}
+
 GS::UniString PutElementBack (const API_Element& original, const API_Element& mask,
                               const API_ElementMemo* originalMemo, UInt64 memoMask,
                               const ElementCompare& compare, const ElementMemoCompare& compareMemo)

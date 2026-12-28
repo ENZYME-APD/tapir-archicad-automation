@@ -1650,6 +1650,64 @@ static bool SetLineFamilySettingsFields (const GS::ObjectState& typeSpecificDeta
     return penChanged || ltypeChanged || roomSepChanged;
 }
 
+// Writes the "bezierHandles" of SetDetailsOfElements to a placed Spline (#4612): its points as they
+// are, the handles given (one per point) and autoSmooth off, in a change of their own, then reads
+// the handles back. The DevKit says ACAPI_Element_Change reaches only a spline's settings, so what
+// Archicad did not keep is found by that read-back, and the spline is then put back as it was.
+// Returns the error text of the item; empty when Archicad kept every handle.
+static GS::UniString ApplySplineBezierHandles (const API_Guid& splineGuid, const GS::Array<GS::ObjectState>& handles)
+{
+    API_Element original = {};
+    original.header.guid = splineGuid;
+    API_ElementMemo originalMemo = {};
+    const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+    if (ACAPI_Element_Get (&original) != NoError || ACAPI_Element_GetMemo (splineGuid, &originalMemo, APIMemoMask_All) != NoError || originalMemo.coords == nullptr) {
+        return "The spline could not be read, so nothing of it was changed.";
+    }
+    const Int32 nPoints = (Int32) (BMGetHandleSize (reinterpret_cast<GSHandle> (originalMemo.coords)) / sizeof (API_Coord));
+    if ((Int32) handles.GetSize () != nPoints) {
+        return GS::UniString::Printf ("bezierHandles must have one handle for each of the %d points of the spline, not %d; nothing of it was changed.", nPoints, (Int32) handles.GetSize ());
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle (nPoints * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr || !SetSplineBezierDirs (handles, memo)) {
+        return "Failed to allocate the Bezier handles of the spline; nothing of it was changed.";
+    }
+    for (Int32 i = 0; i < nPoints; ++i) {
+        (*memo.coords)[i] = (*originalMemo.coords)[i];
+    }
+
+    API_Element elem = original;
+    elem.spline.autoSmooth = false;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, autoSmooth);
+    const GSErrCode err = ACAPI_Element_Change (&elem, &mask, &memo, APIMemoMask_Polygon, true);
+    const GS::UniString notKept = err == NoError ? GetSplineBezierHandlesNotKept (splineGuid, handles) : GS::UniString::Printf (" bezierHandles (Archicad answered error %d).", static_cast<int> (err));
+    if (notKept.IsEmpty ()) {
+        return {};
+    }
+
+    // Put back: the handles the spline had, and its autoSmooth.
+    GS::Array<GS::ObjectState> originalHandles;
+    if (originalMemo.bezierDirs != nullptr) {
+        const Int32 nDirs = (Int32) (BMGetHandleSize (reinterpret_cast<GSHandle> (originalMemo.bezierDirs)) / sizeof (API_SplineDir));
+        for (Int32 i = 0; i < nDirs; ++i) {
+            const API_SplineDir& dir = (*originalMemo.bezierDirs)[i];
+            originalHandles.Push (GS::ObjectState ("direction", dir.dirAng, "previousLength", dir.lenPrev, "nextLength", dir.lenNext));
+        }
+    }
+    GS::UniString notPutBack = PutElementBack (original, mask, &originalMemo, APIMemoMask_Polygon,
+        [] (const API_Element& before, const API_Element& after) { return before.spline.autoSmooth != after.spline.autoSmooth ? GS::UniString ("autoSmooth") : GS::UniString (); });
+    if (notPutBack.IsEmpty () && !originalHandles.IsEmpty () && !GetSplineBezierHandlesNotKept (splineGuid, originalHandles).IsEmpty ()) {
+        notPutBack = "its Bezier handles differ";
+    }
+    return "Archicad did not keep the Bezier handles of the spline:" + notKept + " Archicad's API changes only the settings of a placed spline; delete it and create it again with CreateSplines and bezierHandles." +
+        (notPutBack.IsEmpty () ? GS::UniString (" The spline was put back as it was, and nothing else of the item was changed.") : " The spline was not put back as it was: " + notPutBack + ".");
+}
+
 // Applies the "startArrow"/"endArrow" of SetDetailsOfElements to a Line/PolyLine/Arc/Spline and
 // marks them in the mask (lineMask is the same union member of the mask). Returns an error text.
 template <typename T>
@@ -6027,16 +6085,27 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // point count is implicit in the coords memo handle's byte size. Index 0 is a
                 // real point here (not a dummy sentinel), and no closing duplicate is stored even
                 // when closed=true (per the ACAPI_SplineType reference docs).
+                // The Bezier handles of the points (bezierDirs, one per point, #4612) come with
+                // the whole memo, as GetSplineMaxDistances reads them.
                 API_ElementMemo splineMemo = {};
-                if (ACAPI_Element_GetMemo (elem.header.guid, &splineMemo, APIMemoMask_Polygon) == NoError && splineMemo.coords != nullptr) {
+                if (ACAPI_Element_GetMemo (elem.header.guid, &splineMemo, APIMemoMask_All) == NoError && splineMemo.coords != nullptr) {
                     const Int32 nPoints = BMGetHandleSize (reinterpret_cast<GSHandle> (splineMemo.coords)) / sizeof (API_Coord);
                     const auto& coords = typeSpecificDetails.AddList<GS::ObjectState> ("coordinates");
                     for (Int32 i = 0; i < nPoints; ++i) {
                         coords (Create2DCoordinateObjectState ((*splineMemo.coords)[i]));
                     }
+                    if (splineMemo.bezierDirs != nullptr) {
+                        const Int32 nDirs = BMGetHandleSize (reinterpret_cast<GSHandle> (splineMemo.bezierDirs)) / sizeof (API_SplineDir);
+                        const auto& handles = typeSpecificDetails.AddList<GS::ObjectState> ("bezierHandles");
+                        for (Int32 i = 0; i < nDirs; ++i) {
+                            const API_SplineDir& dir = (*splineMemo.bezierDirs)[i];
+                            handles (GS::ObjectState ("direction", dir.dirAng, "previousLength", dir.lenPrev, "nextLength", dir.lenNext));
+                        }
+                    }
                 }
                 ACAPI_DisposeElemMemoHdls (&splineMemo);
                 typeSpecificDetails.Add ("closed", elem.spline.closed);
+                typeSpecificDetails.Add ("autoSmooth", elem.spline.autoSmooth);
                 AddLineFamilySettingsDetails (typeSpecificDetails, elem.spline.linePen, elem.spline.ltypeInd, elem.spline.roomSeparator, elem.spline.determination);
                 AddLineArrowsDetails (typeSpecificDetails, GetLineArrows (elem.spline));
                 typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, 0, stories));
@@ -7565,6 +7634,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             GS::Optional<bool> requestedSubelementVisible;
             RequestedDrawingSettings requestedDrawingSettings;
             GS::Optional<short> requestedLineCategory;
+            GS::Optional<GS::Array<GS::ObjectState>> requestedSplineHandles;
 
             API_ElementMemo clipMemo = {};
             UInt64 memoMask = 0;
@@ -7759,10 +7829,11 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         // Any other field (e.g. the coordinates of PolylineSettings, which the oneOf of
                         // TypeSpecificSettings lets through) used to be dropped with success (#2662), so
                         // it fails the item instead and nothing of it is changed.
+                        // bezierHandles (#4612) are tried in a change of their own below and read back.
                         GS::UniString unsupportedFields;
                         for (const GS::String& fieldName : typeSpecificDetails->GetFieldNames ()) {
                             const bool isSplineSetting = fieldName == "linePenIndex" || fieldName == "lineTypeId" || fieldName == "roomSeparator" || fieldName == "lineCategory" ||
-                                                         fieldName == "startArrow" || fieldName == "endArrow" || fieldName == "linkedArrowAttributes";
+                                                         fieldName == "startArrow" || fieldName == "endArrow" || fieldName == "linkedArrowAttributes" || fieldName == "bezierHandles";
                             if (!isSplineSetting) {
                                 if (!unsupportedFields.IsEmpty ()) {
                                     unsupportedFields += ", ";
@@ -7773,8 +7844,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (!unsupportedFields.IsEmpty ()) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
                             executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
-                                GS::UniString ("A Spline takes only linePenIndex, lineTypeId, roomSeparator, lineCategory, startArrow, endArrow and linkedArrowAttributes; its geometry cannot be changed by Archicad's API (delete it and create it again with CreateSplines). Not supported: ") + unsupportedFields));
+                                GS::UniString ("A Spline takes only linePenIndex, lineTypeId, roomSeparator, lineCategory, startArrow, endArrow, linkedArrowAttributes and bezierHandles; its points cannot be changed by Archicad's API (delete it and create it again with CreateSplines). Not supported: ") + unsupportedFields));
                             continue;
+                        }
+                        GS::Array<GS::ObjectState> bezierHandles;
+                        if (typeSpecificDetails->Get ("bezierHandles", bezierHandles)) {
+                            requestedSplineHandles = bezierHandles;
                         }
                         bool penChanged = false, ltypeChanged = false, roomSepChanged = false;
                         SetLineFamilySettingsFields (*typeSpecificDetails, elem.spline.linePen, elem.spline.ltypeInd, elem.spline.roomSeparator, penChanged, ltypeChanged, roomSepChanged);
@@ -8338,6 +8413,17 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.hatch.ltypeInd = GetAttributeIndexFromGuid (API_LinetypeID, GetGuidFromObjectState (*contourLineTypeId));
                     ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, ltypeInd);
                     hasElementChanges = true;
+                }
+            }
+
+            // The Bezier handles of a Spline (#4612) are written first, in a change of their own,
+            // and read back: when Archicad did not keep them, nothing of the item is changed.
+            if (requestedSplineHandles.HasValue ()) {
+                const GS::UniString handlesError = ApplySplineBezierHandles (elem.header.guid, *requestedSplineHandles);
+                if (!handlesError.IsEmpty ()) {
+                    ACAPI_DisposeElemMemoHdls (&clipMemo);
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, handlesError));
+                    continue;
                 }
             }
 

@@ -434,6 +434,15 @@ GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_El
 // sizeof the type struct of a Line, PolyLine, Arc, Circle or Spline (0 for other element types).
 size_t LineFamilyTypeSize (const API_Elem_Head& head);
 
+// The Bezier handles of a Spline's points (#/SplineBezierHandle: direction, previousLength,
+// nextLength; API_SplineDir dirAng, lenPrev, lenNext), one per point of its coords memo.
+// SetSplineBezierDirs allocates memo.bezierDirs from them (false when out of memory).
+// GetSplineBezierHandlesNotKept reads the spline's memo back and names, with both values, each
+// handle that differs from the given ones (directions compared modulo a full turn); empty when
+// Archicad kept them all.
+bool          SetSplineBezierDirs (const GS::Array<GS::ObjectState>& handles, API_ElementMemo& memo);
+GS::UniString GetSplineBezierHandlesNotKept (const API_Guid& splineGuid, const GS::Array<GS::ObjectState>& handles);
+
 struct Story {
     Story (short _index, double _level)
         : index (_index)

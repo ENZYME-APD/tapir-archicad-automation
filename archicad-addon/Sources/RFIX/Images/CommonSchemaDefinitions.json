@@ -24363,6 +24363,13 @@
                 "type": "boolean",
                 "description": "Is this a closed curve? Optional, defaults to false."
             },
+            "bezierHandles": {
+                "type": "array",
+                "description": "Optional Bezier handles of the points, one for each of the coordinates, in their order (GetDetailsOfElements returns them as bezierHandles, so a spline can be copied exactly). Given, the spline keeps these handles and is not smoothed automatically; they are read back, and the item fails, creating no spline, when Archicad did not keep them. Left out, Archicad smooths the curve itself from the point positions.",
+                "items": {
+                    "$ref": "#/SplineBezierHandle"
+                }
+            },
             "startArrow": {
                 "$ref": "#/LineArrowhead",
                 "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
@@ -24397,9 +24404,33 @@
             "coordinates"
         ]
     },
+    "SplineBezierHandle": {
+        "type": "object",
+        "description": "The Bezier handle of one point of a Spline (API_SplineDir): the direction of the curve through the point and how far its two handles reach along it, before and after the point.",
+        "properties": {
+            "direction": {
+                "type": "number",
+                "description": "The direction of the handle, an angle in radians counterclockwise from the x axis (dirAng). The handle towards the next point points this way, the one towards the previous point the opposite way."
+            },
+            "previousLength": {
+                "type": "number",
+                "description": "The length of the handle towards the previous point, in meters (lenPrev)."
+            },
+            "nextLength": {
+                "type": "number",
+                "description": "The length of the handle towards the next point, in meters (lenNext)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "direction",
+            "previousLength",
+            "nextLength"
+        ]
+    },
     "SplineDetails": {
         "type": "object",
-        "description": "Geometry of a Spline element. Geometry is read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET.",
+        "description": "Geometry of a Spline element. Its points and closed are read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET, and bezierHandles is tried there and read back (see SplineSettings).",
         "properties": {
             "coordinates": {
                 "type": "array",
@@ -24410,6 +24441,17 @@
             "closed": {
                 "type": "boolean",
                 "description": "Is this a closed curve?"
+            },
+            "autoSmooth": {
+                "type": "boolean",
+                "description": "Does Archicad smooth the curve automatically from its points (true), or does the spline keep the handles of bezierHandles (false)?"
+            },
+            "bezierHandles": {
+                "type": "array",
+                "description": "The Bezier handles of the points, one for each of the coordinates, in their order: give them to CreateSplines to make the same curve. Left out when Archicad gives none.",
+                "items": {
+                    "$ref": "#/SplineBezierHandle"
+                }
             },
             "roomSeparator": {
                 "type": "boolean",
@@ -35384,8 +35426,15 @@
     },
     "SplineSettings": {
         "type": "object",
-        "description": "Settings for modifying a Spline. Only these settings fields are modifiable - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry.",
+        "description": "Settings for modifying a Spline. Only these fields are taken - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry.",
         "properties": {
+            "bezierHandles": {
+                "type": "array",
+                "description": "Optional new Bezier handles of the points, one for each point of the spline, in their order; the points stay where they are. They are written before the other fields, in a change of their own, and read back: when Archicad did not keep them, the spline is put back as it was and the item fails, changing nothing of it. The DevKit says ACAPI_Element_Change reaches only a placed spline's settings; if Archicad keeps none, delete the spline and create it again with CreateSplines and bezierHandles.",
+                "items": {
+                    "$ref": "#/SplineBezierHandle"
+                }
+            },
             "roomSeparator": {
                 "type": "boolean"
             },
