@@ -100,6 +100,7 @@ VISIBILITY_TOLERANCE = 1e-4
 OPENING_OVERLAP = 0.03
 EXIT_SAMPLE_STEP = 0.3
 MIN_AREA = 0.05
+ARC_STEP = math.radians(5)  # curved zone edges are followed in chords of this angle
 SIMPLIFY = 0.005
 # how far a person is placed from a wall, beyond their body, and from another person
 WALL_CLEARANCE = 0.05
@@ -107,6 +108,24 @@ PERSON_GAP = 0.05
 # the simulation's time step (s), how often the density is counted (s), and how often the window is updated
 TIME_STEP = 0.01
 DENSITY_EVERY = 0.5
+# A person is out on reaching the exit, but keeps walking for a while, as people do outside a door: taken away in the
+# door itself, they would leave the way free for the next ones and the door would let through about twice as many. Past
+# a door they walk EXIT_WALK metres and are taken away in the EXIT_DEPTH metres after that; the floor goes on to
+# EXIT_LANDING metres, so that the force models are not pushed back by its end.
+EXIT_WALK = 1.0
+EXIT_DEPTH = 0.5
+EXIT_LANDING = 2.5
+# nobody stands longer than this behind an exit they reached, in the way of the others (s)
+EXIT_LONGEST = 3.0
+# how often it is checked who reached an exit (s)
+EXIT_EVERY = 0.1
+# People shoulder to shoulder in front of a door can block each other for ever in the speed model, which real people
+# solve by turning sideways: when nobody got through an exit for JAM_AFTER seconds, those within JAM_REACH metres of it
+# are JAM_FACTOR as wide for JAM_TIME seconds.
+JAM_AFTER = 2.0
+JAM_REACH = 1.0
+JAM_FACTOR = 0.75
+JAM_TIME = 1.0
 # the specific flow of fire engineering guides (people per metre of width per second), for the hand estimate
 SPECIFIC_FLOW = 1.3
 ASK_ABOVE_PEOPLE = 5000
@@ -181,6 +200,7 @@ def density_label(unit: str) -> str:
 def fmt_seconds(seconds: float | None) -> str:
     if seconds is None:
         return ""
+    seconds = round(seconds, 1)  # first, so that 119.97 s reads 2 min 00.0 s and not 1 min 60.0 s
     if seconds < 60:
         return f"{seconds:.1f} s"
     return f"{int(seconds // 60)} min {seconds % 60:04.1f} s"
@@ -196,8 +216,27 @@ def _xy(point: dict) -> tuple[float, float]:
     return float(point["x"]), float(point["y"])
 
 
-def read_ring(coordinates) -> list[tuple[float, float]]:
-    points = [_xy(p) for p in coordinates or []]
+def arc_between(a, b, angle: float) -> list[tuple[float, float]]:
+    """ Points along the arc from a to b (angle in radians, counterclockwise when positive), without a and b. """
+    if abs(angle) < EPSILON or math.dist(a, b) < EPSILON:
+        return []
+    h = 0.5 / math.tan(angle / 2.0)
+    cx, cy = (a[0] + b[0]) / 2.0 - (b[1] - a[1]) * h, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) * h
+    dx, dy = a[0] - cx, a[1] - cy
+    steps = math.ceil(abs(angle) / ARC_STEP)
+    turns = [angle * i / steps for i in range(1, steps)]
+    return [(cx + dx * math.cos(t) - dy * math.sin(t), cy + dx * math.sin(t) + dy * math.cos(t)) for t in turns]
+
+
+def read_ring(coordinates, arcs=()) -> list[tuple[float, float]]:
+    """ The corners of an outline, with points along its curved edges. """
+    corners = [_xy(p) for p in coordinates or []]
+    angles = {int(arc["begIndex"]): float(arc["arcAngle"]) for arc in arcs or []}
+    points = []
+    for i, p in enumerate(corners):
+        points.append(p)
+        if i in angles:
+            points += arc_between(p, corners[(i + 1) % len(corners)], angles[i])
     if len(points) > 1 and math.dist(points[0], points[-1]) < EPSILON:
         points.pop()
     return points
@@ -237,9 +276,29 @@ def element_polygons(detail: dict):
     return unary_union(parts) if parts else None
 
 
+def column_body(detail: dict):
+    """ The floor plan cut fill of a column, or None. Archicad gives a round one by its four outermost points only. """
+    body = element_polygons(detail)
+    d = detail.get("details") or {}
+    if body is None or not d.get("circleBased") or d.get("isSlanted"):
+        return body
+    x0, y0, x1, y1 = body.bounds
+    if abs((x1 - x0) - (y1 - y0)) > 1e-3:
+        return body
+    return shapely.Point((x0 + x1) / 2.0, (y0 + y1) / 2.0).buffer((x1 - x0) / 2.0)
+
+
+def stair_outline(detail: dict):
+    """ The floor plan outline of a stair, between its left and right boundary lines, or None. """
+    d = detail.get("details") or {}
+    left, right = (read_ring((d.get(side) or {}).get("points"), (d.get(side) or {}).get("arcs"))
+                   for side in ("leftBoundary", "rightBoundary"))
+    return make_polygon(left + right[::-1]) if left and right else None
+
+
 class Wall:
-    """ A wall: its reference line as the t axis, its left normal as the s axis, and its body, the floor plan cut
-    fill, or a rectangle around the reference line when Archicad gives none. """
+    """ A wall: its reference line (begCoordinate to endCoordinate) as the t axis, its left normal as the s axis, and
+    its body, the floor plan cut fill, or a rectangle around the reference line when Archicad gives none. """
 
     def __init__(self, detail: dict):
         d = detail.get("details") or {}
@@ -251,15 +310,67 @@ class Wall:
             if self.length > EPSILON else (1.0, 0.0)
         self.n = (-self.u[1], self.u[0])
         self.curved = abs(float(d.get("arcAngle") or 0.0)) > EPSILON
-        self.body = element_polygons(detail)
+        begin, finish = float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)
+        begin, finish = begin or finish or 0.3, finish or begin or 0.3
+        if self.curved and self.length > EPSILON:
+            self.body = self._arc_body(end, float(d["arcAngle"]), self._sides(d, max(begin, finish)), detail)
+        else:
+            self.body = element_polygons(detail)
         if self.body is None and self.length > EPSILON:
-            thickness = max(float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)) or 0.3
-            centered = d.get("referenceLineLocation") in ("Center", "CoreCenter")
-            low, high = (-thickness / 2, thickness / 2) if centered else (-thickness, thickness)
-            self.body = Polygon([self.world(0.0, low), self.world(self.length, low),
-                                 self.world(self.length, high), self.world(0.0, high)])
+            (low, high), (end_low, end_high) = self._sides(d, begin), self._sides(d, finish)
+            self.body = Polygon([self.world(0.0, low), self.world(self.length, end_low),
+                                 self.world(self.length, end_high), self.world(0.0, high)])
         local = [self.local(p) for poly in polygons_of(self.body) for p in poly.exterior.coords]
         self.s_range = (min(p[1] for p in local), max(p[1] for p in local)) if local else (-0.15, 0.15)
+
+    @staticmethod
+    def _sides(d: dict, thickness: float) -> tuple[float, float]:
+        """ Where the two faces of the wall lie on the s axis. """
+        location = d.get("referenceLineLocation")
+        if location in ("Center", "CoreCenter"):
+            return -thickness / 2.0, thickness / 2.0
+        if "flipped" not in d:
+            return -thickness, thickness
+        offset = float(d.get("offset") or 0.0)
+        low, high = (-offset, thickness - offset) if location in ("Outside", "CoreOutside") \
+            else (offset - thickness, offset)
+        return (low, high) if d["flipped"] else (-high, -low)
+
+    def _arc_body(self, end, angle: float, sides: tuple[float, float], detail: dict) -> Polygon:
+        """ The body of a curved wall, a sector of a ring. Of the cut fill Archicad gives only the corners of the
+        pieces between its doors and windows, not the curves: the corners give the radii and the ends. """
+        h = 0.5 / math.tan(angle / 2.0)
+        cx, cy = (self.beg[0] + end[0]) / 2.0 - (end[1] - self.beg[1]) * h, \
+            (self.beg[1] + end[1]) / 2.0 + (end[0] - self.beg[0]) * h
+        radius = math.dist((cx, cy), self.beg)
+        middle = math.atan2(self.beg[1] - cy, self.beg[0] - cx) + angle / 2.0
+        corners = [_xy(p) for item in detail.get("floorPlanPolygons") or [] for p in item.get("coordinates") or []]
+        if corners:
+            radii = [math.dist((cx, cy), p) for p in corners]
+            turns = [(math.atan2(p[1] - cy, p[0] - cx) - middle + math.pi) % (2.0 * math.pi) - math.pi
+                     for p in corners]
+        else:
+            radii = [radius - math.copysign(s, angle * s) for s in sides]
+            turns = [-abs(angle) / 2.0, abs(angle) / 2.0]
+        inner, outer, first, last = max(min(radii), 0.0), max(radii), min(turns), max(turns)
+        steps = max(1, math.ceil((last - first) / ARC_STEP))
+        rays = [middle + first + (last - first) * i / steps for i in range(steps + 1)]
+        return make_polygon([(cx + outer * math.cos(t), cy + outer * math.sin(t)) for t in rays]
+                            + [(cx + inner * math.cos(t), cy + inner * math.sin(t)) for t in reversed(rays)])
+
+    def close(self, center: float, width: float) -> None:
+        """ Closes the wall at a window (or a door that is no way through): its cut fill stops at both sides. """
+        if self.curved or self.body is None:
+            return
+        pieces = [[self.local(p)[0] for p in part.exterior.coords] for part in polygons_of(self.body)]
+        if any(min(ts) < center < max(ts) for ts in pieces):
+            return
+        low = max([max(ts) for ts in pieces if max(ts) <= center], default=center - width / 2.0)
+        high = min([min(ts) for ts in pieces if min(ts) >= center], default=center + width / 2.0)
+        s_low, s_high = self.s_range
+        gap = Polygon([self.world(low, s_low), self.world(high, s_low), self.world(high, s_high),
+                       self.world(low, s_high)])
+        self.body = unary_union([self.body, gap])
 
     def local(self, p) -> tuple[float, float]:
         dx, dy = p[0] - self.beg[0], p[1] - self.beg[1]
@@ -268,15 +379,63 @@ class Wall:
     def world(self, t: float, s: float) -> tuple[float, float]:
         return (self.beg[0] + self.u[0] * t + self.n[0] * s, self.beg[1] + self.u[1] * t + self.n[1] * s)
 
-    def opening(self, center: float, width: float) -> Polygon | None:
+    def opening(self, center: float, width: float, overlap: float = OPENING_OVERLAP) -> Polygon | None:
         """ The opening of a door in this wall: its width along the wall, across the wall's body and a little past
         both faces. """
         if width <= EPSILON or self.curved:
             return None
         low, high = center - width / 2.0, center + width / 2.0
-        s_low, s_high = self.s_range[0] - OPENING_OVERLAP, self.s_range[1] + OPENING_OVERLAP
+        s_low, s_high = self.s_range[0] - overlap, self.s_range[1] + overlap
         return Polygon([self.world(low, s_low), self.world(high, s_low), self.world(high, s_high),
                         self.world(low, s_high)])
+
+    def outside(self, center: float, width: float, side: int, near: float, far: float) -> Polygon:
+        """ The strip in front of a door of this wall, as wide as the door, from near to far metres from the wall's face
+        on the given side (1: the side of the s axis, -1: the other). """
+        low, high = center - width / 2.0, center + width / 2.0
+        face = self.s_range[1] if side > 0 else self.s_range[0]
+        return Polygon([self.world(low, face + side * near), self.world(high, face + side * near),
+                        self.world(high, face + side * far), self.world(low, face + side * far)])
+
+
+def convex_parts(polygon: Polygon) -> list[Polygon]:
+    """ The polygon as convex pieces, as JuPedSim takes no other exit areas: an L-shaped stair core, or a door of a
+    rotated building whose corners are rounded in the 15th digit. """
+    hull = polygon.convex_hull
+    if not polygon.interiors and hull.area - polygon.area <= 1e-3 * hull.area:
+        return [hull.simplify(1e-4)]
+    inside = polygon.buffer(EPSILON)
+    parts = [t for t in shapely.delaunay_triangles(polygon).geoms if t.area > 0.01 and inside.covers(t)]
+    return parts or [polygon.representative_point().buffer(0.1, quad_segs=2).intersection(polygon).convex_hull]
+
+
+def door_landing(door: dict, side: int, obstacles) -> tuple:
+    """ Where the people walk on past an exit door on the given side: the floor in front of it, without the walls and
+    columns there, and the part of it that ends their walk (None when the door opens onto a wall). """
+    wall, center, width = door["wall"], door["center"], door["width"]
+    floor = wall.outside(center, width, side, 0.0, EXIT_LANDING).difference(obstacles)
+    doorstep = door["region"].buffer(EPSILON)
+    parts = [p for p in polygons_of(floor) if p.area > EPSILON and p.intersects(doorstep)]
+    if not parts:
+        return None, None
+    floor = max(parts, key=lambda p: p.area)
+    face = wall.s_range[1] if side > 0 else wall.s_range[0]
+    depth = max(abs(wall.local(p)[1] - face) for p in floor.exterior.coords)
+    near = min(EXIT_WALK, depth / 2.0)
+    end = floor.intersection(wall.outside(center, width, side, near, near + EXIT_DEPTH)).buffer(-SIMPLIFY)
+    ends = [c for p in polygons_of(end) if p.area > EPSILON for c in convex_parts(p)]
+    return (floor, ends) if ends else (None, None)
+
+
+def zone_ends(region, stair: bool = False) -> list[Polygon]:
+    """ Where the people who reached an exit zone end their walk: its inside, up to EXIT_WALK metres from its edge. On a
+    stair, which people reach from all sides, it is where they step on it. """
+    for inset in (SIMPLIFY, 0.0) if stair else (EXIT_WALK, EXIT_WALK / 2, EXIT_WALK / 4, SIMPLIFY, 0.0):
+        smallest = 0.25 if inset > SIMPLIFY else EPSILON  # m2, not the last sliver of a narrow leg
+        parts = [p for p in polygons_of(region.buffer(-inset) if inset else region) if p.area > smallest]
+        if parts:
+            return [c for p in parts for c in convex_parts(p)]
+    return []
 
 
 def reflex_vertices(free) -> list[tuple[float, float]]:
@@ -446,6 +605,12 @@ def parse_rules(text: str, unit: str) -> tuple[list[dict], list[str]]:
     return rules, wrong
 
 
+def people_for_area(walkable_area: float, area_per_person: float) -> int:
+    """ Not less than the area divided by the area per person, as the occupant load of the building codes: a part of a
+    person counts as one, so a 9 m2 office at 10 m2 per person holds one. """
+    return max(0, int(math.ceil(walkable_area / area_per_person - 1e-3)))
+
+
 def people_of_zone(zone: dict, rules: list[dict], default_area: float | None, walkable_area: float) -> tuple[int, str]:
     """ How many people a zone holds, and the rule that says so. """
     haystack = f"{zone['number']}\n{zone['name']}\n{zone['category']}".lower()
@@ -454,9 +619,9 @@ def people_of_zone(zone: dict, rules: list[dict], default_area: float | None, wa
             if "count" in rule:
                 return rule["count"], rule["label"]
             area = rule["areaPerPerson"]
-            return (int(math.floor(walkable_area / area + 1e-9)) if area > EPSILON else 0), rule["label"]
+            return (people_for_area(walkable_area, area) if area > EPSILON else 0), rule["label"]
     if default_area and default_area > EPSILON:
-        return int(math.floor(walkable_area / default_area + 1e-9)), "Other zones"
+        return people_for_area(walkable_area, default_area), "Other zones"
     return 0, "Other zones (nobody)"
 
 
@@ -521,7 +686,7 @@ def model_defaults(key: str) -> tuple[float | None, float | None]:
 class Simulation:
     """ One connected part of the walkable floor with its people, simulated with JuPedSim. """
 
-    def __init__(self, geometry, people: list[dict], exit_parts: dict[int, list[Polygon]], settings: dict):
+    def __init__(self, geometry, people: list[dict], exit_parts: dict[tuple, dict], settings: dict):
         label, model_name, params_name, state_name = MODELS[settings["model"]]
         self.params_cls = getattr(jps, params_name)
         self.fields = parameter_fields(self.params_cls)
@@ -534,17 +699,21 @@ class Simulation:
         self.settings = settings
         self.sim = jps.Simulation(model=getattr(jps, model_name)(), geometry=geometry, dt=TIME_STEP)
         self.journeys = {}
-        for exit_index, parts in exit_parts.items():
-            for part_index, part in enumerate(parts):
+        for target, exit_part in exit_parts.items():
+            for part_index, part in enumerate(exit_part["ends"]):
                 stage = self.sim.add_exit_stage(part)
                 journey = self.sim.add_journey(jps.JourneyDescription([stage]))
-                self.journeys[(exit_index, part_index)] = (journey, stage)
+                self.journeys[(target, part_index)] = (journey, stage)
+            shapely.prepare(exit_part["reached"])
         self.exit_parts = exit_parts
         self.people = people
         self.agent_person: dict[int, dict] = {}
         self.pending = []  # people not in the simulation yet (without wait_in_place)
         self.waiting = []  # (start time, agent id) of people standing still
         self.not_added = 0
+        self.last_out = dict.fromkeys(exit_parts, 0.0)  # when the last person reached each exit, or a jam was solved
+        self.leaving: dict[int, float] = {}  # when the people who reached an exit and still walk there did so
+        self.squeezed = []  # (until, agent id, body radius) of people who turned sideways
         for person in sorted(people, key=lambda p: p["start"]):
             if person["start"] > 0 and not self.wait_in_place:
                 self.pending.append(person)
@@ -557,10 +726,10 @@ class Simulation:
         dx, dy = target[0] - person["position"][0], target[1] - person["position"][1]
         length = math.hypot(dx, dy)
         direction = (dx / length, dy / length) if length > EPSILON else (1.0, 0.0)
-        parts = self.exit_parts[person["exit"]]
+        parts = self.exit_parts[person["target"]]["ends"]
         end = shapely.Point(person["path"][-1])
         part_index = min(range(len(parts)), key=lambda i: parts[i].distance(end))
-        journey, stage = self.journeys[(person["exit"], part_index)]
+        journey, stage = self.journeys[(person["target"], part_index)]
         kwargs = {"position": tuple(person["position"]), "journey_id": journey, "stage_id": stage,
                   self.speed_key: speed}
         if self.settings["radius"] is not None and "radius" in self.fields:
@@ -588,10 +757,11 @@ class Simulation:
         return True
 
     def step(self, until: float) -> list[tuple[dict, float]]:
-        """ Runs the simulation to the time until; returns the people who left, with their time. """
+        """ Runs the simulation to the time until; returns the people who reached their exit, with their time. """
         left = []
         has_removed = hasattr(self.sim, "removed_agents")
-        while self.sim.elapsed_time() < until - TIME_STEP / 2 and (self.sim.agent_count() or self.pending):
+        check_every = max(1, round(EXIT_EVERY / TIME_STEP))
+        while self.sim.elapsed_time() < until - TIME_STEP / 2 and not self.done:
             now = self.sim.elapsed_time()
             while self.waiting and self.waiting[0][0] <= now:
                 _start, agent = self.waiting.pop(0)
@@ -607,18 +777,70 @@ class Simulation:
             now = self.sim.elapsed_time()
             gone = self.sim.removed_agents() if has_removed else before - {a.id for a in self.sim.agents()}
             for agent in gone:
+                self.leaving.pop(int(agent), None)
                 person = self.agent_person.pop(int(agent), None)
                 if person is not None:
                     left.append((person, now))
+            if self.sim.iteration_count() % check_every == 0:
+                left += [(person, now) for person in self._reached(now)]
         return left
 
+    def _solve_jams(self, now: float, waited_for: list[tuple]) -> None:
+        """ Lets the people in and in front of an exit nobody gets through turn sideways for a moment (waited_for: the
+        exits some people have not reached yet). """
+        still = []
+        for until, agent, radius in self.squeezed:
+            if now < until:
+                still.append((until, agent, radius))
+                continue
+            try:
+                self.sim.agent(agent).model.radius = radius
+            except Exception:  # noqa: BLE001 - the agent left already
+                pass
+        self.squeezed = still
+        for target in waited_for:
+            if now - self.last_out[target] < JAM_AFTER:
+                continue
+            self.last_out[target] = now + JAM_TIME
+            region = self.exit_parts[target]["reached"]
+            already = {agent for _, agent, _ in self.squeezed}
+            for agent in list(self.sim.agents()):
+                if int(agent.id) not in already and hasattr(agent.model, "radius") \
+                        and region.dwithin(shapely.Point(agent.position), JAM_REACH):
+                    self.squeezed.append((now + JAM_TIME, int(agent.id), agent.model.radius))
+                    agent.model.radius = agent.model.radius * JAM_FACTOR
+
+    def _reached(self, now: float) -> list[dict]:
+        """ The people who reached their exit since the last time; they walk on, but no longer count as inside. """
+        inside: dict[tuple, list] = {}
+        for agent in self.sim.agents():
+            person = self.agent_person.get(int(agent.id))
+            if person is not None:
+                inside.setdefault(person["target"], []).append((int(agent.id), tuple(agent.position)))
+        result = []
+        for target, agents in inside.items():
+            points = np.array([position for _, position in agents], dtype=float)
+            reached = shapely.contains_xy(self.exit_parts[target]["reached"], points[:, 0], points[:, 1])
+            for (agent, _), there in zip(agents, reached):
+                if there:
+                    result.append(self.agent_person.pop(agent))
+                    self.leaving[agent] = now
+            if reached.any():
+                self.last_out[target] = now
+        for agent in [a for a, since in self.leaving.items() if now - since > EXIT_LONGEST]:
+            del self.leaving[agent]
+            self.sim.mark_agent_for_removal(agent)
+        self._solve_jams(now, list(inside))
+        return result
+
     def positions(self) -> np.ndarray:
-        points = [tuple(a.position) for a in self.sim.agents()]
+        """ Where the people are who have not reached their exit yet. """
+        points = [tuple(a.position) for a in self.sim.agents() if int(a.id) in self.agent_person]
         return np.array(points, dtype=float).reshape(-1, 2)
 
     @property
     def done(self) -> bool:
-        return not self.sim.agent_count() and not self.pending
+        return not self.agent_person and not self.pending
 
 
 class DensityGrid:
@@ -862,6 +1084,10 @@ class EvacuationSimulation:
         text = "Empty fields use the model's defaults" + (f": {', '.join(parts)}." if parts else ".")
         if radius is None:
             text += " This model sets the body size itself; the body radius only spaces the people at the start."
+        if self._model_key() == "sfm":
+            text += "\nGive 0.25 m as body radius: with 0.30 m a person who is alone gets stuck in front of a 1 m door."
+        elif self._model_key() == "gcfm":
+            text += "\nIts queues at a door are several times slower than the hand estimate."
         self.model_note.configure(text=text + f" JuPedSim {getattr(jps, '__version__', '')}.")
 
     def pick_folder(self) -> None:
@@ -1085,8 +1311,9 @@ class EvacuationSimulation:
         zones = []
         for detail in self._on_story("Zone", floor, ["details"]):
             d = detail.get("details") or {}
-            polygon = make_polygon(read_ring(d.get("polygonOutline")),
-                                   [read_ring(h.get("polygonOutline")) for h in d.get("holes") or []])
+            polygon = make_polygon(read_ring(d.get("polygonOutline"), d.get("polygonArcs")),
+                                   [read_ring(h.get("polygonOutline"), h.get("polygonArcs"))
+                                    for h in d.get("holes") or []])
             if polygon is None:
                 continue
             category = categories.get(((d.get("categoryAttributeId") or {}).get("guid") or "").lower(), "")
@@ -1101,10 +1328,15 @@ class EvacuationSimulation:
                 wall = Wall(detail)
                 if wall.body is not None:
                     walls[wall.guid] = wall
+        for detail in self._on_story("Window", floor, ["details"]):
+            d = detail.get("details") or {}
+            wall = walls.get((d.get("ownerElementId") or {}).get("guid"))
+            if wall is not None and "centerOffset" in d:
+                wall.close(float(d["centerOffset"]), float(d.get("width") or 0.0))
         solids = [w.body for w in walls.values()]
-        for kind in ("Column", "CurtainWall"):
-            for detail in self._on_story(kind, floor, ["floorPlanPolygons"]):
-                body = element_polygons(detail)
+        for kind, body_of in (("Column", column_body), ("CurtainWall", element_polygons)):
+            for detail in self._on_story(kind, floor, ["details", "floorPlanPolygons"]):
+                body = body_of(detail)
                 if body is not None:
                     solids.append(body)
 
@@ -1121,7 +1353,8 @@ class EvacuationSimulation:
                 skipped_doors += 1
                 continue
             openings[detail["elementId"]["guid"]] = {"polygon": opening, "label": detail.get("id") or "Door",
-                                                     "width": width}
+                                                     "width": width, "wall": wall,
+                                                     "center": float(d["centerOffset"])}
         if skipped_doors:
             notes.append(f"{skipped_doors} door(s) not in a straight wall are not walked through")
 
@@ -1141,7 +1374,8 @@ class EvacuationSimulation:
             if exit_["type"] == "Door":
                 if guid in openings:
                     o = openings[guid]
-                    exits.append({"label": o["label"], "region": o["polygon"], "width": o["width"], "kind": "Door"})
+                    exits.append({"label": o["label"], "region": o["polygon"], "width": o["width"], "kind": "Door",
+                                  "wall": o["wall"], "center": o["center"]})
                     exit_guids.add(guid)
                 else:
                     missing += 1
@@ -1162,13 +1396,19 @@ class EvacuationSimulation:
                               "width": None, "kind": "Zone"})
                 exit_guids.add(zone["elementId"]["guid"])
         if settings["stairsAreExits"]:
-            for detail in self._on_story("Stair", floor, ["id", "floorPlanPolygons"]):
-                body = element_polygons(detail)
-                if body is not None:
+            unread = 0
+            for detail in self._on_story("Stair", floor, ["id", "details", "floorPlanPolygons"]):
+                body = stair_outline(detail) or element_polygons(detail)
+                if body is None:
+                    unread += 1
+                else:
                     exits.append({"label": detail.get("id") or "Stair", "region": body.buffer(0.05).buffer(-0.05),
                                   "width": None, "kind": "Stair"})
                     exit_guids.add(detail["elementId"]["guid"])
-        return {"zones": zones, "free": free, "exits": exits, "exitGuids": exit_guids, "notes": notes}
+            if unread:
+                notes.append(f"{unread} stair(s) have no outline on the floor plan and do not count as exits")
+        return {"zones": zones, "free": free, "obstacles": obstacles, "exits": exits, "exitGuids": exit_guids,
+                "notes": notes}
 
     # ---- simulating ----
 
@@ -1219,7 +1459,13 @@ class EvacuationSimulation:
 
         # the people of each zone
         rng = np.random.default_rng(settings["seed"])
-        components = polygons_of(free)
+        # nobody walks through an exit door to the room behind it, so the floor ends there: the people of the two rooms
+        # of an exit door do not meet in it
+        exit_doors = [e["region"] for e in exits if e["kind"] == "Door"]
+        components = [c for c in polygons_of(free.difference(unary_union(exit_doors)) if exit_doors else free)
+                      if c.area > MIN_AREA]
+        # nobody starts on a stair or in an exit zone that lies inside another zone: they would be out already
+        outside = unary_union([e["region"] for e in exits if e["kind"] != "Door"])
         people, zone_rows = [], []
         for number, zone in enumerate(zones, start=1):
             self._progress(f"Placing the people... zone {number} / {len(zones)}", number, len(zones))
@@ -1228,7 +1474,7 @@ class EvacuationSimulation:
             if zone["elementId"]["guid"] in plan["exitGuids"]:
                 row["rule"] = "An exit itself (nobody)"
                 continue
-            region = unary_union(polygons_of(zone["polygon"].intersection(free)))
+            region = unary_union(polygons_of(zone["polygon"].intersection(free).difference(outside)))
             row["wanted"], row["rule"] = people_of_zone(zone, settings["rules"], settings["defaultArea"], region.area)
             low, high = settings["preMovement"]
             for position in place_people(region, row["wanted"], settings["spacingRadius"], rng):
@@ -1259,21 +1505,33 @@ class EvacuationSimulation:
             own = [p for p in people if p["component"] == index]
             if not own:
                 continue
-            exit_parts = {}
-            for exit_index in sorted({p["exit"] for p in own}):
-                region = exits[exit_index]["region"].intersection(component)
-                inner = region.buffer(-SIMPLIFY)
-                parts = [p for p in polygons_of(inner if not inner.is_empty else region) if p.area > EPSILON]
-                if parts:
-                    exit_parts[exit_index] = parts
+            exit_parts, landings = {}, []
             for person in own:
-                if person["exit"] not in exit_parts:
-                    person["note"] = "its exit is too small to walk into"
-            own = [p for p in own if p["exit"] in exit_parts]
+                exit_ = exits[person["exit"]]
+                side = 0
+                if exit_["kind"] == "Door":  # out on the other side of the wall than the one they come from
+                    wall = exit_["wall"]
+                    side = 1 if wall.local(person["path"][-1])[1] < sum(wall.s_range) / 2.0 else -1
+                person["target"] = (person["exit"], side)
+            for target in sorted({p["target"] for p in own}):
+                exit_index, side = target
+                region = exits[exit_index]["region"].intersection(free if side else component)
+                landing, ends = door_landing(exits[exit_index], side, plan["obstacles"]) if side else (None, None)
+                if side:
+                    landings += [region] if landing is None else [region, landing]
+                ends = ends or zone_ends(region, exits[exit_index]["kind"] == "Stair")
+                if ends:
+                    exit_parts[target] = {"reached": region, "ends": ends}
+            own = [p for p in own if p["target"] in exit_parts]
             if not own:
                 continue
+            floor = component
+            if landings:
+                # closed over the few millimetres the floor was simplified by, so no sliver stands in the doorway
+                joined = unary_union([component] + landings).buffer(SIMPLIFY, join_style="mitre")
+                floor = max(polygons_of(joined.buffer(-SIMPLIFY, join_style="mitre")), key=lambda p: p.area)
             try:
-                simulations.append(Simulation(component, own, exit_parts, settings))
+                simulations.append(Simulation(floor, own, exit_parts, settings))
             except Exception as e:  # noqa: BLE001 - JuPedSim refuses a geometry it cannot use
                 notes.append(f"JuPedSim could not use part {index + 1} of the floor ({len(own)} people): {e}")
         if not simulations:
@@ -1404,7 +1662,7 @@ class EvacuationSimulation:
                  f"{result['out']:,} out" + (f" in {fmt_seconds(result['total'])}" if result["total"] else "")
                  + (f", {result['inside']:,} still inside at the time limit" if result["inside"] else "") + ".",
                  f"Highest density {density_out(highest, unit):.2f} {density_label(unit)} "
-                 f"(on a {length_out(result['settings']['cell'], unit):g} {unit} grid). {result['model']}. "
+                 f"(on a {length_out(result['grid'].size, unit):.3g} {unit} grid). {result['model']}. "
                  + DISCLAIMER]
         if result["imagesFolder"]:
             lines.append(f"Images saved in {result['imagesFolder']}.")
@@ -1519,11 +1777,12 @@ class EvacuationSimulation:
             errors = []
             for chunk in batched([{"elementId": o["elementId"]} for o in old]):
                 errors += item_errors(run_tapir("DeleteElements", {"elements": chunk}).get("executionResults", []))
+            not_deleted = len(errors)
             for error in errors[:5]:
                 print(f"Not deleted: {error}")
 
             def rgb(color):
-                return {"red": color[0], "green": color[1], "blue": color[2]}
+                return {"red": color[0] / 255, "green": color[1] / 255, "blue": color[2] / 255}
 
             def ring(coords):
                 return [{"x": x, "y": y} for x, y in list(coords)[:-1]]
@@ -1591,6 +1850,10 @@ class EvacuationSimulation:
             self.window.set_status(f"Drew {created} of {len(hatches)} fill(s); {failed} fill(s) and {len(text_errors)} "
                                    "text(s) failed (see the palette's output). The floor plan must be the current "
                                    "window.", "warning")
+        elif not_deleted:
+            self.window.set_status(f"Drew {created} fill(s) and {len(texts)} text(s) on the layer {name} of {story}, "
+                                   f"but {not_deleted} fill(s) or text(s) of the drawing before could not be deleted "
+                                   "(see the palette's output).", "warning")
         else:
             self.window.set_status(f"Drew {created} fill(s) and {len(texts)} text(s) on the layer {name} of {story}.",
                                    "ok")
