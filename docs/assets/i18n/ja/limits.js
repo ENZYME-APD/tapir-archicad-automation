@@ -284,6 +284,10 @@
         '保存済みの Model View Options の組み合わせを変更、名前変更、または作成する',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '組み合わせは <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> で読み取れます。現在のウィンドウのオプションは <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> で変更できます。',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        '名前を変更しても変わらない ID で Model View Options の組み合わせを識別する',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        '名前を使ってください。<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> と <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> は名前を受け取り、<a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> が使うインデックスを返します。ID は存在しないため、<code>modelViewOptionId</code> は返しません。',
     'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
         '平面図に表示する手摺りの構成要素を変更する（Model View Options &gt; Railing Options）',
     'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':

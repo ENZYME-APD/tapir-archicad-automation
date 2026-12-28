@@ -298,6 +298,10 @@
         'Modificare, rinominare o creare una combinazione salvata di Model View Options',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Leggete le combinazioni con <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; modificate le opzioni della finestra corrente con <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        'Identificare una combinazione di Model View Options con un id che resta lo stesso quando viene rinominata',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        'Usate il suo nome: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> e <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> lo accettano e restituiscono l’indice che usa <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>. Omettono <code>modelViewOptionId</code>, perché non esiste.',
     'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
         'Modificare quali componenti delle ringhiere mostra la pianta (Model View Options &gt; Railing Options)',
     'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':

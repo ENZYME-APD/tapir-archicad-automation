@@ -296,6 +296,10 @@
         'Model View Options का कोई saved combination बदलना, उसका नाम बदलना या नया बनाना',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Combinations को <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> से पढ़ें; मौजूदा window के options <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> से बदलें।',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        'Model View Options के combination को ऐसी id से पहचानना जो नाम बदलने पर भी वही रहे',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        'उसका नाम इस्तेमाल करें: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> और <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> नाम लेते हैं और वह index देते हैं जो <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> लेता है। वे <code>modelViewOptionId</code> नहीं देते, क्योंकि वह होती ही नहीं।',
     'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
         'Floor plan में railing के कौन-से components दिखें, यह बदलना (Model View Options &gt; Railing Options)',
     'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
