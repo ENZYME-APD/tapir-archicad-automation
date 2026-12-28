@@ -224,7 +224,7 @@ namespace TapirGrasshopperPlugin.Components.DesignToolsComponents
 
         private int FirstGroupIndex => FirstGeometryIndex + GeometryInputCount;
 
-        protected static string GroupParamName(
+        internal static string GroupParamName(
             string group)
         {
             // "Floor Plan and Section" -> FloorPlanAndSection_JSON
