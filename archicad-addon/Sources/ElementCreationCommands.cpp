@@ -7510,6 +7510,69 @@ API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, co
 #endif
 }
 
+// The curved segments of a curtain wall's reference line, as CreateCurtainWalls takes them in arcs and
+// GetDetailsOfElements returns them in referenceLineArcs: begIndex and endIndex index the nVertices points
+// of the reference line from 0. memo.parcs counts from 1, as memo.coords does (the DevKit's Element_Test
+// creates a curtain wall from the parcs of ACAPI_UserInput_GetPoly), so the indices are shifted by one;
+// straight arcs and arcs outside the reference line are left out. A reference line that Archicad 25 or 26
+// gives back mirrored (CurtainWallMemoToFloorPlan) has its arcs mirrored too, so their angle is negated.
+GS::Array<API_PolyArc> GetCurtainWallReferenceLineArcs (const API_CurtainWallType& curtainWall, const API_ElementMemo& memo, Int32 nVertices)
+{
+    GS::Array<API_PolyArc> arcs;
+    if (memo.parcs == nullptr) {
+        return arcs;
+    }
+    const bool mirrored = CurtainWallMemoToFloorPlan (curtainWall, API_Coord { 0.0, 1.0 }).y < 0.0;
+    const Int32 nArcs = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.parcs)) / sizeof (API_PolyArc));
+    for (Int32 i = 0; i < nArcs; ++i) {
+        API_PolyArc arc = (*memo.parcs)[i];
+        arc.begIndex -= 1;
+        arc.endIndex -= 1;
+        if (arc.begIndex < 0 || arc.endIndex < 0 || arc.begIndex >= nVertices || arc.endIndex >= nVertices || std::fabs (arc.arcAngle) < 1e-9) {
+            continue;
+        }
+        if (mirrored) {
+            arc.arcAngle = -arc.arcAngle;
+        }
+        arcs.Push (arc);
+    }
+    return arcs;
+}
+
+// Reads the curtain wall back and names the curved segments of wanted (indices from 0, as arcs takes
+// them) that it does not have, starting with a space; empty when it has every one. They are compared by
+// their angle, not by their indices, so the answer does not depend on how Archicad numbers the arcs it
+// gives back; GetDetailsOfElements reports the indices (referenceLineArcs).
+GS::UniString GetCurtainWallArcsNotKept (const API_Guid& curtainWallGuid, const GS::Array<API_PolyArc>& wanted)
+{
+    if (wanted.IsEmpty ()) {
+        return {};
+    }
+    API_Element element = {};
+    element.header.guid = curtainWallGuid;
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_Get (&element) != NoError || ACAPI_Element_GetMemo (curtainWallGuid, &memo, APIMemoMask_Polygon) != NoError) {
+        return " arcs (the reference line of the new curtain wall could not be read back)";
+    }
+    GS::Array<API_PolyArc> got = GetCurtainWallReferenceLineArcs (element.curtainWall, memo, static_cast<Int32> (element.curtainWall.nSegments) + 1);
+    const UInt32 nGot = got.GetSize ();
+    UInt32 nKept = 0;
+    for (const API_PolyArc& arc : wanted) {
+        for (UIndex i = 0; i < got.GetSize (); ++i) {
+            if (std::fabs (got[i].arcAngle - arc.arcAngle) < 1e-6) {
+                got.Delete (i);
+                ++nKept;
+                break;
+            }
+        }
+    }
+    if (nKept == wanted.GetSize () && nGot == wanted.GetSize ()) {
+        return {};
+    }
+    return GS::UniString::Printf (" arcs (%u curved segments were given, the reference line Archicad kept has %u curved segments, %u of them with a given arcAngle)", wanted.GetSize (), nGot, nKept);
+}
+
 // Rewrites the column (primary) or row (secondary) pattern of the segment from the "sizes",
 // "logic", "origin" and "flexibleIndices" fields. Returns the reason when the fields are invalid.
 // Shared with ModifyCurtainWallsCommand (ExtendedElementCommands.cpp).
@@ -7816,6 +7879,26 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         }
     }
 
+    // The curved segments of the reference line, as CreateRailingsFromPolyline takes polylineArcs: each
+    // connects two consecutive points of coordinates. memo.parcs counts from 1, as memo.coords does.
+    GS::Array<GS::ObjectState> arcs;
+    parameters.Get ("arcs", arcs);
+    const GS::Array<API_PolyArc> polyArcs = GetPolyArcs (arcs, 1);
+    for (UIndex i = 0; i < polyArcs.GetSize (); ++i) {
+        const API_PolyArc& arc = polyArcs[i];
+        if (arc.begIndex < 1 || arc.endIndex > static_cast<Int32> (coordinates.GetSize ()) || arc.endIndex != arc.begIndex + 1) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("arcs[%u] must connect two consecutive points of coordinates: endIndex = begIndex + 1, both from 0 to %u.", i, coordinates.GetSize () - 1));
+        }
+        if (std::fabs (arc.arcAngle) < 1e-9) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("arcs[%u].arcAngle is 0, which is a straight segment; leave the segment out of arcs instead.", i));
+        }
+        for (UIndex j = 0; j < i; ++j) {
+            if (polyArcs[j].begIndex == arc.begIndex) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("arcs[%u] and arcs[%u] are on the same segment.", j, i));
+            }
+        }
+    }
+
     GS::Optional<double> templateAngle;
     const GS::ObjectState* templateId = parameters.Get ("templateElementId");
     if (templateId != nullptr) {
@@ -7882,6 +7965,9 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     const bool slanted = hasAngle && std::fabs (angle - 90.0) > 1e-9;
     if (slanted && coordinates.GetSize () != 2) {
         return CreateErrorResponse (APIERR_BADPARS, "A slanted curtain wall (angle other than 90) lies in one plane, so its coordinates must be the 2 points of a straight reference line.");
+    }
+    if (slanted && !polyArcs.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "A slanted curtain wall (angle other than 90) lies in one plane, so its reference line cannot have arcs.");
     }
     const API_Coord begC = Get2DCoordinateFromObjectState (coordinates[0]);
     double sinA = 1.0;
@@ -7950,6 +8036,17 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     for (UIndex i = 0; i < nCoords; ++i) {
         const API_Coord c = Get2DCoordinateFromObjectState (coordinates[i]);
         (*memo.coords)[i + 1] = slanted ? API_Coord { (c.x - begC.x) * dirX + (c.y - begC.y) * dirY, 0.0 } : c;
+    }
+    // The arcs go into memo.parcs as the DevKit's Element_Test (Do_CreateCurtainWall) passes the parcs
+    // of a polyline the user drew; GetSettingsNotKept reads them back after the create.
+    if (!polyArcs.IsEmpty ()) {
+        memo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (polyArcs.GetSize () * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
+        if (memo.parcs == nullptr) {
+            return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the arcs of the reference line of the curtain wall.");
+        }
+        for (UIndex i = 0; i < polyArcs.GetSize (); ++i) {
+            (*memo.parcs)[i] = polyArcs[i];
+        }
     }
     element.curtainWall.nSegments = nCoords - 1;
 
@@ -8037,6 +8134,13 @@ static GS::UniString GetCurtainWallLibraryPartsContext (const API_Element& eleme
 GS::UniString CreateCurtainWallsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& /*parameters*/) const
 {
     return GetCurtainWallLibraryPartsContext (requestedElement, memo);
+}
+
+GS::UniString CreateCurtainWallsCommand::GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    GS::Array<GS::ObjectState> arcs;
+    parameters.Get ("arcs", arcs);
+    return GetCurtainWallArcsNotKept (newElementGuid, GetPolyArcs (arcs, 0));
 }
 
 CreateLabelsCommand::CreateLabelsCommand () :

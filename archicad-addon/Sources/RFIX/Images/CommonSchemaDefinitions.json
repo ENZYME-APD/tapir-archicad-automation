@@ -7913,11 +7913,18 @@
             },
             "coordinates": {
                 "type": "array",
-                "description": "The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.",
+                "description": "The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one segment, straight unless arcs curves it, so two coordinates give a single-segment curtain wall.",
                 "items": {
                     "$ref": "#/Coordinate2D"
                 },
                 "minItems": 2
+            },
+            "arcs": {
+                "type": "array",
+                "description": "Optional curved segments of the reference line, as CreateRailingsFromPolyline takes polylineArcs: begIndex and endIndex are indices into coordinates (from 0) and must be consecutive (endIndex = begIndex + 1); arcAngle is the angle of the arc in radians, positive when it is on the right-hand side of the straight segment. At most one per segment, and none on a slanted curtain wall (angle other than 90). The segments not named stay straight. GetDetailsOfElements returns them as referenceLineArcs. The new curtain wall is read back, and the item fails (and nothing is created) when Archicad did not keep every arc.",
+                "items": {
+                    "$ref": "#/PolyArc"
+                }
             },
             "zCoordinate": {
                 "type": "number",
@@ -10333,6 +10340,13 @@
                     "$ref": "#/Coordinate2D"
                 },
                 "minItems": 2
+            },
+            "arcs": {
+                "type": "array",
+                "description": "Optional curved segments of the reference line, as CreateCurtainWalls takes them: indices from 0 into coordinates (or, without coordinates, into the old reference line), each connecting two consecutive points. When given, they replace the old curtain wall's arcs, and an empty list makes every segment straight. When omitted with coordinates, every segment of the new reference line is straight; when omitted without coordinates, the old curtain wall's arcs (its referenceLineArcs in GetDetailsOfElements) are kept. The new curtain wall is read back, and nothing is changed when Archicad did not keep every arc.",
+                "items": {
+                    "$ref": "#/PolyArc"
+                }
             },
             "height": {
                 "type": "number",
@@ -27262,6 +27276,13 @@
                 "description": "The 2D coordinates of the reference line of the curtain wall on the floor plan, one more than its segments (each pair of consecutive coordinates is one segment), as CreateCurtainWalls and ModifyCurtainWalls take them in coordinates. Empty when Archicad cannot return it.",
                 "items": {
                     "$ref": "#/Coordinate2D"
+                }
+            },
+            "referenceLineArcs": {
+                "type": "array",
+                "description": "The curved segments of the reference line; empty when every segment is straight. begIndex and endIndex are indices into referenceLine (from 0), in the form CreateCurtainWalls and RecreateCurtainWalls take them as arcs.",
+                "items": {
+                    "$ref": "#/PolyArc"
                 }
             },
             "flipped": {

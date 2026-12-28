@@ -17000,7 +17000,8 @@ GS::Optional<GS::UniString> RecreateCurtainWallsCommand::GetRawResponseSchema ()
 // (the check create_curtain_walls_angle reads the given points back on Archicad 29), so they are taken
 // as they are, for vertical and slanted curtain walls alike, except a vertical one flipped on Archicad
 // 25 or 26 (CurtainWallMemoToFloorPlan, #3791).
-static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Element& curtainWall, GS::Array<GS::ObjectState>& coordinates)
+// Its curved segments go to arcs, as GetDetailsOfElements reads referenceLineArcs.
+static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Element& curtainWall, GS::Array<GS::ObjectState>& coordinates, GS::Array<GS::ObjectState>& arcs)
 {
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -17014,6 +17015,9 @@ static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Elemen
     }
     for (Int32 i = 1; i <= nVertices; ++i) {
         coordinates.Push (Create2DCoordinateObjectState (CurtainWallMemoToFloorPlan (curtainWall.curtainWall, (*memo.coords)[i])));
+    }
+    for (const API_PolyArc& arc : GetCurtainWallReferenceLineArcs (curtainWall.curtainWall, memo, nVertices)) {
+        arcs.Push (GS::ObjectState ("begIndex", arc.begIndex, "endIndex", arc.endIndex, "arcAngle", arc.arcAngle));
     }
     return {};
 }
@@ -17042,8 +17046,10 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
         const bool hasHeight = item.Get ("height", height);
         double angle = 0.0;
         const bool hasAngle = item.Get ("angle", angle);
-        if (!hasCoordinates && !hasHeight && !hasAngle) {
-            results (CreateErrorResponse (APIERR_BADPARS, "Give coordinates, height or angle: with none of them the curtain wall would be created again as it is. Nothing was changed."));
+        GS::Array<GS::ObjectState> arcs;
+        const bool hasArcs = item.Get ("arcs", arcs);
+        if (!hasCoordinates && !hasHeight && !hasAngle && !hasArcs) {
+            results (CreateErrorResponse (APIERR_BADPARS, "Give coordinates, arcs, height or angle: with none of them the curtain wall would be created again as it is. Nothing was changed."));
             continue;
         }
         if (hasHeight && height <= 0.0) {
@@ -17064,10 +17070,15 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
             continue;
         }
         if (!hasCoordinates) {
-            const GS::Optional<GS::UniString> lineError = GetCurtainWallReferenceLine (data.element, coordinates);
+            // The old reference line, with its arcs unless arcs are given.
+            GS::Array<GS::ObjectState> oldArcs;
+            const GS::Optional<GS::UniString> lineError = GetCurtainWallReferenceLine (data.element, coordinates, oldArcs);
             if (lineError.HasValue ()) {
                 results (CreateErrorResponse (APIERR_GENERAL, *lineError + " Nothing was changed."));
                 continue;
+            }
+            if (!hasArcs) {
+                arcs = oldArcs;
             }
         }
 
@@ -17080,6 +17091,12 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
             const auto& list = createItem.AddList<GS::ObjectState> ("coordinates");
             for (const GS::ObjectState& coordinate : coordinates) {
                 list (coordinate);
+            }
+        }
+        if (!arcs.IsEmpty ()) {
+            const auto& list = createItem.AddList<GS::ObjectState> ("arcs");
+            for (const GS::ObjectState& arc : arcs) {
+                list (arc);
             }
         }
         if (hasHeight) {
@@ -17121,6 +17138,14 @@ GS::ObjectState RecreateCurtainWallsCommand::Execute (const GS::ObjectState& par
                 return stepErr;
             }
             newGuid = element.header.guid;
+
+            // The arcs are read back before the old curtain wall is deleted, as CreateCurtainWalls does.
+            const GS::UniString arcsNotKept = GetCurtainWallArcsNotKept (newGuid, GetPolyArcs (arcs, 0));
+            if (!arcsNotKept.IsEmpty ()) {
+                stepErr = APIERR_GENERAL;
+                stepError = CreateErrorResponse (stepErr, "Archicad did not keep the curved segments of the new reference line:" + arcsNotKept + ". The new curtain wall was not finished, " + DeleteUnfinishedElement (newGuid) + "; the old one was not changed.");
+                return stepErr;
+            }
 
             stepError = CarryOverAndDeleteOld (data, newGuid, "curtain wall", stepErr);
             return stepError.HasValue () ? (stepErr != NoError ? stepErr : APIERR_GENERAL) : NoError;
