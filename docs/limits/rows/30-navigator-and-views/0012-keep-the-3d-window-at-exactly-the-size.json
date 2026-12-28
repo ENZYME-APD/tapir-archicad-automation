@@ -1,0 +1,29 @@
+{
+  "want": {
+    "en": "Rely on the 3D window keeping exactly the size that was set",
+    "de": "Sich darauf verlassen, dass das 3D-Fenster genau die gesetzte Größe behält",
+    "es": "Confiar en que la ventana 3D conserve exactamente el tamaño fijado",
+    "fr": "Compter sur le fait que la fenêtre 3D garde exactement la taille définie",
+    "hi": "यह मानकर चलना कि 3D विंडो ठीक वही आकार रखेगी जो सेट किया गया",
+    "it": "Contare sul fatto che la finestra 3D mantenga esattamente la dimensione impostata",
+    "ja": "3D ウィンドウが設定したサイズを正確に保つことを前提にする",
+    "zh": "依赖三维窗口准确保持所设置的大小"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Read the size again with <a href=\"../archicad-addon/#Get3DWindowSettings\">Get3DWindowSettings</a> in a call of its own after <a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a>, and use the size you read. It can be one pixel off, most often after the first resize.",
+    "de": "Nach <a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a> die Größe in einem eigenen Aufruf mit <a href=\"../archicad-addon/#Get3DWindowSettings\">Get3DWindowSettings</a> noch einmal lesen und mit der gelesenen Größe arbeiten. Sie kann um ein Pixel abweichen, meist nach der ersten Größenänderung.",
+    "es": "Después de <a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a>, lea de nuevo el tamaño con <a href=\"../archicad-addon/#Get3DWindowSettings\">Get3DWindowSettings</a> en una llamada aparte y use el tamaño leído. Puede diferir en un píxel, sobre todo tras el primer cambio de tamaño.",
+    "fr": "Après <a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a>, relisez la taille avec <a href=\"../archicad-addon/#Get3DWindowSettings\">Get3DWindowSettings</a> dans un appel séparé et utilisez la taille lue. Elle peut différer d’un pixel, surtout après le premier redimensionnement.",
+    "hi": "<a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a> के बाद एक अलग कॉल में <a href=\"../archicad-addon/#Get3DWindowSettings\">Get3DWindowSettings</a> से आकार फिर पढ़ें और पढ़े गए आकार का उपयोग करें। इसमें एक पिक्सेल का अंतर हो सकता है, अधिकतर पहली बार आकार बदलने के बाद।",
+    "it": "Dopo <a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a>, rileggere la dimensione con <a href=\"../archicad-addon/#Get3DWindowSettings\">Get3DWindowSettings</a> in una chiamata separata e usare quella letta. Può differire di un pixel, soprattutto dopo il primo ridimensionamento.",
+    "ja": "<a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a> の後、別の呼び出しで <a href=\"../archicad-addon/#Get3DWindowSettings\">Get3DWindowSettings</a> を使ってサイズを読み直し、読み取ったサイズを使用します。特に最初のサイズ変更の後は、1 ピクセルずれることがあります。",
+    "zh": "在 <a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a> 之后，用单独的一次调用通过 <a href=\"../archicad-addon/#Get3DWindowSettings\">Get3DWindowSettings</a> 重新读取大小，并使用读到的大小。它可能相差一个像素，多发生在第一次调整大小之后。"
+  },
+  "evidence": "Archicad can change the size by one pixel after the command has answered, so the command cannot see it. In Archicad 30 INT a first resize to 720 x 540 was answered as 720 and read as 721 in the next calls; later resizes in the same run stayed as set. In Archicad 26 GER the window's own size, put back, read one pixel higher. A zoom set in a call of its own is not the cause (testers' runs on #4212 and #4361).",
+  "issues": [
+    4211,
+    4360,
+    4402
+  ]
+}

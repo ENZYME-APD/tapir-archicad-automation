@@ -1,0 +1,103 @@
+{
+  "title": "ModifyCurtainWallFrames takes objectType, the name GetDetailsOfElements reads a frame's object type under (#4520)",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [ "CurtainWall" ],
+  "steps": [
+    {
+      "id": "create a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 1070.0, "y": 1000.0 }, { "x": 1076.0, "y": 1000.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "a frame of it",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "f": "subelements[0].cWallFrames[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallFrames[0].elementId.guid", "exists": true, "name": "the curtain wall has frames" }
+      ]
+    },
+    {
+      "id": "frame as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${f}" } } ] },
+      "save": { "objectTypeBefore": "detailsOfElements[0].details.objectType" },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWallFrame", "name": "the subelement is a frame" },
+        { "path": "detailsOfElements[0].details.objectType", "ne": "Invisible", "name": "the frame is not invisible to begin with, so the Invisible change below shows" }
+      ]
+    },
+    {
+      "id": "objectType and type with different values are refused",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [ { "frameId": { "guid": "${f}" }, "objectType": "Invisible", "type": "GDL" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "two different values for the same field fail the item" }
+      ]
+    },
+    {
+      "id": "frame unchanged after the refused item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${f}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.objectType", "eq": "${objectTypeBefore}", "name": "objectType is still the one read at creation" }
+      ]
+    },
+    {
+      "id": "reported case: make it invisible with objectType",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [ { "frameId": { "guid": "${f}" }, "objectType": "Invisible" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "objectType Invisible accepted" }
+      ]
+    },
+    {
+      "id": "frame after objectType Invisible",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${f}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.objectType", "eq": "Invisible", "name": "objectType reads back the Invisible written as objectType" },
+        { "path": "detailsOfElements[0].details.settings.objectType", "eq": "Invisible", "name": "settings.objectType reads back Invisible too" }
+      ]
+    },
+    {
+      "id": "the objectType read at creation is sent back as objectType",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [ { "frameId": { "guid": "${f}" }, "objectType": "${objectTypeBefore}" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the objectType read is accepted back unchanged" }
+      ]
+    },
+    {
+      "id": "frame back to its object type",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${f}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.objectType", "eq": "${objectTypeBefore}", "name": "objectType is back to the one read at creation" }
+      ]
+    }
+  ]
+}

@@ -146,6 +146,10 @@
     'Turn an automatic zone into a manual one': 'Trasformare una zona automatica in una manuale',
     'Delete the zone and create it again as a manual zone, from its polygon, with <a href="../archicad-addon/#CreateZones">CreateZones</a>.':
         'Eliminate la zona e createla di nuovo come zona manuale, dal suo poligono, con <a href="../archicad-addon/#CreateZones">CreateZones</a>.',
+    'Test whether an automatic zone would find a closed boundary at a point, without placing one':
+        'Verificare se una zona automatica troverebbe un contorno chiuso in un punto, senza posizionarla',
+    'Place the zone with <a href="../archicad-addon/#CreateZones">CreateZones</a> (<code>geometry.referencePosition</code>), see whether Archicad accepts it, and delete it again. A script can estimate gaps beforehand from the walls and columns of <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and their <code>zoneRel</code>, but that is its own guess, not Archicad\'s answer.':
+        'Posizionare la zona con <a href="../archicad-addon/#CreateZones">CreateZones</a> (<code>geometry.referencePosition</code>), vedere se Archicad la accetta ed eliminarla di nuovo. Uno script può stimare prima le aperture dai muri e pilastri di <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> e dal loro <code>zoneRel</code>, ma è una sua ipotesi, non la risposta di Archicad.',
     'Change the height of a slanted curtain wall': 'Cambiare l’altezza di una facciata continua inclinata',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         'Createla di nuovo con <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, con il suo <code>angle</code> e la nuova <code>height</code>.',
@@ -214,6 +218,10 @@
         'Impostare il layer del testo, il testo predefinito, i punti della linea di richiamo o la posizione 3D di una quota, o il suo valore misurato',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         'Il testo di una quota sta sul layer della quota: spostate la quota su un altro layer (layerIndex di <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>). Scrivete il testo proprio di un punto con i comandi delle quote, e una linea di richiamo dove Archicad ne ha una (quote lineari e angolari). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> risponde con un errore che nomina ciascuno di questi campi, e la quota resta com\'era.',
+    'Set the GDL parameters of a railing\'s posts, for example after changing their library part':
+        'Impostare i parametri GDL dei montanti di un parapetto, per esempio dopo averne cambiato l’oggetto di libreria',
+    'Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.':
+        'Impostare i montanti in Archicad in un parapetto o in un preferito di parapetto e creare i parapetti da esso con <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> o <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> legge i parametri dei montanti posizionati.',
     'Give one edge of a shell its own surface': 'Dare a un bordo di un guscio una superficie propria',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep, with the rest of the item written.':
         'Impostate la superficie laterale di tutto il guscio con sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> risponde con un errore per gli edgeMaterials che Archicad non ha mantenuto e scrive le altre impostazioni indicate.',
@@ -288,6 +296,10 @@
 
     // Navigator and views
     'Navigator and views': 'Navigatore e viste',
+    'Rely on the 3D window keeping exactly the size that was set':
+        'Contare sul fatto che la finestra 3D mantenga esattamente la dimensione impostata',
+    'Read the size again with <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> in a call of its own after <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a>, and use the size you read. It can be one pixel off, most often after the first resize.':
+        'Dopo <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a>, rileggere la dimensione con <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> in una chiamata separata e usare quella letta. Può differire di un pixel, soprattutto dopo il primo ridimensionamento.',
     'Tell whether an element is cut by the 3D window\'s cutaway or a section plane':
         'Sapere se un elemento è tagliato dal taglio 3D della finestra 3D o da un piano di sezione',
     '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
@@ -423,6 +435,10 @@
         'Scegliere il formato di uscita (PDF, DWG, DXF …) di un publisher set a ogni chiamata',
     'Make one publisher set per format in Archicad’s Organizer once, then publish the one you need with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>; its answer lists the files written (<code>writtenFiles</code>).':
         'Create una volta un publisher set per formato nell’Organizer di Archicad, poi pubblicate quello che vi serve con <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>; la sua risposta elenca i file scritti (<code>writtenFiles</code>).',
+    'Know which files a Publisher Set will write, or overwrite, before publishing it':
+        'Sapere quali file un set di pubblicazione scriverà o sovrascriverà prima di pubblicarlo',
+    '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> gives the set\'s folder and <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> its items in their order, so a script can find missing and duplicate items and look for files whose name contains an item\'s name or ID. To be sure nothing is overwritten, publish into an empty folder. <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> lists the files it wrote.':
+        '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> fornisce la cartella del set e <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> i suoi elementi in ordine: uno script può quindi trovare elementi mancanti o doppi e cercare i file il cui nome contiene il nome o l’ID di un elemento. Per essere certi di non sovrascrivere nulla, pubblicare in una cartella vuota. <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> elenca i file scritti.',
     'Create a revision Change without placing a Change Marker, or change the ID or description of an existing Change':
         'Creare un Change di revisione senza posizionare un Change Marker, o cambiare l’ID o la descrizione di un Change esistente',
     'Create the Change together with its first marker with <a href="../archicad-addon/#CreateChangeMarkers">CreateChangeMarkers</a> (createChange). To change an existing Change, use Archicad’s Change Manager.':
@@ -487,4 +503,8 @@
         'Caricare un nuovo add-on (.apx o .bundle) mentre Archicad è in esecuzione, da un add-on o da uno script',
     'Add it in Archicad\'s Add-On Manager (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). An add-on that is already loaded is replaced only after Archicad quits, as the Tapir Installer does when it updates Tapir.':
         'Aggiungetelo nell’Add-On Manager di Archicad (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). Un add-on già caricato viene sostituito solo dopo la chiusura di Archicad, come fa il Tapir Installer quando aggiorna Tapir.',
+    'Let a script list the texts and buttons of the dialog Archicad is waiting in':
+        'Far elencare a uno script i testi e i pulsanti della finestra di dialogo in cui Archicad è in attesa',
+    'While such a dialog is open, commands are refused with error 4001, whose message names the dialog (<code>there is an open modal dialog: Work Environment</code>): show that to the user. With <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> turned on beforehand, Archicad closes its dialogs with their default button instead of waiting.':
+        'Finché tale finestra è aperta, i comandi vengono rifiutati con l’errore 4001, il cui messaggio ne indica il nome (<code>there is an open modal dialog: Work Environment</code>): mostrarlo all’utente. Se <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> è attivato prima, Archicad chiude le sue finestre di dialogo con il pulsante predefinito invece di attendere.',
 });
