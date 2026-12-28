@@ -308,9 +308,16 @@
     "properties": {
      "libraries": {
       "type": "array",
-      "description": "Local library folders or container files, by absolute path.",
+      "description": "The local library folders or container files to load, by absolute path; the local libraries loaded now that are not in the list are unloaded. The libraries GetLibraries returns can be given as they are, so its answer sets the list back: an item whose type is not LocalLibrary is skipped, as built-in, embedded, server and web libraries stay loaded as they are.",
       "items": {
-       "$ref": "#/LibraryLocation"
+       "anyOf": [
+        {
+         "$ref": "#/LibraryLocation"
+        },
+        {
+         "$ref": "#/Library"
+        }
+       ]
       }
      }
     },
@@ -328,8 +335,8 @@
    "example": {
     "path": "archicad-addon/Examples/Library/SetLibraries.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetLibraries.py",
-    "description": "Sets the project's local libraries with SetLibraries: the current ones plus an empty temporary folder. The original list of local libraries is set back at the end. Built-in, embedded, server and web libraries are not touched.",
-    "code": "\"\"\"Sets the project's local libraries with SetLibraries: the current ones plus an empty temporary folder.\n\nThe original list of local libraries is set back at the end. Built-in, embedded, server and web libraries are not touched.\n\"\"\"\nimport tempfile\n\nimport aclib\n\nlibraries = aclib.RunTapirCommand ('GetLibraries')['libraries']\noriginalLocalLibraries = [{'path': library['path']} for library in libraries if library['type'] == 'LocalLibrary']\n\nwith tempfile.TemporaryDirectory () as libraryFolder:\n    aclib.PrintJson (aclib.RunTapirCommand ('SetLibraries', {'libraries': originalLocalLibraries + [{'path': libraryFolder}]}))\n    aclib.PrintJson (aclib.RunTapirCommand ('SetLibraries', {'libraries': originalLocalLibraries}))\n"
+    "description": "Sets the project's local libraries with SetLibraries: the current ones plus an empty temporary folder. The list GetLibraries returned is set back at the end as it is: SetLibraries skips the libraries in it that are not local, as built-in, embedded, server and web libraries are not touched.",
+    "code": "\"\"\"Sets the project's local libraries with SetLibraries: the current ones plus an empty temporary folder.\n\nThe list GetLibraries returned is set back at the end as it is: SetLibraries skips the libraries in it that\nare not local, as built-in, embedded, server and web libraries are not touched.\n\"\"\"\nimport tempfile\n\nimport aclib\n\nlibraries = aclib.RunTapirCommand ('GetLibraries')['libraries']\noriginalLocalLibraries = [{'path': library['path']} for library in libraries if library['type'] == 'LocalLibrary']\n\nwith tempfile.TemporaryDirectory () as libraryFolder:\n    aclib.PrintJson (aclib.RunTapirCommand ('SetLibraries', {'libraries': originalLocalLibraries + [{'path': libraryFolder}]}))\n    aclib.PrintJson (aclib.RunTapirCommand ('SetLibraries', {'libraries': libraries}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetLibraries"
   },
@@ -1022,7 +1029,7 @@
      },
      "remove": {
       "type": "array",
-      "description": "Loaded libraries to remove, each by its name or by its path.",
+      "description": "Loaded libraries to remove, each by its name or by its path. Only the library on the given path is removed, also when another loaded library has the same name; a name that several loaded libraries have is refused, as it does not say which one to remove. The list is read back after the change: an item fails when its library is still loaded, or when Archicad removed another library in its place, which is then loaded again.",
       "items": {
        "$ref": "#/LibraryToRemove"
       }
@@ -1246,38 +1253,6 @@
     "code": "\"\"\"Gets the date GDL scripts see with GetGDLDate, as year, month, day, hour, minute and second.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGDLDate'))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetGDLDate"
-  },
-  {
-   "name": "SetGDLDate",
-   "group": "Library Commands",
-   "version": "2.0.0",
-   "description": "Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them. Useful to test date-dependent library parts; set the value read with GetGDLDate back to restore it.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "date": {
-      "$ref": "#/GDLDate",
-      "description": "The date GDL scripts should see, in the format GetGDLDate returns."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "date"
-    ]
-   },
-   "outputSchema": {
-    "$ref": "#/ExecutionResult"
-   },
-   "grasshopperComponents": [
-    "SetGDLDateComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Library/SetGDLDate.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Library/SetGDLDate.py",
-    "description": "Sets the date GDL scripts see with SetGDLDate. Sets the value read with GetGDLDate, so the date stays unchanged; give another date (year, month, day, hour, minute and second) to test date-dependent library parts, then set the original back.",
-    "code": "\"\"\"Sets the date GDL scripts see with SetGDLDate.\n\nSets the value read with GetGDLDate, so the date stays unchanged; give another date (year, month, day, hour, minute and second) to test\ndate-dependent library parts, then set the original back.\n\"\"\"\nimport aclib\n\noriginalDate = aclib.RunTapirCommand ('GetGDLDate')['date']\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGDLDate', {'date': originalDate}))\n\naclib.RunTapirCommand ('GetGDLDate')\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGDLDate"
   }
  ],
  "schemaDefinitions": {

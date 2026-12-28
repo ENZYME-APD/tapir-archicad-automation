@@ -2,12 +2,15 @@
 using Grasshopper.GUI.Canvas;
 using Grasshopper.Kernel;
 using Grasshopper.Kernel.Attributes;
+using Grasshopper.Kernel.Data;
+using GH_IO.Serialization;
 using Newtonsoft.Json.Linq;
 using Rhino.Commands;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using TapirGrasshopperPlugin.Helps;
 using TapirGrasshopperPlugin.Types.ArchiCad;
@@ -182,6 +185,137 @@ namespace TapirGrasshopperPlugin.Components
         {
             outManager = pm;
             AddOutputs();
+            AddPassThroughOutput();
+        }
+
+        // ------------------------------------------- pass-through output --
+        // A component that changes the elements it is given (MoveElements,
+        // SetClassificationsOfElements, ...) hands them on unchanged in a last
+        // output of the same name as its elements input. Components that change
+        // the same elements can then be chained, and Grasshopper runs each one
+        // after the one before it, which it does only along a wire.
+
+        private static readonly string[] ElementParamNames = { "ElementGuids", "Elements", "ElementGuid" };
+
+        // The names of the components that change the elements they get.
+        private static readonly Regex ChangesElements = new Regex(
+            "^(Set|Modify|Move|Rotate|Mirror|Apply|Change|Rename|Lock|Unlock|Attach|Detach|Add|Remove|" +
+            "Release|Reserve|Grant|Highlight|Align|Connect|Disconnect|Trim|Recreate)[A-Z]");
+
+        // Whether the component gets the pass-through output; by its name.
+        protected virtual bool PassesElementsThrough => ChangesElements.IsMatch(Name ?? "");
+
+        private string _passName;
+        private IGH_Param _passOutput;
+
+        private void AddPassThroughOutput()
+        {
+            if (!PassesElementsThrough ||
+                this is IGH_VariableParameterComponent ||
+                Params.Output.Any(p => ElementParamNames.Contains(p.Name)))
+            {
+                return;
+            }
+
+            var input = Params.Input.FirstOrDefault(p => ElementParamNames.Contains(p.Name));
+            if (input == null)
+            {
+                return;
+            }
+
+            _passName = input.Name;
+            outManager.AddGenericParameter(
+                _passName,
+                _passName,
+                ($"The elements of the {_passName} input, handed on unchanged. Wire them into the next " +
+                 "component that changes the same elements: Grasshopper then runs it after this one.")
+                    .WithTypeName(input.Access == GH_ParamAccess.item ? "genericItem" : "genericList"),
+                input.Access);
+            _passOutput = Params.Output[Params.Output.Count - 1];
+        }
+
+        protected override void AfterSolveInstance()
+        {
+            base.AfterSolveInstance();
+            var input = _passName == null ? null : Params.Input.FirstOrDefault(p => p.Name == _passName);
+            if (input == null || _passOutput == null || !Params.Output.Contains(_passOutput))
+            {
+                return;
+            }
+
+            var data = input.VolatileData;
+            foreach (GH_Path path in data.Paths)
+            {
+                _passOutput.AddVolatileDataList(path, data.get_Branch(path));
+            }
+        }
+
+        // A definition saved before the component had the pass-through output
+        // has no saved chunk for it, which Grasshopper reports as a corrupt
+        // archive (GH_ComponentParamServer.Read reads output chunk i into
+        // output i). So the outputs are read in the order they were saved, by
+        // name, without the ones added since; then the order is put back.
+        // Wires are stored with the inputs they go to, by the output's id, so
+        // the order does not change them.
+        public override bool Read(
+            GH_IReader reader)
+        {
+            if (_passOutput == null || this is IGH_VariableParameterComponent)
+            {
+                return base.Read(reader);
+            }
+
+            var saved = new List<string>();
+            for (var i = 0; reader.ChunkExists("param_output", i); i++)
+            {
+                var chunk = reader.FindChunk("param_output", i);
+                saved.Add(chunk.ItemExists("Name") ? chunk.GetString("Name") : null);
+            }
+
+            var current = Params.Output.ToList();
+            if (saved.SequenceEqual(current.Select(p => p.Name)))
+            {
+                return base.Read(reader);
+            }
+
+            // Every saved output must still be there; otherwise (a renamed
+            // output) Grasshopper reads them as it always did.
+            var inSavedOrder = new List<IGH_Param>();
+            foreach (var name in saved)
+            {
+                var param = current.FirstOrDefault(p => p.Name == name && !inSavedOrder.Contains(p));
+                if (param == null)
+                {
+                    return base.Read(reader);
+                }
+                inSavedOrder.Add(param);
+            }
+
+            foreach (var param in current)
+            {
+                Params.UnregisterOutputParameter(param, false);
+            }
+            foreach (var param in inSavedOrder)
+            {
+                Params.RegisterOutputParam(param);
+            }
+
+            try
+            {
+                return base.Read(reader);
+            }
+            finally
+            {
+                foreach (var param in Params.Output.ToList())
+                {
+                    Params.UnregisterOutputParameter(param, false);
+                }
+                foreach (var param in current)
+                {
+                    Params.RegisterOutputParam(param);
+                }
+                Params.OnParametersChanged();
+            }
         }
 
         protected void AddAsSource<T>(
@@ -198,6 +332,76 @@ namespace TapirGrasshopperPlugin.Components
 
         protected virtual void AddInputs() { }
         protected virtual void AddOutputs() { }
+
+        // ------------------------------------------------ options lists --
+
+        // The command whose fixed input words the options lists offer: the
+        // component's CommandName, which most components have.
+        public virtual string OptionsCommand =>
+            GetType().GetProperty("CommandName")?.GetValue(this, null) as string;
+
+        // The key an input stands for, which its options are found by: its
+        // name, unless the component names its inputs otherwise (the Settings
+        // components name them after the dialog and give the Add-On's key).
+        public virtual string OptionsKey(
+            IGH_Param input) => input.Name;
+
+        // The element type whose favorites a FavoriteName input lists; null
+        // lists the favorites of every type.
+        public virtual string OptionsElementType =>
+            InputOptions.ElementTypeOf(OptionsCommand) ?? InputOptions.ElementTypeOf(Name);
+
+        // "Add options lists" places a drop-down on each empty input that
+        // takes fixed words or a project item (InputOptions), and "Add options
+        // list" on the one chosen.
+        protected override void AppendAdditionalComponentMenuItems(
+            ToolStripDropDown menu)
+        {
+            base.AppendAdditionalComponentMenuItems(menu);
+
+            var inputs = new List<KeyValuePair<int, InputOption>>();
+            for (var i = 0; i < Params.Input.Count; i++)
+            {
+                var option = InputOptions.Find(this, Params.Input[i]);
+                if (option != null)
+                {
+                    inputs.Add(new KeyValuePair<int, InputOption>(i, option));
+                }
+            }
+            if (inputs.Count == 0)
+            {
+                return;
+            }
+
+            Menu_AppendSeparator(menu);
+            var empty = inputs.Where(x => Params.Input[x.Key].SourceCount == 0).ToList();
+            Menu_AppendItem(
+                menu,
+                "Add options lists",
+                (s, e) => AddOptionsLists(empty),
+                empty.Count > 0);
+            var one = Menu_AppendItem(menu, "Add options list");
+            foreach (var input in inputs)
+            {
+                var chosen = input;
+                Menu_AppendItem(
+                    one.DropDown,
+                    Params.Input[input.Key].Name,
+                    (s, e) => AddOptionsLists(new List<KeyValuePair<int, InputOption>> { chosen }),
+                    Params.Input[input.Key].SourceCount == 0);
+            }
+        }
+
+        private void AddOptionsLists(
+            List<KeyValuePair<int, InputOption>> inputs)
+        {
+            foreach (var input in inputs)
+            {
+                var list = new UtilitiesComponents.ArchicadOptionsValueList();
+                list.Configure(input.Value, Params.Input[input.Key].Name);
+                list.AddAsSource(this, input.Key);
+            }
+        }
 
         // For SchemaCommand, which adds the inputs and outputs of the
         // components built from their command's schemas. An optional input

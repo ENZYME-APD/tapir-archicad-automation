@@ -1,0 +1,18 @@
+{
+    "slug": "header-placement",
+    "name": "Place Header Over Doors and Windows",
+    "summary": "Places a header beam over each selected door and window, with the Beam tool settings, a gap above, end extensions and a set distance from the wall face.",
+    "category": "modeling-geometry",
+    "tags": ["beams", "headers", "lintels", "doors", "windows", "walls"],
+    "author": { "name": "Shoegnome", "discord": "_shoegnome_" },
+    "license": "MIT",
+    "entry": "header_placement.py",
+    "versions": [
+        {
+            "version": "1.0.0",
+            "archicadVersions": [29, 30],
+            "minTapirVersion": "2.0.1",
+            "changelog": "First version."
+        }
+    ]
+}

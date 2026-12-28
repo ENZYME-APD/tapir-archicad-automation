@@ -1,0 +1,108 @@
+{
+  "title": "Linear dimensions: one witness point's leader line attached to the end of its text, set by ModifyAssociativeDimensions' witnessPointTexts anchorAtTextEnd and read back by GetDimensionData and GetDetailsOfElements (#4410)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "linear dimension with a narrow end segment",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 920.0, "y": 919.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 920.0, "y": 920.0 } },
+              { "coordinate": { "x": 924.0, "y": 920.0 } },
+              { "coordinate": { "x": 924.15, "y": 920.0 } }
+            ],
+            "textHeight": 2.5
+          }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "leader line to the left, anchored at the text end",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${d}" },
+            "witnessPointTexts": [
+              {
+                "index": 1,
+                "useLeaderLine": true,
+                "leaderLine": {
+                  "begin": { "x": 924.1, "y": 919.5 },
+                  "middle": { "x": 925.0, "y": 917.5 },
+                  "end": { "x": 924.2, "y": 917.5 }
+                },
+                "anchorAtTextEnd": true
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "leader line and anchor written and read back by the command" }
+      ]
+    },
+    {
+      "id": "the anchor read back by GetDimensionData",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 3, "name": "witness points kept" },
+        { "path": "dimensionsData[0].witnessPoints[1].useLeaderLine", "eq": true, "name": "second text has a leader line" },
+        { "path": "dimensionsData[0].witnessPoints[1].anchorAtTextEnd", "eq": true, "name": "second text anchored at its end" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.end.x", "approx": 924.2, "tol": 0.001, "name": "leader end left of its middle, x" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.middle.x", "approx": 925.0, "tol": 0.001, "name": "leader middle, x" },
+        { "path": "dimensionsData[0].witnessPoints[2].useLeaderLine", "eq": false, "name": "third text untouched" }
+      ]
+    },
+    {
+      "id": "the anchor read back by GetDetailsOfElements",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.witnessPointTexts", "len": 3, "name": "one text per witness point" },
+        { "path": "detailsOfElements[0].details.witnessPointTexts[1].anchorAtTextEnd", "eq": true, "name": "anchor read with the key ModifyAssociativeDimensions writes" },
+        { "path": "detailsOfElements[0].details.witnessPointTexts[2].anchorAtTextEnd", "exists": false, "name": "no anchor for a text without a leader line" }
+      ]
+    },
+    {
+      "id": "anchor the leader line at the text beginning again",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          {
+            "elementId": { "guid": "${d}" },
+            "witnessPointTexts": [ { "index": 1, "anchorAtTextEnd": false } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "anchor changed" }
+      ]
+    },
+    {
+      "id": "the anchor at the beginning read back",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints[1].anchorAtTextEnd", "eq": false, "name": "anchored at the beginning" },
+        { "path": "dimensionsData[0].witnessPoints[1].useLeaderLine", "eq": true, "name": "leader line still on" },
+        { "path": "dimensionsData[0].witnessPoints[1].leaderLine.end.x", "approx": 924.2, "tol": 0.001, "name": "leader end not moved" }
+      ]
+    }
+  ]
+}

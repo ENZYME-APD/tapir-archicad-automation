@@ -345,8 +345,7 @@
     "RecreateCurtainWalls",
     "RecreateRailings",
     "RecreateStairs",
-    "RecreateWindows",
-    "RecreateDoors"
+    "RecreateWindows"
    ]
   },
   {
@@ -354,6 +353,7 @@
    "json": "https://archicad-api.com/commands/element-21.json",
    "markdown": "https://archicad-api.com/commands/element-21.md",
    "commands": [
+    "RecreateDoors",
     "RecreateSkylights",
     "RecreateZones",
     "RecreateAngleDimensions",
@@ -366,8 +366,7 @@
     "SetElementNotificationClient",
     "RemoveElementNotificationClient",
     "RegularizePolygons",
-    "RegularizePolylines",
-    "GetSplineMaxDistances"
+    "RegularizePolylines"
    ]
   },
   {
@@ -375,7 +374,10 @@
    "json": "https://archicad-api.com/commands/element-22.json",
    "markdown": "https://archicad-api.com/commands/element-22.md",
    "commands": [
-    "GetProfileValuesOfElements"
+    "GetSplineMaxDistances",
+    "GetProfileValuesOfElements",
+    "GetRenovationStatusOfElements",
+    "SetRenovationStatusOfElements"
    ]
   }
  ],
@@ -748,7 +750,7 @@
    "name": "SetElementFields",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command.",
+   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command.",
    "part": 5
   },
   {
@@ -1455,7 +1457,7 @@
    "name": "GetGridElements",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters.",
+   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters.",
    "part": 14
   },
   {
@@ -1595,7 +1597,7 @@
    "name": "ModifyShells",
    "group": "Element Commands",
    "version": "1.8.0",
-   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.",
+   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.",
    "part": 17
   },
   {
@@ -1715,7 +1717,7 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).",
-   "part": 20
+   "part": 21
   },
   {
    "name": "RecreateSkylights",
@@ -1813,13 +1815,27 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "GetProfileValuesOfElements",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column).",
+   "part": 22
+  },
+  {
+   "name": "GetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included.",
+   "part": 22
+  },
+  {
+   "name": "SetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does.",
    "part": 22
   }
  ]

@@ -1,4 +1,5 @@
 #include "GridElementCommands.hpp"
+#include "ElementCreationCommands.hpp"
 #include "LibraryPartParameters.hpp"
 #include "MigrationHelper.hpp"
 
@@ -303,27 +304,7 @@ GS::Optional<GS::UniString> CreateGridElementsCommand::GetInputParametersSchema 
         "properties": {
             "gridElements": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "begCoordinate": { "$ref": "#/Coordinate2D", "description": "Start point of the grid line (the object's insertion point)." },
-                        "endCoordinate": { "$ref": "#/Coordinate2D", "description": "End point of the grid line. Sets the direction and, unless lengthMode is 'none', the length." },
-                        "lengthMode": {
-                            "$ref": "#/GridElementLengthMode"
-                        },
-                        "floorIndex": { "type": "integer", "description": "Home story index. Default: the tool default." },
-                        "layerIndex": { "type": "integer", "description": "Layer attribute index. Only a positive index takes effect. Default: the tool default." },
-                        "parameters": {
-                            "type": "array",
-                            "description": "GDL parameters to set by name (read the names with GetGridElementDefaults). The value is a number, a boolean or a string. Unknown names and wrong value types are reported in warnings and skipped. The tool defaults can look different from a grid drawn with the Grid Tool (for example a short line with a leader to the bubble); to get the same look, copy the parameters of such a grid (GetGridElements with includeParameters).",
-                            "items": {
-                                "$ref": "#/ElementGDLParameterData"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["begCoordinate", "endCoordinate"]
-                }
+                "items": { "$ref": "#/GridElementCreationData" }
             }
         },
         "additionalProperties": false,
@@ -343,6 +324,20 @@ GS::Optional<GS::UniString> CreateGridElementsCommand::GetRawResponseSchema () c
         "required": ["elements", "warnings"]
     })";
 }
+
+#ifdef ServerMainVers_2600
+// The same error response with the prefix (the number of the item it belongs to) before its message.
+static GS::ObjectState AddPrefixToError (const GS::UniString& prefix, const GS::ObjectState& errorResponse)
+{
+    GS::ObjectState error;
+    GSErrCode code = APIERR_GENERAL;
+    GS::UniString message;
+    errorResponse.Get ("error", error);
+    error.Get ("code", code);
+    error.Get ("message", message);
+    return CreateErrorResponse (code, prefix + message);
+}
+#endif
 
 GS::ObjectState CreateGridElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
@@ -401,11 +396,15 @@ GS::ObjectState CreateGridElementsCommand::Execute (const GS::ObjectState& param
             }
             Int32 layerIndex = 0;
             if (item.Get ("layerIndex", layerIndex) && layerIndex > 0) {
-                element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
+                const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (item, element);
+                if (layerError.HasValue ()) {
+                    elements (AddPrefixToError (prefix, *layerError));
+                    continue;
+                }
             }
             const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &item, true);
             if (missingLayer.HasValue ()) {
-                elements (*missingLayer);
+                elements (AddPrefixToError (prefix, *missingLayer));
                 continue;
             }
 

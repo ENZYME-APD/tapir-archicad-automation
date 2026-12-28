@@ -2,7 +2,7 @@
 
 # Tapir commands: Navigator Commands, part 2 of 5
 
-24 commands of this group (GetModelViewOptionDetails to Get3DProjectionSettings), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/navigator.md](https://archicad-api.com/commands/navigator.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+23 commands of this group (GetModelViewOptionDetails to Change3DStyles), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/navigator.md](https://archicad-api.com/commands/navigator.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Navigator Commands
 
@@ -28,11 +28,13 @@ Example: [archicad-addon/Examples/Navigator/GetModelViewOptionDetails.py](https:
 
 ### GetViewOptions
 
-Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies.
+Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies. With includeGDLOptions also the library part settings (viewOptions.gdlOptions).
 
 Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetViewOptions
 
-Parameters: none.
+Parameters:
+
+- `includeGDLOptions` (boolean): Optional. Whether viewOptions also holds gdlOptions, the library part settings the window uses (the library pages of the Model View Options dialog), with every parameter. It is a long list. Default false.
 
 Returns:
 
@@ -46,19 +48,19 @@ Example: [archicad-addon/Examples/Navigator/GetViewOptions.py](https://github.co
 
 ### SetViewOptions
 
-Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options. With an index, the model view options stored in the combination apply. The options are read back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails the call with the value it kept; the fields Archicad kept stay changed. Archicad 29 does not keep the railing components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way, so such a change is reported as not kept; GetViewOptions reads them.
+Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options. With an index, the model view options stored in the combination apply. The options are read back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails the call with the value it kept; the fields Archicad kept stay changed. A GDL option set or parameter the project does not have is reported by name the same way. Archicad does not keep the railing components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way (seen in Archicad 29 and 30), so such a change is reported as not kept. The window only takes them from a stored combination, when it is switched to it by its index, and any change without an index turns them all on again (seen in Archicad 30).
 
 Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#SetViewOptions
 
 Parameters:
 
-- `modelViewOptionIndex` (integer): Switches the window to the model view option combination with this index, as GetViewOptions, FindModelViewOption and GetModelViewOptionDetails return it. Archicad then applies the model view options stored in the combination: viewOptions.modelViewOptions are not applied together with an index, viewOptions.onScreenViewOptions are. Archicad may renumber the combinations when the view options of a window change, so look the index up by name with FindModelViewOption right before switching.
+- `modelViewOptionIndex` (integer): Switches the window to the model view option combination with this index, as GetViewOptions, FindModelViewOption and GetModelViewOptionDetails return it. Archicad then applies the model view options stored in the combination: viewOptions.modelViewOptions are not applied together with an index, viewOptions.onScreenViewOptions are, and viewOptions.gdlOptions fail the call. Archicad may renumber the combinations when the view options of a window change, so look the index up by name with FindModelViewOption right before switching.
 - `viewOptions` (ViewOptionsUpdate)
 
 
 Grasshopper: `SetViewOptionsComponent`
 
-Example: [archicad-addon/Examples/Navigator/SetViewOptions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetViewOptions.py): Switches the fill handles of the current plan window with SetViewOptions, then restores the original options. Run it with a floor plan, section or elevation window in front.
+Example: [archicad-addon/Examples/Navigator/SetViewOptions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetViewOptions.py): Switches the fill handles of the current plan window and copies the model view options of a stored combination, library part settings included, into it with SetViewOptions, then restores the original options. Run it with a floor plan, section or elevation window in front.
 
 ### GetViewSettings
 
@@ -346,7 +348,7 @@ Group: Navigator Commands. Added in Tapir 1.3.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `cutPlanes` (array of CutPlane, required): The cut planes, replacing the current ones. Each cuts away the side of its plane that its normal vector (pa, pb, pc) points to; several planes cut away the union of those sides. Setting planes also turns 3D Cutaway on (off and on again when it is on), which puts them in force in the 3D window. An empty array switches the 3D cut off. A plane without cutPen or cutSurfaceId keeps those of the current plane in its place, or of the last current plane; where there is none, or it is pen 0 or no surface (which draws black), it takes customPen and customSurfaceId.
+- `cutPlanes` (array of CutPlane, required): The cut planes, replacing the current ones. Each cuts away the side of its plane that its normal vector (pa, pb, pc) points to; several planes cut away the union of those sides. Setting planes also turns 3D Cutaway on (off and on again when it is on), which puts them in force in the 3D window; when Archicad refuses the planes, 3D Cutaway is put back as it was. An empty array switches the 3D cut off. A plane without cutPen or cutSurfaceId keeps those of the current plane in its place, or of the last current plane; where there is none, or it is pen 0 or no surface (which draws black), it takes customPen and customSurfaceId.
 - `useCustom` (boolean): The Custom setting of the cut faces, kept for the 3D Cutting Planes settings; in the Archicad 29 3D window the cut faces take each plane's cutSurfaceId either way. Left unchanged when omitted.
 - `customPen` (integer): The pen of the cut edges when useCustom is true. Left unchanged when omitted.
 - `customSurfaceId` (AttributeId): The surface of the cut faces when useCustom is true. Left unchanged when omitted.
@@ -430,34 +432,9 @@ Grasshopper: `Change3DStylesComponent`
 
 Example: [archicad-addon/Examples/Navigator/Change3DStyles.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Change3DStyles.py): Makes the contours of the current 3D style thicker with Change3DStyles, then restores them. Requires Archicad 27 or later.
 
-### Get3DProjectionSettings
-
-Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).
-
-Group: Navigator Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#Get3DProjectionSettings
-
-Parameters: none.
-
-Returns:
-
-- `isPersp` (boolean, required): True for a perspective projection, false for an axonometric one.
-- `cameraElementId` (ElementId): The Camera element the projection was set from. Missing when the projection does not come from a camera.
-- `activeCameraSetElementId` (ElementId): The active Camera Set element. Missing when there is none.
-- `perspective` (PerspectiveProjectionParameters): The perspective parameters. Present only when isPersp is true.
-- `axonometric` (AxonometricProjectionParameters): Present only when isPersp is false.
-
-Grasshopper: `Get3DProjectionSettingsComponent`
-
-Example: [archicad-addon/Examples/Navigator/Get3DProjectionSettings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DProjectionSettings.py): Prints the perspective camera or the axonometric projection of the 3D window with Get3DProjectionSettings.
-
 ## Shared schema definitions
 
 Types that parameters and results refer to by name.
-
-### ElementId
-
-object: The identifier of an element.
-- `guid` (Guid, required)
 
 ### AttributeId
 
@@ -473,14 +450,6 @@ object: Identifier.
 
 object: The identifier of the model view option combination.
 - `guid` (Guid, required)
-
-### AxonometricProjectionParameters
-
-object: The parameters of an axonometric projection.
-- `projectionType` (AxonometryProjectionType, required)
-- `azimuth` (number, required): The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on.
-- `transformationMatrix` (array of number, required): The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers).
-- `sun` (ProjectionSunSettings, required): The sun position of the axonometry.
 
 ### ModelViewOptionDetails
 
@@ -500,6 +469,15 @@ object: A GDL option set in a model view option combination.
   - `guid` (Guid, required)
 - `parameters` (array of StoredGDLParameter, required): The GDL parameters of the option set with their values in this combination.
 
+### ModelViewOptionGDLOptionUpdate
+
+any or any: The parameters to change of a GDL option set (a library page of the Model View Options dialog). An item of gdlOptions of GetModelViewOptionDetails can be given as it is, also one read in another project.
+- `name` (string): The name of the option set. It finds the set when no guid is given or the project has no set with that guid, as with another version of the library.
+- `guid` (ModelViewOptionGDLOptionId)
+- `supersetGuid` (object): Accepted as GetModelViewOptionDetails returns it, and not used.
+  - `guid` (Guid, required)
+- `parameters` (array of StoredGDLParameterUpdate, required): The parameters to change. The ones left out keep their value.
+
 ### ModelViewOptionGDLOptionId
 
 object: The unique id of the option set.
@@ -515,16 +493,18 @@ object: Fields of API_ModelViewOptions, with the curtainWall, stair and railing 
 object: The model view options and the on-screen view options, every field by its API_ViewOptions name. Values are the numeric API constants; attribute indices are plain integers.
 - `modelViewOptions` (ModelViewOptions, required)
 - `onScreenViewOptions` (object, required): Fields of API_OnScreenViewOptions.
+- `gdlOptions` (array of ModelViewOptionGDLOption): The library part settings the window uses, as gdlOptions of GetModelViewOptionDetails gives the ones of a combination. Only with includeGDLOptions.
 
 ### ViewOptionsUpdate
 
 object: The fields to change, named as in the response of GetViewOptions. Fields not given keep their current value. Without an index, the window then uses Custom model view options (index 0), also when only on-screen view options are given. To keep the combination, give its index as well. The options are read back, and a given field Archicad did not keep fails the call with the value it kept.
-- `modelViewOptions` (ModelViewOptions): The model view options to change. In railing, the ones left out keep their value; Archicad 29 does not keep the railing2DDisplayComp* fields, which SetViewOptions then reports.
+- `modelViewOptions` (ModelViewOptions): The model view options to change. In railing, the ones left out keep their value; Archicad does not keep a change of the seven railing2DDisplayComp* fields (seen in Archicad 29 and 30), which SetViewOptions then reports.
 - `onScreenViewOptions` (object)
+- `gdlOptions` (array of ModelViewOptionGDLOptionUpdate): The library part settings to change, in the format of gdlOptions of GetModelViewOptionDetails. Option sets are found by guid, else by name, and parameters by name. A set or a parameter the project does not have, a value that does not fit and a value Archicad did not keep fail the call, each by name; the others are applied.
 
 ### RailingModelViewOptions
 
-object: The railing options of the model view options (API_RailingModelViewOptions; Model View Options > Railing Options), every field by its API name: the railing components shown in the floor plan and the schematic 3D display. GetViewOptions and GetModelViewOptionDetails return all of them; SetViewOptions takes any of them and reads them back. Archicad 29 does not keep the railing2DDisplayComp* fields changed through ACAPI_Navigator_ChangeViewOptions, so SetViewOptions reports such a change as not kept.
+object: The railing options of the model view options (API_RailingModelViewOptions; Model View Options > Railing Options), every field by its API name: the railing components shown in the floor plan and the schematic 3D display. GetViewOptions and GetModelViewOptionDetails return all of them; SetViewOptions takes any of them and reads them back. Archicad does not keep the seven railing2DDisplayComp* fields changed through ACAPI_Navigator_ChangeViewOptions (seen in Archicad 29 and 30), so SetViewOptions reports such a change as not kept. The window takes them from a stored combination when it is switched to it by its index (modelViewOptionIndex). Any change without an index, of on-screen view options too, turns all seven on again (seen in Archicad 30).
 - `railing3DDetailLevel` (integer): The detail level of railings in the 3D display, the numeric API constant.
 - `railing2DDisplayCompPosts` (boolean): Whether the posts are shown in the floor plan.
 - `railing2DDisplayCompTopRail` (boolean): Whether the top rails are shown in the floor plan.
@@ -548,43 +528,6 @@ object
 ### Guid
 
 string: A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.
-
-### Coordinate3D
-
-object: 3D coordinate.
-- `x` (number, required): X value of the coordinate.
-- `y` (number, required): Y value of the coordinate.
-- `z` (number): Z value of the coordinate. 0 when left out.
-
-### AxonometryProjectionType
-
-string ("YZ", "XZ", "XY", "Frontal", "Monometric", "Isometric", "Dimetric", "Bottom", "FrontalBottom", "MonometricBottom", "IsometricBottom", "DimetricBottom", ...): The projection type of an axonometric 3D projection, the projMod of the Archicad API. Archicad works out the transformation matrix of every type but Custom from the type and the azimuth. XY is the top view and Bottom the view from below. YZ and XZ are both the side view (an elevation), looking from the azimuth. Frontal, Monometric, Isometric and Dimetric are the predefined axonometries, and FrontalBottom, MonometricBottom, IsometricBottom and DimetricBottom the same seen from below; an Isometric at azimuth 270 is the isometric from the south-east (X axis at -30 degrees, Y at 30, Z at 90). Custom keeps the transformation matrix as given. Parallel cannot be set: Archicad makes it Custom.
-
-### PerspectiveProjectionParameters
-
-object: The parameters of a perspective projection of the 3D window.
-- `cameraPosition` (Coordinate3D, required): The position of the camera.
-- `targetPosition` (Coordinate3D, required): The position of the target point the camera looks at.
-- `distance` (number, required): The distance between the camera and the target.
-- `azimuth` (number, required): The azimuth of the camera in degrees: the direction from the target to the camera, counterclockwise from the X axis. Archicad works it out from the camera and target positions, so a set value is replaced by that.
-- `viewCone` (number, required): The view cone angle of the camera in degrees.
-- `rollAngle` (number, required): The roll angle of the camera.
-- `isTwoPointPersp` (boolean, required): True for a two-point perspective (vertical edges stay vertical).
-- `sun` (ProjectionSunSettings): The sun position of the perspective. Get3DProjectionSettings always returns it; Set3DProjectionSettings changes only the values given and keeps the current sun when it is missing.
-
-### ProjectionSunSettings
-
-object: The sun position of a 3D projection, the Sun Position of the 3D Projection Settings dialog (API_SunAngleSettings). Each perspective and axonometry has its own, independent of the project's date and time (SetSunSettings). The 3D shading and shadows of the projection come from it.
-- `sunPositionOption` (string ("Angles", "DateAndTime")): Angles: the sun is at sunAzimuth and sunAltitude. DateAndTime: Archicad calculates the sun from the project location and the date and time given here.
-- `sunAzimuth` (number): The azimuth of the sun, used when sunPositionOption is Angles. In the same units Get3DProjectionSettings returns it.
-- `sunAltitude` (number): The altitude of the sun, used when sunPositionOption is Angles. In the same units Get3DProjectionSettings returns it.
-- `year` (integer): Used when sunPositionOption is DateAndTime. 0 when no date is set.
-- `month` (integer): Used when sunPositionOption is DateAndTime. 0 when no date is set.
-- `day` (integer): Used when sunPositionOption is DateAndTime. 0 when no date is set.
-- `hour` (integer)
-- `minute` (integer)
-- `second` (integer)
-- `summerTime` (boolean): True when the time is daylight saving time.
 
 ### ColorRGB
 
@@ -640,6 +583,20 @@ object: A GDL parameter as it is stored with a marker or a Favorite, read withou
 - `valueDescription` (string): The value description for numeric parameter.
 - `itemDescriptions` (array of string): Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.
 - `flags` (array of string ("Hidden", "HiddenFromScript", "Disabled", "Child", "Unique", "Fixed", "BoldName", "Open"), required): The flags of the parameter.
+
+### StoredGDLParameterUpdate
+
+object: A GDL parameter to change. A StoredGDLParameter can be given as it is: the fields other than name, type and value are accepted and not used. Attribute indices (types LineType, Material, FillPattern, BuildingMaterial, Profile) and pens are the ones of the open project; the same index can be another attribute in another project.
+- `name` (string, required): The name of the parameter.
+- `value` (any): The new value, in the format the parameter is read in: a number, a string, true/false for Boolean, 'On'/'Off' for LightSwitch. For an array parameter a list of all of its items, flat (the first index outer) or as a list of rows; an array can't be resized. Left out for a parameter without a value (Title, Dictionary), which is then skipped.
+- `type` (string): The type the value was read with. When it is given and the parameter has another type in the project, the value is not written.
+- `displayName` (string): Not used.
+- `index` (integer): Not used: the index differs between library versions.
+- `dimension1` (integer): Not used.
+- `dimension2` (integer): Not used.
+- `valueDescription` (string): Not used.
+- `itemDescriptions` (array of string): Not used.
+- `flags` (array of string): Not used.
 
 ### NavigatorItemIds
 

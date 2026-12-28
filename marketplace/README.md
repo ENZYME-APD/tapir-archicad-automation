@@ -148,6 +148,11 @@ Up to 5 PNG or JPG files in `screenshots/`, at most 1 MB each, of the script
 running in Archicad. Crop them to the script's window and the model it acts on;
 no client names, project names or people in them.
 
+A script kept on your own computer or an office share instead (not shared here)
+gets its README as `<script name>.md` next to its `.py` file, with its images
+written in the text and no limit on them: see
+[A README for a script on disk](../builtin-scripts/README.md#a-readme-for-a-script-on-disk).
+
 ## A script requested in an issue
 
 A new script that someone asks for in an issue, and that the issue bot or a

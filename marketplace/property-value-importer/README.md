@@ -21,7 +21,8 @@ Archicad (upper and lower case do not matter). A column that is not a property o
 skipped and listed in the palette's output.
 
 - A row is matched by its GUID when it has one, otherwise by its Element ID.
-- An empty cell leaves the value as it is. A value equal to the current one is not listed.
+- An empty cell leaves the value as it is. A value equal to the current one is not listed
+  (in a number property `2,50` equals `2.5`; in a text property `007` and `7` are different).
 - CSV: UTF-8 (Excel's "CSV UTF-8"), separated by a comma or a semicolon (found from the header
   line). Excel: the first sheet.
 - Values are written as text, the way you would type them in the property's field, in the
