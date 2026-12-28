@@ -21703,15 +21703,31 @@ static GS::UniString MeshFieldsWrittenFirstNotKept (const GS::ObjectState& item,
     return list;
 }
 
+// useCompositePriority and polyCanChange are written first too: Archicad 30 answered success to
+// ModifyWalls with either true on a straight Basic wall and read back false (#4618), so they go
+// through every write path and are read back, and a value Archicad does not keep fails the item.
 static bool ApplyWallFieldsWrittenFirst (const GS::ObjectState& item, API_Element& wanted, API_Element& mask)
 {
+    bool given = false;
     Int32 connectionPriority = 0;
-    if (!item.Get ("connectionPriority", connectionPriority)) {
-        return false;
+    if (item.Get ("connectionPriority", connectionPriority)) {
+        wanted.wall.wallConnPriority = connectionPriority;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, wallConnPriority);
+        given = true;
     }
-    wanted.wall.wallConnPriority = connectionPriority;
-    ACAPI_ELEMENT_MASK_SET (mask, API_WallType, wallConnPriority);
-    return true;
+    bool useCompositePriority = false;
+    if (item.Get ("useCompositePriority", useCompositePriority)) {
+        wanted.wall.useCompositePriority = useCompositePriority;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, useCompositePriority);
+        given = true;
+    }
+    bool polyCanChange = false;
+    if (item.Get ("polyCanChange", polyCanChange)) {
+        wanted.wall.polyCanChange = polyCanChange;
+        ACAPI_ELEMENT_MASK_SET (mask, API_WallType, polyCanChange);
+        given = true;
+    }
+    return given;
 }
 
 static GS::UniString WallFieldsWrittenFirstNotKept (const GS::ObjectState& item, const API_Element& wanted, const API_Element& got)
@@ -21720,7 +21736,38 @@ static GS::UniString WallFieldsWrittenFirstNotKept (const GS::ObjectState& item,
     if (item.Contains ("connectionPriority") && wanted.wall.wallConnPriority != got.wall.wallConnPriority) {
         AddFieldNotKept (list, GS::UniString::Printf ("connectionPriority (it stayed %d)", static_cast<int> (got.wall.wallConnPriority)));
     }
+    if (item.Contains ("useCompositePriority") && wanted.wall.useCompositePriority != got.wall.useCompositePriority) {
+        AddFieldNotKept (list, GS::UniString ("useCompositePriority (it stayed ") + (got.wall.useCompositePriority ? "true" : "false") + ")");
+    }
+    if (item.Contains ("polyCanChange") && wanted.wall.polyCanChange != got.wall.polyCanChange) {
+        AddFieldNotKept (list, GS::UniString ("polyCanChange (it stayed ") + (got.wall.polyCanChange ? "true" : "false") + ")");
+    }
     return list;
+}
+
+// Read back after ModifyWalls wrote the rest of an item: the fields written first must still hold
+// what was sent, so the rest of the write (the structure, the geometry) cannot undo them unnoticed.
+static GS::Optional<GS::UniString> GetWallFieldsWrittenFirstNotKeptAfterChange (const API_Guid& wallGuid, const GS::ObjectState& item)
+{
+    if (!item.Contains ("useCompositePriority") && !item.Contains ("polyCanChange")) {
+        return {};
+    }
+    API_Element stored = {};
+    stored.header.guid = wallGuid;
+    const GSErrCode err = ACAPI_Element_Get (&stored);
+    if (err != NoError) {
+        return GS::UniString::Printf ("The wall could not be read back to check useCompositePriority and polyCanChange (error %d).", static_cast<int> (err));
+    }
+    API_Element wanted = stored;
+    API_Element unusedMask = {};
+    ApplyWallFieldsWrittenFirst (item, wanted, unusedMask);
+    // connectionPriority is checked when it is written first only.
+    wanted.wall.wallConnPriority = stored.wall.wallConnPriority;
+    const GS::UniString list = WallFieldsWrittenFirstNotKept (item, wanted, stored);
+    if (list.IsEmpty ()) {
+        return {};
+    }
+    return "Archicad did not keep " + list + ".";
 }
 
 // A Window and a Door share API_WindowType (element.window).
@@ -22113,7 +22160,11 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 }
                 // A referenceLineLocation Archicad did not keep fails the item, and everything it
                 // wrote is put back and read back (#4367).
-                const GS::Optional<GS::UniString> referenceLineNotKept = GetWallReferenceLineNotKept (element.header.guid, item);
+                GS::Optional<GS::UniString> referenceLineNotKept = GetWallReferenceLineNotKept (element.header.guid, item);
+                if (!referenceLineNotKept.HasValue ()) {
+                    // A useCompositePriority or polyCanChange the rest of the item undid (#4618).
+                    referenceLineNotKept = GetWallFieldsWrittenFirstNotKeptAfterChange (element.header.guid, item);
+                }
                 if (referenceLineNotKept.HasValue ()) {
                     writes.Add (writes.Original (), element, mask);
                     const GS::UniString notPutBack = writes.PutBack ();

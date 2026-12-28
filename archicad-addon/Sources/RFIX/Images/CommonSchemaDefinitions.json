@@ -55872,7 +55872,7 @@
             },
             "useCompositePriority": {
                 "type": "boolean",
-                "description": "When true, the Composite's own priority is used at junctions instead of connectionPriority."
+                "description": "When true, the Composite's own priority is used at junctions instead of connectionPriority. The wall is read back: when Archicad does not keep the value sent, the item fails, naming the value it kept, and the wall is put back as it was."
             },
             "connectionPriority": {
                 "type": "integer",
@@ -55891,7 +55891,7 @@
             },
             "polyCanChange": {
                 "type": "boolean",
-                "description": "The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType)."
+                "description": "The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType). The wall is read back: when Archicad does not keep the value sent, the item fails, naming the value it kept, and the wall is put back as it was."
             },
             "materialsChained": {
                 "type": "boolean",
