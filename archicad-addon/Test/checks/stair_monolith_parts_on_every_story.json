@@ -1,0 +1,660 @@
+{
+  "title": "Stairs: CreateStairs and ModifyStairs write the five monolithic part flags (connection, draining, landing line, going, going nosing) of the visible and hidden part on every story range of both views (structureVisibilityOnStories[].stories[].monolithParts), both values each, and GetDetailsOfElements reads each back (field coverage, #3117)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "create a straight stair with the settings",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [{"x": 800.0, "y": 750.0}, {"x": 806.0, "y": 750.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2,
+            "structureVisibilityOnStories": [
+              {
+                "view": "FloorPlan",
+                "uniformSymbolRepresentationEnabled": false,
+                "stories": [
+                  {
+                    "relevantStories": "AllStories",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "BelowRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "BottomRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "MiddleRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "TopRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "AboveRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  }
+                ]
+              },
+              {
+                "view": "CeilingPlan",
+                "uniformSymbolRepresentationEnabled": false,
+                "stories": [
+                  {
+                    "relevantStories": "AllStories",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "BelowRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "BottomRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "MiddleRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "TopRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "AboveRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "every monolithic part flag of the new stair read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].view", "eq": "FloorPlan", "name": "view 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].view", "eq": "CeilingPlan", "name": "view 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].relevantStories", "eq": "AllStories", "name": "story range 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].relevantStories", "eq": "BelowRelevant", "name": "story range 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].relevantStories", "eq": "BottomRelevant", "name": "story range 2" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].relevantStories", "eq": "MiddleRelevant", "name": "story range 3" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].relevantStories", "eq": "TopRelevant", "name": "story range 4" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].relevantStories", "eq": "AboveRelevant", "name": "story range 5" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].relevantStories", "eq": "AllStories", "name": "story range 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].relevantStories", "eq": "BelowRelevant", "name": "story range 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].relevantStories", "eq": "BottomRelevant", "name": "story range 2" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].relevantStories", "eq": "MiddleRelevant", "name": "story range 3" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].relevantStories", "eq": "TopRelevant", "name": "story range 4" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].relevantStories", "eq": "AboveRelevant", "name": "story range 5" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].part", "eq": "Visible", "name": "part 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].part", "eq": "Hidden", "name": "part 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].part", "eq": "Visible", "name": "part 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].part", "eq": "Hidden", "name": "part 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].connectionVisible", "eq": true, "name": "FloorPlan AllStories Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].drainingVisible", "eq": false, "name": "FloorPlan AllStories Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].landingLineVisible", "eq": true, "name": "FloorPlan AllStories Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].structureGoingVisible", "eq": false, "name": "FloorPlan AllStories Visible structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].structureGoingNosingVisible", "eq": true, "name": "FloorPlan AllStories Visible structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].connectionVisible", "eq": false, "name": "FloorPlan AllStories Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].drainingVisible", "eq": true, "name": "FloorPlan AllStories Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].landingLineVisible", "eq": false, "name": "FloorPlan AllStories Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].structureGoingVisible", "eq": true, "name": "FloorPlan AllStories Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].structureGoingNosingVisible", "eq": false, "name": "FloorPlan AllStories Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].connectionVisible", "eq": false, "name": "FloorPlan BelowRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].drainingVisible", "eq": true, "name": "FloorPlan BelowRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].landingLineVisible", "eq": false, "name": "FloorPlan BelowRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].structureGoingVisible", "eq": true, "name": "FloorPlan BelowRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "FloorPlan BelowRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].connectionVisible", "eq": true, "name": "FloorPlan BelowRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].drainingVisible", "eq": false, "name": "FloorPlan BelowRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].landingLineVisible", "eq": true, "name": "FloorPlan BelowRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].structureGoingVisible", "eq": false, "name": "FloorPlan BelowRelevant Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].structureGoingNosingVisible", "eq": true, "name": "FloorPlan BelowRelevant Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].connectionVisible", "eq": true, "name": "FloorPlan BottomRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].drainingVisible", "eq": false, "name": "FloorPlan BottomRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].landingLineVisible", "eq": true, "name": "FloorPlan BottomRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].structureGoingVisible", "eq": false, "name": "FloorPlan BottomRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "FloorPlan BottomRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].connectionVisible", "eq": false, "name": "FloorPlan BottomRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].drainingVisible", "eq": true, "name": "FloorPlan BottomRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].landingLineVisible", "eq": false, "name": "FloorPlan BottomRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].structureGoingVisible", "eq": true, "name": "FloorPlan BottomRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "FloorPlan BottomRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].connectionVisible", "eq": false, "name": "FloorPlan MiddleRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].drainingVisible", "eq": true, "name": "FloorPlan MiddleRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].landingLineVisible", "eq": false, "name": "FloorPlan MiddleRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].structureGoingVisible", "eq": true, "name": "FloorPlan MiddleRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "FloorPlan MiddleRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].connectionVisible", "eq": true, "name": "FloorPlan MiddleRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].drainingVisible", "eq": false, "name": "FloorPlan MiddleRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].landingLineVisible", "eq": true, "name": "FloorPlan MiddleRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].structureGoingVisible", "eq": false, "name": "FloorPlan MiddleRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].structureGoingNosingVisible",
+          "eq": true,
+          "name": "FloorPlan MiddleRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].connectionVisible", "eq": true, "name": "FloorPlan TopRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].drainingVisible", "eq": false, "name": "FloorPlan TopRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].landingLineVisible", "eq": true, "name": "FloorPlan TopRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].structureGoingVisible", "eq": false, "name": "FloorPlan TopRelevant Visible structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].structureGoingNosingVisible", "eq": true, "name": "FloorPlan TopRelevant Visible structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].connectionVisible", "eq": false, "name": "FloorPlan TopRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].drainingVisible", "eq": true, "name": "FloorPlan TopRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].landingLineVisible", "eq": false, "name": "FloorPlan TopRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].structureGoingVisible", "eq": true, "name": "FloorPlan TopRelevant Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].structureGoingNosingVisible", "eq": false, "name": "FloorPlan TopRelevant Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].connectionVisible", "eq": false, "name": "FloorPlan AboveRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].drainingVisible", "eq": true, "name": "FloorPlan AboveRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].landingLineVisible", "eq": false, "name": "FloorPlan AboveRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].structureGoingVisible", "eq": true, "name": "FloorPlan AboveRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "FloorPlan AboveRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].connectionVisible", "eq": true, "name": "FloorPlan AboveRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].drainingVisible", "eq": false, "name": "FloorPlan AboveRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].landingLineVisible", "eq": true, "name": "FloorPlan AboveRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].structureGoingVisible", "eq": false, "name": "FloorPlan AboveRelevant Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].structureGoingNosingVisible", "eq": true, "name": "FloorPlan AboveRelevant Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].connectionVisible", "eq": false, "name": "CeilingPlan AllStories Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].drainingVisible", "eq": true, "name": "CeilingPlan AllStories Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].landingLineVisible", "eq": false, "name": "CeilingPlan AllStories Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].structureGoingVisible", "eq": true, "name": "CeilingPlan AllStories Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan AllStories Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].connectionVisible", "eq": true, "name": "CeilingPlan AllStories Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].drainingVisible", "eq": false, "name": "CeilingPlan AllStories Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].landingLineVisible", "eq": true, "name": "CeilingPlan AllStories Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].structureGoingVisible", "eq": false, "name": "CeilingPlan AllStories Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].structureGoingNosingVisible", "eq": true, "name": "CeilingPlan AllStories Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].connectionVisible", "eq": true, "name": "CeilingPlan BelowRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].drainingVisible", "eq": false, "name": "CeilingPlan BelowRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].landingLineVisible", "eq": true, "name": "CeilingPlan BelowRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].structureGoingVisible", "eq": false, "name": "CeilingPlan BelowRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan BelowRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].connectionVisible", "eq": false, "name": "CeilingPlan BelowRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].drainingVisible", "eq": true, "name": "CeilingPlan BelowRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].landingLineVisible", "eq": false, "name": "CeilingPlan BelowRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].structureGoingVisible", "eq": true, "name": "CeilingPlan BelowRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan BelowRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].connectionVisible", "eq": false, "name": "CeilingPlan BottomRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].drainingVisible", "eq": true, "name": "CeilingPlan BottomRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].landingLineVisible", "eq": false, "name": "CeilingPlan BottomRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].structureGoingVisible", "eq": true, "name": "CeilingPlan BottomRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan BottomRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].connectionVisible", "eq": true, "name": "CeilingPlan BottomRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].drainingVisible", "eq": false, "name": "CeilingPlan BottomRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].landingLineVisible", "eq": true, "name": "CeilingPlan BottomRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].structureGoingVisible", "eq": false, "name": "CeilingPlan BottomRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan BottomRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].connectionVisible", "eq": true, "name": "CeilingPlan MiddleRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].drainingVisible", "eq": false, "name": "CeilingPlan MiddleRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].landingLineVisible", "eq": true, "name": "CeilingPlan MiddleRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].structureGoingVisible", "eq": false, "name": "CeilingPlan MiddleRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan MiddleRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].connectionVisible", "eq": false, "name": "CeilingPlan MiddleRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].drainingVisible", "eq": true, "name": "CeilingPlan MiddleRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].landingLineVisible", "eq": false, "name": "CeilingPlan MiddleRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].structureGoingVisible", "eq": true, "name": "CeilingPlan MiddleRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan MiddleRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].connectionVisible", "eq": false, "name": "CeilingPlan TopRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].drainingVisible", "eq": true, "name": "CeilingPlan TopRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].landingLineVisible", "eq": false, "name": "CeilingPlan TopRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].structureGoingVisible", "eq": true, "name": "CeilingPlan TopRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan TopRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].connectionVisible", "eq": true, "name": "CeilingPlan TopRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].drainingVisible", "eq": false, "name": "CeilingPlan TopRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].landingLineVisible", "eq": true, "name": "CeilingPlan TopRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].structureGoingVisible", "eq": false, "name": "CeilingPlan TopRelevant Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].structureGoingNosingVisible", "eq": true, "name": "CeilingPlan TopRelevant Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].connectionVisible", "eq": true, "name": "CeilingPlan AboveRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].drainingVisible", "eq": false, "name": "CeilingPlan AboveRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].landingLineVisible", "eq": true, "name": "CeilingPlan AboveRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].structureGoingVisible", "eq": false, "name": "CeilingPlan AboveRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan AboveRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].connectionVisible", "eq": false, "name": "CeilingPlan AboveRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].drainingVisible", "eq": true, "name": "CeilingPlan AboveRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].landingLineVisible", "eq": false, "name": "CeilingPlan AboveRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].structureGoingVisible", "eq": true, "name": "CeilingPlan AboveRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan AboveRelevant Hidden structureGoingNosingVisible"
+        }
+      ]
+    },
+    {
+      "id": "ModifyStairs turns every monolithic part flag over",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          {
+            "elementId": { "guid": "${s}" },
+            "structureVisibilityOnStories": [
+              {
+                "view": "FloorPlan",
+                "uniformSymbolRepresentationEnabled": false,
+                "stories": [
+                  {
+                    "relevantStories": "AllStories",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "BelowRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "BottomRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "MiddleRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "TopRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "AboveRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  }
+                ]
+              },
+              {
+                "view": "CeilingPlan",
+                "uniformSymbolRepresentationEnabled": false,
+                "stories": [
+                  {
+                    "relevantStories": "AllStories",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "BelowRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "BottomRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "MiddleRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  },
+                  {
+                    "relevantStories": "TopRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true },
+                      { "part": "Hidden", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false }
+                    ]
+                  },
+                  {
+                    "relevantStories": "AboveRelevant",
+                    "monolithParts": [
+                      { "part": "Visible", "connectionVisible": false, "drainingVisible": true, "landingLineVisible": false, "structureGoingVisible": true, "structureGoingNosingVisible": false },
+                      { "part": "Hidden", "connectionVisible": true, "drainingVisible": false, "landingLineVisible": true, "structureGoingVisible": false, "structureGoingNosingVisible": true }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "accepted"}]
+    },
+    {
+      "id": "every monolithic part flag read back turned over",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].view", "eq": "FloorPlan", "name": "view 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].view", "eq": "CeilingPlan", "name": "view 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].relevantStories", "eq": "AllStories", "name": "story range 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].relevantStories", "eq": "BelowRelevant", "name": "story range 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].relevantStories", "eq": "BottomRelevant", "name": "story range 2" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].relevantStories", "eq": "MiddleRelevant", "name": "story range 3" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].relevantStories", "eq": "TopRelevant", "name": "story range 4" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].relevantStories", "eq": "AboveRelevant", "name": "story range 5" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].relevantStories", "eq": "AllStories", "name": "story range 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].relevantStories", "eq": "BelowRelevant", "name": "story range 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].relevantStories", "eq": "BottomRelevant", "name": "story range 2" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].relevantStories", "eq": "MiddleRelevant", "name": "story range 3" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].relevantStories", "eq": "TopRelevant", "name": "story range 4" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].relevantStories", "eq": "AboveRelevant", "name": "story range 5" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].part", "eq": "Visible", "name": "part 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].part", "eq": "Hidden", "name": "part 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].part", "eq": "Visible", "name": "part 0" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].part", "eq": "Hidden", "name": "part 1" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].connectionVisible", "eq": false, "name": "FloorPlan AllStories Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].drainingVisible", "eq": true, "name": "FloorPlan AllStories Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].landingLineVisible", "eq": false, "name": "FloorPlan AllStories Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].structureGoingVisible", "eq": true, "name": "FloorPlan AllStories Visible structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[0].structureGoingNosingVisible", "eq": false, "name": "FloorPlan AllStories Visible structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].connectionVisible", "eq": true, "name": "FloorPlan AllStories Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].drainingVisible", "eq": false, "name": "FloorPlan AllStories Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].landingLineVisible", "eq": true, "name": "FloorPlan AllStories Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].structureGoingVisible", "eq": false, "name": "FloorPlan AllStories Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[0].monolithParts[1].structureGoingNosingVisible", "eq": true, "name": "FloorPlan AllStories Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].connectionVisible", "eq": true, "name": "FloorPlan BelowRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].drainingVisible", "eq": false, "name": "FloorPlan BelowRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].landingLineVisible", "eq": true, "name": "FloorPlan BelowRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].structureGoingVisible", "eq": false, "name": "FloorPlan BelowRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "FloorPlan BelowRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].connectionVisible", "eq": false, "name": "FloorPlan BelowRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].drainingVisible", "eq": true, "name": "FloorPlan BelowRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].landingLineVisible", "eq": false, "name": "FloorPlan BelowRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].structureGoingVisible", "eq": true, "name": "FloorPlan BelowRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[1].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "FloorPlan BelowRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].connectionVisible", "eq": false, "name": "FloorPlan BottomRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].drainingVisible", "eq": true, "name": "FloorPlan BottomRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].landingLineVisible", "eq": false, "name": "FloorPlan BottomRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].structureGoingVisible", "eq": true, "name": "FloorPlan BottomRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "FloorPlan BottomRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].connectionVisible", "eq": true, "name": "FloorPlan BottomRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].drainingVisible", "eq": false, "name": "FloorPlan BottomRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].landingLineVisible", "eq": true, "name": "FloorPlan BottomRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].structureGoingVisible", "eq": false, "name": "FloorPlan BottomRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[2].monolithParts[1].structureGoingNosingVisible",
+          "eq": true,
+          "name": "FloorPlan BottomRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].connectionVisible", "eq": true, "name": "FloorPlan MiddleRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].drainingVisible", "eq": false, "name": "FloorPlan MiddleRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].landingLineVisible", "eq": true, "name": "FloorPlan MiddleRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].structureGoingVisible", "eq": false, "name": "FloorPlan MiddleRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "FloorPlan MiddleRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].connectionVisible", "eq": false, "name": "FloorPlan MiddleRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].drainingVisible", "eq": true, "name": "FloorPlan MiddleRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].landingLineVisible", "eq": false, "name": "FloorPlan MiddleRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].structureGoingVisible", "eq": true, "name": "FloorPlan MiddleRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[3].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "FloorPlan MiddleRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].connectionVisible", "eq": false, "name": "FloorPlan TopRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].drainingVisible", "eq": true, "name": "FloorPlan TopRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].landingLineVisible", "eq": false, "name": "FloorPlan TopRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].structureGoingVisible", "eq": true, "name": "FloorPlan TopRelevant Visible structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[0].structureGoingNosingVisible", "eq": false, "name": "FloorPlan TopRelevant Visible structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].connectionVisible", "eq": true, "name": "FloorPlan TopRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].drainingVisible", "eq": false, "name": "FloorPlan TopRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].landingLineVisible", "eq": true, "name": "FloorPlan TopRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].structureGoingVisible", "eq": false, "name": "FloorPlan TopRelevant Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].structureGoingNosingVisible", "eq": true, "name": "FloorPlan TopRelevant Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].connectionVisible", "eq": true, "name": "FloorPlan AboveRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].drainingVisible", "eq": false, "name": "FloorPlan AboveRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].landingLineVisible", "eq": true, "name": "FloorPlan AboveRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].structureGoingVisible", "eq": false, "name": "FloorPlan AboveRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "FloorPlan AboveRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].connectionVisible", "eq": false, "name": "FloorPlan AboveRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].drainingVisible", "eq": true, "name": "FloorPlan AboveRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].landingLineVisible", "eq": false, "name": "FloorPlan AboveRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].structureGoingVisible", "eq": true, "name": "FloorPlan AboveRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[5].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "FloorPlan AboveRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].connectionVisible", "eq": true, "name": "CeilingPlan AllStories Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].drainingVisible", "eq": false, "name": "CeilingPlan AllStories Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].landingLineVisible", "eq": true, "name": "CeilingPlan AllStories Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].structureGoingVisible", "eq": false, "name": "CeilingPlan AllStories Visible structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[0].structureGoingNosingVisible", "eq": true, "name": "CeilingPlan AllStories Visible structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].connectionVisible", "eq": false, "name": "CeilingPlan AllStories Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].drainingVisible", "eq": true, "name": "CeilingPlan AllStories Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].landingLineVisible", "eq": false, "name": "CeilingPlan AllStories Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].structureGoingVisible", "eq": true, "name": "CeilingPlan AllStories Hidden structureGoingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[0].monolithParts[1].structureGoingNosingVisible", "eq": false, "name": "CeilingPlan AllStories Hidden structureGoingNosingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].connectionVisible", "eq": false, "name": "CeilingPlan BelowRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].drainingVisible", "eq": true, "name": "CeilingPlan BelowRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].landingLineVisible", "eq": false, "name": "CeilingPlan BelowRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].structureGoingVisible", "eq": true, "name": "CeilingPlan BelowRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan BelowRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].connectionVisible", "eq": true, "name": "CeilingPlan BelowRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].drainingVisible", "eq": false, "name": "CeilingPlan BelowRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].landingLineVisible", "eq": true, "name": "CeilingPlan BelowRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].structureGoingVisible", "eq": false, "name": "CeilingPlan BelowRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].monolithParts[1].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan BelowRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].connectionVisible", "eq": true, "name": "CeilingPlan BottomRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].drainingVisible", "eq": false, "name": "CeilingPlan BottomRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].landingLineVisible", "eq": true, "name": "CeilingPlan BottomRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].structureGoingVisible", "eq": false, "name": "CeilingPlan BottomRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan BottomRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].connectionVisible", "eq": false, "name": "CeilingPlan BottomRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].drainingVisible", "eq": true, "name": "CeilingPlan BottomRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].landingLineVisible", "eq": false, "name": "CeilingPlan BottomRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].structureGoingVisible", "eq": true, "name": "CeilingPlan BottomRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[2].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan BottomRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].connectionVisible", "eq": false, "name": "CeilingPlan MiddleRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].drainingVisible", "eq": true, "name": "CeilingPlan MiddleRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].landingLineVisible", "eq": false, "name": "CeilingPlan MiddleRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].structureGoingVisible", "eq": true, "name": "CeilingPlan MiddleRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan MiddleRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].connectionVisible", "eq": true, "name": "CeilingPlan MiddleRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].drainingVisible", "eq": false, "name": "CeilingPlan MiddleRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].landingLineVisible", "eq": true, "name": "CeilingPlan MiddleRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].structureGoingVisible", "eq": false, "name": "CeilingPlan MiddleRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[3].monolithParts[1].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan MiddleRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].connectionVisible", "eq": true, "name": "CeilingPlan TopRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].drainingVisible", "eq": false, "name": "CeilingPlan TopRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].landingLineVisible", "eq": true, "name": "CeilingPlan TopRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].structureGoingVisible", "eq": false, "name": "CeilingPlan TopRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[0].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan TopRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].connectionVisible", "eq": false, "name": "CeilingPlan TopRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].drainingVisible", "eq": true, "name": "CeilingPlan TopRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].landingLineVisible", "eq": false, "name": "CeilingPlan TopRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].structureGoingVisible", "eq": true, "name": "CeilingPlan TopRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[4].monolithParts[1].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan TopRelevant Hidden structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].connectionVisible", "eq": false, "name": "CeilingPlan AboveRelevant Visible connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].drainingVisible", "eq": true, "name": "CeilingPlan AboveRelevant Visible drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].landingLineVisible", "eq": false, "name": "CeilingPlan AboveRelevant Visible landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].structureGoingVisible", "eq": true, "name": "CeilingPlan AboveRelevant Visible structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[0].structureGoingNosingVisible",
+          "eq": false,
+          "name": "CeilingPlan AboveRelevant Visible structureGoingNosingVisible"
+        },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].connectionVisible", "eq": true, "name": "CeilingPlan AboveRelevant Hidden connectionVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].drainingVisible", "eq": false, "name": "CeilingPlan AboveRelevant Hidden drainingVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].landingLineVisible", "eq": true, "name": "CeilingPlan AboveRelevant Hidden landingLineVisible" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].structureGoingVisible", "eq": false, "name": "CeilingPlan AboveRelevant Hidden structureGoingVisible" },
+        {
+          "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].monolithParts[1].structureGoingNosingVisible",
+          "eq": true,
+          "name": "CeilingPlan AboveRelevant Hidden structureGoingNosingVisible"
+        }
+      ]
+    }
+  ]
+}

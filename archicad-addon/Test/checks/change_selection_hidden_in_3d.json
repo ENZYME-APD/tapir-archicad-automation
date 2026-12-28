@@ -1,0 +1,184 @@
+{
+  "title": "ChangeSelectionOfElements answers an error, not success, for an element the 3D window does not show",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "two walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 705, "y": 700},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": {"x": 700, "y": 705},
+            "endCoordinate": {"x": 705, "y": 705},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {"w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid"}
+    },
+    {
+      "id": "a stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [{"baseLinePoints": [{"x": 700, "y": 710}, {"x": 704, "y": 710}], "zCoordinate": 0, "totalHeight": 3.0}]
+      },
+      "save": {"stair": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "stair created"}]
+    },
+    {
+      "id": "a railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [{"coordinates": [{"x": 700, "y": 715}, {"x": 704, "y": 715}], "floorIndex": 0, "bottomOffset": 0, "height": 1.1}]
+      },
+      "save": {"railing": "elements[0].elementId.guid"},
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "railing created"}]
+    },
+    {
+      "id": "only wall 1 in the 3D window",
+      "command": "ShowElementsIn3D",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${w1}"}}]},
+      "expect": [{"path": "success", "eq": true, "name": "shown"}]
+    },
+    {
+      "id": "the 3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "3DModel"},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "nothing selected",
+      "command": "DeselectAll",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "select the hidden wall 2",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {"addElementsToSelection": [{"elementId": {"guid": "${w2}"}}]},
+      "expect": [{"path": "executionResultsOfAddToSelection[0].success", "eq": false, "name": "hidden wall alone: an error"}]
+    },
+    {
+      "id": "the selection after it",
+      "command": "GetSelectedElements",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "elements", "len": 0, "name": "nothing is selected"}]
+    },
+    {
+      "id": "select both",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {"addElementsToSelection": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}]},
+      "expect": [
+        {"path": "executionResultsOfAddToSelection", "len": 2, "name": "one result per element"},
+        {"path": "executionResultsOfAddToSelection[0].success", "eq": true, "name": "the shown wall: success"},
+        {"path": "executionResultsOfAddToSelection[1].success", "eq": false, "name": "the hidden wall: an error"}
+      ]
+    },
+    {
+      "id": "the selection after both",
+      "command": "GetSelectedElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "elements", "len": 1, "name": "one element is selected"},
+        {"path": "elements[0].elementId.guid", "eq": "${w1}", "name": "the shown wall"}
+      ]
+    },
+    {
+      "id": "show the stair and the railing as well",
+      "command": "ShowElementsIn3D",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${stair}"}}, {"elementId": {"guid": "${railing}"}}]
+      },
+      "expect": [{"path": "success", "eq": true, "name": "shown with the stair and the railing"}]
+    },
+    {
+      "id": "nothing selected again",
+      "command": "DeselectAll",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "select the shown stair and railing and the hidden wall 2",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {
+        "addElementsToSelection": [{"elementId": {"guid": "${stair}"}}, {"elementId": {"guid": "${railing}"}}, {"elementId": {"guid": "${w2}"}}]
+      },
+      "expect": [
+        {"path": "executionResultsOfAddToSelection[0].success", "eq": true, "name": "the shown stair: success"},
+        {"path": "executionResultsOfAddToSelection[1].success", "eq": true, "name": "the shown railing: success"},
+        {"path": "executionResultsOfAddToSelection[2].success", "eq": false, "name": "the hidden wall 2: an error"}
+      ]
+    },
+    {
+      "id": "the selection with the stair and the railing",
+      "command": "GetSelectedElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {"path": "elements", "len": 2, "name": "two elements are selected"},
+        {"path": "elements[*].elementId.guid", "contains": "${stair}", "name": "the stair"},
+        {"path": "elements[*].elementId.guid", "contains": "${railing}", "name": "the railing"}
+      ]
+    },
+    {
+      "id": "floor plan again",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "select both on the floor plan",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {"addElementsToSelection": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}]},
+      "expect": [
+        {"path": "executionResultsOfAddToSelection[0].success", "eq": true, "name": "wall 1 on the floor plan"},
+        {"path": "executionResultsOfAddToSelection[1].success", "eq": true, "name": "wall 2 on the floor plan"}
+      ]
+    },
+    {
+      "id": "the selection on the floor plan",
+      "command": "GetSelectedElements",
+      "creates": false,
+      "params": {},
+      "expect": [{"path": "elements", "len": 2, "name": "both are selected"}]
+    }
+  ],
+  "teardown": [
+    {"id": "deselect", "command": "DeselectAll", "creates": false, "params": {}},
+    {"id": "show everything in 3D", "command": "ShowElementsIn3D", "creates": false, "params": {}},
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    }
+  ]
+}

@@ -259,12 +259,12 @@ GS::Optional<GS::UniString> ShowScriptProgressCommand::GetInputParametersSchema 
             },
             "done": {
                 "type": "integer",
-                "description": "How many of total are done; the ring shows done / total as a percentage.",
+                "description": "How many of total are done. Accepted for older scripts; the palette shows a spinner, no count.",
                 "minimum": 0
             },
             "total": {
                 "type": "integer",
-                "description": "How many steps there are. 0, or left out: the ring spins, for work the script cannot count.",
+                "description": "How many steps there are. Accepted for older scripts; the palette shows a spinner, no count.",
                 "minimum": 0
             },
             "end": {
@@ -307,13 +307,8 @@ GS::ObjectState ShowScriptProgressCommand::Execute (const GS::ObjectState& param
 
     GS::UniString text;
     parameters.Get ("text", text);
-    Int32 done = 0;
-    parameters.Get ("done", done);
-    Int32 total = 0;
-    parameters.Get ("total", total);
-    const double fraction = total > 0 ? std::min (1.0, static_cast<double> (done) / total) : -1.0;
-
+    // done and total are accepted; the palette shows a spinner and the text, no count.
     bool stopRequested = false;
-    const bool shown = TapirPalette::ShowScriptProgress (text, fraction, stopRequested);
+    const bool shown = TapirPalette::ShowScriptProgress (text, stopRequested);
     return GS::ObjectState ("shown", shown, "stopRequested", stopRequested);
 }

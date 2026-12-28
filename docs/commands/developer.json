@@ -73,364 +73,16 @@
     "type": "object",
     "properties": {
      "builtInScripts": {
-      "type": "object",
-      "description": "The built-in scripts (the configured repository ENZYME-APD/tapir-archicad-automation, builtin-scripts), which the add-on carries and writes out to the Tapir temporary folder when they are listed, instead of downloading them from GitHub. Absent while they have not been listed, or when they are not in Documents/Tapir/config.json.",
-      "properties": {
-       "checks": {
-        "type": "integer",
-        "description": "How often they were listed since Archicad started (at every start, on Reload scripts and after a download)."
-       },
-       "packFound": {
-        "type": "boolean",
-        "description": "The add-on carries the scripts and they could be read."
-       },
-       "unpacked": {
-        "type": "boolean",
-        "description": "The last check wrote the files out: the first start, a Tapir update, or a temporary folder the system emptied. False: they were current, and only the add-on's id of them was compared with the one on disk."
-       },
-       "failed": {
-        "type": "boolean",
-        "description": "The last check could not write a file, or found no scripts in the add-on; the next listing tries again."
-       },
-       "files": {
-        "type": "integer",
-        "description": "The files the add-on carries; 0 when the last check wrote nothing."
-       },
-       "filesWritten": {
-        "type": "integer",
-        "description": "The files the last check wrote."
-       },
-       "milliseconds": {
-        "type": "number",
-        "description": "How long the last check took on Archicad's main thread. It sends no request."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "checks",
-       "packFound",
-       "unpacked",
-       "failed",
-       "files",
-       "filesWritten",
-       "milliseconds"
-      ]
+      "$ref": "#/BuiltInScriptStartupStatistics"
      },
      "onlineChecks": {
-      "type": "object",
-      "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
-      "properties": {
-       "setting": {
-        "type": "string",
-        "enum": [
-         "everyStart",
-         "daily",
-         "onRequest"
-        ],
-        "description": "everyStart: at every start. daily (the default, also for an unknown or missing value): at the first start of a day, when the last check is 20 hours old. onRequest: only when asked (Check for Updates, Reload scripts, the Script Manager)."
-       },
-       "updateCheckWentOnline": {
-        "type": "boolean",
-        "description": "This start looked up the latest release on GitHub."
-       },
-       "updateCheckShowsEarlierResult": {
-        "type": "boolean",
-        "description": "This start did not look it up and shows what the last lookup found."
-       },
-       "scriptDownloadWentOnline": {
-        "type": "boolean",
-        "description": "This start downloaded the script repositories a user added and the marketplace catalogue (when there is anything to download). The built-in scripts are never downloaded."
-       },
-       "lastUpdateCheck": {
-        "type": "number",
-        "description": "When the update check last succeeded in this Archicad version, in seconds since 1970; 0: never."
-       },
-       "lastScriptDownload": {
-        "type": "number",
-        "description": "When the script download last succeeded, in seconds since 1970; 0: never."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "setting",
-       "updateCheckWentOnline",
-       "updateCheckShowsEarlierResult",
-       "scriptDownloadWentOnline",
-       "lastUpdateCheck",
-       "lastScriptDownload"
-      ]
+      "$ref": "#/OnlineCheckStartupStatistics"
      },
      "scriptDownload": {
-      "type": "object",
-      "description": "The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts. The built-in scripts are not downloaded (builtInScripts): with no other repository and no marketplace script installed, nothing is.",
-      "properties": {
-       "finished": {
-        "type": "integer",
-        "description": "How many downloads have finished since Archicad started."
-       },
-       "running": {
-        "type": "boolean",
-        "description": "A download runs now."
-       },
-       "last": {
-        "type": "object",
-        "description": "The last download that finished; absent while none has.",
-        "properties": {
-         "repositories": {
-          "type": "integer",
-          "description": "The configured script repositories it went through."
-         },
-         "requests": {
-          "type": "integer",
-          "description": "Every request it sent to GitHub: listRequests and fileRequests."
-         },
-         "listRequests": {
-          "type": "integer",
-          "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
-         },
-         "notModified": {
-          "type": "integer",
-          "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
-         },
-         "fileRequests": {
-          "type": "integer",
-          "description": "Downloads of a file."
-         },
-         "filesDownloaded": {
-          "type": "integer",
-          "description": "Of the fileRequests, those answered with the file."
-         },
-         "bytes": {
-          "type": "integer",
-          "description": "The size of every answer's body."
-         },
-         "milliseconds": {
-          "type": "number",
-          "description": "How long the requests took, from the first to the end of the last."
-         },
-         "allListed": {
-          "type": "boolean",
-          "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
-         },
-         "hadEarlierDownload": {
-          "type": "boolean",
-          "description": "It started from what an earlier download left on disk, so it asked GitHub only for what changed since. False on the first start on this computer, after the temporary folder was emptied, or when the repositories were configured differently."
-         },
-         "filesWritten": {
-          "type": "integer",
-          "description": "The files it wrote to disk."
-         },
-         "archicadWaitedMilliseconds": {
-          "type": "number",
-          "description": "What Archicad waited for: the time the download took on Archicad's main thread, before its own thread started (reading what the last download left on disk) and while it wrote the files and marked the marketplace scripts with an update. The requests run on that thread, which Archicad does not wait for."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "repositories",
-         "requests",
-         "listRequests",
-         "notModified",
-         "fileRequests",
-         "filesDownloaded",
-         "bytes",
-         "milliseconds",
-         "allListed",
-         "hadEarlierDownload",
-         "filesWritten",
-         "archicadWaitedMilliseconds"
-        ]
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "finished",
-       "running"
-      ]
+      "$ref": "#/ScriptDownloadStartupStatistics"
      },
      "scriptDownloadComparison": {
-      "type": "object",
-      "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, on Archicad's main thread, into a scratch folder that is deleted afterwards, then the built-in scripts written out from the add-on as they are now.",
-      "properties": {
-       "before3390": {
-        "type": "object",
-        "description": "As builds before #3390 downloaded them, at every start (in the add-on's Initialize) and on Reload scripts: on Archicad's main thread, every folder listed, then the repository's folder deleted and every file downloaded and written. Archicad waited for all of it.",
-        "properties": {
-         "repositories": {
-          "type": "integer",
-          "description": "The configured script repositories it went through."
-         },
-         "requests": {
-          "type": "integer",
-          "description": "Every request it sent to GitHub: listRequests and fileRequests."
-         },
-         "listRequests": {
-          "type": "integer",
-          "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
-         },
-         "notModified": {
-          "type": "integer",
-          "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
-         },
-         "fileRequests": {
-          "type": "integer",
-          "description": "Downloads of a file."
-         },
-         "filesDownloaded": {
-          "type": "integer",
-          "description": "Of the fileRequests, those answered with the file."
-         },
-         "bytes": {
-          "type": "integer",
-          "description": "The size of every answer's body."
-         },
-         "milliseconds": {
-          "type": "number",
-          "description": "How long the requests took, from the first to the end of the last."
-         },
-         "allListed": {
-          "type": "boolean",
-          "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
-         },
-         "writeMilliseconds": {
-          "type": "number",
-          "description": "How long deleting the folder and writing the files took."
-         },
-         "archicadWaitedMilliseconds": {
-          "type": "number",
-          "description": "What Archicad waited for: the requests and the writing, milliseconds + writeMilliseconds."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "repositories",
-         "requests",
-         "listRequests",
-         "notModified",
-         "fileRequests",
-         "filesDownloaded",
-         "bytes",
-         "milliseconds",
-         "allListed",
-         "writeMilliseconds",
-         "archicadWaitedMilliseconds"
-        ]
-       },
-       "after3395": {
-        "type": "object",
-        "description": "As builds since #3395 download them at the next start, or on Reload scripts, when nothing changed on GitHub since before3390: on the main thread, what the last download left is read and the files on disk checked; on a thread of its own, one listing asks whether anything changed (304 Not Modified when nothing did), and only changed folders are listed and changed files downloaded; then, on the main thread, the changed files and the record of the download are written. Archicad waits only for the two parts on the main thread.",
-        "properties": {
-         "repositories": {
-          "type": "integer",
-          "description": "The configured script repositories it went through."
-         },
-         "requests": {
-          "type": "integer",
-          "description": "Every request it sent to GitHub: listRequests and fileRequests."
-         },
-         "listRequests": {
-          "type": "integer",
-          "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
-         },
-         "notModified": {
-          "type": "integer",
-          "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
-         },
-         "fileRequests": {
-          "type": "integer",
-          "description": "Downloads of a file."
-         },
-         "filesDownloaded": {
-          "type": "integer",
-          "description": "Of the fileRequests, those answered with the file."
-         },
-         "bytes": {
-          "type": "integer",
-          "description": "The size of every answer's body."
-         },
-         "milliseconds": {
-          "type": "number",
-          "description": "How long the requests took, from the first to the end of the last."
-         },
-         "allListed": {
-          "type": "boolean",
-          "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
-         },
-         "writeMilliseconds": {
-          "type": "number",
-          "description": "How long writing the changed files and the record of the download took, on the main thread."
-         },
-         "archicadWaitedMilliseconds": {
-          "type": "number",
-          "description": "What Archicad waited for: reading what the last download left and writeMilliseconds. The requests (milliseconds) run on their own thread and are not part of it."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "repositories",
-         "requests",
-         "listRequests",
-         "notModified",
-         "fileRequests",
-         "filesDownloaded",
-         "bytes",
-         "milliseconds",
-         "allListed",
-         "writeMilliseconds",
-         "archicadWaitedMilliseconds"
-        ]
-       },
-       "builtInScripts": {
-        "type": "object",
-        "description": "Now: the built-in scripts are not downloaded. The add-on carries them and writes them out, on Archicad's main thread and with no request to GitHub, into an empty folder (the first start, and after each Tapir update), then again with nothing changed (every later start and Reload scripts), when only their id is compared with the one on disk.",
-        "properties": {
-         "packFound": {
-          "type": "boolean",
-          "description": "The add-on carries the scripts and they could be read."
-         },
-         "files": {
-          "type": "integer",
-          "description": "The files written out the first time."
-         },
-         "bytes": {
-          "type": "integer",
-          "description": "Their size."
-         },
-         "requests": {
-          "type": "integer",
-          "description": "Requests to GitHub: always 0."
-         },
-         "firstMilliseconds": {
-          "type": "number",
-          "description": "What Archicad waited for the first time: reading the scripts from the add-on and writing every file."
-         },
-         "laterMilliseconds": {
-          "type": "number",
-          "description": "What Archicad waits for at every later start and Reload scripts: comparing the id."
-         },
-         "laterWroteNothing": {
-          "type": "boolean",
-          "description": "The later check found the files current and wrote none."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "packFound",
-         "files",
-         "bytes",
-         "requests",
-         "firstMilliseconds",
-         "laterMilliseconds",
-         "laterWroteNothing"
-        ]
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "before3390",
-       "after3395",
-       "builtInScripts"
-      ]
+      "$ref": "#/ScriptDownloadComparison"
      },
      "commandCount": {
       "type": "integer",
@@ -445,83 +97,7 @@
       "description": "The part of initializeMilliseconds spent registering the commands, during which Archicad reads the schemas of each."
      },
      "schemaLoading": {
-      "type": "object",
-      "description": "Only with measureSchemaLoading. The input schemas of every command with the common definitions each uses, written for Archicad in two ways, and the time Archicad's JSON module takes to read them as schemas (JSON::SchemaDocument), measured now in this Archicad.",
-      "properties": {
-       "runs": {
-        "type": "integer",
-        "description": "How many times each measurement was repeated; the times are the fastest run."
-       },
-       "schemas": {
-        "type": "integer",
-        "description": "The number of commands with an input schema."
-       },
-       "full": {
-        "type": "object",
-        "description": "The schemas as builds before the compact schemas gave them to Archicad: the text as declared, with the references rewritten.",
-        "properties": {
-         "bytes": {
-          "type": "integer",
-          "description": "The size of the schemas and their definitions, in UTF-8 bytes."
-         },
-         "preparationMilliseconds": {
-          "type": "number",
-          "description": "How long the add-on takes to write them for Archicad."
-         },
-         "loadMilliseconds": {
-          "type": "number",
-          "description": "How long Archicad's JSON module takes to read them as schemas."
-         },
-         "failed": {
-          "type": "integer",
-          "description": "The number of schemas it could not read."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "bytes",
-         "preparationMilliseconds",
-         "loadMilliseconds",
-         "failed"
-        ]
-       },
-       "compact": {
-        "type": "object",
-        "description": "The compact schemas Archicad gets now, without whitespace and annotations.",
-        "properties": {
-         "bytes": {
-          "type": "integer",
-          "description": "The size of the schemas and their definitions, in UTF-8 bytes."
-         },
-         "preparationMilliseconds": {
-          "type": "number",
-          "description": "How long the add-on takes to write them for Archicad."
-         },
-         "loadMilliseconds": {
-          "type": "number",
-          "description": "How long Archicad's JSON module takes to read them as schemas."
-         },
-         "failed": {
-          "type": "integer",
-          "description": "The number of schemas it could not read."
-         }
-        },
-        "additionalProperties": false,
-        "required": [
-         "bytes",
-         "preparationMilliseconds",
-         "loadMilliseconds",
-         "failed"
-        ]
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "runs",
-       "schemas",
-       "full",
-       "compact"
-      ]
+      "$ref": "#/SchemaLoadingStatistics"
      }
     },
     "additionalProperties": false,
@@ -536,9 +112,447 @@
    "grasshopperComponents": [],
    "example": null,
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnStartupStatistics"
+  },
+  {
+   "name": "TestProgressRing",
+   "group": "Developer Commands",
+   "version": "3.0.0",
+   "description": "Counts for a few seconds while the Tapir Palette shows the count as a progress ring over its Run button, what runs over the script pop-up and a red Stop button over the star, so that a tester can see whether Archicad repaints the palette while a command keeps its main thread and whether Esc and the Stop button stop the command (#2193). Returns the steps counted and what stopped them. Used by Tapir developers and testers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "steps": {
+      "type": "integer",
+      "description": "How many steps to count. Default: 50.",
+      "minimum": 1,
+      "maximum": 10000
+     },
+     "stepMilliseconds": {
+      "type": "integer",
+      "description": "The pause after each step, in milliseconds, so that a person can watch the ring and press Esc or the Stop button. Default: 100 (5 seconds for 50 steps).",
+      "minimum": 0,
+      "maximum": 1000
+     },
+     "countable": {
+      "type": "boolean",
+      "description": "false: show the ring as for a single Archicad call Tapir cannot count in, spinning with no percentage. Default: true."
+     },
+     "showProgress": {
+      "type": "boolean",
+      "description": "false: show nothing, and nothing stops the count. Default: true."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "stepsCompleted": {
+      "type": "integer",
+      "description": "The steps counted: all of them, unless the count was stopped."
+     },
+     "cancelled": {
+      "type": "boolean",
+      "description": "Esc or the Stop button stopped the count."
+     },
+     "cancelledBy": {
+      "type": "string",
+      "enum": [
+       "Esc",
+       "StopButton",
+       "None"
+      ],
+      "description": "What stopped it."
+     },
+     "paletteShown": {
+      "type": "boolean",
+      "description": "The Tapir Palette was open, so the ring was drawn in it. Whether Archicad also showed it while the command ran only a person can tell."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "stepsCompleted",
+     "cancelled",
+     "cancelledBy",
+     "paletteShown"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": null,
+   "docsUrl": "https://archicad-api.com/archicad-addon/#TestProgressRing"
   }
  ],
  "schemaDefinitions": {
+  "BuiltInScriptStartupStatistics": {
+   "type": "object",
+   "description": "The built-in scripts (the configured repository ENZYME-APD/tapir-archicad-automation, builtin-scripts), which the add-on carries and writes out to the Tapir temporary folder when they are listed, instead of downloading them from GitHub. Absent while they have not been listed, or when they are not in Documents/Tapir/config.json.",
+   "properties": {
+    "checks": {
+     "type": "integer",
+     "description": "How often they were listed since Archicad started (at every start, on Reload scripts and after a download)."
+    },
+    "packFound": {
+     "type": "boolean",
+     "description": "The add-on carries the scripts and they could be read."
+    },
+    "unpacked": {
+     "type": "boolean",
+     "description": "The last check wrote the files out: the first start, a Tapir update, or a temporary folder the system emptied. False: they were current, and only the add-on's id of them was compared with the one on disk."
+    },
+    "failed": {
+     "type": "boolean",
+     "description": "The last check could not write a file, or found no scripts in the add-on; the next listing tries again."
+    },
+    "files": {
+     "type": "integer",
+     "description": "The files the add-on carries; 0 when the last check wrote nothing."
+    },
+    "filesWritten": {
+     "type": "integer",
+     "description": "The files the last check wrote."
+    },
+    "milliseconds": {
+     "type": "number",
+     "description": "How long the last check took on Archicad's main thread. It sends no request."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "checks",
+    "packFound",
+    "unpacked",
+    "failed",
+    "files",
+    "filesWritten",
+    "milliseconds"
+   ]
+  },
+  "OnlineCheckStartupStatistics": {
+   "type": "object",
+   "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
+   "properties": {
+    "setting": {
+     "$ref": "#/OnlineCheckSchedule"
+    },
+    "updateCheckWentOnline": {
+     "type": "boolean",
+     "description": "This start looked up the latest release on GitHub."
+    },
+    "updateCheckShowsEarlierResult": {
+     "type": "boolean",
+     "description": "This start did not look it up and shows what the last lookup found."
+    },
+    "scriptDownloadWentOnline": {
+     "type": "boolean",
+     "description": "This start downloaded the script repositories a user added and the marketplace catalogue (when there is anything to download). The built-in scripts are never downloaded."
+    },
+    "lastUpdateCheck": {
+     "type": "number",
+     "description": "When the update check last succeeded in this Archicad version, in seconds since 1970; 0: never."
+    },
+    "lastScriptDownload": {
+     "type": "number",
+     "description": "When the script download last succeeded, in seconds since 1970; 0: never."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "setting",
+    "updateCheckWentOnline",
+    "updateCheckShowsEarlierResult",
+    "scriptDownloadWentOnline",
+    "lastUpdateCheck",
+    "lastScriptDownload"
+   ]
+  },
+  "OnlineCheckSchedule": {
+   "type": "string",
+   "enum": [
+    "everyStart",
+    "daily",
+    "onRequest"
+   ],
+   "description": "everyStart: at every start. daily (the default, also for an unknown or missing value): at the first start of a day, when the last check is 20 hours old. onRequest: only when asked (Check for Updates, Reload scripts, the Script Manager)."
+  },
+  "ScriptDownloadStartupStatistics": {
+   "type": "object",
+   "description": "The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts. The built-in scripts are not downloaded (builtInScripts): with no other repository and no marketplace script installed, nothing is.",
+   "properties": {
+    "finished": {
+     "type": "integer",
+     "description": "How many downloads have finished since Archicad started."
+    },
+    "running": {
+     "type": "boolean",
+     "description": "A download runs now."
+    },
+    "last": {
+     "$ref": "#/ScriptDownloadStatistics"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "finished",
+    "running"
+   ]
+  },
+  "ScriptDownloadStatistics": {
+   "type": "object",
+   "description": "The last download that finished; absent while none has.",
+   "properties": {
+    "repositories": {
+     "type": "integer",
+     "description": "The configured script repositories it went through."
+    },
+    "requests": {
+     "type": "integer",
+     "description": "Every request it sent to GitHub: listRequests and fileRequests."
+    },
+    "listRequests": {
+     "type": "integer",
+     "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
+    },
+    "notModified": {
+     "type": "integer",
+     "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
+    },
+    "fileRequests": {
+     "type": "integer",
+     "description": "Downloads of a file."
+    },
+    "filesDownloaded": {
+     "type": "integer",
+     "description": "Of the fileRequests, those answered with the file."
+    },
+    "bytes": {
+     "type": "integer",
+     "description": "The size of every answer's body."
+    },
+    "milliseconds": {
+     "type": "number",
+     "description": "How long the requests took, from the first to the end of the last."
+    },
+    "allListed": {
+     "type": "boolean",
+     "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
+    },
+    "hadEarlierDownload": {
+     "type": "boolean",
+     "description": "It started from what an earlier download left on disk, so it asked GitHub only for what changed since. False on the first start on this computer, after the temporary folder was emptied, or when the repositories were configured differently."
+    },
+    "filesWritten": {
+     "type": "integer",
+     "description": "The files it wrote to disk."
+    },
+    "archicadWaitedMilliseconds": {
+     "type": "number",
+     "description": "What Archicad waited for: the time the download took on Archicad's main thread, before its own thread started (reading what the last download left on disk) and while it wrote the files and marked the marketplace scripts with an update. The requests run on that thread, which Archicad does not wait for."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "repositories",
+    "requests",
+    "listRequests",
+    "notModified",
+    "fileRequests",
+    "filesDownloaded",
+    "bytes",
+    "milliseconds",
+    "allListed",
+    "hadEarlierDownload",
+    "filesWritten",
+    "archicadWaitedMilliseconds"
+   ]
+  },
+  "ScriptDownloadComparison": {
+   "type": "object",
+   "description": "Only with measureScriptDownload. The configured script repositories downloaded twice now, on Archicad's main thread, into a scratch folder that is deleted afterwards, then the built-in scripts written out from the add-on as they are now.",
+   "properties": {
+    "before3390": {
+     "$ref": "#/ScriptDownloadMeasurement",
+     "description": "As builds before #3390 downloaded them, at every start (in the add-on's Initialize) and on Reload scripts: on Archicad's main thread, every folder listed, then the repository's folder deleted and every file downloaded and written. Archicad waited for all of it."
+    },
+    "after3395": {
+     "$ref": "#/ScriptDownloadMeasurement",
+     "description": "As builds since #3395 download them at the next start, or on Reload scripts, when nothing changed on GitHub since before3390: on the main thread, what the last download left is read and the files on disk checked; on a thread of its own, one listing asks whether anything changed (304 Not Modified when nothing did), and only changed folders are listed and changed files downloaded; then, on the main thread, the changed files and the record of the download are written. Archicad waits only for the two parts on the main thread."
+    },
+    "builtInScripts": {
+     "$ref": "#/BuiltInScriptWriteMeasurement"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "before3390",
+    "after3395",
+    "builtInScripts"
+   ]
+  },
+  "ScriptDownloadMeasurement": {
+   "type": "object",
+   "properties": {
+    "repositories": {
+     "type": "integer",
+     "description": "The configured script repositories it went through."
+    },
+    "requests": {
+     "type": "integer",
+     "description": "Every request it sent to GitHub: listRequests and fileRequests."
+    },
+    "listRequests": {
+     "type": "integer",
+     "description": "Requests to GitHub's API, one listing of a folder each. Unauthenticated, GitHub allows 60 an hour."
+    },
+    "notModified": {
+     "type": "integer",
+     "description": "Of the listRequests, those GitHub answered 304 Not Modified: nothing changed below the folder since the last download."
+    },
+    "fileRequests": {
+     "type": "integer",
+     "description": "Downloads of a file."
+    },
+    "filesDownloaded": {
+     "type": "integer",
+     "description": "Of the fileRequests, those answered with the file."
+    },
+    "bytes": {
+     "type": "integer",
+     "description": "The size of every answer's body."
+    },
+    "milliseconds": {
+     "type": "number",
+     "description": "How long the requests took, from the first to the end of the last."
+    },
+    "allListed": {
+     "type": "boolean",
+     "description": "Every repository could be listed. When one could not (no network, a timeout, GitHub's limit of requests), its scripts stay as they were downloaded before."
+    },
+    "writeMilliseconds": {
+     "type": "number",
+     "description": "Time spent deleting the folder and writing every file for before3390, or writing the changed files and the download record on the main thread for after3395."
+    },
+    "archicadWaitedMilliseconds": {
+     "type": "number",
+     "description": "For before3390, Archicad waits for the requests and the writes (milliseconds + writeMilliseconds). For after3395, it waits for the previous download to be read and for the writes (writeMilliseconds). The requests (milliseconds) run on a separate thread and are excluded."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "repositories",
+    "requests",
+    "listRequests",
+    "notModified",
+    "fileRequests",
+    "filesDownloaded",
+    "bytes",
+    "milliseconds",
+    "allListed",
+    "writeMilliseconds",
+    "archicadWaitedMilliseconds"
+   ]
+  },
+  "BuiltInScriptWriteMeasurement": {
+   "type": "object",
+   "description": "Now: the built-in scripts are not downloaded. The add-on carries them and writes them out, on Archicad's main thread and with no request to GitHub, into an empty folder (the first start, and after each Tapir update), then again with nothing changed (every later start and Reload scripts), when only their id is compared with the one on disk.",
+   "properties": {
+    "packFound": {
+     "type": "boolean",
+     "description": "The add-on carries the scripts and they could be read."
+    },
+    "files": {
+     "type": "integer",
+     "description": "The files written out the first time."
+    },
+    "bytes": {
+     "type": "integer",
+     "description": "Their size."
+    },
+    "requests": {
+     "type": "integer",
+     "description": "Requests to GitHub: always 0."
+    },
+    "firstMilliseconds": {
+     "type": "number",
+     "description": "What Archicad waited for the first time: reading the scripts from the add-on and writing every file."
+    },
+    "laterMilliseconds": {
+     "type": "number",
+     "description": "What Archicad waits for at every later start and Reload scripts: comparing the id."
+    },
+    "laterWroteNothing": {
+     "type": "boolean",
+     "description": "The later check found the files current and wrote none."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "packFound",
+    "files",
+    "bytes",
+    "requests",
+    "firstMilliseconds",
+    "laterMilliseconds",
+    "laterWroteNothing"
+   ]
+  },
+  "SchemaLoadingStatistics": {
+   "type": "object",
+   "description": "Only with measureSchemaLoading. The input schemas of every command with the common definitions each uses, written for Archicad in two ways, and the time Archicad's JSON module takes to read them as schemas (JSON::SchemaDocument), measured now in this Archicad.",
+   "properties": {
+    "runs": {
+     "type": "integer",
+     "description": "How many times each measurement was repeated; the times are the fastest run."
+    },
+    "schemas": {
+     "type": "integer",
+     "description": "The number of commands with an input schema."
+    },
+    "full": {
+     "$ref": "#/SchemaLoadingMeasurement",
+     "description": "The schemas as builds before the compact schemas gave them to Archicad: the text as declared, with the references rewritten."
+    },
+    "compact": {
+     "$ref": "#/SchemaLoadingMeasurement",
+     "description": "The compact schemas Archicad gets now, without whitespace and annotations."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "runs",
+    "schemas",
+    "full",
+    "compact"
+   ]
+  },
+  "SchemaLoadingMeasurement": {
+   "type": "object",
+   "properties": {
+    "bytes": {
+     "type": "integer",
+     "description": "The size of the schemas and their definitions, in UTF-8 bytes."
+    },
+    "preparationMilliseconds": {
+     "type": "number",
+     "description": "How long the add-on takes to write them for Archicad."
+    },
+    "loadMilliseconds": {
+     "type": "number",
+     "description": "How long Archicad's JSON module takes to read them as schemas."
+    },
+    "failed": {
+     "type": "integer",
+     "description": "The number of schemas it could not read."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "bytes",
+    "preparationMilliseconds",
+    "loadMilliseconds",
+    "failed"
+   ]
+  },
   "Error": {
    "type": "object",
    "description": "The details of an error.",

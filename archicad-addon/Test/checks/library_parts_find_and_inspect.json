@@ -30,6 +30,36 @@
       ]
     },
     {
+      "id": "the Model Element, the parent's parent, as the library reports it",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "TapirCheckLibInspect Parent" } ] },
+      "save": { "modelElementUnIdOfParent": "libraryParts[0].parentUnId" },
+      "expect": [
+        { "path": "libraryParts[0].parentUnId", "contains": "}-{", "name": "the parent names its parent's unique ID" }
+      ]
+    },
+    {
+      "id": "the General GDL Object, the Model Element's parent",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "unId": "${modelElementUnIdOfParent}" } ] },
+      "save": { "rootUnId": "libraryParts[0].parentUnId" },
+      "expect": [
+        { "path": "libraryParts[0].parentUnId", "contains": "}-{", "name": "the Model Element names its parent's unique ID" }
+      ]
+    },
+    {
+      "id": "the General GDL Object's name in this Archicad's library, which other languages translate (#4003)",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "unId": "${rootUnId}" } ] },
+      "save": { "rootName": "libraryParts[0].name" },
+      "expect": [
+        { "path": "libraryParts[0].name", "exists": true, "name": "the General GDL Object's name is read" }
+      ]
+    },
+    {
       "id": "[by GUID, by unique ID, by name] the General GDL Object cannot be the parent (#2622)",
       "command": "CreateLibraryParts",
       "creates": false,
@@ -49,7 +79,7 @@
           },
           {
             "name": "TapirCheckLibInspect Root 3",
-            "parentName": "General GDL Object",
+            "parentName": "${rootName}",
             "path": "TapirCheckLibInspect/TapirCheckLibInspect Root 3.gsm",
             "script3D": "BLOCK A, B, 1"
           }

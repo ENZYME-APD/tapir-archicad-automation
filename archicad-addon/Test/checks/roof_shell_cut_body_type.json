@@ -174,17 +174,17 @@
       ]
     },
     {
-      "id": "shell: the Editable trimming body is refused",
+      "id": "shell: the roof-only Pivot Lines Down is refused",
       "command": "ModifyShells",
       "creates": false,
       "allowEnvelopeError": true,
       "params": {
         "shellsWithDetails": [
-          { "elementId": { "guid": "${s1}" }, "cutBodyType": "Editable" }
+          { "elementId": { "guid": "${s1}" }, "cutBodyType": "PivotLinesDown" }
         ]
       },
       "expect": [
-        { "path": "__envelopeError__", "exists": true, "name": "Editable refused by the input schema" }
+        { "path": "__envelopeError__", "exists": true, "name": "PivotLinesDown on a shell refused by the input schema" }
       ]
     },
     {

@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Add a marker to a skylight that is already placed without one",
+    "de": "Einem schon platzierten Dachfenster ohne Marker einen Marker geben",
+    "es": "Añadir un marcador a un lucernario ya colocado sin marcador",
+    "fr": "Ajouter un marqueur à un châssis de toit déjà placé sans marqueur",
+    "hi": "बिना मार्कर के पहले से रखी स्काईलाइट में मार्कर जोड़ना",
+    "it": "Aggiungere un marcatore a un lucernario già posizionato senza marcatore",
+    "ja": "マーカーなしで配置済みの天窓にマーカーを追加する",
+    "zh": "为已放置且没有标记的天窗添加标记"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Create the skylight with its marker: <code>markerLibraryPartName</code> or <code>favoriteName</code> of <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>. A marker that is there can be changed with <a href=\"../archicad-addon/#SetMarkerLibraryPartOfElements\">SetMarkerLibraryPartOfElements</a> and <a href=\"../archicad-addon/#SetMarkerParametersOfElements\">SetMarkerParametersOfElements</a>.",
+    "de": "Das Dachfenster gleich mit Marker erstellen: <code>markerLibraryPartName</code> oder <code>favoriteName</code> von <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>. Ein vorhandener Marker lässt sich mit <a href=\"../archicad-addon/#SetMarkerLibraryPartOfElements\">SetMarkerLibraryPartOfElements</a> und <a href=\"../archicad-addon/#SetMarkerParametersOfElements\">SetMarkerParametersOfElements</a> ändern.",
+    "es": "Crear el lucernario ya con su marcador: <code>markerLibraryPartName</code> o <code>favoriteName</code> de <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>. Un marcador existente se cambia con <a href=\"../archicad-addon/#SetMarkerLibraryPartOfElements\">SetMarkerLibraryPartOfElements</a> y <a href=\"../archicad-addon/#SetMarkerParametersOfElements\">SetMarkerParametersOfElements</a>.",
+    "fr": "Créer le châssis directement avec son marqueur : <code>markerLibraryPartName</code> ou <code>favoriteName</code> de <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>. Un marqueur existant se modifie avec <a href=\"../archicad-addon/#SetMarkerLibraryPartOfElements\">SetMarkerLibraryPartOfElements</a> et <a href=\"../archicad-addon/#SetMarkerParametersOfElements\">SetMarkerParametersOfElements</a>.",
+    "hi": "स्काईलाइट को मार्कर के साथ ही बनाएँ: <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a> का <code>markerLibraryPartName</code> या <code>favoriteName</code>। मौजूद मार्कर को <a href=\"../archicad-addon/#SetMarkerLibraryPartOfElements\">SetMarkerLibraryPartOfElements</a> और <a href=\"../archicad-addon/#SetMarkerParametersOfElements\">SetMarkerParametersOfElements</a> से बदला जा सकता है।",
+    "it": "Creare il lucernario già con il suo marcatore: <code>markerLibraryPartName</code> o <code>favoriteName</code> di <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a>. Un marcatore presente si modifica con <a href=\"../archicad-addon/#SetMarkerLibraryPartOfElements\">SetMarkerLibraryPartOfElements</a> e <a href=\"../archicad-addon/#SetMarkerParametersOfElements\">SetMarkerParametersOfElements</a>.",
+    "ja": "天窓を最初からマーカー付きで作成します：<a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a> の <code>markerLibraryPartName</code> または <code>favoriteName</code>。既存のマーカーは <a href=\"../archicad-addon/#SetMarkerLibraryPartOfElements\">SetMarkerLibraryPartOfElements</a> と <a href=\"../archicad-addon/#SetMarkerParametersOfElements\">SetMarkerParametersOfElements</a> で変更できます。",
+    "zh": "创建天窗时就带上标记：使用 <a href=\"../archicad-addon/#CreateSkylights\">CreateSkylights</a> 的 <code>markerLibraryPartName</code> 或 <code>favoriteName</code>。已有的标记可用 <a href=\"../archicad-addon/#SetMarkerLibraryPartOfElements\">SetMarkerLibraryPartOfElements</a> 和 <a href=\"../archicad-addon/#SetMarkerParametersOfElements\">SetMarkerParametersOfElements</a> 更改。"
+  },
+  "evidence": "<code>ACAPinc.h</code> (AC30) lists windows and doors for <code>ACAPI_Element_ChangeExt</code>, not skylights. In Archicad 30 INT (build 3001), on a skylight without a marker, <code>ACAPI_Element_ChangeExt</code> with a marker gave <code>APIERR_BADID</code>, <code>ACAPI_Element_Change</code> of <code>openingBase.markGuid</code> to another skylight's marker gave no error and changed nothing, and <code>ACAPI_Element_Create</code> of an object owned by the skylight gave <code>APIERR_BADINDEX</code>.",
+  "issues": [3946]
+}

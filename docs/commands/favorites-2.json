@@ -1,0 +1,181 @@
+{
+ "version": 1,
+ "groups": [
+  "Favorites Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 2,
+ "parts": 2,
+ "groupIndex": "https://archicad-api.com/commands/favorites.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "SearchFavorites",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Searches project favorites by keyword (matching favorite name or folder) and/or element type.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Optional case-insensitive substring to search in favorite name or folder hierarchy."
+     },
+     "elementType": {
+      "$ref": "#/ElementType",
+      "description": "Optional filter by element type. If omitted, searches across all element types."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Maximum number of matching favorites to return.",
+      "minimum": 1
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "favorites": {
+      "type": "array",
+      "description": "The matching Favorites, each with its element type and folder.",
+      "items": {
+       "$ref": "#/FavoriteSummary"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "favorites"
+    ]
+   },
+   "grasshopperComponents": [
+    "SearchFavoritesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Favorites/SearchFavorites.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/SearchFavorites.py",
+    "description": "Searches the Favorites whose name or folder contains \"Wall\" with SearchFavorites.",
+    "code": "\"\"\"Searches the Favorites whose name or folder contains \"Wall\" with SearchFavorites.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('SearchFavorites', {'query': 'Wall'}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SearchFavorites"
+  }
+ ],
+ "schemaDefinitions": {
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "FavoriteSummary": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the Favorite."
+    },
+    "elementType": {
+     "$ref": "#/ElementType",
+     "description": "The element type of the Favorite. Missing when Archicad cannot read the Favorite's element settings."
+    },
+    "folder": {
+     "type": "array",
+     "description": "The names of the folders leading from the root of the Favorites palette to the Favorite's folder. Returned only by SearchFavorites, and missing for a Favorite in the root folder.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  }
+ }
+}

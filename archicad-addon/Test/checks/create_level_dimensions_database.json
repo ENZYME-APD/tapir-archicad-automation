@@ -1,6 +1,6 @@
 {
   "title": "CreateLevelDimensions: databaseId puts the dimension in a worksheet without changing the front window, and a section (given or active) is refused instead of placing it on the floor plan (#3250)",
-  "minTapir": "2.0.3",
+  "minTapir": "3.0.1",
   "requiresEmpty": [ "CutPlane" ],
   "steps": [
     {
@@ -94,8 +94,19 @@
           { "startCoordinate": { "x": 890.0, "y": 885.0 }, "endCoordinate": { "x": 890.0, "y": 895.0 }, "depth": 3.0, "name": "TapirCheck level dimension section", "floorIndex": 0 }
         ]
       },
+      "save": { "sectionGuid": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "the section's own database, read from the section (another check can leave a Section database behind)",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionGuid}" } } ] },
+      "save": { "sectionDb": "detailsOfElements[0].databaseId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].databaseId.guid", "exists": true, "name": "the section names its database" }
       ]
     },
     {
@@ -103,9 +114,8 @@
       "command": "GetDatabases",
       "creates": false,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
       "expect": [
-        { "path": "databases[0].databaseId.guid", "exists": true }
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "the section's own database is among the Section databases" }
       ]
     },
     {

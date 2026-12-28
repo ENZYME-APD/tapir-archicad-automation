@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Let a skylight inherit the gables of its roof (wallCutUsing)",
+    "de": "Ein Dachfenster die Giebel seines Dachs übernehmen lassen (wallCutUsing)",
+    "es": "Hacer que un lucernario herede los hastiales de su cubierta (wallCutUsing)",
+    "fr": "Faire hériter un châssis de toit des pignons de son toit (wallCutUsing)",
+    "hi": "स्काईलाइट को उसकी छत के गेबल विरासत में देना (wallCutUsing)",
+    "it": "Far ereditare a un lucernario i timpani del suo tetto (wallCutUsing)",
+    "ja": "天窓に屋根の切妻を継承させる（wallCutUsing）",
+    "zh": "让天窗继承其屋顶的山墙（wallCutUsing）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Not possible through the API: <a href=\"../archicad-addon/#ModifySkylights\">ModifySkylights</a> fails an item that changes <code>wallCutUsing</code>, naming it, and puts the skylight back. Windows and doors take it in <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> and <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>.",
+    "de": "Über die API nicht möglich: <a href=\"../archicad-addon/#ModifySkylights\">ModifySkylights</a> lässt ein Element, das <code>wallCutUsing</code> ändert, scheitern, nennt es und setzt das Dachfenster zurück. Fenster und Türen übernehmen es in <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> und <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>.",
+    "es": "No es posible con la API: <a href=\"../archicad-addon/#ModifySkylights\">ModifySkylights</a> hace fallar un elemento que cambia <code>wallCutUsing</code>, lo nombra y deja el lucernario como estaba. Ventanas y puertas lo aceptan en <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> y <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>.",
+    "fr": "Impossible par l'API : <a href=\"../archicad-addon/#ModifySkylights\">ModifySkylights</a> fait échouer un élément qui change <code>wallCutUsing</code>, le nomme et remet le châssis comme il était. Les fenêtres et les portes l'acceptent dans <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> et <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>.",
+    "hi": "API से संभव नहीं: <a href=\"../archicad-addon/#ModifySkylights\">ModifySkylights</a> <code>wallCutUsing</code> बदलने वाले आइटम को विफल करता है, उसका नाम बताता है और स्काईलाइट को पहले जैसा कर देता है। खिड़कियाँ और दरवाज़े इसे <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> और <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a> में लेते हैं।",
+    "it": "Non possibile tramite l'API: <a href=\"../archicad-addon/#ModifySkylights\">ModifySkylights</a> fa fallire un elemento che cambia <code>wallCutUsing</code>, lo nomina e rimette il lucernario com'era. Finestre e porte lo accettano in <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> e <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>.",
+    "ja": "API では不可能です：<a href=\"../archicad-addon/#ModifySkylights\">ModifySkylights</a> は <code>wallCutUsing</code> を変更する項目をその名前を示して失敗させ、天窓を元に戻します。窓とドアは <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> と <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a> で受け付けます。",
+    "zh": "无法通过 API 实现：<a href=\"../archicad-addon/#ModifySkylights\">ModifySkylights</a> 会使更改 <code>wallCutUsing</code> 的项失败并指出它，并将天窗恢复原样。窗和门可在 <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> 和 <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a> 中设置。"
+  },
+  "evidence": "<code>API_OpeningBaseType::wallCutUsing</code> of <code>API_SkylightType</code> (<code>APIdefs_Elements.h</code>, AC30). In Archicad 30 INT a skylight in a single-plane roof kept <code>false</code> after <code>true</code> was written with <code>ACAPI_Element_Change</code> with the field in the mask, <code>ACAPI_Element_ChangeParameters</code>, and <code>ACAPI_Element_Change</code> with every mask bit set (the whole element as stored, with the field); the same field of a window and a door was kept.",
+  "issues": []
+}
