@@ -284,6 +284,10 @@
         '保存済みの Model View Options の組み合わせを変更、名前変更、または作成する',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '組み合わせは <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> で読み取れます。現在のウィンドウのオプションは <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> で変更できます。',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        '名前を変更しても変わらない ID で Model View Options の組み合わせを識別する',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        '名前を使ってください。<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> と <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> は名前を受け取り、<a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> が使うインデックスを返します。ID は存在しないため、<code>modelViewOptionId</code> は返しません。',
     'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
         '平面図に表示する手摺りの構成要素を変更する（Model View Options &gt; Railing Options）',
     'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
@@ -315,6 +319,9 @@
         '既存の Layout Book のサブセットの設定（接頭辞、番号スタイル、開始番号、...）を変更する',
     'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
         '<a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> でサブセットを読み取り、<a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> で新しい設定のサブセットを作成して、<a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> でレイアウトをそこに移動してください。古い空のサブセットは Archicad で削除します。',
+    'Rename a master layout': 'マスターレイアウトの名前を変更する',
+    'Rename it by hand in the Navigator’s Layout Book. <a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> fails and names the name it kept; it does change the master’s size and margins, and the names of layouts. <a href="../archicad-addon/#CreateLayout">CreateLayout</a> gives a new master layout its name (<code>masterLayoutName</code>).':
+        'ナビゲータの Layout Book で手動で変更してください。<a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> は失敗し、残った名前を伝えます。マスターのサイズと余白、レイアウトの名前は変更できます。新しいマスターレイアウトの名前は <a href="../archicad-addon/#CreateLayout">CreateLayout</a> で付けられます（<code>masterLayoutName</code>）。',
     'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
         'Project Map にフォルダを作る、または断面図・立面図・ワークシート・詳細図をフォルダに移動する（Archicad 30）',
     'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
@@ -375,6 +382,10 @@
         'プロジェクトノートパレットのテキストを読み書きする（File &gt; Info &gt; Project Notes）',
     'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
         'テキストは、人も読んで編集できるFile &gt; Info &gt; Project Infoに保存してください。<a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a>と<a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a>でそのNotesフィールドに（最大1023バイト）、または<a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>で作成した専用のカスタムフィールドに保存し、<a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a>で書き込み、<a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>で読み取ります。',
+    'Close the last open project in Archicad 26, as File &gt; Close does in later versions':
+        '後のバージョンの File &gt; Close のように、Archicad 26 で最後に開いているプロジェクトを閉じる',
+    'Replace the project with <a href="../archicad-addon/#OpenProject">OpenProject</a> or <a href="../archicad-addon/#NewProject">NewProject</a>, or quit with <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a>. <a href="../archicad-addon/#CloseProject">CloseProject</a> fails there and says the project is still open.':
+        '<a href="../archicad-addon/#OpenProject">OpenProject</a> または <a href="../archicad-addon/#NewProject">NewProject</a> でプロジェクトを置き換えるか、<a href="../archicad-addon/#QuitArchicad">QuitArchicad</a> で終了します。そこでは <a href="../archicad-addon/#CloseProject">CloseProject</a> は失敗し、プロジェクトがまだ開いていると伝えます。',
     'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
         '「3D を保存」ダイアログなしで 3D ビューを FBX ファイルに書き出す（要素ごとに 1 つのメッシュ、テクスチャを埋め込み）',
     'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':

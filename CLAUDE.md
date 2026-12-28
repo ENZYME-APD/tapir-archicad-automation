@@ -1066,7 +1066,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks, except a
   failure in another language's Archicad (*Testing the Add-On*). Only a pass or try in the international
   Archicad counts (`PASS 5/5 INT, …`): one in another language's Archicad, or one that names no language,
-  neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
+  neither merges nor counts, and a failure there is listed in the log, informative only. The one exception is a
+  fix of an open `test-blocker` issue that fails only in another language's Archicad, as the runners test it only
+  there: a trusted pass in an Archicad the issue names (`archicad-test/AC26-GER`) merges it (`language_pass` in
+  `auto_merge.sh`, which reads the title and the body's first line of text). Not when the issue names INT or a version
+  without its language, and not when a result in an Archicad it names failed, "informative only" included, as that
+  cannot tell whether the fix works: a person merges those. A bot PR that
   changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
   such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
   the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*). It labels

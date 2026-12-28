@@ -180,6 +180,19 @@
 #define ID_OFFICE_POLICY_STRINGS_REPORT_AUTHORING_OFF 20
 #define ID_OFFICE_POLICY_STRINGS_TURNED_OFF       21
 
+// What Tapir did in the model (ModelActivity.hpp): the palette's count and summary, and the menu of its logo
+#define ID_ACTIVITY_STRINGS                   32150
+#define ID_ACTIVITY_STRINGS_MADE                  1
+#define ID_ACTIVITY_STRINGS_CHANGED               2
+#define ID_ACTIVITY_STRINGS_DELETED               3
+#define ID_ACTIVITY_STRINGS_CHANGED_NOTHING       4
+#define ID_ACTIVITY_STRINGS_NO_LONGER_THERE       5
+#define ID_ACTIVITY_STRINGS_CLICK_TO_SHOW         6
+#define ID_ACTIVITY_STRINGS_NOTHING_YET           7
+#define ID_ACTIVITY_STRINGS_LIGHT_UP              8
+#define ID_ACTIVITY_STRINGS_WEBSITE               9
+#define ID_ACTIVITY_STRINGS_LOGO_TOOLTIP         10
+
 #define ID_PALETTE_STRINGS              32010
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE  1
 #define ID_PALETTE_STRINGS_SELECT_SCRIPTS_BUTTON 2

@@ -206,7 +206,8 @@
         "description": "The settings of a layout or master layout.",
         "properties": {
             "layoutName": {
-                "type": "string"
+                "type": "string",
+                "description": "The name of the layout or master layout: its database name, as CreateLayout and SetLayoutSettings take it, without the layout number the Layout Book shows in front of it."
             },
             "horizontalSize": {
                 "type": "number"
@@ -17858,7 +17859,7 @@
             },
             "zAxis": {
                 "$ref": "#/Coordinate3D",
-                "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction."
+                "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction. For a Skylight it is not the normal of the roof surface: Archicad 30 returned the same axis, with no lean, for skylights on every sloping plane of a hip roof (#4069); the plane a skylight sits on shows in azimuthAngle and anchorLevel of GetDetailsOfElements."
             },
             "determinant": {
                 "type": "number",
@@ -41332,7 +41333,7 @@
             },
             "parentName": {
                 "type": "string",
-                "description": "The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given."
+                "description": "The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given. The built-in railing component subtypes are also found by their international names ('Railing Post Component', 'Railing Rail Component', 'Railing End Component') in an Archicad of another language, whose library names them differently."
             },
             "type": {
                 "$ref": "#/LibraryPartType",
@@ -51440,13 +51441,103 @@
             "notCarriedOver"
         ]
     },
+    "RecreateCarriedOver": {
+        "type": "object",
+        "description": "Something of the old element of a Recreate command that the new element would get.",
+        "properties": {
+            "relation": {
+                "type": "string",
+                "enum": [
+                    "ElementID",
+                    "Classification",
+                    "Property",
+                    "Category",
+                    "SolidElementOperation",
+                    "Trim"
+                ],
+                "description": "ElementID: the old element's Element ID. Classification: a classification item. Property: a user-defined property value the element has of its own (not its default). Category: an element category value (Structural Function, Position, Renovation Status ...). SolidElementOperation: a solid element operation link, where the element is the target or the operator. Trim: a trim by a roof or shell. The settings, library part and GDL parameters, layer and renovation status of the old element are always carried over and not listed."
+            },
+            "count": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many of them the old element has."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "relation",
+            "count"
+        ]
+    },
+    "RecreatePreviewNotChecked": {
+        "type": "string",
+        "enum": [
+            "DimensionsOfOtherDatabases",
+            "NewElementAccepted",
+            "RailingHost"
+        ],
+        "description": "DimensionsOfOtherDatabases: only the dimensions of the database in dimensionsSearchedIn were searched; dimensions in other databases (sections, elevations, details, worksheets, layouts) that measure the element were not. NewElementAccepted: the preview creates nothing, so whether Archicad accepts the new element (that it fits in the new wall, a valid baseline or reference line ...) is only known when the command runs. RailingHost: the link of a railing to the slab or stair it was placed on, which the Archicad API cannot read; the new railing has none."
+    },
+    "RecreatePreview": {
+        "type": "object",
+        "description": "What a Recreate command run with dryRun found for one element, which it did not change: what the new element would get from the old one, what would be lost, and what the preview cannot check. Read before the command runs; the new element would get a new GUID.",
+        "properties": {
+            "oldElementId": {
+                "$ref": "#/ElementId",
+                "description": "The element that would be recreated. It was not changed."
+            },
+            "ownerId": {
+                "$ref": "#/ElementId",
+                "description": "The wall, roof or shell the old window, door or skylight is in. Only for those."
+            },
+            "newOwnerId": {
+                "$ref": "#/ElementId",
+                "description": "The wall, roof or shell the new window, door or skylight would be in, as given. Only for those."
+            },
+            "carriedOver": {
+                "type": "array",
+                "description": "What the old element has that the new one would get, one item per kind that the old element has.",
+                "items": {
+                    "$ref": "#/RecreateCarriedOver"
+                }
+            },
+            "notCarriedOver": {
+                "type": "array",
+                "description": "What is linked to the old element and would be lost, as the command would list it in its notCarriedOver: associative labels, the dimensions of the database in dimensionsSearchedIn that measure it, and its group.",
+                "items": {
+                    "$ref": "#/RecreateNotCarriedOver"
+                }
+            },
+            "dimensionsSearchedIn": {
+                "$ref": "#/DatabaseId",
+                "description": "The database whose dimensions were searched: the current database, the floor plan for windows, doors, skylights and zones. Left out when it could not be read."
+            },
+            "notChecked": {
+                "type": "array",
+                "description": "What the preview could not check, so it may still be lost or refused.",
+                "items": {
+                    "$ref": "#/RecreatePreviewNotChecked"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "oldElementId",
+            "carriedOver",
+            "notCarriedOver",
+            "notChecked"
+        ]
+    },
     "RecreatedElementsOrErrors": {
         "type": "array",
-        "description": "One item per input element of a Recreate command: the new element, or an error. After an error nothing was changed for that element.",
+        "description": "One item per input element of a Recreate command: the new element, or an error, or with dryRun its preview. After an error nothing was changed for that element.",
         "items": {
             "oneOf": [
                 {
                     "$ref": "#/RecreatedElement"
+                },
+                {
+                    "$ref": "#/RecreatePreview"
                 },
                 {
                     "$ref": "#/ErrorItem"
@@ -52420,7 +52511,7 @@
             },
             "layoutName": {
                 "type": "string",
-                "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead."
+                "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead. Archicad 28 and later refuse a new name for a master layout: the item then fails, and the master layout keeps its name."
             },
             "horizontalSize": {
                 "type": "number"

@@ -4040,8 +4040,9 @@ GS::ObjectState CloseProjectCommand::Execute (const GS::ObjectState& /*parameter
 
     const GSErrCode err = ACAPI_ProjectOperation_Close ();
 
-    // Archicad 26 on Windows answers an error instead of NoError for its last open project (#2808),
-    // so the project is read again in both cases; the error code stays the one each case had.
+    // Archicad 26 on Windows answers an error instead of NoError for its last open project and keeps
+    // it open (#2808, #4322; no other close exists in its API), so the project is read again in both
+    // cases; the error code stays the one each case had.
     if (projectBefore.HasValue ()) {
         API_ProjectInfo projectInfo = {};
         if (ACAPI_ProjectOperation_Project (&projectInfo) == NoError && OpenProjectIdentity (projectInfo).IsSameAs (*projectBefore)) {
