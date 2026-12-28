@@ -2135,7 +2135,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<UpdateClassificationItemsCommand> (
             classificationCommands, "1.6.0",
-            "Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so the elements classified with them. Items cannot be moved to another parent."
+            "Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so the elements classified with them. MoveClassificationItems moves items to another place or parent."
         );
         err |= RegisterCommand<GetClassificationItemParentsCommand> (
             classificationCommands, "1.8.0",
@@ -2144,6 +2144,10 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<ImportClassificationsXmlCommand> (
             classificationCommands, "1.6.0",
             "Imports a Classification Manager XML export, with the given policies for systems and items that already exist. Returns the systems and items it created and removed."
+        );
+        err |= RegisterCommand<MoveClassificationItemsCommand> (
+            classificationCommands, "3.1.1",
+            "Moves Classification Items within their Classification System: right before or after another item, or to the first or last place in a parent item or on the top level. The items below a moved item go with it. Items keep their guid, id, name and description, and the elements classified with them stay classified. Archicad has no call that moves an item, so the whole system is written again in the new order by an import; it is read back, and if anything but the order is different the whole call is taken back and nothing is moved."
         );
         err |= RegisterCommand<GetClassificationItemVisibilityCommand> (
             classificationCommands, "1.8.0",
