@@ -160,6 +160,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
     triage-command/      The Discord /triage slash command and the "File as issue" message command
                          (Cloudflare Worker that starts that workflow;
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
+  share-service/         The server behind Tapir > Share a Script... (Cloudflare Worker): turns a script into a
+                         script-share issue and answers My Shared Scripts; stores nothing (README.md)
 sandbox/                 Experiments / scratch
 .github/workflows/       CI: build checks + release pipelines for both components
 ```
@@ -639,12 +641,20 @@ Scripts shared by users live in [marketplace/](marketplace/), one `<slug>/` fold
 [listing.schema.json](marketplace/listing.schema.json)), the `# /// tapir` header and its
 `changes` key, and the rules for adapting a shared script for public use. An issue labelled
 `script-share` becomes one pull request adding its folder, adapted by those rules, keeping what
-the script does, listing every change in plain words and asking the author to confirm it.
+the script does, listing every change in plain words and asking the author to confirm it. The issue
+is public and holds the file as it was sent, so the adapted folder, the commits, the pull request and
+the comments leave out anything confidential (client, project, office and company names, trademarks,
+internal paths and codes) and say only what kind of thing was removed, never the removed text.
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
 login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue the Discord
 issue bot opened credits the Discord user it names: `author` `name` their display name and `discord`
-their user name, README "Requested by <name> on Discord in #<n>, ..."), in one pull request with
+their user name, README "Requested by <name> on Discord in #<n>, ..."; an issue the share service
+opened, marked `<!-- tapir-share-service: v1 -->`, is credited as its **Credit:** line says: a GitHub
+user as `author.github` and a `Co-authored-by` trailer with their no-reply address, a name as
+`author.name` only, nobody as `author` `Tapir` with "Shared anonymously from Archicad" in the README;
+the service's own account is never credited or tagged, and the person reads the bot's comments in
+Archicad, *Tapir > My Shared Scripts...*), in one pull request with
 the whole script, as every issue is, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.
