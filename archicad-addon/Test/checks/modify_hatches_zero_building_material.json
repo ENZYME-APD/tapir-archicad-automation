@@ -1,0 +1,170 @@
+{
+  "title": "ModifyHatches takes the zero buildingMaterialId GetDetailsOfElements gives for a hatch without a building material, so a hatch's details can be written back, and refuses it for a building material hatch without a fillId (#4128)",
+  "minTapir": "3.0.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "a fill of the check",
+      "command": "CreateFills",
+      "creates": false,
+      "params": {
+        "fillDataArray": [
+          {
+            "name": "Tapir check hatch zero building material fill",
+            "subType": "Vector",
+            "scaleWithPlan": true,
+            "useForWalls": true,
+            "useForDraft": true,
+            "useForCover": true,
+            "horizontalSpacing": 1.0,
+            "verticalSpacing": 1.0,
+            "angle": 0.0,
+            "bitPattern": "AA55AA55AA55AA55",
+            "lineItems": [
+              { "frequency": 0.2, "direction": 0.7853981633974483, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } }
+            ]
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "fill": "attributeIds[0].attributeId.guid" },
+      "expect": [ { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "fill created" } ]
+    },
+    {
+      "id": "a building material of the check",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "params": {
+        "buildingMaterialDataArray": [ { "name": "Tapir check hatch zero building material", "id": "TCHZBM" } ],
+        "overwriteExisting": false
+      },
+      "save": { "bm": "attributeIds[0].attributeId.guid" },
+      "expect": [ { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "building material created" } ]
+    },
+    {
+      "id": "a fill hatch",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "coordinates": [ { "x": 1140.0, "y": 900.0 }, { "x": 1144.0, "y": 900.0 }, { "x": 1144.0, "y": 904.0 }, { "x": 1140.0, "y": 904.0 } ],
+            "fillId": { "guid": "${fill}" },
+            "contourPenIndex": 1,
+            "fillPenIndex": 1
+          }
+        ]
+      },
+      "save": { "h": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "fill hatch created" } ]
+    },
+    {
+      "id": "a fill hatch takes the zero building material id with another change",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": {
+        "hatchesWithDetails": [
+          { "elementId": { "guid": "${h}" }, "fillPenIndex": 3, "buildingMaterialId": { "guid": "00000000-0000-0000-0000-000000000000" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the zero building material id is no building material, not an unknown one" }
+      ]
+    },
+    {
+      "id": "read after the zero building material id",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "save": {
+        "readFill": "detailsOfElements[0].details.fillId.guid",
+        "readBm": "detailsOfElements[0].details.buildingMaterialId.guid",
+        "readLineType": "detailsOfElements[0].details.contourLineTypeId.guid",
+        "readCategory": "detailsOfElements[0].details.fillCategory"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.fillPenIndex", "eq": 3, "name": "the other change was written" },
+        { "path": "detailsOfElements[0].details.fillId.guid", "eq": "${fill}", "name": "still the fill hatch" }
+      ]
+    },
+    {
+      "id": "the details as read written back with one change",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": {
+        "hatchesWithDetails": [
+          {
+            "elementId": { "guid": "${h}" },
+            "contourPenIndex": 6,
+            "fillId": { "guid": "${readFill}" },
+            "buildingMaterialId": { "guid": "${readBm}" },
+            "contourLineTypeId": { "guid": "${readLineType}" },
+            "fillCategory": "${readCategory}"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the settings read are accepted back" }
+      ]
+    },
+    {
+      "id": "read after writing the details back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.contourPenIndex", "eq": 6, "name": "the one change was written" },
+        { "path": "detailsOfElements[0].details.fillId.guid", "eq": "${fill}", "name": "fill kept" },
+        { "path": "detailsOfElements[0].details.fillPenIndex", "eq": 3, "name": "fill pen kept" },
+        { "path": "detailsOfElements[0].details.coordinates[2].x", "approx": 1144.0, "name": "polygon kept" }
+      ]
+    },
+    {
+      "id": "a building material hatch",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": {
+        "hatchesWithDetails": [
+          { "elementId": { "guid": "${h}" }, "buildingMaterialId": { "guid": "${bm}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "building material hatch" }
+      ]
+    },
+    {
+      "id": "a building material hatch refuses the zero building material id without a fillId",
+      "command": "ModifyHatches",
+      "creates": false,
+      "params": {
+        "hatchesWithDetails": [
+          { "elementId": { "guid": "${h}" }, "contourPenIndex": 2, "buildingMaterialId": { "guid": "00000000-0000-0000-0000-000000000000" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "no building material and no fill refused" }
+      ]
+    },
+    {
+      "id": "the refused item changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.buildingMaterialId.guid", "eq": "${bm}", "name": "building material kept" },
+        { "path": "detailsOfElements[0].details.contourPenIndex", "eq": 6, "name": "contour pen kept" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${h}" } } ] } },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fill}" } } },
+          { "attributeType": "BuildingMaterial", "attributeId": { "attributeId": { "guid": "${bm}" } } }
+        ]
+      }
+    }
+  ]
+}

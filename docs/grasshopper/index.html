@@ -6,6 +6,9 @@
 <title data-i18n>Archicad Grasshopper live connection | Tapir</title>
 <meta name="description" data-i18n-attrs="content" content="Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.">
 <link rel="canonical" href="https://archicad-api.com/grasshopper/">
+<!-- For AI assistants and search engines: the site as Markdown (tools/generate_llm_files.py) and what Tapir is. -->
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
 {
@@ -90,10 +93,22 @@
                 Which Tapir commands have a component, and which settings each covers, is on the
                 <a href="../gh-coverage/">Grasshopper coverage</a> page.
             </p>
+            <p class="lead-out" data-i18n>
+                A component that changes elements, such as MoveElements or SetClassifications, hands the elements it
+                got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in
+                that order.
+            </p>
+            <p class="lead-out" data-i18n>
+                An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get
+                a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>.
+                The lists of the project are read from Archicad; right-click a list to read it again.
+            </p>
             <p class="lead-out">
                 Every component with its inputs, outputs and JSON keys is in the
                 <a href="../grasshopper-components/">Grasshopper components</a> reference.
             </p>
+            <p class="lead-out" data-i18n>Coming from Revit and Dynamo? <a href="../dynamo-for-archicad/">Dynamo for Archicad</a> compares Grasshopper with the other ways Archicad offers.</p>
+            <p class="lead-out" data-i18n>Want to work on the plugin itself? <a href="../dev/#find-grasshopper">How Tapir works</a> shows where its code lives.</p>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Tool components</span><i></i></div>
@@ -273,6 +288,11 @@
                         straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute
                         only writes the ID, layer and draw order, as the table shows.
                     </p>
+                    <p data-i18n>
+                        Prefer plain inputs to JSON? The <strong>Settings</strong> component turns one panel of a tool's settings
+                        dialog into one input per setting, named as in the dialog, and gives the JSON for that panel's input. Pick
+                        the tool and the panel in its menu. <strong>Read Settings</strong> splits a panel's JSON output the same way.
+                    </p>
                     <p class="callout" data-i18n>
                         <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Note</strong>
                         Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file.
@@ -391,6 +411,7 @@
                 <span class="lab">Product</span>
                 <ul>
                     <li><a href="../start/">Get started</a></li>
+                    <li><a href="../help/">Troubleshooting</a></li>
                     <li><a href="../scripts/">Scripts</a></li>
                     <li><a href="../scripts/share/">Share a script</a></li>
                     <li><a href="../grasshopper/">Grasshopper guide</a></li>
@@ -405,10 +426,12 @@
                     <li><a href="../docs/">All docs</a></li>
                     <li><a href="../archicad-addon/">Commands</a></li>
                     <li><a href="../tutorials/">Tutorials</a></li>
+                    <li><a href="../dev/">How Tapir works</a></li>
                     <li><a href="../api-coverage/">API coverage</a></li>
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
                     <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
+                    <li><a href="../pager/">Pager</a></li>
                 </ul>
             </div>
             <div>

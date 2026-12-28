@@ -1,0 +1,123 @@
+{
+  "title": "CreateSurfaces: overwriting a surface replaces its texture and switches its texture flags off (#4463)",
+  "minTapir": "3.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "create a surface with texture A, mirrored in X, alpha channel used",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "name": "Tapir check texture overwrite",
+            "materialType": "General",
+            "surfaceColor": { "red": 0.5, "green": 0.5, "blue": 0.5 },
+            "texture": {
+              "name": "TapirCheckTextureA",
+              "rotationAngle": 0,
+              "xSize": 1.5,
+              "ySize": 1.488,
+              "mirrorX": true,
+              "useAlphaChannel": true
+            }
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "surface": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 1, "name": "one item" },
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "created" }
+      ]
+    },
+    {
+      "id": "new surface has texture A",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${surface}" } } ]
+      },
+      "expect": [
+        { "path": "surfaces[0].texture.name", "eq": "TapirCheckTextureA", "name": "texture name A" },
+        { "path": "surfaces[0].texture.xSize", "approx": 1.5, "name": "x size 1.5" },
+        { "path": "surfaces[0].texture.mirrorX", "eq": true, "name": "mirrored in X" },
+        { "path": "surfaces[0].texture.useAlphaChannel", "eq": true, "name": "alpha channel used" }
+      ]
+    },
+    {
+      "id": "overwrite with texture B, flags false",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "attributeId": { "guid": "${surface}" },
+            "name": "Tapir check texture overwrite",
+            "texture": {
+              "name": "TapirCheckTextureB",
+              "rotationAngle": 0,
+              "xSize": 2,
+              "ySize": 2,
+              "mirrorX": false,
+              "useAlphaChannel": false
+            }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "overwritten, no error item" }
+      ]
+    },
+    {
+      "id": "overwritten surface has texture B and the flags off",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${surface}" } } ]
+      },
+      "expect": [
+        { "path": "surfaces[0].texture.name", "eq": "TapirCheckTextureB", "name": "texture name B, not A (#4463)" },
+        { "path": "surfaces[0].texture.xSize", "approx": 2, "name": "x size 2" },
+        { "path": "surfaces[0].texture.mirrorX", "eq": false, "name": "mirrorX switched off (#4463)" },
+        { "path": "surfaces[0].texture.useAlphaChannel", "eq": false, "name": "alpha channel switched off (#4463)" }
+      ]
+    },
+    {
+      "id": "overwrite with an empty texture name",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "attributeId": { "guid": "${surface}" },
+            "name": "Tapir check texture overwrite",
+            "texture": { "name": "" }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "overwritten, no error item" }
+      ]
+    },
+    {
+      "id": "texture removed",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${surface}" } } ]
+      },
+      "expect": [
+        { "path": "surfaces[0].texture.name", "eq": "", "name": "no texture name left" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Surface", "attributeId": { "attributeId": { "guid": "${surface}" } } } ] }
+    }
+  ]
+}

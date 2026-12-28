@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Change the baseline of an existing stair (move a flight end, a landing or a winder) and keep its GUID",
+    "de": "Die Basislinie einer bestehenden Treppe ändern (ein Laufende, ein Podest oder eine Wendelung verschieben) und ihre GUID behalten",
+    "es": "Cambiar la línea base de una escalera existente (mover el extremo de un tramo, un rellano o unos peldaños compensados) y conservar su GUID",
+    "fr": "Modifier la ligne de base d’un escalier existant (déplacer l’extrémité d’une volée, un palier ou un tournant) en gardant son GUID",
+    "hi": "किसी मौजूदा stair की baseline बदलना (flight का सिरा, landing या winder खिसकाना) और उसका GUID बनाए रखना",
+    "it": "Cambiare la linea di base di una scala esistente (spostare l’estremità di una rampa, un pianerottolo o una parte a ventaglio) mantenendone il GUID",
+    "ja": "既存の階段の基準線を変更し（階段の端、踊り場、回り段を移動）、GUID はそのまま保つ",
+    "zh": "更改现有楼梯的基线（移动梯段端点、休息平台或转角踏步），并保留其 GUID"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Recreate the stair on the new baseline with <a href=\"../archicad-addon/#RecreateStairs\">RecreateStairs</a>, which keeps its settings, Element ID, classifications, categories, properties and solid element operations, and returns the old and the new GUID. Its labels are lost.",
+    "de": "Erstellen Sie die Treppe mit <a href=\"../archicad-addon/#RecreateStairs\">RecreateStairs</a> auf der neuen Basislinie neu. Der Befehl behält ihre Einstellungen, Element-ID, Klassifizierungen, Kategorien, Eigenschaften und Solid Element Operations und gibt die alte und die neue GUID zurück. Ihre Beschriftungen gehen verloren.",
+    "es": "Vuelva a crear la escalera sobre la nueva línea base con <a href=\"../archicad-addon/#RecreateStairs\">RecreateStairs</a>, que conserva sus ajustes, ID de elemento, clasificaciones, categorías, propiedades y operaciones de elementos sólidos, y devuelve el GUID antiguo y el nuevo. Sus etiquetas se pierden.",
+    "fr": "Recréez l’escalier sur la nouvelle ligne de base avec <a href=\"../archicad-addon/#RecreateStairs\">RecreateStairs</a>, qui garde ses paramètres, son ID d’élément, ses classifications, ses catégories, ses propriétés et ses opérations sur éléments solides, et renvoie l’ancien et le nouveau GUID. Ses étiquettes sont perdues.",
+    "hi": "<a href=\"../archicad-addon/#RecreateStairs\">RecreateStairs</a> से stair को नई baseline पर दोबारा बनाएँ, जो उसकी settings, Element ID, classifications, categories, properties और solid element operations बनाए रखता है, और पुराना और नया GUID लौटाता है। उसके labels खो जाते हैं।",
+    "it": "Ricreate la scala sulla nuova linea di base con <a href=\"../archicad-addon/#RecreateStairs\">RecreateStairs</a>, che ne mantiene le impostazioni, l’ID elemento, le classificazioni, le categorie, le proprietà e le operazioni sugli elementi solidi, e restituisce il GUID vecchio e quello nuovo. Le sue etichette vanno perse.",
+    "ja": "<a href=\"../archicad-addon/#RecreateStairs\">RecreateStairs</a> で新しい基準線上に階段を作り直してください。設定、要素 ID、分類、カテゴリ、プロパティ、ソリッド要素操作は保たれ、古い GUID と新しい GUID が返されます。ラベルは失われます。",
+    "zh": "用 <a href=\"../archicad-addon/#RecreateStairs\">RecreateStairs</a> 在新基线上重新创建楼梯，它会保留楼梯的设置、Element ID、分类、类别、属性和实体元素操作，并返回旧的和新的 GUID。楼梯的标签会丢失。"
+  },
+  "evidence": "The table of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) does not list <code>API_StairID</code> among the types whose geometry or memo can change; there is no memo mask for <code>stairBaseLine</code> (only <code>APIMemoMask_StairRiser</code>, <code>StairTread</code> and <code>StairStructure</code>), and <code>ACAPI_Element_ChangeMemo</code> takes only <code>APIMemoMask_Polygon</code> (AC25&ndash;AC30).",
+  "issues": [
+    2532
+  ]
+}

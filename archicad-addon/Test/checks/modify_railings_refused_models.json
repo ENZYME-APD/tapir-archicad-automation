@@ -1,0 +1,858 @@
+{
+  "title": "ModifyRailings fails and puts the railing back when Archicad does not keep a value of a node or segment model: directFillet, a rail end or rail connection symbol, the added handrails and rails models, the visible flag of the handrail and rail models and the default segment's handrail models",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 680.0,
+                "y": 760.0
+              },
+              {
+                "x": 684.0,
+                "y": 760.0
+              },
+              {
+                "x": 684.0,
+                "y": 763.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "r": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing created"
+        }
+      ]
+    },
+    {
+      "id": "the values before the refused changes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "endSym": "detailsOfElements[0].details.defaultNode.toprailEnd.symbolId",
+        "connSym": "detailsOfElements[0].details.nodes[1].toprailConnection.symbolId",
+        "n1ArcRadius": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius",
+        "n1RailEndOffset": "detailsOfElements[0].details.nodes[1].railConnection.railEndOffset",
+        "n1TopFillet": "detailsOfElements[0].details.nodes[1].toprailConnection.directFillet",
+        "n1TopOffset": "detailsOfElements[0].details.nodes[1].toprailConnection.railEndOffset",
+        "dnElevation": "detailsOfElements[0].details.defaultNode.elevation",
+        "dnDirectFillet": "detailsOfElements[0].details.defaultNode.railConnection.directFillet",
+        "dnRailEndFillet": "detailsOfElements[0].details.defaultNode.railConnection.railEndFillet",
+        "s0HandrailsHeight": "detailsOfElements[0].details.segments[0].handrailsModel.height",
+        "s0RailHeight": "detailsOfElements[0].details.segments[0].railModel.height",
+        "s0RailsHeight": "detailsOfElements[0].details.segments[0].railsModel.height",
+        "s0HandrailVisible": "detailsOfElements[0].details.segments[0].handrailModel.visible",
+        "s0HandrailHeight": "detailsOfElements[0].details.segments[0].handrailModel.height",
+        "s0RailVisible": "detailsOfElements[0].details.segments[0].railModel.visible",
+        "dsHandrailHeight": "detailsOfElements[0].details.defaultSegment.handrailModel.height",
+        "dsHandrailsHeight": "detailsOfElements[0].details.defaultSegment.handrailsModel.height",
+        "dsRailsHeight": "detailsOfElements[0].details.defaultSegment.railsModel.height",
+        "dsVerticalOffset": "detailsOfElements[0].details.defaultSegment.verticalOffset"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultNode.toprailEnd.symbolId",
+          "exists": true,
+          "name": "read endSym"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].toprailConnection.symbolId",
+          "exists": true,
+          "name": "read connSym"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius",
+          "exists": true,
+          "name": "read n1ArcRadius"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railConnection.railEndOffset",
+          "exists": true,
+          "name": "read n1RailEndOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].toprailConnection.directFillet",
+          "exists": true,
+          "name": "read n1TopFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].toprailConnection.railEndOffset",
+          "exists": true,
+          "name": "read n1TopOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.elevation",
+          "exists": true,
+          "name": "read dnElevation"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet",
+          "exists": true,
+          "name": "read dnDirectFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.railConnection.railEndFillet",
+          "exists": true,
+          "name": "read dnRailEndFillet"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailsModel.height",
+          "exists": true,
+          "name": "read s0HandrailsHeight"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railModel.height",
+          "exists": true,
+          "name": "read s0RailHeight"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railsModel.height",
+          "exists": true,
+          "name": "read s0RailsHeight"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailModel.visible",
+          "exists": true,
+          "name": "read s0HandrailVisible"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailModel.height",
+          "exists": true,
+          "name": "read s0HandrailHeight"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railModel.visible",
+          "exists": true,
+          "name": "read s0RailVisible"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.handrailModel.height",
+          "exists": true,
+          "name": "read dsHandrailHeight"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.handrailsModel.height",
+          "exists": true,
+          "name": "read dsHandrailsHeight"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railsModel.height",
+          "exists": true,
+          "name": "read dsRailsHeight"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.verticalOffset",
+          "exists": true,
+          "name": "read dsVerticalOffset"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railEnd.symbolId",
+          "exists": false,
+          "name": "node 1 rail end model has no symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railConnection.symbolId",
+          "exists": false,
+          "name": "node 1 rail connection model has no symbol"
+        }
+      ]
+    },
+    {
+      "id": "a rail end symbol on the rail end model of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "railEnd": {
+                  "symbolId": "${endSym}",
+                  "arcRadius": 0.051
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "a rail end symbol on the rail end model of node 1: the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the rail end model of node 1",
+          "name": "a rail end symbol on the rail end model of node 1: the error names symbolId of the rail end model of node 1"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "a rail end symbol on the rail end model of node 1: put back"
+        }
+      ]
+    },
+    {
+      "id": "node 1 rail end model put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railEnd.symbolId",
+          "exists": false,
+          "name": "no symbol kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius",
+          "approx": "${n1ArcRadius}",
+          "name": "arcRadius put back"
+        }
+      ]
+    },
+    {
+      "id": "a rail connection symbol on the rail connection model of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "railConnection": {
+                  "symbolId": "${connSym}",
+                  "railEndOffset": 0.023
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "a rail connection symbol on the rail connection model of node 1: the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the rail connection model of node 1",
+          "name": "a rail connection symbol on the rail connection model of node 1: the error names symbolId of the rail connection model of node 1"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "a rail connection symbol on the rail connection model of node 1: put back"
+        }
+      ]
+    },
+    {
+      "id": "node 1 rail connection model put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railConnection.symbolId",
+          "exists": false,
+          "name": "no symbol kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].railConnection.railEndOffset",
+          "approx": "${n1RailEndOffset}",
+          "name": "railEndOffset put back"
+        }
+      ]
+    },
+    {
+      "id": "directFillet of the top rail connection model of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "toprailConnection": {
+                  "directFillet": 0.012,
+                  "railEndOffset": 0.027
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "directFillet of the top rail connection model of node 1: the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "directFillet of the top rail connection model of node 1",
+          "name": "directFillet of the top rail connection model of node 1: the error names directFillet of the top rail connection model of node 1"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "directFillet of the top rail connection model of node 1: put back"
+        }
+      ]
+    },
+    {
+      "id": "node 1 top rail connection model put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.nodes[1].toprailConnection.directFillet",
+          "approx": "${n1TopFillet}",
+          "name": "directFillet unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.nodes[1].toprailConnection.railEndOffset",
+          "approx": "${n1TopOffset}",
+          "name": "railEndOffset put back"
+        }
+      ]
+    },
+    {
+      "id": "directFillet and symbolId of the default node's models",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultNode": {
+              "elevation": 0.11,
+              "railConnection": {
+                "directFillet": 0.012,
+                "railEndFillet": 0.019
+              },
+              "railEnd": {
+                "symbolId": "${endSym}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "directFillet and symbolId of the default node's models: the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "directFillet of the rail connection model of the default node",
+          "name": "directFillet and symbolId of the default node's models: the error names directFillet of the rail connection model of the default node"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the rail end model of the default node",
+          "name": "directFillet and symbolId of the default node's models: the error names symbolId of the rail end model of the default node"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "directFillet and symbolId of the default node's models: put back"
+        }
+      ]
+    },
+    {
+      "id": "the default node put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultNode.elevation",
+          "approx": "${dnElevation}",
+          "name": "elevation put back"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet",
+          "approx": "${dnDirectFillet}",
+          "name": "directFillet unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.railConnection.railEndFillet",
+          "approx": "${dnRailEndFillet}",
+          "name": "railEndFillet put back"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId",
+          "exists": false,
+          "name": "no rail end symbol kept"
+        }
+      ]
+    },
+    {
+      "id": "the added handrails and rails models of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "handrailsModel": {
+                  "height": 0.66
+                },
+                "railsModel": {
+                  "height": 0.33
+                },
+                "railModel": {
+                  "height": 0.44
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the added handrails and rails models of segment 0: the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "height of the added handrails model of segment 0",
+          "name": "the added handrails and rails models of segment 0: the error names height of the added handrails model of segment 0"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "height of the added rails model of segment 0",
+          "name": "the added handrails and rails models of segment 0: the error names height of the added rails model of segment 0"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "the added handrails and rails models of segment 0: put back"
+        }
+      ]
+    },
+    {
+      "id": "segment 0 put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailsModel.height",
+          "approx": "${s0HandrailsHeight}",
+          "name": "added handrails height unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railsModel.height",
+          "approx": "${s0RailsHeight}",
+          "name": "added rails height unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railModel.height",
+          "approx": "${s0RailHeight}",
+          "name": "rail model height put back"
+        }
+      ]
+    },
+    {
+      "id": "visible of the handrail and rail models of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "handrailModel": {
+                  "visible": true,
+                  "height": 0.88
+                },
+                "railModel": {
+                  "visible": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "visible of the handrail and rail models of segment 0: the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "visible of the handrail model of segment 0",
+          "name": "visible of the handrail and rail models of segment 0: the error names visible of the handrail model of segment 0"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "visible of the rail model of segment 0",
+          "name": "visible of the handrail and rail models of segment 0: the error names visible of the rail model of segment 0"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "visible of the handrail and rail models of segment 0: put back"
+        }
+      ]
+    },
+    {
+      "id": "segment 0 models put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailModel.visible",
+          "eq": "${s0HandrailVisible}",
+          "name": "handrail model visible unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].railModel.visible",
+          "eq": "${s0RailVisible}",
+          "name": "rail model visible unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].handrailModel.height",
+          "approx": "${s0HandrailHeight}",
+          "name": "handrail model height put back"
+        }
+      ]
+    },
+    {
+      "id": "the handrail models and added rails model of the default segment",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {
+              "verticalOffset": 0.06,
+              "handrailModel": {
+                "height": 0.85
+              },
+              "handrailsModel": {
+                "height": 0.7
+              },
+              "railsModel": {
+                "height": 0.3
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the handrail models and added rails model of the default segment: the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "height of the handrail model of the default segment",
+          "name": "the handrail models and added rails model of the default segment: the error names height of the handrail model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "height of the added handrails model of the default segment",
+          "name": "the handrail models and added rails model of the default segment: the error names height of the added handrails model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "height of the added rails model of the default segment",
+          "name": "the handrail models and added rails model of the default segment: the error names height of the added rails model of the default segment"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "the handrail models and added rails model of the default segment: put back"
+        }
+      ]
+    },
+    {
+      "id": "the default segment put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.verticalOffset",
+          "approx": "${dsVerticalOffset}",
+          "name": "verticalOffset put back"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.handrailModel.height",
+          "approx": "${dsHandrailHeight}",
+          "name": "handrail model height unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.handrailsModel.height",
+          "approx": "${dsHandrailsHeight}",
+          "name": "added handrails height unchanged"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.railsModel.height",
+          "approx": "${dsRailsHeight}",
+          "name": "added rails height unchanged"
+        }
+      ]
+    },
+    {
+      "id": "the rails of the railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "rail0": "subelements[0].railingRails[0].elementId.guid",
+        "seg0": "subelements[0].railingSegments[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingRails[0].elementId.guid",
+          "exists": true,
+          "name": "the railing has a rail"
+        }
+      ]
+    },
+    {
+      "id": "rail 0 of segment 0 before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rail0}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "rail0Height": "detailsOfElements[0].details.height"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.ownerElementId.guid",
+          "eq": "${seg0}",
+          "name": "the first rail is on segment 0"
+        }
+      ]
+    },
+    {
+      "id": "a rail change in an item Archicad refuses a value of",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "rails": [
+                  {
+                    "index": 0,
+                    "height": 0.55
+                  }
+                ],
+                "handrailsModel": {
+                  "height": 0.66
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "put back"
+        }
+      ]
+    },
+    {
+      "id": "rail 0 of segment 0 put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rail0}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": "${rail0Height}",
+          "name": "rail height put back"
+        }
+      ]
+    },
+    {
+      "id": "a symbol no railing of the project uses is refused before anything changes",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "nodes": [
+              {
+                "index": 1,
+                "railEnd": {
+                  "symbolId": "00000000-0000-0000-0000-00000000BEEF"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "unknown symbol refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "is not the symbol of a rail end",
+          "name": "the refusal says why"
+        }
+      ]
+    }
+  ]
+}

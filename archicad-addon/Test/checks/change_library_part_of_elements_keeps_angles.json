@@ -1,0 +1,174 @@
+{
+  "title": "ChangeLibraryPartOfElements with keepParameters keeps Angle parameters in radians, not divided by 57.3 on each swap (#4046)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "two object parts with the same parameter list",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Angles 4046 A",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckAngles4046/Tapir Check Angles 4046 A.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5",
+            "parameters": [
+              { "name": "angSet45", "type": "Angle", "value": 0, "description": "Angle set to 45" },
+              { "name": "angSet3", "type": "Angle", "value": 0, "description": "Angle set to 3" },
+              { "name": "realP", "type": "RealNumber", "value": 1.5, "description": "Real number" }
+            ]
+          },
+          {
+            "name": "Tapir Check Angles 4046 B",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckAngles4046/Tapir Check Angles 4046 B.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.8",
+            "parameters": [
+              { "name": "angSet45", "type": "Angle", "value": 0, "description": "Angle set to 45" },
+              { "name": "angSet3", "type": "Angle", "value": 0, "description": "Angle set to 3" },
+              { "name": "realP", "type": "RealNumber", "value": 1.5, "description": "Real number" }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 2, "name": "one answer per part" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "part A created" },
+        { "path": "libraryParts[1].path", "exists": true, "name": "part B created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new parts can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "libraries reloaded" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "place an object of part A",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Angles 4046 A",
+            "coordinates": { "x": 975.0, "y": 975.0, "z": 0.0 },
+            "dimensions": { "x": 1.0, "y": 0.5, "z": 0.5 },
+            "useFixSize": false,
+            "angle": 0.0,
+            "reflected": false
+          }
+        ]
+      },
+      "save": { "object": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object placed" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "set the angles to 45 and 3 degrees and the real number to 2.25",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": { "guid": "${object}" },
+            "gdlParameters": [
+              { "name": "angSet45", "value": 0.785398163397448 },
+              { "name": "angSet3", "value": 0.0523598775598299 },
+              { "name": "realP", "value": 2.25 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "values set" }
+      ]
+    },
+    {
+      "id": "values on part A before the swap",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "angSet45", "angSet3", "realP" ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[*].name", "eq": [ "angSet45", "angSet3", "realP" ], "name": "the three parameters asked for" },
+        { "path": "gdlParametersOfElements[0].parameters[0].value", "approx": 0.785398163397448, "tol": 1e-6, "name": "angSet45 is 45 degrees in radians" },
+        { "path": "gdlParametersOfElements[0].parameters[1].value", "approx": 0.0523598775598299, "tol": 1e-6, "name": "angSet3 is 3 degrees in radians" },
+        { "path": "gdlParametersOfElements[0].parameters[2].value", "approx": 2.25, "tol": 1e-6, "name": "realP is 2.25" }
+      ]
+    },
+    {
+      "id": "swap to part B keeping the parameters",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${object}" }, "libraryPart": { "name": "Tapir Check Angles 4046 B" }, "keepParameters": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "swapped to B" }
+      ]
+    },
+    {
+      "id": "values kept on part B",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "angSet45", "angSet3", "realP" ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].value", "approx": 0.785398163397448, "tol": 1e-6, "name": "angSet45 still 45 degrees (not 0.0137, radians read as degrees)" },
+        { "path": "gdlParametersOfElements[0].parameters[1].value", "approx": 0.0523598775598299, "tol": 1e-6, "name": "angSet3 still 3 degrees (not 0.000914)" },
+        { "path": "gdlParametersOfElements[0].parameters[2].value", "approx": 2.25, "tol": 1e-6, "name": "realP still 2.25" }
+      ]
+    },
+    {
+      "id": "swap back to part A keeping the parameters",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${object}" }, "libraryPart": { "name": "Tapir Check Angles 4046 A" }, "keepParameters": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "swapped back to A" }
+      ]
+    },
+    {
+      "id": "values kept after the swap back to part A",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "angSet45", "angSet3", "realP" ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].value", "approx": 0.785398163397448, "tol": 1e-6, "name": "angSet45 still 45 degrees after two swaps" },
+        { "path": "gdlParametersOfElements[0].parameters[1].value", "approx": 0.0523598775598299, "tol": 1e-6, "name": "angSet3 still 3 degrees after two swaps" },
+        { "path": "gdlParametersOfElements[0].parameters[2].value", "approx": 2.25, "tol": 1e-6, "name": "realP still 2.25 after two swaps" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckAngles4046" }
+        ]
+      }
+    }
+  ]
+}

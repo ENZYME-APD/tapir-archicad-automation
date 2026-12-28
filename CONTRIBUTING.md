@@ -6,6 +6,10 @@ the scripts and docs around them. Everything here is in this repository, and con
 size are welcome — a fixed typo in the command reference, a check for a command nobody tested, a
 marketplace script, or a new command.
 
+For a picture of how the pieces fit together (the add-on, the Grasshopper plugin, the MCP server
+and the Python client multiconn_archicad, and where to find each one), see
+[How Tapir works](https://archicad-api.com/dev/).
+
 If you are unsure where something belongs, open an issue first: the
 [issue templates](.github/ISSUE_TEMPLATE) ask for what a maintainer needs to answer.
 
@@ -100,15 +104,16 @@ Then, in the same pull request:
    checks it).
 4. A **check** in `archicad-addon/Test/checks/<snake_case name>.json` that makes the elements it
    needs and whose expectations would catch the bug or prove the feature.
-5. The regenerated documentation (below).
 
 [CLAUDE.md](CLAUDE.md) has the long version of each step, the schema conventions and the architecture
 tour; it is the repository's developer guide, written for the project's automated assistant.
 
 ## Generated files
 
-Never edit these by hand; run the generator instead, and commit its output in the same pull request
-whenever the command reference changes:
+Never edit these by hand, and leave their output out of your pull request: the weekly release
+regenerates them from the code, and the `guardrails` job fails a pull request that changes
+`docs/llms-full.txt`, `docs/commands/` or `docs/limits/index.md`. Run a generator to see what it
+writes, then put its files back:
 
 ```bash
 python3 tools/generate_addon_docs.py          # docs/archicad-addon/*.js  (add --check to test)
@@ -142,7 +147,8 @@ the way the other commands write theirs, or a change to the generator.
   them (docs, tests, examples, marketplace scripts).
 - A committer reviews every pull request. Two kinds merge without a person: one whose author has
   write access, once every check has passed and the diff touches none of the release critical paths;
-  and the issue bot's own, once its builds passed and its review has been clean for three days. The
+  and the issue bot's own, once its builds and review passed and a trusted tester passed its build in
+  Archicad (a change only to docs or examples merges three days after its review instead). The
   release critical paths — the installer, the build and release definitions, the workflows — always
   wait for a person. The labels `do-not-merge` and `needs-maintainer`, a request for changes, or a
   draft stop the automation.

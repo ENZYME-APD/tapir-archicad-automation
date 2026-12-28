@@ -1,0 +1,2317 @@
+{
+ "version": 1,
+ "groups": [
+  "Property Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 2,
+ "parts": 2,
+ "groupIndex": "https://archicad-api.com/commands/property.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "CreatePropertyDefinitions",
+   "group": "Property Commands",
+   "version": "1.1.1",
+   "description": "Creates Custom Property Definitions based on the given parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyDefinitions": {
+      "type": "array",
+      "description": "The parameters of the new properties.",
+      "items": {
+       "$ref": "#/PropertyDefinitionArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyDefinitions"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyIds": {
+      "$ref": "#/PropertyIdOrErrorArray"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyIds"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreatePropertyDefinitionsComponent",
+    "ElementMetadata"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/CreatePropertyDefinitions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/CreatePropertyDefinitions.py",
+    "description": "Creates an editable custom text property with a default value with CreatePropertyDefinitions, then deletes it. The property is put in a new group, created by name, and is available for no classification item.",
+    "code": "\"\"\"Creates an editable custom text property with a default value with CreatePropertyDefinitions, then deletes it.\n\nThe property is put in a new group, created by name, and is available for no classification item.\n\"\"\"\nimport aclib\n\ngroup = 'Tapir Example Group'\npropertyIds = aclib.RunTapirCommand ('CreatePropertyDefinitions', {\n    'propertyDefinitions': [{\n        'propertyDefinition': {\n            'name': 'Tapir Example Text',\n            'description': 'Created by a Tapir example',\n            'type': 'string',\n            'isEditable': True,\n            'defaultValue': {'basicDefaultValue': {'type': 'string', 'status': 'normal', 'value': '-'}},\n            'availability': [],\n            'group': {'name': group}\n        }\n    }]\n})['propertyIds']\naclib.PrintJson (propertyIds)\n\naclib.RunTapirCommand ('DeletePropertyDefinitions', {'propertyIds': [p for p in propertyIds if 'propertyId' in p]})\ngroups = aclib.RunTapirCommand ('GetAllProperties', {'propertyTypes': ['Custom'], 'includeAvailability': False})['propertyGroups']\naclib.RunTapirCommand ('DeletePropertyGroups', {'propertyGroupIds': [{'propertyGroupId': g['propertyGroupId']} for g in groups if g['name'] == group]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreatePropertyDefinitions"
+  },
+  {
+   "name": "DeletePropertyDefinitions",
+   "group": "Property Commands",
+   "version": "1.1.1",
+   "description": "Deletes the given Custom Property Definitions. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property that exists gets wouldDelete.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyIds": {
+      "type": "array",
+      "description": "The identifiers of properties to delete.",
+      "items": {
+       "$ref": "#/PropertyIdArrayItem"
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
+     "executionResults": {
+      "$ref": "#/DeletionExecutionResults",
+      "description": "One result for each input property, in the order of the input. On a dry run a property that exists gets wouldDelete; Archicad can still refuse to delete one that exists (for example a built-in property)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeletePropertyDefinitionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/DeletePropertyDefinitions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/DeletePropertyDefinitions.py",
+    "description": "Creates a temporary custom property and deletes it again with DeletePropertyDefinitions.",
+    "code": "\"\"\"Creates a temporary custom property and deletes it again with DeletePropertyDefinitions.\"\"\"\nimport aclib\n\ngroupId = aclib.RunTapirCommand ('CreatePropertyGroups', {\n    'propertyGroups': [{'propertyGroup': {'name': 'Tapir Example Group'}}]\n})['propertyGroupIds'][0]\nif 'error' in groupId:\n    raise SystemExit ('Could not create the property group: ' + groupId['error']['message'])\npropertyIds = aclib.RunTapirCommand ('CreatePropertyDefinitions', {\n    'propertyDefinitions': [{'propertyDefinition': {\n        'name': 'Tapir Example Property To Delete', 'description': '', 'type': 'string', 'isEditable': True,\n        'availability': [], 'group': {'propertyGroupId': groupId['propertyGroupId']}\n    }}]\n})['propertyIds']\n\naclib.PrintJson (aclib.RunTapirCommand ('DeletePropertyDefinitions', {\n    'propertyIds': [p for p in propertyIds if 'propertyId' in p]\n}))\n\naclib.RunTapirCommand ('DeletePropertyGroups', {'propertyGroupIds': [groupId]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeletePropertyDefinitions"
+  },
+  {
+   "name": "UpdatePropertyDefinitions",
+   "group": "Property Commands",
+   "version": "1.5.4",
+   "description": "Updates existing Custom Property Definitions in place, keeping their guid: name, description, group, default value or expressions, availability, and enum options (add, rename, remove, reorder).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyDefinitions": {
+      "type": "array",
+      "description": "The property definitions to update. Only the fields given change; the definition keeps its guid, so element values survive.",
+      "items": {
+       "$ref": "#/PropertyDefinitionUpdate"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyDefinitions"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "UpdatePropertyDefinitionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/UpdatePropertyDefinitions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/UpdatePropertyDefinitions.py",
+    "description": "Creates a temporary custom property and changes its name, description and default value with UpdatePropertyDefinitions. The property keeps its guid. isEditable false is not sent: the Archicad API keeps custom properties editable, and the item would fail. The script deletes the property and its group again at the end.",
+    "code": "\"\"\"Creates a temporary custom property and changes its name, description and default value with UpdatePropertyDefinitions.\n\nThe property keeps its guid. isEditable false is not sent: the Archicad API keeps custom properties\neditable, and the item would fail. The script deletes the property and its group again at the end.\n\"\"\"\nimport aclib\n\ngroupId = aclib.RunTapirCommand ('CreatePropertyGroups', {\n    'propertyGroups': [{'propertyGroup': {'name': 'Tapir Example Group'}}]\n})['propertyGroupIds'][0]\nif 'error' in groupId:\n    raise SystemExit ('Could not create the property group: ' + groupId['error']['message'])\npropertyId = aclib.RunTapirCommand ('CreatePropertyDefinitions', {\n    'propertyDefinitions': [{'propertyDefinition': {\n        'name': 'Tapir Example Property', 'description': '', 'type': 'string', 'isEditable': True,\n        'availability': [], 'group': {'propertyGroupId': groupId['propertyGroupId']}\n    }}]\n})['propertyIds'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdatePropertyDefinitions', {\n    'propertyDefinitions': [{\n        'propertyId': propertyId['propertyId'],\n        'name': 'Tapir Example Property Renamed',\n        'description': 'Updated by a Tapir example',\n        'defaultValue': {'basicDefaultValue': {'type': 'string', 'status': 'normal', 'value': 'n/a'}}\n    }]\n}))\naclib.RunTapirCommand ('GetAllProperties', {'properties': [propertyId]})\n\naclib.RunTapirCommand ('DeletePropertyDefinitions', {'propertyIds': [propertyId]})\naclib.RunTapirCommand ('DeletePropertyGroups', {'propertyGroupIds': [groupId]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UpdatePropertyDefinitions"
+  },
+  {
+   "name": "UpdatePropertyGroups",
+   "group": "Property Commands",
+   "version": "1.6.0",
+   "description": "Updates the name and/or description of existing Custom Property Groups, keeping their guid.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyGroups": {
+      "type": "array",
+      "description": "The custom property groups to update. Only the fields given change.",
+      "items": {
+       "$ref": "#/PropertyGroupUpdate"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyGroups"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "UpdatePropertyGroupsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/UpdatePropertyGroups.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/UpdatePropertyGroups.py",
+    "description": "Creates a temporary custom property group and changes its name and description with UpdatePropertyGroups, then deletes it.",
+    "code": "\"\"\"Creates a temporary custom property group and changes its name and description with UpdatePropertyGroups, then deletes it.\"\"\"\nimport aclib\n\ngroupId = aclib.RunTapirCommand ('CreatePropertyGroups', {\n    'propertyGroups': [{'propertyGroup': {'name': 'Tapir Example Group'}}]\n})['propertyGroupIds'][0]\nif 'error' in groupId:\n    raise SystemExit ('Could not create the property group: ' + groupId['error']['message'])\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdatePropertyGroups', {\n    'propertyGroups': [{\n        'propertyGroupId': groupId['propertyGroupId'],\n        'name': 'Tapir Example Group Renamed',\n        'description': 'Updated by a Tapir example'\n    }]\n}))\n\naclib.RunTapirCommand ('DeletePropertyGroups', {'propertyGroupIds': [groupId]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UpdatePropertyGroups"
+  },
+  {
+   "name": "ImportPropertiesXml",
+   "group": "Property Commands",
+   "version": "1.6.0",
+   "description": "Imports a Property Manager XML export, with the given policy for names that already exist. Returns the property definitions it created and removed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "xml": {
+      "type": "string",
+      "description": "A Property Manager export (XML) to import."
+     },
+     "conflictPolicy": {
+      "$ref": "#/PropertyImportConflictPolicy"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "xml",
+     "conflictPolicy"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResult": {
+      "$ref": "#/ExecutionResult"
+     },
+     "created": {
+      "type": "array",
+      "items": {
+       "$ref": "#/GuidId"
+      }
+     },
+     "removed": {
+      "type": "array",
+      "items": {
+       "$ref": "#/GuidId"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResult",
+     "created",
+     "removed"
+    ]
+   },
+   "grasshopperComponents": [
+    "ImportPropertiesXmlComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/ImportPropertiesXml.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/ImportPropertiesXml.py",
+    "description": "Imports a group with one text property from Property Manager XML with ImportPropertiesXml, then deletes them. conflictPolicy 'skip' keeps a property whose name already exists in its group.",
+    "code": "\"\"\"Imports a group with one text property from Property Manager XML with ImportPropertiesXml, then deletes them.\n\nconflictPolicy 'skip' keeps a property whose name already exists in its group.\n\"\"\"\nimport aclib\n\ngroup = 'Tapir Example Import'\nxml = '''<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\" ?>\n<BuildingInformation>\n    <PropertyDefinitionGroups>\n        <PropertyDefinitionGroup>\n            <Name>{group}</Name>\n            <Description/>\n            <PropertyDefinitions>\n                <PropertyDefinition>\n                    <Name>Imported Text</Name>\n                    <Description/>\n                    <ValueDescriptor Type=\"SingleValueDescriptor\">\n                        <ValueType>String</ValueType>\n                    </ValueDescriptor>\n                    <MeasureType>Default</MeasureType>\n                    <DefaultValue>\n                        <DefaultValueType>Basic</DefaultValueType>\n                        <Variant Type=\"StringVariant\">\n                            <Status>Normal</Status>\n                            <Value>-</Value>\n                        </Variant>\n                    </DefaultValue>\n                    <ClassificationIDs/>\n                </PropertyDefinition>\n            </PropertyDefinitions>\n        </PropertyDefinitionGroup>\n    </PropertyDefinitionGroups>\n</BuildingInformation>\n'''.format (group = group)\n\nresult = aclib.RunTapirCommand ('ImportPropertiesXml', {'xml': xml, 'conflictPolicy': 'skip'})\naclib.PrintJson (result)\n\naclib.RunTapirCommand ('DeletePropertyDefinitions', {'propertyIds': [{'propertyId': p} for p in result.get ('created', [])]})\ngroups = aclib.RunTapirCommand ('GetAllProperties', {'propertyTypes': ['Custom'], 'includeAvailability': False})['propertyGroups']\naclib.RunTapirCommand ('DeletePropertyGroups', {'propertyGroupIds': [{'propertyGroupId': g['propertyGroupId']} for g in groups if g['name'] == group]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ImportPropertiesXml"
+  },
+  {
+   "name": "GetPropertyValuesOfElementDefaults",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Returns the values of the given properties in the current tool default of an element type, which new elements of that type get. It reads the native tool default of the generic variation of the type, not a Favorite that is not applied. A property that is not available for the tool default is reported as an error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementType": {
+      "$ref": "#/ElementType",
+      "description": "The element type whose current tool default is read. This is the native tool default of the generic variation of the type, a Favorite counts only after it was applied."
+     },
+     "properties": {
+      "$ref": "#/PropertyIds"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementType",
+     "properties"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyValues": {
+      "$ref": "#/PropertyValues",
+      "description": "The order is that of the given properties. A property that is not available for the tool default is an error item."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyValues"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetPropertyValuesOfElementDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/GetPropertyValuesOfElementDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/GetPropertyValuesOfElementDefaults.py",
+    "description": "Reads the Element ID of the Wall tool default, which new walls get, with GetPropertyValuesOfElementDefaults.",
+    "code": "\"\"\"Reads the Element ID of the Wall tool default, which new walls get, with GetPropertyValuesOfElementDefaults.\"\"\"\nimport aclib\n\nelementIdPropertyId = aclib.RunCommand ('API.GetPropertyIds', {\n    'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]\n})['properties'][0]['propertyId']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetPropertyValuesOfElementDefaults', {\n    'elementType': 'Wall',\n    'properties': [{'propertyId': elementIdPropertyId}]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPropertyValuesOfElementDefaults"
+  },
+  {
+   "name": "ModifyPropertyValueOfElements",
+   "group": "Property Commands",
+   "version": "1.8.0",
+   "description": "Sets one property value on all the given elements in a single step. If the property is not available for any of the elements, none of them is changed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to set the value on. The property must be available for every one of them."
+     },
+     "propertyId": {
+      "$ref": "#/PropertyId"
+     },
+     "propertyValue": {
+      "$ref": "#/PropertyValue"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "propertyId",
+     "propertyValue"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "ModifyPropertyValueOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/ModifyPropertyValueOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/ModifyPropertyValueOfElements.py",
+    "description": "Sets the same Element ID on the first three Walls in one step with ModifyPropertyValueOfElements, then restores their values. Needs at least one Wall.",
+    "code": "\"\"\"Sets the same Element ID on the first three Walls in one step with ModifyPropertyValueOfElements, then restores their values.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:3]\nif not walls:\n    raise SystemExit ('No wall in the project.')\nelementIdPropertyId = aclib.RunCommand ('API.GetPropertyIds', {\n    'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]\n})['properties'][0]['propertyId']\n\ndef ReadElementIds ():\n    return [values['propertyValues'][0]['propertyValue']['value'] for values in aclib.RunTapirCommand ('GetPropertyValuesOfElements', {\n        'elements': walls,\n        'properties': [{'propertyId': elementIdPropertyId}]\n    })['propertyValuesForElements']]\n\noldValues = ReadElementIds ()\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyPropertyValueOfElements', {\n    'elements': walls,\n    'propertyId': elementIdPropertyId,\n    'propertyValue': {'value': 'TAPIR-EXAMPLE'}\n}))\nprint ('Element IDs after the change:', ReadElementIds ())\n\naclib.RunTapirCommand ('SetPropertyValuesOfElements', {\n    'elementPropertyValues': [{'elementId': wall['elementId'], 'propertyId': elementIdPropertyId, 'propertyValue': {'value': value}} for wall, value in zip (walls, oldValues)]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyPropertyValueOfElements"
+  },
+  {
+   "name": "GetPropertyExpressionReferences",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Returns the strings that refer to the given properties in property expressions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyIds": {
+      "$ref": "#/PropertyIds"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyIds"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "references": {
+      "type": "array",
+      "description": "One item for each property, in the order of the input: its expression reference, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "reference": {
+           "type": "string",
+           "description": "The string that refers to the property in a property expression."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "reference"
+         ]
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "references"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetPropertyExpressionReferencesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/GetPropertyExpressionReferences.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/GetPropertyExpressionReferences.py",
+    "description": "Gets the strings that property expressions use to refer to the Element ID and Width properties with GetPropertyExpressionReferences.",
+    "code": "\"\"\"Gets the strings that property expressions use to refer to the Element ID and Width properties with GetPropertyExpressionReferences.\"\"\"\nimport aclib\n\nproperties = aclib.RunCommand ('API.GetPropertyIds', {\n    'properties': [\n        {'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'},\n        {'type': 'BuiltIn', 'nonLocalizedName': 'General_Width'}\n    ]\n})['properties']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetPropertyExpressionReferences', {\n    'propertyIds': [p for p in properties if 'propertyId' in p]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPropertyExpressionReferences"
+  },
+  {
+   "name": "CheckPropertyValues",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Checks whether the given values are acceptable for the given property definitions, without changing anything.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyValues": {
+      "type": "array",
+      "description": "The values to check, each with the property definition it is checked against.",
+      "items": {
+       "$ref": "#/PropertyValueCheckInput"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyValues"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "description": "One item for each value, in the order of the input: whether it is acceptable, or an error if the property was not found.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/PropertyValueCheck"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "results"
+    ]
+   },
+   "grasshopperComponents": [
+    "CheckPropertyValuesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/CheckPropertyValues.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/CheckPropertyValues.py",
+    "description": "Checks values against custom property definitions with CheckPropertyValues, without changing anything. Checks a number and a text for a custom number property, and an existing and a made-up option for a custom enumeration property. Needs at least one such property in the project.",
+    "code": "\"\"\"Checks values against custom property definitions with CheckPropertyValues, without changing anything.\n\nChecks a number and a text for a custom number property, and an existing and a made-up option\nfor a custom enumeration property. Needs at least one such property in the project.\n\"\"\"\nimport aclib\n\nproperties = aclib.RunTapirCommand ('GetAllProperties', {})['properties']\ncustomProperties = [p for p in properties if p['propertyType'] == 'Custom']\n\npropertyValues = []\nnumberProperty = next ((p for p in customProperties\n    if p['propertyCollectionType'] == 'Single' and p['propertyValueType'] == 'Real'), None)\nif numberProperty is not None:\n    propertyValues += [(numberProperty, '1.5'), (numberProperty, 'not a number')]\nenumProperty = next ((p for p in customProperties\n    if p['propertyCollectionType'] == 'SingleChoiceEnumeration' and p.get ('possibleEnumValues')), None)\nif enumProperty is not None:\n    firstOption = enumProperty['possibleEnumValues'][0]['enumValue']['displayValue']\n    propertyValues += [(enumProperty, firstOption), (enumProperty, 'Not an option')]\nif not propertyValues:\n    raise SystemExit ('No custom number or enumeration property in the project.')\n\nresults = aclib.RunTapirCommand ('CheckPropertyValues', {\n    'propertyValues': [{'propertyId': p['propertyId'], 'propertyValue': {'value': value}} for p, value in propertyValues]\n})['results']\nfor (p, value), result in zip (propertyValues, results):\n    print (f\"{p['propertyGroupName']} / {p['propertyName']} = \\\"{value}\\\":\")\n    aclib.PrintJson (result)\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CheckPropertyValues"
+  },
+  {
+   "name": "GetPropertyEditability",
+   "group": "Property Commands",
+   "version": "2.0.0",
+   "description": "Tells whether the values of the given properties can be modified, and whether the properties are visible, for the given elements. Also tells whether they can be modified in the tool defaults of element types (from Archicad 26) and in the default values of the property definitions themselves. Unknown elements, element types and properties are reported as errors, not as locked properties.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "properties": {
+      "$ref": "#/PropertyIds"
+     },
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "Checks whether the value of each property can be modified for these elements, and whether each property is visible for them."
+     },
+     "elementTypes": {
+      "type": "array",
+      "description": "Checks whether the value of each property can be modified in the tool default of these element types.",
+      "items": {
+       "$ref": "#/ElementType"
+      }
+     },
+     "propertyDefinitionDefaults": {
+      "type": "boolean",
+      "description": "When true, checks whether the default value of each property definition can be modified. This is the default value of the property definition itself, not the tool default of an element type."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "properties"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "description": "Only the lists that were asked for are present.",
+    "properties": {
+     "editabilityOfElements": {
+      "type": "array",
+      "description": "Present when elements were given. The order of the outer list is that of the given elements. The order of the inner lists are that of the given properties.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ElementPropertyEditabilityResult"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     },
+     "editabilityOfElementTypeDefaults": {
+      "type": "array",
+      "description": "Present when elementTypes were given. The order of the outer list is that of the given element types. The order of the inner lists are that of the given properties.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/ToolDefaultPropertyEditabilityResult"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     },
+     "editabilityOfPropertyDefinitionDefaults": {
+      "type": "array",
+      "description": "Present when propertyDefinitionDefaults is true. The order is that of the given properties.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "editable": {
+           "type": "boolean",
+           "description": "Whether the default value of the property definition can be modified."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "editable"
+         ]
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "grasshopperComponents": [
+    "GetPropertyEditabilityComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/GetPropertyEditability.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/GetPropertyEditability.py",
+    "description": "Tells whether the Element ID can be modified for the first Wall and in the Wall tool default with GetPropertyEditability. Needs at least one Wall.",
+    "code": "\"\"\"Tells whether the Element ID can be modified for the first Wall and in the Wall tool default with GetPropertyEditability.\n\nNeeds at least one Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\nelementIdPropertyId = aclib.RunCommand ('API.GetPropertyIds', {\n    'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]\n})['properties'][0]['propertyId']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetPropertyEditability', {\n    'properties': [{'propertyId': elementIdPropertyId}],\n    'elements': walls,\n    'elementTypes': ['Wall']\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPropertyEditability"
+  },
+  {
+   "name": "GetPropertyAvailabilityOfDefaults",
+   "group": "Property Commands",
+   "version": "1.8.0",
+   "description": "Tells whether the given properties are available and whether they are visible in the current tool default of an element type, before creating new elements. It checks the native tool default only, not a Favorite that is not applied. Unknown properties are reported as errors, not as unavailable. Available from Archicad 26.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementType": {
+      "$ref": "#/ElementType",
+      "description": "The element type whose current tool default is checked. This is the native tool default, a Favorite counts only after it was applied."
+     },
+     "properties": {
+      "$ref": "#/PropertyIds"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementType",
+     "properties"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyAvailabilities": {
+      "type": "array",
+      "description": "The order is that of the given properties.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/DefaultPropertyAvailability"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyAvailabilities"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetPropertyAvailabilityOfDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/GetPropertyAvailabilityOfDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/GetPropertyAvailabilityOfDefaults.py",
+    "description": "Tells whether the custom properties of the project are available and visible in the Wall tool default with GetPropertyAvailabilityOfDefaults. Requires Archicad 26 or later.",
+    "code": "\"\"\"Tells whether the custom properties of the project are available and visible in the Wall tool default with GetPropertyAvailabilityOfDefaults.\n\nRequires Archicad 26 or later.\n\"\"\"\nimport aclib\n\ncustomProperties = aclib.RunTapirCommand ('GetAllProperties', {'propertyTypes': ['Custom'], 'includeAvailability': False})['properties']\nif not customProperties:\n    raise SystemExit ('No custom property in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetPropertyAvailabilityOfDefaults', {\n    'elementType': 'Wall',\n    'properties': [{'propertyId': p['propertyId']} for p in customProperties]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPropertyAvailabilityOfDefaults"
+  },
+  {
+   "name": "MakePropertyAvailableForElements",
+   "group": "Property Commands",
+   "version": "1.7.3",
+   "description": "Makes a property definition available for all the given elements. Available in Archicad 25, 26 and 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to make the property available for."
+     },
+     "propertyId": {
+      "$ref": "#/PropertyId"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "propertyId"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "MakePropertyAvailableForElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/MakePropertyAvailableForElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/MakePropertyAvailableForElements.py",
+    "description": "Makes a custom property available for the first Wall with MakePropertyAvailableForElements, then unavailable again. Needs a Wall and a custom property that is not available for it. Requires Archicad 25, 26 or 27.",
+    "code": "\"\"\"Makes a custom property available for the first Wall with MakePropertyAvailableForElements, then unavailable again.\n\nNeeds a Wall and a custom property that is not available for it. Requires Archicad 25, 26 or 27.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\ncustomProperties = aclib.RunTapirCommand ('GetAllProperties', {'propertyTypes': ['Custom'], 'includeAvailability': False})['properties']\nvalues = aclib.RunTapirCommand ('GetPropertyValuesOfElements', {\n    'elements': walls,\n    'properties': [{'propertyId': p['propertyId']} for p in customProperties],\n    'includeAvailability': True\n})['propertyValuesForElements'][0]['propertyValues']\npropertyId = next ((p['propertyId'] for p, value in zip (customProperties, values) if value.get ('isAvailable') is False), None)\nif propertyId is None:\n    raise SystemExit ('No custom property that is unavailable for the wall.')\n\naclib.PrintJson (aclib.RunTapirCommand ('MakePropertyAvailableForElements', {'elements': walls, 'propertyId': propertyId}))\naclib.RunTapirCommand ('GetPropertyValuesOfElements', {'elements': walls, 'properties': [{'propertyId': propertyId}], 'includeAvailability': True})\n\naclib.RunTapirCommand ('MakePropertyUnavailableForElements', {'elements': walls, 'propertyId': propertyId})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MakePropertyAvailableForElements"
+  },
+  {
+   "name": "MakePropertyUnavailableForElements",
+   "group": "Property Commands",
+   "version": "1.7.3",
+   "description": "Makes a property definition unavailable for all the given elements. Available in Archicad 25, 26 and 27.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to make the property unavailable for."
+     },
+     "propertyId": {
+      "$ref": "#/PropertyId"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "propertyId"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "MakePropertyUnavailableForElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Property/MakePropertyUnavailableForElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/MakePropertyUnavailableForElements.py",
+    "description": "Makes a custom property unavailable for the first Wall with MakePropertyUnavailableForElements. The script first makes a property available that is not available for the wall, so the project ends as it was. Requires Archicad 25, 26 or 27.",
+    "code": "\"\"\"Makes a custom property unavailable for the first Wall with MakePropertyUnavailableForElements.\n\nThe script first makes a property available that is not available for the wall, so the project ends as it was.\nRequires Archicad 25, 26 or 27.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\ncustomProperties = aclib.RunTapirCommand ('GetAllProperties', {'propertyTypes': ['Custom'], 'includeAvailability': False})['properties']\nvalues = aclib.RunTapirCommand ('GetPropertyValuesOfElements', {\n    'elements': walls,\n    'properties': [{'propertyId': p['propertyId']} for p in customProperties],\n    'includeAvailability': True\n})['propertyValuesForElements'][0]['propertyValues']\npropertyId = next ((p['propertyId'] for p, value in zip (customProperties, values) if value.get ('isAvailable') is False), None)\nif propertyId is None:\n    raise SystemExit ('No custom property that is unavailable for the wall.')\naclib.RunTapirCommand ('MakePropertyAvailableForElements', {'elements': walls, 'propertyId': propertyId})\n\naclib.PrintJson (aclib.RunTapirCommand ('MakePropertyUnavailableForElements', {'elements': walls, 'propertyId': propertyId}))\naclib.RunTapirCommand ('GetPropertyValuesOfElements', {'elements': walls, 'properties': [{'propertyId': propertyId}], 'includeAvailability': True})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MakePropertyUnavailableForElements"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "GuidId": {
+   "type": "object",
+   "description": "Identifier.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "WouldDeleteExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would delete it.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldDelete": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldDelete"
+   ]
+  },
+  "DeletionExecutionResult": {
+   "type": "object",
+   "description": "The result of a deletion for one target. On a dry run a target that passed every check gets wouldDelete instead of being deleted.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/WouldDeleteExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "DeletionExecutionResults": {
+   "type": "array",
+   "description": "A list of deletion results.",
+   "items": {
+    "$ref": "#/DeletionExecutionResult"
+   }
+  },
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
+  },
+  "PropertyImportConflictPolicy": {
+   "type": "string",
+   "enum": [
+    "append",
+    "replace",
+    "skip"
+   ],
+   "description": "What to do with a property whose name already exists in its group: append imports it under a new unused name, replace replaces the existing definition, skip keeps the existing one."
+  },
+  "PropertyEnumValueRename": {
+   "type": "object",
+   "properties": {
+    "enumValueId": {
+     "$ref": "#/GuidId"
+    },
+    "displayValue": {
+     "type": "string"
+    },
+    "nonLocalizedValue": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "enumValueId",
+    "displayValue"
+   ]
+  },
+  "PropertyEnumValueRemoval": {
+   "type": "object",
+   "properties": {
+    "enumValueId": {
+     "$ref": "#/GuidId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "enumValueId"
+   ]
+  },
+  "PropertyAvailabilityUpdate": {
+   "type": "object",
+   "description": "Classification items the property is available for: set replaces the list, add and remove edit it.",
+   "properties": {
+    "set": {
+     "type": "array",
+     "items": {
+      "$ref": "#/ClassificationItemIdArrayItem"
+     }
+    },
+    "add": {
+     "type": "array",
+     "items": {
+      "$ref": "#/ClassificationItemIdArrayItem"
+     }
+    },
+    "remove": {
+     "type": "array",
+     "items": {
+      "$ref": "#/ClassificationItemIdArrayItem"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "PropertyGroupUpdate": {
+   "type": "object",
+   "properties": {
+    "propertyGroupId": {
+     "$ref": "#/PropertyGroupId"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyGroupId"
+   ]
+  },
+  "PropertyDefinitionUpdate": {
+   "type": "object",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    },
+    "name": {
+     "type": "string",
+     "description": "New name of the property."
+    },
+    "description": {
+     "type": "string",
+     "description": "New description of the property."
+    },
+    "isEditable": {
+     "type": "boolean",
+     "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable: false fails the item, and leaves the property as it was, when the property still reads editable afterwards."
+    },
+    "groupId": {
+     "$ref": "#/PropertyGroupId",
+     "description": "Move the property into this custom property group."
+    },
+    "defaultValue": {
+     "$ref": "#/PropertyDefaultValue",
+     "description": "New default value: a basic value or expressions. Switching between the two is allowed."
+    },
+    "expressions": {
+     "type": "array",
+     "description": "The new expression strings for the property. Only for expression-based properties.",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1
+    },
+    "availability": {
+     "$ref": "#/PropertyAvailabilityUpdate"
+    },
+    "possibleEnumValues": {
+     "$ref": "#/EnumValuesToAdd",
+     "description": "Values already on the property keep their identifier, so element values assigned to them survive; values not listed here are kept as well."
+    },
+    "renameEnumValues": {
+     "type": "array",
+     "description": "Change the text of existing enum options. The option keeps its identifier, so element values follow the new text.",
+     "items": {
+      "$ref": "#/PropertyEnumValueRename"
+     }
+    },
+    "removeEnumValues": {
+     "type": "array",
+     "description": "Enum options to remove. Elements holding a removed option lose that value.",
+     "items": {
+      "$ref": "#/PropertyEnumValueRemoval"
+     }
+    },
+    "enumOrder": {
+     "type": "array",
+     "description": "Every option's display text, once, in the new order (applied after rename, remove and add).",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyId"
+   ]
+  },
+  "EnumValue": {
+   "type": "object",
+   "description": "An enumeration value.",
+   "properties": {
+    "enumValueId": {
+     "$ref": "#/EnumValueId"
+    },
+    "guid": {
+     "$ref": "#/Guid",
+     "description": "The identifier of the enumeration value, as reported by GetAllProperties. An element's stored value refers to the value by this."
+    },
+    "displayValue": {
+     "type": "string",
+     "description": "Displayed value of the enumeration."
+    },
+    "nonLocalizedValue": {
+     "type": "string",
+     "description": "Nonlocalized value of the enumeration if there is one."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "displayValue"
+   ]
+  },
+  "EnumValueToAdd": {
+   "type": "object",
+   "description": "Text values for an enumeration option to add.",
+   "properties": {
+    "displayValue": {
+     "type": "string",
+     "description": "Displayed value of the enumeration."
+    },
+    "nonLocalizedValue": {
+     "type": "string",
+     "description": "Nonlocalized value of the enumeration if there is one."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "displayValue"
+   ]
+  },
+  "PropertyGroupId": {
+   "type": "object",
+   "description": "The identifier of a property group.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "PropertyId": {
+   "type": "object",
+   "description": "The identifier of a property.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "PropertyIdArrayItem": {
+   "type": "object",
+   "description": "A wrapper containing the property identifier.",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyId"
+   ]
+  },
+  "PropertyIds": {
+   "type": "array",
+   "description": "A list of property identifiers.",
+   "items": {
+    "$ref": "#/PropertyIdArrayItem"
+   }
+  },
+  "ElementPropertyEditabilityResult": {
+   "type": "object",
+   "properties": {
+    "propertyEditabilities": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "oneOf": [
+       {
+        "$ref": "#/ElementPropertyEditabilityStatus"
+       },
+       {
+        "$ref": "#/ErrorItem"
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyEditabilities"
+   ]
+  },
+  "ElementPropertyEditabilityStatus": {
+   "type": "object",
+   "properties": {
+    "editable": {
+     "type": "boolean",
+     "description": "Whether the value of the property can be modified for the element. False for example for read-only properties or expressions with cyclic references."
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the property is visible for the element."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "editable",
+    "visible"
+   ]
+  },
+  "ToolDefaultPropertyEditabilityResult": {
+   "type": "object",
+   "properties": {
+    "propertyEditabilities": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "oneOf": [
+       {
+        "$ref": "#/ToolDefaultPropertyEditability"
+       },
+       {
+        "$ref": "#/ErrorItem"
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyEditabilities"
+   ]
+  },
+  "ToolDefaultPropertyEditability": {
+   "type": "object",
+   "properties": {
+    "editable": {
+     "type": "boolean",
+     "description": "Whether the value of the property can be modified in the tool default of the element type."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "editable"
+   ]
+  },
+  "PropertyValueCheckInput": {
+   "type": "object",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    },
+    "propertyValue": {
+     "$ref": "#/PropertyValue"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyId",
+    "propertyValue"
+   ],
+   "description": "A property value to check against its definition."
+  },
+  "PropertyValueCheck": {
+   "type": "object",
+   "properties": {
+    "isValid": {
+     "type": "boolean",
+     "description": "True if the value can be converted to the type of the property and Archicad accepts it for the property definition."
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "isValid"
+   ],
+   "description": "The result of checking one property value."
+  },
+  "PropertyValue": {
+   "type": "object",
+   "description": "The string value of a property, formatted according to the command's options.",
+   "properties": {
+    "value": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value"
+   ]
+  },
+  "PropertyValueArrayItem": {
+   "type": "object",
+   "description": "A wrapper containing the property value.",
+   "properties": {
+    "propertyValue": {
+     "$ref": "#/PropertyValue"
+    },
+    "isAvailable": {
+     "type": "boolean",
+     "description": "Whether the property is available for the element. Only returned when includeAvailability is true."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyValue"
+   ]
+  },
+  "PropertyValueErrorItem": {
+   "type": "object",
+   "description": "An error in place of a property value.",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    },
+    "isAvailable": {
+     "type": "boolean",
+     "description": "Whether the property is available for the element. Only returned when includeAvailability is true."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "PropertyValueOrErrorItem": {
+   "type": "object",
+   "description": "A property value or an error",
+   "oneOf": [
+    {
+     "$ref": "#/PropertyValueArrayItem"
+    },
+    {
+     "$ref": "#/PropertyValueErrorItem"
+    }
+   ]
+  },
+  "PropertyValues": {
+   "type": "array",
+   "description": "A list of property values.",
+   "items": {
+    "$ref": "#/PropertyValueOrErrorItem"
+   }
+  },
+  "PropertyIdOrError": {
+   "type": "object",
+   "description": "A propertyId or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/PropertyIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "PropertyIdOrErrorArray": {
+   "type": "array",
+   "description": "A list of property identifiers.",
+   "items": {
+    "$ref": "#/PropertyIdOrError"
+   }
+  },
+  "PropertyDataType": {
+   "type": "string",
+   "enum": [
+    "number",
+    "integer",
+    "string",
+    "boolean",
+    "length",
+    "area",
+    "volume",
+    "angle",
+    "numberList",
+    "integerList",
+    "stringList",
+    "booleanList",
+    "lengthList",
+    "areaList",
+    "volumeList",
+    "angleList",
+    "singleEnum",
+    "multiEnum"
+   ]
+  },
+  "DisplayValueEnumId": {
+   "type": "object",
+   "description": "An enumeration value identifier using the displayed value.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "displayValue"
+     ]
+    },
+    "displayValue": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "displayValue"
+   ]
+  },
+  "NonLocalizedValueEnumId": {
+   "type": "object",
+   "description": "An enumeration value identifier using the nonlocalized value.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "nonLocalizedValue"
+     ]
+    },
+    "nonLocalizedValue": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "nonLocalizedValue"
+   ]
+  },
+  "EnumValueId": {
+   "type": "object",
+   "description": "The identifier of a property enumeration value.",
+   "oneOf": [
+    {
+     "$ref": "#/DisplayValueEnumId"
+    },
+    {
+     "$ref": "#/NonLocalizedValueEnumId"
+    }
+   ]
+  },
+  "EnumValueIdArrayItem": {
+   "type": "object",
+   "description": "A wrapper containing the identifier of a property enumeration value.",
+   "properties": {
+    "enumValueId": {
+     "$ref": "#/EnumValueId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "enumValueId"
+   ]
+  },
+  "EnumValueIds": {
+   "type": "array",
+   "description": "A list of enumeration identifiers.",
+   "items": {
+    "$ref": "#/EnumValueIdArrayItem"
+   }
+  },
+  "NormalOrUserUndefinedPropertyValue": {
+   "type": "object",
+   "description": "A normal or a userUndefined property value.",
+   "oneOf": [
+    {
+     "$ref": "#/NormalNumberPropertyValue"
+    },
+    {
+     "$ref": "#/NormalIntegerPropertyValue"
+    },
+    {
+     "$ref": "#/NormalStringPropertyValue"
+    },
+    {
+     "$ref": "#/NormalBooleanPropertyValue"
+    },
+    {
+     "$ref": "#/NormalLengthPropertyValue"
+    },
+    {
+     "$ref": "#/NormalAreaPropertyValue"
+    },
+    {
+     "$ref": "#/NormalVolumePropertyValue"
+    },
+    {
+     "$ref": "#/NormalAnglePropertyValue"
+    },
+    {
+     "$ref": "#/NormalNumberListPropertyValue"
+    },
+    {
+     "$ref": "#/NormalIntegerListPropertyValue"
+    },
+    {
+     "$ref": "#/NormalStringListPropertyValue"
+    },
+    {
+     "$ref": "#/NormalBooleanListPropertyValue"
+    },
+    {
+     "$ref": "#/NormalLengthListPropertyValue"
+    },
+    {
+     "$ref": "#/NormalAreaListPropertyValue"
+    },
+    {
+     "$ref": "#/NormalVolumeListPropertyValue"
+    },
+    {
+     "$ref": "#/NormalAngleListPropertyValue"
+    },
+    {
+     "$ref": "#/NormalSingleEnumPropertyValue"
+    },
+    {
+     "$ref": "#/NormalMultiEnumPropertyValue"
+    },
+    {
+     "$ref": "#/UserUndefinedPropertyValue"
+    }
+   ]
+  },
+  "PropertyValueDetails": {
+   "type": "object",
+   "description": "A normal, userUndefined, notAvailable or notEvaluated property value.",
+   "oneOf": [
+    {
+     "$ref": "#/NormalOrUserUndefinedPropertyValue"
+    },
+    {
+     "$ref": "#/NotAvailablePropertyValue"
+    }
+   ]
+  },
+  "UserUndefinedPropertyValue": {
+   "type": "object",
+   "description": "A userUndefined value means that there is no actual number/string/etc. value, but the user deliberately set an Undefined value: this is a valid value, too.",
+   "properties": {
+    "type": {
+     "$ref": "#/PropertyDataType"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "userUndefined"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status"
+   ]
+  },
+  "NotAvailablePropertyValue": {
+   "type": "object",
+   "description": "A notAvailable value means that the property is not available for the property owner (and therefore it has no property value for it).",
+   "properties": {
+    "type": {
+     "$ref": "#/PropertyDataType"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "notAvailable"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status"
+   ]
+  },
+  "NormalNumberPropertyValue": {
+   "type": "object",
+   "description": "A number property value containing a valid numeric value.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "number"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalIntegerPropertyValue": {
+   "type": "object",
+   "description": "An integer property value containing a valid integer number.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "integer"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalStringPropertyValue": {
+   "type": "object",
+   "description": "A string property value containing a valid string.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "string"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalBooleanPropertyValue": {
+   "type": "object",
+   "description": "A boolean property value containing a valid boolean value.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "boolean"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalLengthPropertyValue": {
+   "type": "object",
+   "description": "A length property value containing a real length value. The value is measured in SI (meters).",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "length"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalAreaPropertyValue": {
+   "type": "object",
+   "description": "An area property value containing a real area. The value is measured in SI (square meters).",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "area"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalVolumePropertyValue": {
+   "type": "object",
+   "description": "A volume property value containing a real volume. The value is measured in SI (cubic meters).",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "volume"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalAnglePropertyValue": {
+   "type": "object",
+   "description": "An angle property value containing a real angle. The value is measured in SI (radians).",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "angle"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalNumberListPropertyValue": {
+   "type": "object",
+   "description": "A number list property value containing numbers in an array.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "numberList"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalIntegerListPropertyValue": {
+   "type": "object",
+   "description": "An integer list property value containing integers in an array.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "integerList"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalStringListPropertyValue": {
+   "type": "object",
+   "description": "A string list property value containing strings in an array.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "stringList"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalBooleanListPropertyValue": {
+   "type": "object",
+   "description": "A boolean list property value containing boolean values in an array.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "booleanList"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "boolean"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalLengthListPropertyValue": {
+   "type": "object",
+   "description": "A length list property value containing length values in an array. The values are measured in SI (meters).",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "lengthList"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalAreaListPropertyValue": {
+   "type": "object",
+   "description": "An area list property value containing areas in an array. The values are measured in SI (square meters).",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "areaList"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalVolumeListPropertyValue": {
+   "type": "object",
+   "description": "A volume list property value containing volumes in an array. The values are measured in SI (cubic meters).",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "volumeList"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalAngleListPropertyValue": {
+   "type": "object",
+   "description": "An angle list property value containing angles in an array. The values are measured in SI (radians).",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "angleList"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalSingleEnumPropertyValue": {
+   "type": "object",
+   "description": "A single enumeration property value containing the ID of the selected enum value.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "singleEnum"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "$ref": "#/EnumValueId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "NormalMultiEnumPropertyValue": {
+   "type": "object",
+   "description": "A multiple choice enumeration property value containing the IDs of the selected enum values in an array.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "multiEnum"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "normal"
+     ]
+    },
+    "value": {
+     "$ref": "#/EnumValueIds"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "status",
+    "value"
+   ]
+  },
+  "BasicDefaultValue": {
+   "type": "object",
+   "description": "Default value of the property in case of a basic property value (ie. not an expression).",
+   "properties": {
+    "basicDefaultValue": {
+     "$ref": "#/PropertyValueDetails"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "basicDefaultValue"
+   ]
+  },
+  "ExpressionDefaultValue": {
+   "type": "object",
+   "description": "Default value of the property in case of an expression based property value.",
+   "properties": {
+    "expressions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "expressions"
+   ]
+  },
+  "PropertyDefaultValue": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/BasicDefaultValue"
+    },
+    {
+     "$ref": "#/ExpressionDefaultValue"
+    }
+   ]
+  },
+  "ClassificationItemId": {
+   "type": "object",
+   "description": "The identifier of a classification item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationItemIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "classificationItemId": {
+     "$ref": "#/ClassificationItemId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classificationItemId"
+   ]
+  },
+  "DefaultPropertyAvailability": {
+   "type": "object",
+   "properties": {
+    "available": {
+     "type": "boolean",
+     "description": "Whether the property is available for the tool default of the element type."
+    },
+    "visible": {
+     "type": "boolean",
+     "description": "Whether the property is visible for the tool default of the element type."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "available",
+    "visible"
+   ]
+  },
+  "PossibleEnumValues": {
+   "type": "array",
+   "description": "The possible enum values of the property when the property type is enumeration.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "enumValue": {
+      "$ref": "#/EnumValue"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "enumValue"
+    ]
+   }
+  },
+  "PropertyDefinition": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "type": {
+     "$ref": "#/PropertyDataType"
+    },
+    "isEditable": {
+     "type": "boolean",
+     "description": "Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable."
+    },
+    "defaultValue": {
+     "$ref": "#/PropertyDefaultValue",
+     "description": "The default value of the new property. Optional; when omitted, the default value is Undefined."
+    },
+    "possibleEnumValues": {
+     "$ref": "#/PossibleEnumValues"
+    },
+    "availability": {
+     "type": "array",
+     "description": "The identifiers of classification items the new property is available for.",
+     "items": {
+      "$ref": "#/ClassificationItemIdArrayItem"
+     }
+    },
+    "group": {
+     "type": "object",
+     "description": "The property group defined by name or id. If both fields exists the id will be used.",
+     "properties": {
+      "propertyGroupId": {
+       "$ref": "#/PropertyGroupId"
+      },
+      "name": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false,
+     "required": []
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "description",
+    "type",
+    "isEditable",
+    "availability",
+    "group"
+   ]
+  },
+  "EnumValuesToAdd": {
+   "type": "array",
+   "description": "Enumeration values to add to a property.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "enumValue": {
+      "$ref": "#/EnumValueToAdd"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "enumValue"
+    ]
+   }
+  },
+  "PropertyDefinitionArrayItem": {
+   "description": "A wrapper containing a property definition",
+   "type": "object",
+   "properties": {
+    "propertyDefinition": {
+     "$ref": "#/PropertyDefinition"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyDefinition"
+   ]
+  }
+ }
+}

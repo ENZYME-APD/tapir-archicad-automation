@@ -1,0 +1,308 @@
+{
+  "title": "GetDetailsOfElements reads the settings a new hole of a beam starts from (holeDefaults); Archicad keeps none of them on a new or an existing beam, so CreateBeams and ModifyBeams fail the item naming the fields, CreateBeams deletes the new beam and ModifyBeams puts the beam back (#3693)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a beam",
+      "command": "CreateBeams",
+      "params": {
+        "beamsData": [
+          {
+            "begCoordinate": {
+              "x": 3100.0,
+              "y": 800.0
+            },
+            "endCoordinate": {
+              "x": 3105.0,
+              "y": 800.0
+            },
+            "zCoordinate": 3.0,
+            "floorIndex": 0,
+            "width": 0.3,
+            "height": 0.5
+          }
+        ]
+      },
+      "save": {
+        "b": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "read its hole defaults",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${b}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.type",
+          "exists": true,
+          "name": "type read"
+        },
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.showContour",
+          "exists": true,
+          "name": "showContour read"
+        },
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.width",
+          "exists": true,
+          "name": "width read"
+        },
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.height",
+          "exists": true,
+          "name": "height read"
+        },
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.level",
+          "exists": true,
+          "name": "level read"
+        }
+      ],
+      "save": {
+        "oldType": "detailsOfElements[0].details.holeDefaults.type",
+        "oldContour": "detailsOfElements[0].details.holeDefaults.showContour",
+        "oldWidth": "detailsOfElements[0].details.holeDefaults.width",
+        "oldHeight": "detailsOfElements[0].details.holeDefaults.height",
+        "oldLevel": "detailsOfElements[0].details.holeDefaults.level"
+      }
+    },
+    {
+      "id": "CreateBeams: the hole size and level of a new beam are not kept once it is created",
+      "command": "CreateBeams",
+      "params": {
+        "beamsData": [
+          {
+            "begCoordinate": {
+              "x": 3100.0,
+              "y": 810.0
+            },
+            "endCoordinate": {
+              "x": 3105.0,
+              "y": 810.0
+            },
+            "zCoordinate": 3.0,
+            "floorIndex": 0,
+            "width": 0.3,
+            "height": 0.5,
+            "holeDefaults": {
+              "width": 0.33,
+              "height": 0.22,
+              "level": 0.11
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "holeDefaults.width",
+          "name": "holeDefaults.width named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "holeDefaults.height",
+          "name": "holeDefaults.height named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "holeDefaults.level",
+          "name": "holeDefaults.level named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "the new element is deleted again"
+        }
+      ]
+    },
+    {
+      "id": "CreateBeams: a circular hole default is not kept",
+      "command": "CreateBeams",
+      "params": {
+        "beamsData": [
+          {
+            "begCoordinate": {
+              "x": 3100.0,
+              "y": 820.0
+            },
+            "endCoordinate": {
+              "x": 3105.0,
+              "y": 820.0
+            },
+            "zCoordinate": 3.0,
+            "floorIndex": 0,
+            "width": 0.3,
+            "height": 0.5,
+            "holeDefaults": {
+              "type": "Circular"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "holeDefaults.type",
+          "name": "holeDefaults.type named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "the new element is deleted again"
+        }
+      ]
+    },
+    {
+      "id": "CreateBeams: the hole contour default is not kept",
+      "command": "CreateBeams",
+      "params": {
+        "beamsData": [
+          {
+            "begCoordinate": {
+              "x": 3100.0,
+              "y": 830.0
+            },
+            "endCoordinate": {
+              "x": 3105.0,
+              "y": 830.0
+            },
+            "zCoordinate": 3.0,
+            "floorIndex": 0,
+            "width": 0.3,
+            "height": 0.5,
+            "holeDefaults": {
+              "showContour": true
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "holeDefaults.showContour",
+          "name": "holeDefaults.showContour named"
+        },
+        {
+          "path": "elements[0].error.message",
+          "contains": "so it was not created",
+          "name": "the new element is deleted again"
+        }
+      ]
+    },
+    {
+      "id": "ModifyBeams: no hole default of an existing beam is kept",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": {
+        "beamsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${b}"
+            },
+            "holeDefaults": {
+              "type": "Circular",
+              "showContour": true,
+              "width": 0.4,
+              "height": 0.3,
+              "level": 0.2
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "holeDefaults.type",
+          "name": "holeDefaults.type named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "holeDefaults.showContour",
+          "name": "holeDefaults.showContour named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "holeDefaults.width",
+          "name": "holeDefaults.width named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "holeDefaults.height",
+          "name": "holeDefaults.height named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "holeDefaults.level",
+          "name": "holeDefaults.level named"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "It was put back as it was.",
+          "name": "put back"
+        }
+      ]
+    },
+    {
+      "id": "the beam reads back as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${b}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.type",
+          "eq": "${oldType}",
+          "name": "old type"
+        },
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.showContour",
+          "eq": "${oldContour}",
+          "name": "old contour"
+        },
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.width",
+          "approx": "${oldWidth}",
+          "name": "old width"
+        },
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.height",
+          "approx": "${oldHeight}",
+          "name": "old height"
+        },
+        {
+          "path": "detailsOfElements[0].details.holeDefaults.level",
+          "approx": "${oldLevel}",
+          "name": "old level"
+        }
+      ]
+    }
+  ]
+}

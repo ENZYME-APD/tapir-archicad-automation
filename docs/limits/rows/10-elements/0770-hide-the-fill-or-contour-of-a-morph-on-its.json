@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Hide the cover fill or the contour of a morph on its home story",
+    "de": "Die Deckschraffur oder die Kontur eines Morphs auf seinem Heimatgeschoss ausblenden",
+    "es": "Ocultar el relleno de cubierta o el contorno de un morph en su planta de origen",
+    "fr": "Masquer le hachurage de recouvrement ou le contour d'un morph sur son étage d'origine",
+    "hi": "मॉर्फ़ की कवर फ़िल या आउटलाइन को उसकी होम स्टोरी पर छिपाना",
+    "it": "Nascondere il retino di copertura o il contorno di un morph sul suo piano di origine",
+    "ja": "モーフのカバー塗りつぶしや輪郭をホームストーリーで非表示にする",
+    "zh": "在主楼层上隐藏变形体的覆盖填充或轮廓"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a>. <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.",
+    "de": "Zeigen Sie den Morph auf anderen Geschossen mit dem Rest von <code>showFill</code> und <code>showContour</code> in <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a>. <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> lässt ein Element mit <code>showOnHome</code> false scheitern, nennt es und setzt den Morph zurück.",
+    "es": "Muestre el morph en otras plantas con el resto de <code>showFill</code> y <code>showContour</code> en <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a>. <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> hace fallar un elemento que da <code>showOnHome</code> false, lo nombra y deja el morph como estaba.",
+    "fr": "Affichez le morph sur d'autres étages avec le reste de <code>showFill</code> et <code>showContour</code> dans <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a>. <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> fait échouer un élément qui donne <code>showOnHome</code> false, le nomme et remet le morph comme il était.",
+    "hi": "<a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> में <code>showFill</code> और <code>showContour</code> के बाकी हिस्से से मॉर्फ़ को दूसरी स्टोरी पर दिखाएँ। <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> <code>showOnHome</code> false देने वाले आइटम को विफल करता है, उसका नाम बताता है और मॉर्फ़ को पहले जैसा कर देता है।",
+    "it": "Mostrate il morph su altri piani con il resto di <code>showFill</code> e <code>showContour</code> in <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a>. <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> fa fallire un elemento che dà <code>showOnHome</code> false, lo nomina e rimette il morph com'era.",
+    "ja": "<a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> の <code>showFill</code> と <code>showContour</code> の他の項目でモーフを他のストーリーに表示してください。<a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> は <code>showOnHome</code> を false にした項目をその名前を示して失敗させ、モーフを元に戻します。",
+    "zh": "请用 <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> 中 <code>showFill</code> 和 <code>showContour</code> 的其余项在其他楼层显示变形体。<a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> 会使给出 <code>showOnHome</code> 为 false 的项失败并指出它，并将变形体恢复原样。"
+  },
+  "evidence": "<code>API_MorphType::showFill</code> and <code>showContour</code> (<code>API_StoryVisibility</code>, <code>APIdefs_Elements.h</code>, AC30). In Archicad 30 INT, with <code>isAutoOnStoryVisibility</code> false, <code>showOnHome</code> false written with <code>ACAPI_Element_Change</code> with the field in the mask, <code>ACAPI_Element_ChangeParameters</code>, and <code>ACAPI_Element_Change</code> with every mask bit set (the whole element as stored, with the field) read back true, while the other story visibility fields were kept.",
+  "issues": []
+}

@@ -160,15 +160,6 @@ namespace TapirGrasshopperPlugin.Components.ClassificationsComponents
             return true;
         }
 
-        // An element has one item per classification system; the branches
-        // used to be sent one after the other, so the last one won.
-        protected override string GetBatchItemKey(
-            ElementClassificationObj item)
-        {
-            return $"{item.ElementId?.Guid?.ToLowerInvariant()}|" +
-                   $"{item.Classification?.ClassificationSystemId?.Guid?.ToLowerInvariant()}";
-        }
-
         protected override object CreateBatchParameters(
             List<ElementClassificationObj> items)
         {

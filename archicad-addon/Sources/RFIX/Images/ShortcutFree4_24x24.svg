@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+<!-- Shortcut 4, free: a box with its number -->
+<rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="#FFFFFF" stroke="#263238" stroke-width="1" />
+<path d="M 2.8,6 L 2.8,0 L 0.3,4.2 L 3.8,4.2" transform="translate(9.00,7.50) scale(1.500)" fill="none" stroke="#263238" stroke-width="1.067" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

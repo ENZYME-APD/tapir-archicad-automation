@@ -188,9 +188,6 @@
     'See the roadmap': 'रोडमैप देखें',
     'Code': 'कोड',
     'Write a command': 'एक command लिखें',
-    'The add-on is C++ on the Archicad API. The development guide shows how to add a command.':
-        'Add-on, Archicad API पर C++ में लिखा है। Development guide बताती है कि command कैसे जोड़ें।',
-    'Read the guide': 'Guide पढ़ें',
     'Get involved': 'जुड़िए',
     'We\'re building a motivated, diverse community around Archicad automation.':
         'हम Archicad automation के इर्द-गिर्द एक उत्साही, विविध समुदाय बना रहे हैं।',
@@ -233,5 +230,23 @@
     'The comment with the downloads':
         'डाउनलोड वाली टिप्पणी',
     '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
-        '<strong>डाउनलोड वाली टिप्पणी।</strong> अपने Archicad संस्करण और सिस्टम वाला चुनिए, यहाँ Windows पर Archicad 29।'
+        '<strong>डाउनलोड वाली टिप्पणी।</strong> अपने Archicad संस्करण और सिस्टम वाला चुनिए, यहाँ Windows पर Archicad 29।',
+    // links between the pages (website link map)
+    'The project': 'प्रोजेक्ट',
+    'Coming next': 'जल्द आ रहा है',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        'सोमवार को क्या आ रहा है, लोग क्या माँग रहे हैं, और कोई feature कैसे माँगें।',
+    'Every download': 'सारे डाउनलोड्स',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        'Installers, और हर release, हर file और हर Archicad version कितनी बार डाउनलोड होता है।',
+    'See the downloads': 'डाउनलोड्स देखें',
+    'Where Tapir came from': 'Tapir कहाँ से आया',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        'यह क्यों है, कैसे शुरू हुआ, इसके पीछे के लोग, और इसे कैसे support करें।',
+    'Read the story': 'कहानी पढ़ें',
+    // Links to How Tapir works (dev/), the page for developers
+    'The add-on is C++ on the Archicad API. How Tapir works shows where its code lives, how to build it and how to add a command.':
+        'Add-on, Archicad API पर C++ में लिखा है। Tapir कैसे काम करता है बताता है कि उसका code कहाँ है, उसे build कैसे करें और नया command कैसे जोड़ें।',
+    'For developers':
+        'Developers के लिए',
 });

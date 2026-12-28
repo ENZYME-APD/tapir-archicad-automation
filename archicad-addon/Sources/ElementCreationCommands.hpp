@@ -65,6 +65,13 @@ protected:
     // Archicad did not keep (each starting with a space). A non-empty text deletes the new element
     // and fails the item with it.
     virtual GS::UniString GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& /*newElementGuid*/, const GS::ObjectState& /*parameters*/) const { return {}; }
+    // Whether an item has settings GetSettingsNotKeptAfterCommand reads back once the undoable command
+    // has ended (Archicad may drop them only then, #3693). False by default.
+    virtual bool HasSettingsToCheckAfterCommand (const GS::ObjectState& /*parameters*/) const { return false; }
+    // Called after the undoable command for such an item: reads the new element back and names the
+    // settings Archicad did not keep (each starting with a space); a non-empty text deletes the new
+    // element again and fails the item with it.
+    virtual GS::UniString GetSettingsNotKeptAfterCommand (const API_Guid& /*newElementGuid*/, const GS::ObjectState& /*parameters*/) const { return {}; }
     // AfterCreate for a command that also says why the new element could not be finished: the
     // item's answer gives failureReason. The default calls AfterCreate and gives no reason.
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& /*failureReason*/) const { return AfterCreate (requestedElement, newElementGuid, parameters); }
@@ -94,6 +101,9 @@ void MoveElementToDrawIndex (const API_Elem_Head& head, Int32 target);
 // Optional "layerIndex" of the Create* commands: puts the new element on that layer instead of the layer
 // of the favorite or of the tool defaults. Returns an error response for a missing or locked layer.
 GS::Optional<GS::ObjectState> ApplyLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element);
+// The same for the commands whose layerIndex takes effect only when it is positive: 0 or a negative index
+// keeps the layer of the favorite or of the tool defaults.
+GS::Optional<GS::ObjectState> ApplyPositiveLayerIndexFromParameters (const GS::ObjectState& parameters, API_Element& element);
 
 class CreateColumnsCommand : public CreateElementsCommandBase
 {
@@ -131,12 +141,18 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
 // in details, and linkToSettings.homeStoryDifference (#3773), that Archicad did not keep:
 // ACAPI_Element_Change returns NoError while it leaves them as they were (#3409), so ModifyZones
 // and SetDetailsOfElements fail the item instead of a success.
-GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details);
+GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details, bool withBoundaryMethod = true);
 
 // The element type of an element read with ACAPI_Element_Get. Archicad can read a circle back as an Arc
 // (API_ArcID) whose whole flag is set, list it among the arcs too and make an Arc favorite of it (seen
 // in Archicad 26, 29 and 30). This answers API_CircleID for such an arc, so a circle stays a Circle.
 API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element);
+
+// The reason an Arc with these angles (radians) would be no arc, or empty when it is one. Archicad keeps an
+// end angle a whole turn from the beginning as the beginning itself, so a full turn (0 to 2*pi) became an arc
+// of zero length that answered success (#4366); equal angles make the same. CreateArcs and SetDetailsOfElements
+// refuse both.
+GS::UniString GetDegenerateArcSweepReason (double begAngle, double endAngle);
 
 // Compares the polygon memo parts of a Zone or a Mesh given back to PutElementBack: the corners of
 // each contour in order (a start at another corner of the same contour counts as the same, as
@@ -164,6 +180,7 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
+    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class ModifyPolylinesCommand : public CommandBase
@@ -183,6 +200,7 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
+    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class CreateArcsCommand : public CreateElementsCommandBase
@@ -192,6 +210,7 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
+    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class CreateCirclesCommand : public CreateElementsCommandBase
@@ -225,6 +244,9 @@ public:
     CreateHatchesCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+    virtual bool HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const override;
+    virtual GS::UniString GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class ModifyHatchesCommand : public CommandBase
@@ -244,6 +266,7 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
+    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class CreateObjectsCommand : public CreateElementsCommandBase
@@ -295,8 +318,15 @@ public:
     // which ACAPI_Element_Create does not take from the header of a railing (#3146).
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 
+protected:
+    // The bottom (absolute, as GetDetailsOfElements' zCoordinate) an item asks for on the story it goes to,
+    // read back after the creation (#4518); none when the item does not say it.
+    virtual GS::Optional<double> GetRequestedBottom (const GS::ObjectState& data, short story, const Stories& stories) const;
+
 private:
-    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const;
+    // itemStories gets the story of each item, in the order of the request; it stays empty when the
+    // stories could not be read.
+    GS::ObjectState CreateOnTheirStories (const GS::ObjectState& parameters, GS::ProcessControl& processControl, std::vector<short>& itemStories) const;
 };
 
 // Whether a railing that ACAPI_Element_Create answered NoError for is really in the project:
@@ -304,6 +334,14 @@ private:
 // favorite whose posts, rails and panels were library parts not loaded in the project, and then
 // had no such railing (#3206). Shared by CreateRailings and RecreateRailings.
 bool IsRailingInProject (const API_Guid& railingGuid);
+
+// Puts a railing on story floorInd with its bottom at absoluteBottom (the zCoordinate of GetDetailsOfElements)
+// and reads it back, each time after the undo step of the change, as a railing's bottomOffset reads as before
+// inside it. Archicad put a railing created with another story active on the active story, and kept a
+// railing's bottomOffset relative to its old story when its home story was changed (#4518), so a railing that
+// is elsewhere is moved there, at most twice. Returns where the railing is when it is not there in the end,
+// empty when it is. Called outside every undo step; it opens its own.
+GS::UniString PlaceRailingOnStory (const API_Guid& railingGuid, short floorInd, double absoluteBottom, const Stories& stories);
 
 // Railings along a 3D reference polyline with arc segments. Derived from CreateRailingsCommand for its
 // Execute, which creates each railing with its home story made active.
@@ -366,7 +404,16 @@ public:
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
     virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+
+private:
+    // The custom text the new dimension's note.contentUStr points to, which must outlive
+    // SetTypeSpecificParameters until the element is created.
+    mutable GS::UniString customText;
 };
+
+// The custom text of an angle dimension (note.contentUStr), read with the autotext flag off so
+// its Autotext keys stay keys; empty when it cannot be read.
+GS::UniString ReadAngleDimensionCustomText (const API_Guid& guid);
 
 // Shared with GetDetailsOfElementsCommand (ElementCommands.cpp): the settings of an angle dimension
 // that CreateAngleDimensions and ModifyAngleDimensions take beside smallArc, pen, textHeight and
@@ -596,6 +643,13 @@ GS::Optional<GS::ObjectState> ApplyLabelLeaderLineSettableDetails (const GS::Obj
 void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label);
 // Returns an error response for a fontName no loaded font has.
 GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask);
+// The symbol pen and attribute fields given in 'symbolStyle' whose read-back value 'got' differs
+// from the value written, 'wanted', as a space-separated list of their keys; empty when every one
+// took effect.
+GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolStyle, const API_LabelType& wanted, const API_LabelType& got);
+// The fields symbolStyle gives (the symbol's and the label's own) that differ between a label as it
+// was and as read back after it was put back, for PutElementBack; empty when all are as before.
+GS::UniString LabelSymbolStylePutBackDifferences (const GS::ObjectState& symbolStyle, const API_LabelType& before, const API_LabelType& after);
 
 // Adds "textWay", the label's text direction (API_LabelType::textWay), for either label class.
 void AddLabelTextWay (GS::ObjectState& os, const API_LabelType& label);

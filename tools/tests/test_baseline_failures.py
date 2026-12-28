@@ -77,16 +77,31 @@ class PlanTest (unittest.TestCase):
         self.assertNotIn ('layers.json', baseline.Parse (Cascade ('tester', 2))['failures'])
         self.assertEqual ([p['file'] for p in Plan ([Cascade ('tester', 30), Cascade ('tester', 2)])], ['closes.json'])
 
-    def test_a_failure_only_in_german_archicad_opens_nothing(self):
-        # the international Archicad decides: a check is not made to pass in German Archicad by an issue
+    def test_a_failure_only_in_german_archicad_is_a_persons_issue(self):
+        # not the issue bot's: left to it, such a check was weakened or gated by language (7-9 Dec 2026);
+        # a person makes the check universal or fixes the command (#4003)
         german = [Result ('tester', '30 GER', 30, ['layers.json']), Result ('tester', '30 GER', 2, ['layers.json']),
                   Result ('other', '29 GER', 3, ['layers.json'], 'MEMBER')]
-        self.assertEqual (Plan (german), [])
-        self.assertEqual (Plan (german + [Result ('intl', '30 INT', 2, passing=['layers.json'], association='MEMBER')]), [])
+        for plans in (Plan (german),
+                      Plan (german + [Result ('intl', '30 INT', 2, passing=['layers.json'], association='MEMBER')])):
+            self.assertEqual ([(p['file'], p['kind']) for p in plans], [('layers.json', 'language-only')])
+            self.assertEqual (plans[0]['title'], 'Layers fails on main in Archicad 29 GER, Archicad 30 GER '
+                                                 '(only in Archicad 29 GER, Archicad 30 GER)')
+            self.assertIn ('<!-- baseline-failure: layers.json -->', plans[0]['body'])
+            self.assertIn ('make it universal', plans[0]['body'])
+            self.assertIn ('never by position, count or a localized name', plans[0]['body'])
+            self.assertNotIn ('Fixes #<this issue>', plans[0]['body'])
+        self.assertIn ('It passes in Archicad 30 INT', Plan (german + [Result ('intl', '30 INT', 2, passing=['layers.json'],
+                                                                             association='MEMBER')])[0]['body'])
+
+    def test_an_open_language_only_issue_covers_its_check(self):
+        german = [Result ('tester', '30 GER', 30, ['layers.json']), Result ('tester', '30 GER', 2, ['layers.json'])]
+        issue = {'number': 9, 'state': 'open', 'title': 't', 'body': Plan (german)[0]['body']}
+        self.assertEqual (Plan (german, [issue]), [])
 
     def test_a_failure_in_international_archicad_still_opens_one(self):
         plans = Plan ([Result ('tester', '30 GER', 2, ['layers.json']), Result ('intl', '30 INT', 3, ['layers.json'], 'MEMBER')])
-        self.assertEqual ([p['file'] for p in plans], ['layers.json'])
+        self.assertEqual ([(p['file'], p['kind']) for p in plans], [('layers.json', 'test-blocker')])
 
     def test_a_german_failure_of_one_version_that_another_version_passes_still_opens_one(self):
         # German Archicad 29 passes what German Archicad 30 fails: the version is the cause, not the language
