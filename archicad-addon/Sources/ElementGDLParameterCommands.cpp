@@ -3409,7 +3409,7 @@ GS::Optional<GS::UniString> SetMarkerLibraryPartOfElementsCommand::GetInputParam
     "properties": {
         "elementsWithMarkerLibraryPart": {
             "type": "array",
-            "description": "The elements with the library part their marker should use. A Window, Door or Skylight without a marker gets one with this library part.",
+            "description": "The elements with the library part their marker should use: Windows, Doors, Skylights, Sections, Elevations, Interior Elevations, Details and Worksheets. A Window, Door or Skylight without a marker gets one with this library part; a Section, Elevation or Interior Elevation that shows no marker of the kind given gets none.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -3418,7 +3418,21 @@ GS::Optional<GS::UniString> SetMarkerLibraryPartOfElementsCommand::GetInputParam
                     },
                     "libraryPartName": {
                         "type": "string",
-                        "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type (window, door or skylight), or a library part derived from it. Any other library part is refused."
+                        "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements, GetDetailsOfElements (the libPart of the marker's own id) and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type, a library part of the subtype the marker's present library part is in (Sections, Elevations, Interior Elevations, Details and Worksheets), or a library part derived from one of them. Any other library part is refused."
+                    },
+                    "marker": {
+                        "type": "string",
+                        "enum": [
+                            "Main",
+                            "StoryHandle",
+                            "Common"
+                        ],
+                        "description": "Which marker of the element to change. Main (the default): the marker of a Window, Door, Skylight, Detail or Worksheet, the section marker of a Section, Elevation or Interior Elevation segment on the floor plan (its start, middle and end marker all take this library part). StoryHandle: the story handle marker of a Section, Elevation or Interior Elevation segment. Common: the common marker of an Interior Elevation."
+                    },
+                    "segmentIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "For an Interior Elevation with marker Main or StoryHandle, required: the index of the segment whose marker to change, as in the segments of GetDetailsOfElements. Not allowed for any other element or marker."
                     }
                 },
                 "additionalProperties": false,
@@ -3485,6 +3499,19 @@ static GSErrCode GetMarkerParentOf (API_ElemTypeID typeID, API_LibPart& markerPa
     return err;
 }
 
+// Whether libPart is the library part with the unique ID `ancestor` or one derived from it.
+static bool IsLibraryPartOrSubtypeOf (const API_LibPart& libPart, const char* ancestor)
+{
+    if (strcmp (libPart.ownUnID, ancestor) == 0) {
+        return true;
+    }
+#ifdef ServerMainVers_2700
+    return ACAPI_LibraryPart_CheckLibPartSubtypeOf (libPart.ownUnID, ancestor) == NoError;
+#else
+    return ACAPI_Goodies (APIAny_CheckLibPartSubtypeOfID, (void*) libPart.ownUnID, (void*) ancestor) == NoError;
+#endif
+}
+
 static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart& libPart)
 {
     const API_ElemTypeID openingTypeId = GetElemTypeId (opening.header);
@@ -3499,15 +3526,7 @@ static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart
     if (err != NoError) {
         return false;
     }
-    const char* ancestor = markerParent.parentUnID[0] != '\0' ? markerParent.parentUnID : markerParent.ownUnID;
-    if (strcmp (libPart.ownUnID, ancestor) == 0) {
-        return true;
-    }
-#ifdef ServerMainVers_2700
-    return ACAPI_LibraryPart_CheckLibPartSubtypeOf (libPart.ownUnID, ancestor) == NoError;
-#else
-    return ACAPI_Goodies (APIAny_CheckLibPartSubtypeOfID, (void*) libPart.ownUnID, (void*) ancestor) == NoError;
-#endif
+    return IsLibraryPartOrSubtypeOf (libPart, markerParent.parentUnID[0] != '\0' ? markerParent.parentUnID : markerParent.ownUnID);
 }
 
 // The marker object a window or door without a marker gets (#3236): the marker of the opening
@@ -3607,6 +3626,431 @@ GSErrCode PrepareNewMarkerWithLibraryPart (const API_Element& opening, const GS:
     return SetLibraryPartOfMarker (libPart, marker, errMessage);
 }
 
+// --- Markers of Sections, Elevations, Interior Elevations, Details and Worksheets (#4611) ---
+//
+// These markers are object elements of their own (the ids GetSectionsAndElevationsDetails and
+// GetDetailsOfElements give), but ChangeLibraryPartOfElements cannot change them: the DevKit
+// (API_CutPlaneType) defines and changes them only together with their owner, with
+// ACAPI_Element_ChangeExt and the marker as a sub-element (APISubElement_MainMarker,
+// APISubElement_SHMarker, APISubElement_CommonMarker), as its Do_ChangeElem and
+// Do_ChangeInteriorElevation do. ACAPI_Element_ChangeExt answered NoError and kept nothing for the
+// marker parameters of an Elevation, and set the common marker's pen and size of an Interior
+// Elevation (#3567), so everything is read back: the markers must use the new library part, and the
+// owner's marker settings must be as they were. When they are not, the owner is put back.
+
+enum class ViewMarkerKind {
+    Main,
+    StoryHandle,
+    Common
+};
+
+static bool IsViewMarkerOwner (API_ElemTypeID typeId)
+{
+    return typeId == API_CutPlaneID || typeId == API_ElevationID || typeId == API_InteriorElevationID ||
+        typeId == API_DetailID || typeId == API_WorksheetID;
+}
+
+static const char* GetViewMarkerKindName (ViewMarkerKind kind)
+{
+    switch (kind) {
+        case ViewMarkerKind::StoryHandle: return "story handle marker";
+        case ViewMarkerKind::Common:      return "common marker";
+        default:                          return "marker";
+    }
+}
+
+static GSSize CountInteriorElevationSegments (const API_ElementMemo& memo)
+{
+    return memo.intElevSegments != nullptr ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment) : 0;
+}
+
+// The segment whose markers are changed: the one of a Section or an Elevation, the given one of an
+// Interior Elevation. Null for a Detail and a Worksheet, and for a segment index out of range.
+static const API_SectionSegment* GetViewMarkerSegment (const API_Element& owner, const API_ElementMemo& memo, Int32 segmentIndex)
+{
+    switch (GetElemTypeId (owner.header)) {
+        case API_CutPlaneID:
+            return &owner.cutPlane.segment;
+        case API_ElevationID:
+            return &owner.elevation.segment;
+        case API_InteriorElevationID:
+            return (segmentIndex >= 0 && segmentIndex < CountInteriorElevationSegments (memo)) ? &memo.intElevSegments[segmentIndex] : nullptr;
+        default:
+            return nullptr;
+    }
+}
+
+// The placed marker objects of this kind: the start, middle and end marker of a section line, which
+// all show the one library part of the Marker panel, its story handle marker, the common marker of an
+// Interior Elevation, or the marker of a Detail or a Worksheet. Markers that are not shown (a null
+// guid) are left out.
+static GS::Array<API_Guid> GetViewMarkerGuids (const API_Element& owner, const API_ElementMemo& memo, ViewMarkerKind kind, Int32 segmentIndex)
+{
+    GS::Array<API_Guid> guids;
+    const auto add = [&guids] (const API_Guid& guid) {
+        if (guid != APINULLGuid && !guids.Contains (guid)) {
+            guids.Push (guid);
+        }
+    };
+
+    const API_ElemTypeID typeId = GetElemTypeId (owner.header);
+    if (typeId == API_DetailID || typeId == API_WorksheetID) {
+        if (kind == ViewMarkerKind::Main) {
+            add (owner.detail.markId);
+        }
+        return guids;
+    }
+    if (kind == ViewMarkerKind::Common) {
+        if (typeId == API_InteriorElevationID) {
+            add (owner.interiorElevation.markerGuid);
+        }
+        return guids;
+    }
+    const API_SectionSegment* segment = GetViewMarkerSegment (owner, memo, segmentIndex);
+    if (segment == nullptr) {
+        return guids;
+    }
+    if (kind == ViewMarkerKind::Main) {
+        add (segment->begMarkerId);
+        add (segment->midMarkerId);
+        add (segment->endMarkerId);
+    } else {
+        add (segment->shSymbolId);
+    }
+    return guids;
+}
+
+// The owner's marker settings this change must leave as they were, as "name value" texts, so two
+// readings can be compared and the difference named.
+static GS::Array<GS::UniString> GetViewMarkerOwnerSettings (const API_Element& owner, const API_ElementMemo& memo, Int32 segmentIndex)
+{
+    GS::Array<GS::UniString> settings;
+    const API_ElemTypeID typeId = GetElemTypeId (owner.header);
+    if (typeId == API_InteriorElevationID) {
+        const API_InteriorElevationType& intElev = owner.interiorElevation;
+        settings.Push (GS::UniString::Printf ("useCommonMarker %s", intElev.useCommonMarker ? "true" : "false"));
+        settings.Push (GS::UniString::Printf ("commonMarkerPenIndex %d", static_cast<int> (intElev.markerPen)));
+        settings.Push (GS::UniString::Printf ("commonMarkerFontIndex %d", static_cast<int> (intElev.markerFont)));
+        settings.Push (GS::UniString::Printf ("commonMarkerSize %.6f", intElev.markerSize));
+        settings.Push (GS::UniString::Printf ("commonMarkerTextSize %.6f", intElev.markerTextSize));
+    } else if (typeId == API_DetailID || typeId == API_WorksheetID) {
+        settings.Push (GS::UniString::Printf ("penIndex %d", static_cast<int> (owner.detail.pen)));
+        settings.Push (GS::UniString::Printf ("angle %.6f", owner.detail.angle));
+        settings.Push (GS::UniString::Printf ("isHorizontalMarker %s", owner.detail.horizontalMarker ? "true" : "false"));
+    }
+    const API_SectionSegment* segment = GetViewMarkerSegment (owner, memo, segmentIndex < 0 ? 0 : segmentIndex);
+    if (segment != nullptr) {
+        settings.Push (GS::UniString::Printf ("markerSize %.6f", segment->markerSize));
+        settings.Push (GS::UniString::Printf ("storyHandleMarkerPenIndex %d", static_cast<int> (segment->shMarkerPen)));
+        settings.Push (GS::UniString::Printf ("storyHandleMarkerSize %.6f", segment->shMarkerSize));
+    }
+    return settings;
+}
+
+static GS::UniString DescribeChangedSettings (const GS::Array<GS::UniString>& before, const GS::Array<GS::UniString>& after)
+{
+    GS::UniString changed;
+    for (UIndex i = 0; i < before.GetSize (); ++i) {
+        const GS::UniString now = i < after.GetSize () ? after[i] : GS::UniString ("(not read)");
+        if (now != before[i]) {
+            changed += GS::UniString (changed.IsEmpty () ? "" : ", ") + now + " (was " + before[i] + ")";
+        }
+    }
+    return changed;
+}
+
+// Whether libPart can be one of these markers: Archicad's marker parent for the owner's type, or the
+// subtype the marker's present library part is in (a story handle marker has a parent of its own),
+// or a library part derived from one of them.
+static bool IsViewMarkerLibraryPart (API_ElemTypeID ownerTypeId, Int32 presentLibInd, const API_LibPart& libPart)
+{
+    API_LibPart markerParent = {};
+    if (GetMarkerParentOf (ownerTypeId, markerParent) == NoError &&
+        IsLibraryPartOrSubtypeOf (libPart, markerParent.parentUnID[0] != '\0' ? markerParent.parentUnID : markerParent.ownUnID)) {
+        return true;
+    }
+
+    API_LibPart present = {};
+    present.index = presentLibInd;
+    const bool isRead = presentLibInd > 0 && ACAPI_LibraryPart_Get (&present) == NoError;
+    delete present.location;
+    present.location = nullptr;
+    return isRead && present.parentUnID[0] != '\0' && IsLibraryPartOrSubtypeOf (libPart, present.parentUnID);
+}
+
+// Reads the owner, with its segments for an Interior Elevation. `memo` is the caller's to dispose.
+static GSErrCode GetViewMarkerOwner (const API_Guid& guid, API_Element& owner, API_ElementMemo& memo)
+{
+    owner = {};
+    memo = {};
+    owner.header.guid = guid;
+    GSErrCode err = ACAPI_Element_Get (&owner);
+    if (err == NoError && GetElemTypeId (owner.header) == API_InteriorElevationID) {
+        err = ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_SectionSegments);
+    }
+    return err;
+}
+
+// Reads the placed marker object as the sub-element ACAPI_Element_ChangeExt takes. `marker.memo`
+// is the caller's to dispose.
+static GSErrCode GetViewMarkerSubElement (const API_Guid& markerGuid, ViewMarkerKind kind, API_SubElement& marker)
+{
+    marker = {};
+    switch (kind) {
+        case ViewMarkerKind::StoryHandle: marker.subType = APISubElement_SHMarker; break;
+        case ViewMarkerKind::Common:      marker.subType = APISubElement_CommonMarker; break;
+        default:                          marker.subType = APISubElement_MainMarker; break;
+    }
+    marker.subElem.header.guid = markerGuid;
+    GSErrCode err = ACAPI_Element_Get (&marker.subElem);
+    if (err == NoError) {
+        err = ACAPI_Element_GetMemo (markerGuid, &marker.memo, APIMemoMask_AddPars);
+    }
+    if (err == NoError && marker.memo.params == nullptr) {
+        err = APIERR_GENERAL;
+    }
+    ACAPI_ELEMENT_MASK_SETFULL (marker.mask);
+    return err;
+}
+
+// Changes the marker of `kind` of the owner (the segment `segmentIndex` of an Interior Elevation) to
+// `marker`, and nothing else of the owner.
+static GSErrCode ChangeViewMarker (const API_Element& owner, ViewMarkerKind kind, Int32 segmentIndex, API_SubElement& marker)
+{
+    API_Element element = owner;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    UInt64 memoMask = 0;
+    Int32 subIndex = 0;
+    if (GetElemTypeId (owner.header) == API_InteriorElevationID) {
+        // The segments go along unchanged, as in SetInteriorElevationsDetails: without them Archicad
+        // refused a change of the interior elevation on AC29 (#3485).
+        GSErrCode err = ACAPI_Element_GetMemo (owner.header.guid, &memo, APIMemoMask_SectionSegments);
+        if (err != NoError || CountInteriorElevationSegments (memo) == 0) {
+            return err != NoError ? err : APIERR_GENERAL;
+        }
+        subIndex = kind == ViewMarkerKind::Common ? 0 : segmentIndex;
+        element.interiorElevation.segment = memo.intElevSegments[subIndex];
+        memoMask = APIMemoMask_SectionSegments;
+    }
+    return ACAPI_Element_ChangeExt (&element, &mask, &memo, memoMask, 1UL, &marker, true, subIndex);
+}
+
+// Writes the owner's marker settings GetViewMarkerOwnerSettings compares back as they are in
+// `original`, with ACAPI_Element_ChangeParameters, which SetInteriorElevationsDetails found to keep
+// the common marker where ACAPI_Element_ChangeExt did not (#3567).
+static GSErrCode PutBackViewMarkerOwnerSettings (const API_Element& original, const API_ElementMemo& originalMemo, Int32 segmentIndex)
+{
+    API_Element element = original;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    API_SectionSegment segmentMask = {};
+    ACAPI_ELEMENT_MASK_SET (segmentMask, API_SectionSegment, markerSize);
+    ACAPI_ELEMENT_MASK_SET (segmentMask, API_SectionSegment, shMarkerPen);
+    ACAPI_ELEMENT_MASK_SET (segmentMask, API_SectionSegment, shMarkerSize);
+    switch (GetElemTypeId (original.header)) {
+        case API_CutPlaneID:
+            mask.cutPlane.segment = segmentMask;
+            break;
+        case API_ElevationID:
+            mask.elevation.segment = segmentMask;
+            break;
+        case API_InteriorElevationID: {
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, useCommonMarker);
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, markerPen);
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, markerFont);
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, markerSize);
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, markerTextSize);
+            const API_SectionSegment* segment = GetViewMarkerSegment (original, originalMemo, segmentIndex < 0 ? 0 : segmentIndex);
+            if (segment != nullptr) {
+                element.interiorElevation.segment = *segment;
+                mask.interiorElevation.segment = segmentMask;
+            }
+            break;
+        }
+        case API_DetailID:
+        case API_WorksheetID:
+            ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, pen);
+            ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, angle);
+            ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, horizontalMarker);
+            break;
+        default:
+            return APIERR_BADPARS;
+    }
+    return ACAPI_Element_ChangeParameters ({ original.header.guid }, &element, nullptr, &mask);
+}
+
+static GS::ObjectState SetLibraryPartOfViewMarker (const API_Guid& elemGuid, const GS::UniString& libName, ViewMarkerKind kind, const GS::Optional<Int32>& givenSegmentIndex, bool& changed)
+{
+    changed = false;
+    const GS::UniString guidText = APIGuidToString (elemGuid);
+
+    API_Element owner = {};
+    API_ElementMemo ownerMemo = {};
+    const GS::OnExit ownerMemoGuard ([&ownerMemo] () { ACAPI_DisposeElemMemoHdls (&ownerMemo); });
+    GSErrCode err = GetViewMarkerOwner (elemGuid, owner, ownerMemo);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to read element with guid %T.", guidText.ToPrintf ()));
+    }
+
+    const API_ElemTypeID typeId = GetElemTypeId (owner.header);
+    const bool isInteriorElevation = typeId == API_InteriorElevationID;
+    const bool isDetailOrWorksheet = typeId == API_DetailID || typeId == API_WorksheetID;
+    if (isDetailOrWorksheet && kind != ViewMarkerKind::Main) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Element with guid %T is a Detail or a Worksheet, which has only its marker: leave marker out or give 'Main'.", guidText.ToPrintf ()));
+    }
+    if (!isInteriorElevation && kind == ViewMarkerKind::Common) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Element with guid %T is not an Interior Elevation: only those have a common marker.", guidText.ToPrintf ()));
+    }
+    const bool takesSegment = isInteriorElevation && kind != ViewMarkerKind::Common;
+    if (givenSegmentIndex.HasValue () && !takesSegment) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("segmentIndex is only for the marker and the story handle marker of a segment of an Interior Elevation (element %T).", guidText.ToPrintf ()));
+    }
+    const GSSize nSegments = CountInteriorElevationSegments (ownerMemo);
+    const Int32 segmentIndex = givenSegmentIndex.HasValue () ? *givenSegmentIndex : -1;
+    if (takesSegment && (segmentIndex < 0 || segmentIndex >= nSegments)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Element with guid %T is an Interior Elevation: give the segmentIndex of the segment whose %s to change, from 0 to %d, or 'Common' as marker for its common marker.",
+            guidText.ToPrintf (), GetViewMarkerKindName (kind), static_cast<int> (nSegments) - 1));
+    }
+
+    const GS::Array<API_Guid> markerGuids = GetViewMarkerGuids (owner, ownerMemo, kind, segmentIndex);
+    if (markerGuids.IsEmpty ()) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Element with guid %T shows no %s, and Archicad adds none this way: switch it on in the element's settings first.", guidText.ToPrintf (), GetViewMarkerKindName (kind)));
+    }
+
+    API_SubElement originalMarker = {};
+    API_SubElement newMarker = {};
+    const GS::OnExit markerGuard ([&] () {
+        ACAPI_DisposeElemMemoHdls (&originalMarker.memo);
+        ACAPI_DisposeElemMemoHdls (&newMarker.memo);
+    });
+    err = GetViewMarkerSubElement (markerGuids[0], kind, originalMarker);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to read the %s of element with guid %T.", GetViewMarkerKindName (kind), guidText.ToPrintf ()));
+    }
+
+    API_LibPart libPart = {};
+    err = SearchMarkerLibraryPart (libName, libPart);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Not found marker library part with name '%T' (element %T)", libName.ToPrintf (), guidText.ToPrintf ()));
+    }
+    err = ACAPI_LibraryPart_Get (&libPart);
+    delete libPart.location;
+    libPart.location = nullptr;
+    if (err != NoError || !IsViewMarkerLibraryPart (typeId, originalMarker.subElem.object.libInd, libPart)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("'%T' is not a %s library part for this element (element %T): it has to be Archicad's marker parent for the element's type, or of the subtype of the library part the %s uses now.",
+            libName.ToPrintf (), GetViewMarkerKindName (kind), guidText.ToPrintf (), GetViewMarkerKindName (kind)));
+    }
+
+    // The library part each marker uses, by its guid, and the owner's marker settings, as they were.
+    const auto readLibIndices = [] (const GS::Array<API_Guid>& guids) {
+        GS::Array<Int32> libIndices;
+        for (const API_Guid& guid : guids) {
+            API_Element marker = {};
+            marker.header.guid = guid;
+            libIndices.Push (ACAPI_Element_Get (&marker) == NoError ? marker.object.libInd : 0);
+        }
+        return libIndices;
+    };
+    const GS::Array<Int32> libIndicesBefore = readLibIndices (markerGuids);
+    bool allUseIt = true;
+    for (Int32 libInd : libIndicesBefore) {
+        allUseIt = allUseIt && libInd == libPart.index;
+    }
+    if (allUseIt) {
+        // Already this library part: the markers' parameters are kept as they are.
+        return CreateSuccessfulExecutionResult ();
+    }
+    const GS::Array<GS::UniString> settingsBefore = GetViewMarkerOwnerSettings (owner, ownerMemo, segmentIndex);
+
+    // The marker gets the new library part with its own default parameters, as an opening's marker does.
+    newMarker = originalMarker;
+    newMarker.memo = {};
+    GS::UniString errMessage;
+    err = SetLibraryPartOfMarker (libPart, newMarker, errMessage);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, errMessage);
+    }
+
+    err = ChangeViewMarker (owner, kind, segmentIndex, newMarker);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Archicad refused to change the %s of element with guid %T: ", GetViewMarkerKindName (kind), guidText.ToPrintf ()) + GetElementChangeFailureMessage (err, owner.header));
+    }
+
+    // Read back: the owner keeps its guid (ACAPI_Element_ChangeExt with withdel may give its markers new ones).
+    const auto readBack = [&] (GS::Array<API_Guid>& guidsAfter, GS::Array<Int32>& libIndicesAfter, GS::Array<GS::UniString>& settingsAfter) {
+        API_Element ownerAfter = {};
+        API_ElementMemo ownerMemoAfter = {};
+        const GS::OnExit guard ([&ownerMemoAfter] () { ACAPI_DisposeElemMemoHdls (&ownerMemoAfter); });
+        if (GetViewMarkerOwner (elemGuid, ownerAfter, ownerMemoAfter) != NoError) {
+            return false;
+        }
+        guidsAfter = GetViewMarkerGuids (ownerAfter, ownerMemoAfter, kind, segmentIndex);
+        libIndicesAfter = readLibIndices (guidsAfter);
+        settingsAfter = GetViewMarkerOwnerSettings (ownerAfter, ownerMemoAfter, segmentIndex);
+        return true;
+    };
+
+    GS::Array<API_Guid> guidsAfter;
+    GS::Array<Int32> libIndicesAfter;
+    GS::Array<GS::UniString> settingsAfter;
+    if (!readBack (guidsAfter, libIndicesAfter, settingsAfter)) {
+        changed = true;
+        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("The %s of element with guid %T was changed, but the element could not be read back to check it.", GetViewMarkerKindName (kind), guidText.ToPrintf ()));
+    }
+
+    GS::UniString notKept;
+    if (guidsAfter.IsEmpty ()) {
+        notKept = GS::UniString::Printf ("the element shows no %s when read back", GetViewMarkerKindName (kind));
+    } else {
+        UIndex usingIt = 0;
+        for (Int32 libInd : libIndicesAfter) {
+            usingIt += libInd == libPart.index ? 1 : 0;
+        }
+        if (usingIt != libIndicesAfter.GetSize ()) {
+            notKept = GS::UniString::Printf ("%u of its %u %ss read back with another library part than '%T'",
+                static_cast<unsigned> (libIndicesAfter.GetSize () - usingIt), static_cast<unsigned> (libIndicesAfter.GetSize ()), GetViewMarkerKindName (kind), libName.ToPrintf ());
+        }
+    }
+    const GS::UniString settingsChanged = DescribeChangedSettings (settingsBefore, settingsAfter);
+    if (!settingsChanged.IsEmpty ()) {
+        notKept += GS::UniString (notKept.IsEmpty () ? "" : "; ") + "the element's marker settings changed with it: " + settingsChanged;
+    }
+    if (notKept.IsEmpty ()) {
+        changed = true;
+        return CreateSuccessfulExecutionResult ();
+    }
+
+    // Put back as it was, when anything reads back different from before: the markers with their
+    // library part and parameters, and the owner's marker settings.
+    bool differs = !settingsChanged.IsEmpty () || libIndicesAfter.GetSize () != libIndicesBefore.GetSize ();
+    for (UIndex i = 0; i < libIndicesAfter.GetSize () && !differs; ++i) {
+        differs = libIndicesAfter[i] != libIndicesBefore[i];
+    }
+    GS::UniString putBack = " Nothing had changed.";
+    if (differs) {
+        changed = true;
+        GS::Array<API_Guid> guidsBack;
+        GS::Array<Int32> libIndicesBack;
+        GS::Array<GS::UniString> settingsBack;
+        API_SubElement restoreMarker = originalMarker;
+        restoreMarker.subElem.header.guid = guidsAfter.IsEmpty () ? APINULLGuid : guidsAfter[0];
+        GSErrCode backErr = ChangeViewMarker (owner, kind, segmentIndex, restoreMarker);
+        if (backErr == NoError && !settingsChanged.IsEmpty ()) {
+            backErr = PutBackViewMarkerOwnerSettings (owner, ownerMemo, segmentIndex);
+        }
+        bool isBack = backErr == NoError && readBack (guidsBack, libIndicesBack, settingsBack) &&
+            DescribeChangedSettings (settingsBefore, settingsBack).IsEmpty () && libIndicesBack.GetSize () == libIndicesBefore.GetSize ();
+        for (UIndex i = 0; i < libIndicesBack.GetSize () && isBack; ++i) {
+            isBack = libIndicesBack[i] == libIndicesBefore[i];
+        }
+        putBack = isBack ? GS::UniString (" The element was put back as it was.") : GS::UniString (" The element could not be put back as it was: check it in Archicad, or undo the command.");
+    }
+    return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad accepted the change of the %s of element with guid %T but did not keep it: ", GetViewMarkerKindName (kind), guidText.ToPrintf ()) + notKept + "." + putBack);
+}
+
 GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithMarkerLibraryPart;
@@ -3638,6 +4082,47 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 continue;
             }
 
+            GS::UniString markerName ("Main");
+            elementWithMarkerLibraryPart.Get ("marker", markerName);
+            ViewMarkerKind kind = ViewMarkerKind::Main;
+            if (markerName == "StoryHandle") {
+                kind = ViewMarkerKind::StoryHandle;
+            } else if (markerName == "Common") {
+                kind = ViewMarkerKind::Common;
+            } else if (markerName != "Main") {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "marker must be 'Main', 'StoryHandle' or 'Common'"));
+                continue;
+            }
+            GS::Optional<Int32> segmentIndex;
+            if (elementWithMarkerLibraryPart.Contains ("segmentIndex")) {
+                Int32 index = -1;
+                elementWithMarkerLibraryPart.Get ("segmentIndex", index);
+                segmentIndex = index;
+            }
+
+            GS::UniString errMessage;
+            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
+            if (err != NoError) {
+                executionResults (CreateFailedExecutionResult (err, errMessage));
+                continue;
+            }
+
+            API_Elem_Head head = {};
+            head.guid = elemGuid;
+            if (ACAPI_Element_GetHeader (&head) == NoError && IsViewMarkerOwner (GetElemTypeId (head))) {
+                bool changed = false;
+                const GS::ObjectState result = SetLibraryPartOfViewMarker (elemGuid, libName, kind, segmentIndex, changed);
+                if (changed) {
+                    changeReporter.MarkChanged (elemGuid);
+                }
+                executionResults (result);
+                continue;
+            }
+            if (kind != ViewMarkerKind::Main || segmentIndex.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Element with guid %T: marker 'StoryHandle' and 'Common' and segmentIndex are only for Sections, Elevations and Interior Elevations.", APIGuidToString (elemGuid).ToPrintf ())));
+                continue;
+            }
+
             API_Element element = {};
             API_ElementMemo memo = {};
             API_SubElement marker = {};
@@ -3646,9 +4131,7 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 ACAPI_DisposeElemMemoHdls (&marker.memo);
             });
 
-            GS::UniString errMessage;
             bool hasMarker = false;
-            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
             if (err == NoError) {
                 err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, false, &hasMarker);
             }
