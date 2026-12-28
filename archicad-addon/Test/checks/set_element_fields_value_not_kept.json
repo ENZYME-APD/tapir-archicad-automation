@@ -1,0 +1,349 @@
+{
+  "title": "SetElementFields compares what Archicad kept with the value asked for: a renovation filter ACAPI_Element_Change accepts on a Drawing but does not keep is a failure, not success",
+  "minTapir": "3.2.0",
+  "minArchicad": "29",
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": {
+        "windowType": "FloorPlan"
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${layout}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${master}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${ws1}"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "Layout Book before: the Layout Map root holds the Layout Book item, which holds the subsets",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorMapId": "LayoutBook"
+      },
+      "save": {
+        "bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.type",
+          "eq": "BookItem",
+          "name": "the Layout Book item"
+        }
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": {
+        "subsetsData": [
+          {
+            "name": "Tapir check drawing filter"
+          }
+        ]
+      },
+      "save": {
+        "subset": "navigatorItems[0].navigatorItemId.guid"
+      }
+    },
+    {
+      "id": "subset second in the Layout Book",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": {
+        "navigatorItemIdToMove": {
+          "guid": "${subset}"
+        },
+        "parentNavigatorItemId": {
+          "guid": "${bookRoot}"
+        },
+        "previousNavigatorItemId": {
+          "guid": "${bookFirst}"
+        }
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "source worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {
+        "worksheetsData": [
+          {
+            "name": "Tapir check drawing filter one",
+            "referenceId": "TCDF1"
+          }
+        ]
+      },
+      "save": {
+        "ws1Db": "databases[0].databaseId.guid",
+        "ws1": "databases[0].navigatorItemId.guid"
+      }
+    },
+    {
+      "id": "content in the worksheet",
+      "command": "CreatePolylines",
+      "params": {
+        "databaseId": {
+          "guid": "${ws1Db}"
+        },
+        "polylinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 2,
+                "y": 0
+              },
+              {
+                "x": 2,
+                "y": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error",
+          "exists": false,
+          "name": "no error item (its message, if any)"
+        },
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "layout in the subset",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check drawing filter layout",
+            "masterLayoutName": "Tapir check drawing filter master",
+            "parentNavigatorItemId": {
+              "guid": "${subset}"
+            },
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": {
+        "layoutDb": "databases[0].databaseId.guid"
+      }
+    },
+    {
+      "id": "the layout in the Layout Book",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": {
+        "navigatorMapId": "LayoutBook"
+      },
+      "save": {
+        "layout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid",
+          "eq": "${subset}",
+          "name": "the moved subset"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name",
+          "contains": "Tapir check drawing filter layout"
+        }
+      ]
+    },
+    {
+      "id": "master of the layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${layoutDb}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "master": "layoutSettings[0].masterNavigatorItemId.guid"
+      }
+    },
+    {
+      "id": "Drawing of the worksheet on the layout",
+      "command": "CreateDrawings",
+      "params": {
+        "drawingsData": [
+          {
+            "navigatorItemId": {
+              "guid": "${ws1}"
+            },
+            "layoutDatabaseId": {
+              "guid": "${layoutDb}"
+            },
+            "position": {
+              "x": 0.1,
+              "y": 0.08
+            },
+            "scale": 1,
+            "angle": 0
+          }
+        ]
+      },
+      "save": {
+        "dr": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the renovation filters",
+      "command": "GetRenovationFilters",
+      "creates": false,
+      "params": {},
+      "save": {
+        "filter": "renovationFilters[0].renovationFilterId.guid"
+      },
+      "expect": [
+        {
+          "path": "renovationFilters[0].renovationFilterId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "the drawing before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${dr}"
+            }
+          }
+        ],
+        "fields": [
+          "head.renovationFilterGuid"
+        ]
+      },
+      "save": {
+        "before": "elementFields[0].fields.head.renovationFilterGuid"
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.head.renovationFilterGuid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "a renovation filter Archicad does not keep on a Drawing",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${dr}"
+            },
+            "fields": {
+              "head.renovationFilterGuid": "${filter}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "a failure, not success"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "did not keep every value: head.renovationFilterGuid",
+          "name": "names the field Archicad did not keep"
+        }
+      ]
+    },
+    {
+      "id": "the drawing after, as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${dr}"
+            }
+          }
+        ],
+        "fields": [
+          "head.renovationFilterGuid"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.head.renovationFilterGuid",
+          "eq": "${before}",
+          "name": "the filter as before"
+        }
+      ]
+    }
+  ]
+}

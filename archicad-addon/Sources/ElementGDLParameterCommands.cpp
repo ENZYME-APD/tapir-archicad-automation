@@ -1772,9 +1772,15 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
                             // changes them and leaves the owner as it was (Archicad 30 INT), while
                             // ACAPI_Element_ChangeExt on the owner answers NoError and keeps nothing for an
                             // Elevation.
-                            GS::Array<API_Guid> markerGuids;
-                            markerGuids.Push (elemGuid);
-                            err = ACAPI_Element_ChangeParameters (markerGuids, &element, &memo, &mask);
+                            // ACAPI_Element_ChangeParameters skips an element the user cannot edit and
+                            // answers NoError, so that is looked at first: the message then names the reason.
+                            if (!DescribeElementEditRefusal (APIERR_GENERAL, element.header).IsEmpty ()) {
+                                err = APIERR_GENERAL;
+                            } else {
+                                GS::Array<API_Guid> markerGuids;
+                                markerGuids.Push (elemGuid);
+                                err = ACAPI_Element_ChangeParameters (markerGuids, &element, &memo, &mask);
+                            }
                         }
                         if (err != NoError) {
                             errMessage = GetElementChangeFailureMessage (err, element.header);

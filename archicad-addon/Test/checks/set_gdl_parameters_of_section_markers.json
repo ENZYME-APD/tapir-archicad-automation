@@ -375,6 +375,102 @@
       ]
     },
     {
+      "id": "lock the section marker",
+      "command": "LockElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the locked section marker is refused",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 47
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "element itself is locked",
+          "name": "names the lock"
+        }
+      ]
+    },
+    {
+      "id": "unlock the section marker",
+      "command": "UnlockElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the refused pen was not written",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 48,
+          "name": "AC_TextPen_1 is still 48"
+        }
+      ]
+    },
+    {
       "id": "the section keeps its markers and marker size",
       "command": "GetSectionsAndElevationsDetails",
       "creates": false,
