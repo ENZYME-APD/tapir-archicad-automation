@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-28T11:26:04Z",
+ "generatedAt": "2026-12-29T10:54:13Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,24 +428,24 @@
   }
  ],
  "totals": {
-  "commits": 1995,
-  "discordMessages": 13601,
-  "discordMembers": 778,
+  "commits": 2047,
+  "discordMessages": 13636,
+  "discordMembers": 780,
   "discordMembersChange": {
-   "diff": 69,
+   "diff": 71,
    "days": 30
   },
-  "participants": 677
+  "participants": 681
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 441,
-   "reports": 221,
-   "tests": 73,
+   "commits": 486,
+   "reports": 225,
+   "tests": 76,
    "since": "2026-10",
-   "releases": 10,
+   "releases": 11,
    "commands": {
     "built": {
      "count": 32,
@@ -456,9 +456,10 @@
      ]
     },
     "asked": {
-     "count": 1,
+     "count": 2,
      "areas": [
-      "elements"
+      "elements",
+      "script dialogs"
      ]
     }
    },
@@ -487,6 +488,7 @@
     "Place Symbols in Rooms",
     "Property Value Exporter",
     "Property Value Importer",
+    "Railing Auto-Fix",
     "Room Acoustics (RT60, C50, D50)",
     "Room Finishes Schedule",
     "Run Lengths",
@@ -507,9 +509,9 @@
     "addon",
     "website"
    ],
-   "assisted": 74,
+   "assisted": 75,
    "pulls": {
-    "count": 389,
+    "count": 412,
     "largest": [
      {
       "number": 4152,
@@ -535,7 +537,7 @@
    "reports": 316,
    "tests": 0,
    "since": "2026-11",
-   "releases": 7,
+   "releases": 8,
    "commands": {
     "asked": {
      "count": 11,
@@ -550,11 +552,11 @@
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 99,
-   "reports": 61,
-   "tests": 371,
+   "commits": 100,
+   "reports": 62,
+   "tests": 374,
    "since": "2026-05",
-   "releases": 16,
+   "releases": 17,
    "commands": {
     "built": {
      "count": 21,
@@ -565,6 +567,7 @@
     }
    },
    "scripts": [
+    "Hydraulic Balancing",
     "Pen Standard",
     "Room Heat Load (EN 12831-1)",
     "Template Alignment"
@@ -649,7 +652,7 @@
    "reports": 48,
    "tests": 1,
    "since": "2025-11",
-   "releases": 15,
+   "releases": 16,
    "commands": {
     "built": {
      "count": 63,
@@ -697,13 +700,55 @@
    "maintainerSince": "2026-12"
   },
   {
+   "name": "Ben Tristem",
+   "login": "BenTristem",
+   "commits": 144,
+   "reports": 35,
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 8,
+   "commands": {
+    "built": {
+     "count": 3,
+     "areas": [
+      "Archicad and the add-on",
+      "MEP"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "scripts"
+   ],
+   "assisted": 1,
+   "pulls": {
+    "count": 42,
+    "largest": [
+     {
+      "number": 2710,
+      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
+     },
+     {
+      "number": 1750,
+      "title": "SetMEPRoutingParameters: make route preference table changes stick"
+     },
+     {
+      "number": 2817,
+      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
+     }
+    ]
+   },
+   "role": "contributor"
+  },
+  {
    "name": "SzamosiMate",
    "login": "SzamosiMate",
    "commits": 169,
    "reports": 7,
    "tests": 0,
    "since": "2025-04",
-   "releases": 15,
+   "releases": 16,
    "commands": {
     "built": {
      "count": 4,
@@ -739,48 +784,6 @@
    },
    "role": "maintainer",
    "maintainerSince": "2026-11"
-  },
-  {
-   "name": "Ben Tristem",
-   "login": "BenTristem",
-   "commits": 141,
-   "reports": 32,
-   "tests": 0,
-   "since": "2026-10",
-   "releases": 7,
-   "commands": {
-    "built": {
-     "count": 3,
-     "areas": [
-      "Archicad and the add-on",
-      "MEP"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "tests",
-    "scripts"
-   ],
-   "assisted": 1,
-   "pulls": {
-    "count": 42,
-    "largest": [
-     {
-      "number": 2710,
-      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
-     },
-     {
-      "number": 1750,
-      "title": "SetMEPRoutingParameters: make route preference table changes stick"
-     },
-     {
-      "number": 2817,
-      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
-     }
-    ]
-   },
-   "role": "contributor"
   },
   {
    "name": "Cri5chan",
@@ -1054,6 +1057,86 @@
    "role": "contributor"
   },
   {
+   "name": "JBENEITEZ",
+   "login": "JBENEITEZ",
+   "commits": 20,
+   "reports": 17,
+   "tests": 0,
+   "since": "2025-01",
+   "releases": 6,
+   "scripts": [
+    "Assign Home Story",
+    "Daylight Factor Heatmap",
+    "Room Finishes from Zones",
+    "Zone Area Dashboard",
+    "Zones to Walls and Slabs"
+   ],
+   "parts": [
+    "automation",
+    "website"
+   ],
+   "assisted": 63,
+   "pulls": {
+    "count": 7,
+    "largest": [
+     {
+      "number": 2733,
+      "title": "Community page: a map of where people use Tapir"
+     },
+     {
+      "number": 2111,
+      "title": "Community growth chart, daily site data and the origin story"
+     },
+     {
+      "number": 2123,
+      "title": "Make the site readable by AI assistants: llms.txt, commands.json, Markdown pages"
+     }
+    ]
+   },
+   "role": "maintainer",
+   "maintainerSince": "2026-11"
+  },
+  {
+   "name": "ferencz-tamas",
+   "login": "ferencz-tamas",
+   "commits": 15,
+   "reports": 19,
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 3,
+   "commands": {
+    "built": {
+     "count": 2,
+     "areas": [
+      "elements"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 4,
+    "largest": [
+     {
+      "number": 4605,
+      "title": "Add GetStairSymbolParametersOfDefaults and SetStairSymbolParametersOfDefaults"
+     },
+     {
+      "number": 4609,
+      "title": "Follow-ups to the reviews of #4604, #4605 and #4606"
+     },
+     {
+      "number": 4606,
+      "title": "GetElementFields: read the fields of the element header"
+     }
+    ]
+   },
+   "role": "contributor"
+  },
+  {
    "name": "Kaushik",
    "login": "thekaushikls",
    "commits": 31,
@@ -1083,45 +1166,6 @@
    },
    "role": "maintainer",
    "maintainerSince": "2022-09"
-  },
-  {
-   "name": "JBENEITEZ",
-   "login": "JBENEITEZ",
-   "commits": 16,
-   "reports": 17,
-   "tests": 0,
-   "since": "2025-01",
-   "releases": 5,
-   "scripts": [
-    "Assign Home Story",
-    "Room Finishes from Zones",
-    "Zone Area Dashboard",
-    "Zones to Walls and Slabs"
-   ],
-   "parts": [
-    "automation",
-    "website"
-   ],
-   "assisted": 62,
-   "pulls": {
-    "count": 7,
-    "largest": [
-     {
-      "number": 2733,
-      "title": "Community page: a map of where people use Tapir"
-     },
-     {
-      "number": 2111,
-      "title": "Community growth chart, daily site data and the origin story"
-     },
-     {
-      "number": 2123,
-      "title": "Make the site readable by AI assistants: llms.txt, commands.json, Markdown pages"
-     }
-    ]
-   },
-   "role": "maintainer",
-   "maintainerSince": "2026-11"
   },
   {
    "name": "ooki-atsufumi",
@@ -1298,7 +1342,7 @@
    "reports": 9,
    "tests": 0,
    "since": "2026-11",
-   "releases": 2,
+   "releases": 3,
    "commands": {
     "asked": {
      "count": 3,
@@ -1391,16 +1435,6 @@
    "role": "contributor"
   },
   {
-   "name": "ferencz-tamas",
-   "login": "ferencz-tamas",
-   "commits": 2,
-   "reports": 12,
-   "tests": 0,
-   "since": "2026-11",
-   "releases": 2,
-   "role": "contributor"
-  },
-  {
    "name": "akunia",
    "commits": 13,
    "reports": 0,
@@ -1421,6 +1455,48 @@
     "addon"
    ],
    "assisted": 100,
+   "role": "contributor"
+  },
+  {
+   "name": "Barancsuk Ádám",
+   "login": "brncsk",
+   "commits": 12,
+   "reports": 1,
+   "tests": 0,
+   "since": "2026-09",
+   "releases": 5,
+   "commands": {
+    "built": {
+     "count": 2,
+     "areas": [
+      "IFC",
+      "projects"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "scripts"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 9,
+    "largest": [
+     {
+      "number": 3943,
+      "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+     },
+     {
+      "number": 672,
+      "title": "IFCFileOperation: save with a named export translator; add GetIFCExportTranslators"
+     },
+     {
+      "number": 3404,
+      "title": "GetGraphicOverrideRules, GetGraphicOverrideCombinations: run on Archicad 25 and 26"
+     }
+    ]
+   },
    "role": "contributor"
   },
   {
@@ -1493,8 +1569,8 @@
    "role": "contributor"
   },
   {
-   "name": "SHINYA-OZ",
-   "login": "shinya-oz",
+   "name": "gulatiishita99-wq",
+   "login": "gulatiishita99-wq",
    "commits": 5,
    "reports": 5,
    "tests": 0,
@@ -1503,45 +1579,13 @@
    "role": "contributor"
   },
   {
-   "name": "Barancsuk Ádám",
-   "login": "brncsk",
-   "commits": 8,
-   "reports": 1,
+   "name": "SHINYA-OZ",
+   "login": "shinya-oz",
+   "commits": 5,
+   "reports": 5,
    "tests": 0,
-   "since": "2026-09",
-   "releases": 4,
-   "commands": {
-    "built": {
-     "count": 2,
-     "areas": [
-      "IFC",
-      "projects"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "scripts",
-    "tests"
-   ],
-   "assisted": 100,
-   "pulls": {
-    "count": 8,
-    "largest": [
-     {
-      "number": 672,
-      "title": "IFCFileOperation: save with a named export translator; add GetIFCExportTranslators"
-     },
-     {
-      "number": 3404,
-      "title": "GetGraphicOverrideRules, GetGraphicOverrideCombinations: run on Archicad 25 and 26"
-     },
-     {
-      "number": 671,
-      "title": "Add SaveProjectAsArchive command"
-     }
-    ]
-   },
+   "since": "2026-12",
+   "releases": 1,
    "role": "contributor"
   },
   {
@@ -1601,7 +1645,7 @@
    "reports": 0,
    "tests": 0,
    "since": "2026-12",
-   "releases": 1,
+   "releases": 2,
    "scripts": [
     "Wall Cladding Auto-Place"
    ],
@@ -1672,50 +1716,32 @@
    "role": "contributor"
   },
   {
-   "name": "gulatiishita99-wq",
-   "login": "gulatiishita99-wq",
-   "commits": 4,
-   "reports": 4,
-   "tests": 0,
-   "since": "2026-12",
-   "role": "contributor"
-  },
-  {
    "name": "johnadamarchitect",
    "login": "johnadamarchitect",
    "commits": 4,
    "reports": 4,
    "tests": 0,
    "since": "2026-11",
-   "releases": 2,
+   "releases": 3,
    "role": "contributor"
   },
   {
-   "name": "leceta",
-   "login": "leceta",
-   "commits": 7,
-   "reports": 0,
+   "name": "tudorbalanoiu",
+   "login": "tudorbalanoiu",
+   "commits": 4,
+   "reports": 4,
    "tests": 0,
-   "since": "2022-10",
-   "releases": 3,
-   "parts": [
-    "automation"
-   ],
-   "pulls": {
-    "count": 3,
-    "largest": [
-     {
-      "number": 43,
-      "title": "Ported Two \"GetClassification\" methods"
-     },
-     {
-      "number": 98,
-      "title": "Alm/action for deploy to yak"
-     }
-    ]
+   "since": "2026-12",
+   "releases": 1,
+   "commands": {
+    "asked": {
+     "count": 1,
+     "areas": [
+      "elements"
+     ]
+    }
    },
-   "role": "maintainer",
-   "maintainerSince": "2022-12"
+   "role": "contributor"
   }
  ],
  "memberHistory": [
@@ -1926,6 +1952,10 @@
   {
    "date": "2026-12-28",
    "members": 778
+  },
+  {
+   "date": "2026-12-29",
+   "members": 780
   }
  ]
 }

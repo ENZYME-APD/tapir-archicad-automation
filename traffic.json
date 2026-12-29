@@ -2540,7 +2540,124 @@
      "visitors": 59
     }
    ]
+  },
+  {
+   "date": "2026-12-29",
+   "referrers": [
+    {
+     "site": "Google",
+     "views": 907,
+     "visitors": 631
+    },
+    {
+     "site": "github.com",
+     "views": 802,
+     "visitors": 531
+    },
+    {
+     "site": "archicad-api.com",
+     "views": 458,
+     "visitors": 330
+    },
+    {
+     "site": "chatgpt.com",
+     "views": 170,
+     "visitors": 118
+    },
+    {
+     "site": "youtube.com",
+     "views": 141,
+     "visitors": 87
+    },
+    {
+     "site": "pypi.org",
+     "views": 81,
+     "visitors": 62
+    },
+    {
+     "site": "Bing",
+     "views": 77,
+     "visitors": 62
+    },
+    {
+     "site": "yandex.ru",
+     "views": 35,
+     "visitors": 27
+    },
+    {
+     "site": "DuckDuckGo",
+     "views": 20,
+     "visitors": 14
+    },
+    {
+     "site": "glama.ai",
+     "views": 19,
+     "visitors": 9
+    }
+   ],
+   "paths": [
+    {
+     "path": "/",
+     "title": "Overview",
+     "views": 3787,
+     "visitors": 2376
+    },
+    {
+     "path": "/releases",
+     "title": "/releases",
+     "views": 2102,
+     "visitors": 1392
+    },
+    {
+     "path": "/releases/tag/3.0.0",
+     "title": "/releases/tag/3.0.0",
+     "views": 810,
+     "visitors": 623
+    },
+    {
+     "path": "/releases/tag/3.1.0",
+     "title": "/releases/tag/3.1.0",
+     "views": 588,
+     "visitors": 440
+    },
+    {
+     "path": "/tree/main/archicad-addon",
+     "title": "/tree/main/archicad-addon",
+     "views": 210,
+     "visitors": 154
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 175,
+     "visitors": 88
+    },
+    {
+     "path": "/issues",
+     "title": "/issues",
+     "views": 160,
+     "visitors": 78
+    },
+    {
+     "path": "/pulls",
+     "title": "/pulls",
+     "views": 125,
+     "visitors": 31
+    },
+    {
+     "path": "/tree/main",
+     "title": "/tree/main",
+     "views": 107,
+     "visitors": 65
+    },
+    {
+     "path": "/tree/main/archicad-addon/Installer",
+     "title": "/tree/main/archicad-addon/Installer",
+     "views": 83,
+     "visitors": 59
+    }
+   ]
   }
  ],
- "generatedAt": "2026-12-28T11:26:44Z"
+ "generatedAt": "2026-12-29T10:55:03Z"
 }
