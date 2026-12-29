@@ -21123,7 +21123,12 @@ GS::ObjectState CreateWallThicknessDimensionsCommand::Execute (const GS::ObjectS
                 continue;
             }
 
-            const Int32 wallInIndices[2] = {11, 21};
+            // Nodes 11 and 21 are the outer faces of the wall's core skins, 10 and 20 the wall's own
+            // faces; on a basic wall and a composite without a core skin they are the same (#4634).
+            GS::UniString measure ("Core");
+            data.Get ("measure", measure);
+            const bool measureTotal = (measure == "Total");
+            const Int32 wallInIndices[2] = {measureTotal ? 10 : 11, measureTotal ? 20 : 21};
             for (Int32 dimElemIndex = 0; dimElemIndex < element.dimension.nDimElem; ++dimElemIndex) {
                 API_DimElem& dimElem = (*memo.dimElems)[dimElemIndex];
 #ifdef ServerMainVers_2600
