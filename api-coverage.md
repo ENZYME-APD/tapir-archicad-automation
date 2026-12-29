@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 70 | 70 |  |  |  |  | 7 | 62 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1446 | 1445 |  |  |  | 1 | 10 | 371 |
 
-Archicad 25–30 DevKits; updated 2026-12-28 22:57 UTC.
+Archicad 25–30 DevKits; updated 2026-12-29 07:39 UTC.
 
 | | Status |
 |---|---|
@@ -1764,7 +1764,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::RemoveWiringType` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::SetVoltage` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modify` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#4635](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4635 "CreateWallThicknessDimensions: optional measure Core or Total for composite walls"), [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::ElementBase::Exists` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetAnchorPoint` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetBaseRotation` <sub>AC30</sub>
@@ -2446,7 +2446,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::SetPolygon` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::Transform` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
+- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4635](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4635 "CreateWallThicknessDimensions: optional measure Core or Total for composite walls"), [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI::Element::Opening::GetConnectedOpenings` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetCutElements` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetExtrusionParameters` <sub>AC29–30</sub>

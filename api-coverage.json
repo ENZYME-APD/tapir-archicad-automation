@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-28 22:57 UTC",
+ "generatedAt": "2026-12-29 07:39 UTC",
  "versions": [
   25,
   26,
@@ -25141,6 +25141,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4635,
+     "title": "CreateWallThicknessDimensions: optional measure Core or Total for composite walls"
+    },
+    {
      "number": 4632,
      "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
     },
@@ -37171,6 +37175,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4635,
+     "title": "CreateWallThicknessDimensions: optional measure Core or Total for composite walls"
+    },
     {
      "number": 4632,
      "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
