@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-29 07:39 UTC",
+ "generatedAt": "2026-12-29 20:27 UTC",
  "versions": [
   25,
   26,
@@ -5746,6 +5746,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4639,
+     "title": "GetDetailsOfElements: report a dual-use window placed with the Window tool as Generic, not CRWD"
+    },
+    {
      "number": 4632,
      "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
     }
@@ -7746,7 +7750,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4639,
+     "title": "GetDetailsOfElements: report a dual-use window placed with the Window tool as Generic, not CRWD"
+    }
+   ],
    "issues": []
   },
   {
