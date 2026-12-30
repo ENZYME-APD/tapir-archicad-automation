@@ -1211,6 +1211,28 @@ def archicad_pids(exe: str) -> set[int]:
     return {pid for pid, path in processes().items() if path.lower() == target}
 
 
+RECOVERY_SECONDS = 120  # an Archicad writes its AutoSave folder's marker this soon after its start
+
+
+def autosave_in_use(folder: Path) -> bool:
+    """A running Archicad keeps @Lock.T in its AutoSave folder open and shares it with nobody (seen on Windows);
+    after a crash the file is free. Where it can be opened anyway, the folder counts as left behind."""
+    try:
+        with open(folder / "@Lock.T", "rb"):
+            return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def autosave_of(folder: Path, starts: list[float]) -> bool:
+    """Whether an Archicad started at one of these times wrote this AutoSave folder: its marker is as old."""
+    marker = folder / "Archicad.TMP"
+    written = (marker if marker.exists() else folder).stat().st_mtime
+    return any(0 <= written - start <= RECOVERY_SECONDS for start in starts)
+
+
 def autosave_folders(ac: dict) -> list[Path]:
     """This Archicad version's AutoSave folders that hold files: unsaved work from a crash, or from an
     Archicad closed by force. Archicad empties its own on a normal quit, also after "Don't Save". Started
@@ -1218,7 +1240,9 @@ def autosave_folders(ac: dict) -> list[Path]:
     project, and declining deletes it for good. The folders are AutoSave-<version>, -1, -2 ... (one per
     open Archicad) in the user's Graphisoft folder unless Options > Work Environment > Data Safety moved
     them: then "autoSaveFolder" in the Archicad's configuration names where. Archicad 30 on Windows names
-    them AutoSave-Archicad-<version>, -1, -2 ... instead (#3850), so both forms count."""
+    them AutoSave-Archicad-<version>, -1, -2 ... instead (#3850), so both forms count. The languages of a
+    version share these folders, so one that a running Archicad uses is left out: an open Archicad 30 GER
+    has not crashed, and does not keep Archicad 30 INT from being tested."""
     version = re.escape(str(ac["version"]))
     named = re.compile(rf"autosave-(archicad-)?{version}(-\d+)?", re.IGNORECASE)
     places = ac.get("autoSaveFolder") or [str(Path.home() / "Graphisoft")]
@@ -1228,7 +1252,7 @@ def autosave_folders(ac: dict) -> list[Path]:
         try:
             candidates = [place] if named.fullmatch(place.name) else sorted(place.iterdir()) if place.is_dir() else []
             found += [c for c in candidates if c.is_dir() and named.fullmatch(c.name)
-                      and any(f.is_file() for f in c.rglob("*"))]
+                      and any(f.is_file() for f in c.rglob("*")) and not autosave_in_use(c)]
         except OSError:
             continue
     return found
@@ -1330,7 +1354,8 @@ class Installation:
         self.keep = host.kept_original(self.addon, ac_id(ac)) if self.addon else None
         self.addon_list = addon_list if addon_list or self.addon else host.addon_list(ac)
         self.before: set[int] = set()  # Archicads running before the test started its own
-        self.no_autosave = False  # install found no AutoSave folder: any there after the test is the test's own
+        self.no_autosave = False  # install found no AutoSave folder left behind
+        self.launched: list[float] = []  # when the test's Archicads were started: tells their AutoSave folders
 
     def install(self, build: Path) -> None:
         if archicad_running(self.ac["archicadExe"]):
@@ -1383,8 +1408,9 @@ class Installation:
     def put_away_autosave(self) -> list[Path]:
         """Moves the AutoSave folders the test's own Archicad left (closed by force, or crashed) to the
         runner's folder, so the next start is not asked to recover the test's empty project. Only after a
-        test whose install found none, and only while no Archicad of this version runs: then no other
-        Archicad can have written them. Moved, not deleted; the last five are kept."""
+        test whose install found none, only while this Archicad does not run, and only a folder whose marker was
+        written just after the test started it: the same version in another language, opened and crashed
+        during the test, writes beside it. Moved, not deleted; the last five are kept."""
         if not getattr(self, "no_autosave", False) or archicad_running(self.ac["archicadExe"]):
             return []
         keep = host.state_dir() / "autosave-of-tests"
@@ -1392,6 +1418,8 @@ class Installation:
         for folder in autosave_folders(self.ac):
             dest = keep / f"{time.strftime('%Y%m%d-%H%M%S')}-{folder.name}"
             try:
+                if not autosave_of(folder, self.launched):
+                    continue
                 keep.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(folder), str(dest))
             except OSError:
@@ -1448,6 +1476,7 @@ class Installation:
     def start(self, control: Control = NO_CONTROL, close_dialogs: bool = False) -> Tapir:
         """close_dialogs: for a test, never for a try by hand, where the tester answers them."""
         self.before = archicad_pids(self.ac["archicadExe"])
+        self.launched.append(time.time())
         self.launch()
         found: dict = {}
 
