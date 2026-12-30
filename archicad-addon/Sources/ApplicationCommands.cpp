@@ -3635,7 +3635,7 @@ GS::ObjectState GetPolygonFromUserCommand::Execute (const GS::ObjectState& param
 // ---------------------------------------------------------------------------
 
 GetMagicWandSettingsCommand::GetMagicWandSettingsCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -3650,15 +3650,7 @@ GS::Optional<GS::UniString> GetMagicWandSettingsCommand::GetRawResponseSchema ()
         "type": "object",
         "properties": {
             "curveApproximation": {
-                "type": "string",
-                "enum": [
-                    "SegmentsAlongArcs",
-                    "SegmentsAlongCircles",
-                    "DeviationFromCurves",
-                    "SegmentLength",
-                    "Unknown"
-                ],
-                "description": "How the Magic Wand approximates curves with straight segments: a fixed number of segments along arcs or along full circles (segmentCount), segments that deviate from the curve by at most maxDeviation, or segments of segmentLength. Unknown for a mode this version of Tapir does not know."
+                "$ref": "#/CurveApproximation"
             },
             "segmentCount": {
                 "type": "integer",
@@ -3673,13 +3665,7 @@ GS::Optional<GS::UniString> GetMagicWandSettingsCommand::GetRawResponseSchema ()
                 "description": "The length of the segments, in meters, used by SegmentLength."
             },
             "traceMethod": {
-                "type": "string",
-                "enum": [
-                    "Linear",
-                    "BestMatch",
-                    "Unknown"
-                ],
-                "description": "How curves are traced: Linear traces them with straight segments as set above, BestMatch with the curves that match them best. Unknown for a method this version of Tapir does not know."
+                "$ref": "#/TraceMethod"
             }
         },
         "additionalProperties": false,

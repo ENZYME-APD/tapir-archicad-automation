@@ -383,6 +383,22 @@
             "$ref": "#/ElementComponentsOrError"
         }
     },
+    "TrimmedByItem": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "trimType": {
+                "$ref": "#/TrimType"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "trimType"
+        ]
+    },
     "ElementTrims": {
         "type": "object",
         "description": "The trims of one element: the roofs and shells trimming it, and the elements it trims.",
@@ -391,17 +407,7 @@
                 "type": "array",
                 "description": "The roofs and shells trimming this element, with the trim type.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "trimType": {
-                            "$ref": "#/TrimType"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [ "elementId", "trimType" ]
+                    "$ref": "#/TrimmedByItem"
                 }
             },
             "trims": {
@@ -8471,19 +8477,80 @@
             "arcAngle"
         ]
     },
+    "SnapPoint": {
+        "type": "object",
+        "properties": {
+            "coordinate": {
+                "$ref": "#/Coordinate3D"
+            },
+            "neigId": {
+                "type": "integer",
+                "description": "Which kind of point of the element the hotspot is, as the DevKit's API_NeigID enumerator value of its neig (for example the begin or end point of a Wall's reference line, or a vertex of a Slab's polygon)."
+            },
+            "inIndex": {
+                "type": "integer",
+                "description": "Subindex of the point within its kind (API_Neig inIndex), for example the vertex index in the element's polygon."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "coordinate",
+            "neigId",
+            "inIndex"
+        ]
+    },
+    "SnapPointsOfElements": {
+        "type": "object",
+        "properties": {
+            "snapPoints": {
+                "type": "array",
+                "description": "The snap points (hotspots) of the element: the points Archicad snaps to and dimensions attach to, in world coordinates (meters, absolute Z). Empty when the element has none.",
+                "items": {
+                    "$ref": "#/SnapPoint"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "snapPoints"
+        ]
+    },
+    "CurveApproximation": {
+        "type": "string",
+        "enum": [
+            "SegmentsAlongArcs",
+            "SegmentsAlongCircles",
+            "DeviationFromCurves",
+            "SegmentLength",
+            "Unknown"
+        ],
+        "description": "How the Magic Wand approximates curves with straight segments: a fixed number of segments along arcs or along full circles (segmentCount), segments that deviate from the curve by at most maxDeviation, or segments of segmentLength. Unknown for a mode this version of Tapir does not know."
+    },
+    "TraceMethod": {
+        "type": "string",
+        "enum": [
+            "Linear",
+            "BestMatch",
+            "Unknown"
+        ],
+        "description": "How curves are traced: Linear traces them with straight segments as set above, BestMatch with the curves that match them best. Unknown for a method this version of Tapir does not know."
+    },
+    "Base": {
+        "type": "string",
+        "description": "What the cursor snaps to before include and exclude are applied: All = everything, None = nothing, Edges = only the lines and edges of the elements, Nodes = only their points (end points, vertices, hotspots). Default: None when include is given, otherwise All.",
+        "enum": [
+            "All",
+            "None",
+            "Edges",
+            "Nodes"
+        ]
+    },
     "SnapFilter": {
         "type": "object",
         "description": "Which points and lines of the elements the cursor snaps to while the designer clicks (Archicad's neig filter). Without it, the cursor snaps as usual.",
         "properties": {
             "base": {
-                "type": "string",
-                "description": "What the cursor snaps to before include and exclude are applied: All = everything, None = nothing, Edges = only the lines and edges of the elements, Nodes = only their points (end points, vertices, hotspots). Default: None when include is given, otherwise All.",
-                "enum": [
-                    "All",
-                    "None",
-                    "Edges",
-                    "Nodes"
-                ]
+                "$ref": "#/Base"
             },
             "include": {
                 "type": "array",
@@ -12068,6 +12135,14 @@
             "polygon"
         ]
     },
+    "WallThicknessMeasure": {
+        "type": "string",
+        "enum": [
+            "Core",
+            "Total"
+        ],
+        "description": "The thickness the dimension measures. Core: from the outer face of the outermost core skin to the inner face of the innermost core skin of a composite wall, the skins between them included. Total: from one face of the wall to the other, every skin included. On a basic wall and on a composite without a core skin both measure the whole wall. This chooses the witness points only; layeredElementDimensions is the Dimension Settings' automatic dimensioning of layered elements, a separate setting."
+    },
     "WallThicknessDimensionCreationData": {
         "type": "object",
         "properties": {
@@ -12188,12 +12263,8 @@
                 "$ref": "#/Coordinate2D"
             },
             "measure": {
-                "type": "string",
-                "enum": [
-                    "Core",
-                    "Total"
-                ],
-                "description": "Optional thickness the dimension measures. Core (the default): from the outer face of the outermost core skin to the inner face of the innermost core skin of a composite wall, the skins between them included. Total: from one face of the wall to the other, every skin included. On a basic wall and on a composite without a core skin both measure the whole wall. This chooses the witness points only; layeredElementDimensions is the Dimension Settings' automatic dimensioning of layered elements, a separate setting."
+                "$ref": "#/WallThicknessMeasure",
+                "description": "Defaults to Core."
             }
         },
         "additionalProperties": false,
@@ -12272,6 +12343,54 @@
             "operatorId"
         ]
     },
+    "SolidLinksWithTheGivenOperatorItem": {
+        "type": "object",
+        "properties": {
+            "targetId": {
+                "$ref": "#/ElementId"
+            },
+            "operation": {
+                "$ref": "#/SolidOperationType"
+            },
+            "linkFlags": {
+                "$ref": "#/SolidLinkFlags"
+            },
+            "linkTime": {
+                "type": "string",
+                "description": "When the solid link was made, as a date and time string formatted like the times of revision issues. Omitted when Archicad does not report it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "targetId",
+            "operation",
+            "linkFlags"
+        ]
+    },
+    "SolidLinksWithTheGivenTargetItem": {
+        "type": "object",
+        "properties": {
+            "operatorId": {
+                "$ref": "#/ElementId"
+            },
+            "operation": {
+                "$ref": "#/SolidOperationType"
+            },
+            "linkFlags": {
+                "$ref": "#/SolidLinkFlags"
+            },
+            "linkTime": {
+                "type": "string",
+                "description": "When the solid link was made, as a date and time string formatted like the times of revision issues. Omitted when Archicad does not report it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "operatorId",
+            "operation",
+            "linkFlags"
+        ]
+    },
     "SolidLinksOfElement": {
         "type": "object",
         "properties": {
@@ -12279,56 +12398,14 @@
                 "type": "array",
                 "description": "Links where the given element is the target (being cut or modified).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "operatorId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "operation": {
-                            "$ref": "#/SolidOperationType"
-                        },
-                        "linkFlags": {
-                            "$ref": "#/SolidLinkFlags"
-                        },
-                        "linkTime": {
-                            "type": "string",
-                            "description": "When the solid link was made, as a date and time string formatted like the times of revision issues. Omitted when Archicad does not report it."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "operatorId",
-                        "operation",
-                        "linkFlags"
-                    ]
+                    "$ref": "#/SolidLinksWithTheGivenTargetItem"
                 }
             },
             "solidLinksWithTheGivenOperator": {
                 "type": "array",
                 "description": "Links where the given element is the operator (performing the cut).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "targetId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "operation": {
-                            "$ref": "#/SolidOperationType"
-                        },
-                        "linkFlags": {
-                            "$ref": "#/SolidLinkFlags"
-                        },
-                        "linkTime": {
-                            "type": "string",
-                            "description": "When the solid link was made, as a date and time string formatted like the times of revision issues. Omitted when Archicad does not report it."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "targetId",
-                        "operation",
-                        "linkFlags"
-                    ]
+                    "$ref": "#/SolidLinksWithTheGivenOperatorItem"
                 }
             }
         },
@@ -16961,6 +17038,32 @@
             "vertices"
         ]
     },
+    "Collision": {
+        "type": "object",
+        "properties": {
+            "elementId1": {
+                "$ref": "#/ElementId"
+            },
+            "elementId2": {
+                "$ref": "#/ElementId"
+            },
+            "hasBodyCollision": {
+                "type": "boolean",
+                "description": "True when the bodies of the two elements collide."
+            },
+            "hasClearenceCollision": {
+                "type": "boolean",
+                "description": "True when Archicad reports a clearance collision: one element is in the free space required around the other. The name is spelled as in the Archicad API."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId1",
+            "elementId2",
+            "hasBodyCollision",
+            "hasClearenceCollision"
+        ]
+    },
     "CollisionCheckSettings": {
         "type": "object",
         "properties": {
@@ -17816,6 +17919,42 @@
             }
         ],
         "description": "A marker parameter update selected by name or index."
+    },
+    "OpeningsWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "basePoint": {
+                "$ref": "#/Coordinate3D",
+                "description": "New base point of the opening: its bottom left corner in world space, the same point CreateOpenings takes."
+            },
+            "width": {
+                "type": "number",
+                "minimum": 0.0,
+                "not": {
+                    "enum": [
+                        0.0
+                    ]
+                },
+                "description": "New width of the opening."
+            },
+            "height": {
+                "type": "number",
+                "minimum": 0.0,
+                "not": {
+                    "enum": [
+                        0.0
+                    ]
+                },
+                "description": "New height of the opening. The bottom edge stays where it is, the opening grows or shrinks upwards."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
     },
     "OpeningModificationData": {
         "type": "object",
@@ -18761,21 +18900,24 @@
         ],
         "description": "Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same."
     },
+    "OpeningRelations": {
+        "type": "object",
+        "properties": {
+            "fromRoom": {
+                "$ref": "#/ElementId"
+            },
+            "toRoom": {
+                "$ref": "#/ElementId"
+            }
+        },
+        "additionalProperties": false
+    },
     "OpeningRelationsOfElement": {
         "type": "object",
         "description": "Relations of a curtain wall panel, skylight, window or door: the zones on the two sides of the opening.",
         "properties": {
             "openingRelations": {
-                "type": "object",
-                "properties": {
-                    "fromRoom": {
-                        "$ref": "#/ElementId"
-                    },
-                    "toRoom": {
-                        "$ref": "#/ElementId"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/OpeningRelations"
             }
         },
         "additionalProperties": false,
@@ -18783,21 +18925,24 @@
             "openingRelations"
         ]
     },
+    "RoofOrShellRelations": {
+        "type": "object",
+        "properties": {
+            "connectedRooms": {
+                "$ref": "#/Elements"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "connectedRooms"
+        ]
+    },
     "RoofOrShellRelationsOfElement": {
         "type": "object",
         "description": "Relations of a roof or shell: the connected zones.",
         "properties": {
             "roofOrShellRelations": {
-                "type": "object",
-                "properties": {
-                    "connectedRooms": {
-                        "$ref": "#/Elements"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "connectedRooms"
-                ]
+                "$ref": "#/RoofOrShellRelations"
             }
         },
         "additionalProperties": false,
@@ -22097,6 +22242,30 @@
             "holes"
         ]
     },
+    "Coordinates": {
+        "type": "object",
+        "description": "3D coordinate.",
+        "properties": {
+            "x": {
+                "type": "number",
+                "description": "X value of the coordinate."
+            },
+            "y": {
+                "type": "number",
+                "description": "Y value of the coordinate."
+            },
+            "z": {
+                "type": "number",
+                "description": "Z value of the coordinate."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "x",
+            "y",
+            "z"
+        ]
+    },
     "ColumnCreationData": {
         "type": "object",
         "description": "The parameters of the new Column.",
@@ -22118,28 +22287,7 @@
                 "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
             },
             "coordinates": {
-                "type": "object",
-                "description": "3D coordinate.",
-                "properties": {
-                    "x": {
-                        "type": "number",
-                        "description": "X value of the coordinate."
-                    },
-                    "y": {
-                        "type": "number",
-                        "description": "Y value of the coordinate."
-                    },
-                    "z": {
-                        "type": "number",
-                        "description": "Z value of the coordinate."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "x",
-                    "y",
-                    "z"
-                ]
+                "$ref": "#/Coordinates"
             },
             "height": {
                 "type": "number",
@@ -23756,6 +23904,149 @@
         "required": [
             "ownerId",
             "anchorPosition"
+        ]
+    },
+    "SkylightsWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "anchorPosition": {
+                "$ref": "#/Coordinate2D",
+                "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point. CreateSkylights puts it on the plane of a multi-plane roof whose outline holds this point (API_SkylightType::vertexID); moving it onto another plane with ModifySkylights has not been verified."
+            },
+            "anchorPoint": {
+                "$ref": "#/SkylightAnchorPoint"
+            },
+            "fixMode": {
+                "$ref": "#/SkylightFixMode"
+            },
+            "width": {
+                "type": "number",
+                "minimum": 0.0,
+                "not": {
+                    "enum": [
+                        0.0
+                    ]
+                }
+            },
+            "height": {
+                "type": "number",
+                "minimum": 0.0,
+                "not": {
+                    "enum": [
+                        0.0
+                    ]
+                }
+            },
+            "azimuthAngle": {
+                "type": "number",
+                "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad takes it from the slope of the owner and keeps no other (a new skylight is deleted again, a modified one put back)."
+            },
+            "elevationAngle": {
+                "type": "number",
+                "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell."
+            },
+            "reflected": {
+                "type": "boolean",
+                "description": "Mirror the skylight (API_OpeningBaseType::reflected)."
+            },
+            "oSide": {
+                "type": "boolean",
+                "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)."
+            },
+            "refSide": {
+                "type": "boolean",
+                "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)."
+            },
+            "displayOption": {
+                "$ref": "#/DisplayOption",
+                "description": "Floor Plan Display of the skylight. CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad puts CutOnly for OutLinesOnly and CutAll on a skylight (a new skylight is deleted again, a modified one put back)."
+            },
+            "pen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255,
+                "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true."
+            },
+            "lineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true."
+            },
+            "cutLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "Line type of the cut lines of the skylight."
+            },
+            "sectionFillId": {
+                "$ref": "#/AttributeId",
+                "description": "Fill of the section of the skylight; used unless useObjectSectionAttributes is true."
+            },
+            "sectionFillPen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "Foreground pen of the fill of the section of the skylight."
+            },
+            "sectionFillBackgroundPen": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 255,
+                "description": "Background pen of the fill of the section of the skylight; 0 makes the background transparent and -1 gives it the window background color."
+            },
+            "sectionContourPen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+            },
+            "aboveViewLinePen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255,
+                "description": "Pen of the overhead lines."
+            },
+            "aboveViewLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "Line type of the overhead lines."
+            },
+            "belowViewLinePen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255,
+                "description": "Pen of the uncut lines of the skylight."
+            },
+            "belowViewLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "Line type of the uncut lines."
+            },
+            "surfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "Surface of the skylight (API_OpeningBaseType::mat); used unless useObjectMaterials is true."
+            },
+            "useObjectPens": {
+                "type": "boolean",
+                "description": "Use the pens defined in the library part instead of 'pen'."
+            },
+            "useObjectLineTypes": {
+                "type": "boolean",
+                "description": "Use the line types defined in the library part instead of 'lineTypeId'."
+            },
+            "useObjectMaterials": {
+                "type": "boolean",
+                "description": "Use the surfaces defined in the library part instead of 'surfaceId'."
+            },
+            "useObjectSectionAttributes": {
+                "type": "boolean",
+                "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens."
+            },
+            "wallCutUsing": {
+                "type": "boolean",
+                "description": "Whether the skylight inherits the gables of its owner (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Written on its own, first, and read back: Archicad keeps no new value, so an item that changes it fails, naming it, and the skylight is put back as it was (see the limits page)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
         ]
     },
     "SkylightDetails": {
@@ -28761,23 +29052,82 @@
         },
         "additionalProperties": false
     },
+    "EdgeOverride": {
+        "type": "object",
+        "properties": {
+            "vertexIds": {
+                "type": "array",
+                "items": {
+                    "type": "integer"
+                },
+                "minItems": 2,
+                "maxItems": 2
+            },
+            "hidden": {
+                "type": "boolean",
+                "description": "Hide this edge's line entirely."
+            },
+            "smooth": {
+                "type": "boolean",
+                "description": "Shade the two adjacent faces smoothly across this edge instead of as a hard crease - the 'aide a la courbe' rounded-look hint. Does not change actual geometry."
+            },
+            "silhouetteOnly": {
+                "type": "boolean",
+                "description": "Show this edge's line only where it forms a silhouette/contour from the current viewpoint."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "vertexIds"
+        ]
+    },
+    "WireEdge": {
+        "type": "object",
+        "properties": {
+            "vertexIds": {
+                "type": "array",
+                "items": {
+                    "type": "integer"
+                },
+                "minItems": 2,
+                "maxItems": 2
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "vertexIds"
+        ]
+    },
+    "BodyType": {
+        "type": "string",
+        "description": "Whether the body is a closed solid or an open surface shell. Reported accurately on Get; on Create/Modify this is set on the element but a confirmed Archicad SDK bug means it may not take effect (bodyType has been observed always coming back Solid regardless of what was requested - see edgeOverrides' note).",
+        "enum": [
+            "Solid",
+            "Surface"
+        ]
+    },
+    "EdgeDefault": {
+        "type": "string",
+        "description": "Default display status for every edge that has no entry in edgeOverrides. Reported accurately on Get. On Create/Modify it takes effect from Archicad 29 on, where it is applied to every edge of the element with ACAPI_Element_ChangeMorphEdgeType right after the element is created or changed (e.g. 'HardHidden' hides all edges of a triangulated body). The Morph's layer must be shown and unlocked: on a hidden or locked layer CreateMorphs creates no Morph and returns an error. On Archicad 28 and earlier it is set on the element but does not take effect due to the same confirmed Archicad SDK bug as edgeOverrides (element.morph.edgeType is silently discarded by ACAPI_Element_Create/Change).",
+        "enum": [
+            "HardVisible",
+            "HardHidden",
+            "SoftHidden"
+        ]
+    },
     "MorphBody": {
         "description": "A Morph's full body geometry: an indexed vertex list plus one entry per face (polygon). Shared shape between GetDetailsOfElements' output and CreateMorphs/ModifyMorphs' input - what Get reports is what Create/Modify accept back. There is no fillet/chamfer operation in the Archicad API - a caller wanting rounded geometry must supply the already-tessellated facets here; edgeOverrides only controls how an existing straight edge is DISPLAYED (hidden/visible/smooth-shaded), not its shape.",
         "type": "object",
         "properties": {
             "bodyType": {
-                "type": "string",
-                "description": "Whether the body is a closed solid or an open surface shell. Reported accurately on Get; on Create/Modify this is set on the element but a confirmed Archicad SDK bug means it may not take effect (bodyType has been observed always coming back Solid regardless of what was requested - see edgeOverrides' note).",
-                "enum": ["Solid", "Surface"]
+                "$ref": "#/BodyType"
             },
             "isClosed": {
                 "type": "boolean",
                 "description": "READ-ONLY, Get output only (ignored if sent to Create/Modify). Geometrically computed from the body's edges: true if every edge in the body has exactly two adjacent faces (a watertight/manifold volume), false if any edge borders only one face (an open shell / has holes or gaps). Distinct from bodyType, which is the caller's declared INTENT (Solid vs Surface) rather than the actual computed geometry - a body can be declared bodyType 'Solid' yet still be geometrically open if a face is missing."
             },
             "edgeDefault": {
-                "type": "string",
-                "description": "Default display status for every edge that has no entry in edgeOverrides. Reported accurately on Get. On Create/Modify it takes effect from Archicad 29 on, where it is applied to every edge of the element with ACAPI_Element_ChangeMorphEdgeType right after the element is created or changed (e.g. 'HardHidden' hides all edges of a triangulated body). The Morph's layer must be shown and unlocked: on a hidden or locked layer CreateMorphs creates no Morph and returns an error. On Archicad 28 and earlier it is set on the element but does not take effect due to the same confirmed Archicad SDK bug as edgeOverrides (element.morph.edgeType is silently discarded by ACAPI_Element_Create/Change).",
-                "enum": ["HardVisible", "HardHidden", "SoftHidden"]
+                "$ref": "#/EdgeDefault"
             },
             "vertices": {
                 "type": "array",
@@ -28798,54 +29148,14 @@
                 "type": "array",
                 "description": "Standalone edges that belong to no face at all (e.g. a bare rectangle outline, or a pyramid with a filled base but wireframe-only sides - set \"filled\": false on a polygons entry for a whole closed loop like that instead, this is for individual edges not already covered by any polygon loop). Reported accurately by GetDetailsOfElements (every edge with zero adjacent faces); accepted back by CreateMorphs/ModifyMorphs. Identifies an edge by the (unordered) pair of vertex indices it connects - reuses whatever edge already exists between those two vertices if the polygons above happen to share it.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "vertexIds": {
-                            "type": "array",
-                            "items": {
-                                "type": "integer"
-                            },
-                            "minItems": 2,
-                            "maxItems": 2
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "vertexIds"
-                    ]
+                    "$ref": "#/WireEdge"
                 }
             },
             "edgeOverrides": {
                 "type": "array",
                 "description": "READ-ONLY in practice: reported accurately by GetDetailsOfElements (reflecting whatever Archicad itself currently has), but CreateMorphs/ModifyMorphs silently ignore this field on input - per-edge display status cannot be set by an add-on due to a confirmed, still-unresolved Archicad SDK bug (element.morph.edgeType/bodyType are silently discarded by ACAPI_Element_Create/Change; see the GRAPHISOFT community forum thread 'Help with setting morph's hidden edges in the API'). To hide or smooth ALL edges of a Morph use edgeDefault, which does take effect from Archicad 29 on. Sparse when present - only edges whose display status differs from edgeDefault get an entry. Identifies an edge by the (unordered) pair of vertex indices it connects.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "vertexIds": {
-                            "type": "array",
-                            "items": {
-                                "type": "integer"
-                            },
-                            "minItems": 2,
-                            "maxItems": 2
-                        },
-                        "hidden": {
-                            "type": "boolean",
-                            "description": "Hide this edge's line entirely."
-                        },
-                        "smooth": {
-                            "type": "boolean",
-                            "description": "Shade the two adjacent faces smoothly across this edge instead of as a hard crease - the 'aide a la courbe' rounded-look hint. Does not change actual geometry."
-                        },
-                        "silhouetteOnly": {
-                            "type": "boolean",
-                            "description": "Show this edge's line only where it forms a silhouette/contour from the current viewpoint."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "vertexIds"
-                    ]
+                    "$ref": "#/EdgeOverride"
                 }
             }
         },
@@ -34067,6 +34377,51 @@
             }
         ]
     },
+    "Details": {
+        "type": "object",
+        "description": "Details of an element.",
+        "properties": {
+            "id": {
+                "type": "string",
+                "description": "The Element ID (the ID field of the element's Settings dialog, shown in schedules and labels). The same string GetDetailsOfElements returns as id."
+            },
+            "floorIndex": {
+                "type": "number"
+            },
+            "keepPosition": {
+                "type": "boolean",
+                "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it. A Railing is read back on its new home story after the change, and when Archicad did not keep it there at that height, the item fails and the railing is put back on its old story."
+            },
+            "layerIndex": {
+                "type": "number"
+            },
+            "drawIndex": {
+                "type": "number",
+                "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element. A level Archicad does not keep (below 7 or below the host for a door, window or skylight; an Opening (Opening tool) element cannot be moved) is an error that names the level the element stayed on; the other details given are applied."
+            },
+            "typeSpecificDetails": {
+                "$ref": "#/TypeSpecificSettings"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "ElementsWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "details": {
+                "$ref": "#/Details"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "details"
+        ]
+    },
     "ElementDetailsField": {
         "type": "string",
         "description": "A field of the details of an element.",
@@ -36027,46 +36382,49 @@
             "description": "The name of a favorite."
         }
     },
+    "ZoneBoundary": {
+        "type": "object",
+        "properties": {
+            "connectedElementId": {
+                "$ref": "#/ElementId",
+                "description": "The unique identifier of the connected element."
+            },
+            "isExternal": {
+                "type": "boolean",
+                "description": "True if the boundary is an external one."
+            },
+            "neighbouringZoneElementId": {
+                "$ref": "#/ElementId",
+                "description": "Returns the unique identifier of the other Zone the element connects to if the boundary is internal. Please note that this boundary does not represent the boundary of the element with the other Zone."
+            },
+            "area": {
+                "type": "number",
+                "description": "The area of the polygon of the boundary."
+            },
+            "polygonOutline": {
+                "type": "array",
+                "description": "The outline polygon of the boundary.",
+                "items": {
+                    "$ref": "#/Coordinate3D"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "connectedElementId",
+            "isExternal",
+            "neighbouringZoneElementId",
+            "area",
+            "polygonOutline"
+        ]
+    },
     "ZoneBoundariesWrapper": {
         "type": "object",
         "properties": {
             "zoneBoundaries": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "connectedElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The unique identifier of the connected element."
-                        },
-                        "isExternal": {
-                            "type": "boolean",
-                            "description": "True if the boundary is an external one."
-                        },
-                        "neighbouringZoneElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "Returns the unique identifier of the other Zone the element connects to if the boundary is internal. Please note that this boundary does not represent the boundary of the element with the other Zone."
-                        },
-                        "area": {
-                            "type": "number",
-                            "description": "The area of the polygon of the boundary."
-                        },
-                        "polygonOutline": {
-                            "type": "array",
-                            "description": "The outline polygon of the boundary.",
-                            "items": {
-                                "$ref": "#/Coordinate3D"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "connectedElementId",
-                        "isExternal",
-                        "neighbouringZoneElementId",
-                        "area",
-                        "polygonOutline"
-                    ]
+                    "$ref": "#/ZoneBoundary"
                 }
             }
         },
@@ -46804,6 +47162,17 @@
             "StructureOnly"
         ]
     },
+    "FloorPlanPolygon": {
+        "type": "object",
+        "properties": {
+            "coordinates": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            }
+        }
+    },
     "DetailsOfElement": {
         "type": "object",
         "description": "Details of an element. When the optional fields filter is given in the input, only the requested fields are present; the required list below applies to unfiltered requests.",
@@ -46839,15 +47208,7 @@
                 "type": "array",
                 "description": "Cut-fill polygons as drawn on the floor plan (wall joins resolved by ArchiCAD). Only collected for construction element types whose floor plan symbol comes from a real cut through the element - walls, columns, beams and their segments, slabs, roofs, shells, meshes, morphs, curtain walls and their segments/panels/frames, stairs and their risers/treads/structures. Absent for every other type, when the element has no cut fill, or when the floor plan database is not accessible.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "coordinates": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            }
-                        }
-                    }
+                    "$ref": "#/FloorPlanPolygon"
                 }
             },
             "infoString": {
@@ -47134,6 +47495,196 @@
             "isConnected"
         ]
     },
+    "MoveVector": {
+        "type": "object",
+        "description": "Move vector of a 3D point.",
+        "properties": {
+            "x": {
+                "type": "number",
+                "description": "X value of the vector."
+            },
+            "y": {
+                "type": "number",
+                "description": "Y value of the vector."
+            },
+            "z": {
+                "type": "number",
+                "description": "Z value of the vector."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "x",
+            "y",
+            "z"
+        ]
+    },
+    "Rotation": {
+        "type": "object",
+        "description": "Rotation parameters for an element.",
+        "properties": {
+            "beginPoint": {
+                "$ref": "#/Coordinate2D",
+                "description": "Starting point of the rotation arc."
+            },
+            "endPoint": {
+                "$ref": "#/Coordinate2D",
+                "description": "End point of the rotation arc."
+            },
+            "origin": {
+                "$ref": "#/Coordinate2D",
+                "description": "Center of rotation."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "beginPoint",
+            "endPoint",
+            "origin"
+        ]
+    },
+    "Copy": {
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The new elements made from this element, the first copy first. When the element is in a group and Suspend Groups is off, Archicad copies the whole group, and the copies of the other members are listed too."
+            },
+            "error": {
+                "$ref": "#/Error",
+                "description": "Why the element, or some of its copies, could not be made. The copies made before the error are still listed in elements."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements"
+        ]
+    },
+    "ElementsWithElevation": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "elevation": {
+                "type": "number",
+                "description": "The vertical offset in meters to move the element by, like Edit > Move > Elevate. A positive value moves the element up, a negative value moves it down. The home story of the element does not change."
+            },
+            "copy": {
+                "type": "boolean",
+                "description": "Optional parameter. If true, then a copy of the element will be elevated. By default it's false."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "elevation"
+        ]
+    },
+    "ElementsWithMoveVector": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "moveVector": {
+                "$ref": "#/MoveVector"
+            },
+            "copy": {
+                "type": "boolean",
+                "description": "Optional parameter. If true, then a copy of the element will be moved. By default it's false."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "moveVector"
+        ]
+    },
+    "ElementsWithRotation": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "rotation": {
+                "$ref": "#/Rotation"
+            },
+            "copy": {
+                "type": "boolean",
+                "description": "Optional parameter. If true, a copy of the element is rotated. By default it's false."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "rotation"
+        ]
+    },
+    "AlignTo": {
+        "type": "string",
+        "enum": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "centerX",
+            "centerY"
+        ],
+        "description": "The edge of the plan bounding boxes to align: left (smallest X), right (largest X), bottom (smallest Y), top (largest Y), centerX (the middle in X, so the elements line up on one vertical line) or centerY (the middle in Y, on one horizontal line)."
+    },
+    "Direction": {
+        "type": "string",
+        "enum": [
+            "horizontal",
+            "vertical"
+        ],
+        "description": "horizontal distributes the elements along X, vertical along Y. They are not moved in the other direction."
+    },
+    "Mode": {
+        "type": "string",
+        "enum": [
+            "centers",
+            "gaps"
+        ],
+        "description": "centers makes the distances between the middles of the plan bounding boxes equal, gaps makes the empty space between neighbouring bounding boxes equal (the gap is negative, so the boxes overlap, when the elements are wider together than the space between the two outermost elements)."
+    },
+    "Line": {
+        "type": "object",
+        "description": "The split line in project coordinates: the infinite line through begin and end, as the split line of Archicad's Split command.",
+        "properties": {
+            "begin": {
+                "$ref": "#/Coordinate2D"
+            },
+            "end": {
+                "$ref": "#/Coordinate2D"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "begin",
+            "end"
+        ]
+    },
+    "MirrorAxis": {
+        "type": "object",
+        "description": "The mirror axis: the line through two points on the floor plan.",
+        "properties": {
+            "beginPoint": {
+                "$ref": "#/Coordinate2D",
+                "description": "First point of the mirror axis."
+            },
+            "endPoint": {
+                "$ref": "#/Coordinate2D",
+                "description": "Second point of the mirror axis. Must differ from beginPoint."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "beginPoint",
+            "endPoint"
+        ]
+    },
     "ElementMirrorData": {
         "type": "object",
         "properties": {
@@ -47141,23 +47692,7 @@
                 "$ref": "#/ElementId"
             },
             "mirrorAxis": {
-                "type": "object",
-                "description": "The mirror axis: the line through two points on the floor plan.",
-                "properties": {
-                    "beginPoint": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "First point of the mirror axis."
-                    },
-                    "endPoint": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "Second point of the mirror axis. Must differ from beginPoint."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "beginPoint",
-                    "endPoint"
-                ]
+                "$ref": "#/MirrorAxis"
             },
             "copy": {
                 "type": "boolean",
@@ -47633,26 +48168,7 @@
                 "type": "array",
                 "description": "The element sets that contain the element. Empty if the element is not part of any element set.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementSetId": {
-                            "type": "object",
-                            "description": "The identifier of an element set.",
-                            "properties": {
-                                "guid": {
-                                    "$ref": "#/Guid"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "guid"
-                            ]
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementSetId"
-                    ]
+                    "$ref": "#/ElementSetIdArrayItem"
                 }
             }
         },
@@ -47829,6 +48345,15 @@
             "fontName"
         ]
     },
+    "HierarchicalElementType": {
+        "type": "string",
+        "enum": [
+            "MainElement",
+            "ChildElement",
+            "SingleElement"
+        ],
+        "description": "The classification of the input element (not of its owner): MainElement is the main element of a hierarchical element (e.g. a Curtain Wall, Stair or Railing), ChildElement is a subelement of one (e.g. a frame or a tread), SingleElement is not part of a hierarchical element."
+    },
     "HierarchicalElementOwner": {
         "type": "object",
         "properties": {
@@ -47837,13 +48362,7 @@
                 "description": "The owner element. For a main element (e.g. a Curtain Wall) or an element that is not part of a hierarchical element, Archicad returns the input element itself."
             },
             "hierarchicalElementType": {
-                "type": "string",
-                "enum": [
-                    "MainElement",
-                    "ChildElement",
-                    "SingleElement"
-                ],
-                "description": "The classification of the input element (not of its owner): MainElement is the main element of a hierarchical element (e.g. a Curtain Wall, Stair or Railing), ChildElement is a subelement of one (e.g. a frame or a tread), SingleElement is not part of a hierarchical element."
+                "$ref": "#/HierarchicalElementType"
             }
         },
         "additionalProperties": false,
@@ -48544,6 +49063,24 @@
             "rules"
         ]
     },
+    "Triangle": {
+        "type": "object",
+        "properties": {
+            "vertices": {
+                "type": "array",
+                "description": "The 2D coordinates of the three vertices of the triangle.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 3,
+                "maxItems": 3
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "vertices"
+        ]
+    },
     "ElementTriangulation": {
         "type": "object",
         "properties": {
@@ -48551,22 +49088,7 @@
                 "type": "array",
                 "description": "The triangles covering the polygon of the element, holes excluded, as Archicad triangulates it.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "vertices": {
-                            "type": "array",
-                            "description": "The 2D coordinates of the three vertices of the triangle.",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            },
-                            "minItems": 3,
-                            "maxItems": 3
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "vertices"
-                    ]
+                    "$ref": "#/Triangle"
                 }
             }
         },
