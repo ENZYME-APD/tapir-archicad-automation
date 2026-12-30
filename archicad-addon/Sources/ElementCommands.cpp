@@ -16299,49 +16299,7 @@ GS::Optional<GS::UniString> GetRoofPlanesCommand::GetRawResponseSchema () const
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "planes": {
-                                    "type": "array",
-                                    "description": "The single planes of the roof: the planes Archicad decomposes a multi-plane roof into, or the roof itself for a single-plane roof.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "partId": {
-                                                "type": "object",
-                                                "description": "Archicad's identifier of the plane within the multi-plane roof (API_ElemPartId). Missing for a single-plane roof.",
-                                                "properties": {
-                                                    "main": {
-                                                        "type": "number",
-                                                        "description": "The main part of Archicad's identifier of the plane (API_ElemPartId main)."
-                                                    },
-                                                    "sub": {
-                                                        "type": "number",
-                                                        "description": "The sub part of Archicad's identifier of the plane (API_ElemPartId sub)."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "main",
-                                                    "sub"
-                                                ]
-                                            },
-                                            "details": {
-                                                "$ref": "#/RoofDetails",
-                                                "description": "The plane as a single-plane roof: slope, pivot line, level and outline."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "details"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "planes"
-                            ]
+                            "$ref": "#/RoofPlanesOfElements"
                         },
                         {
                             "$ref": "#/ErrorItem"

@@ -11156,6 +11156,181 @@
             "ports"
         ]
     },
+    "Elbow": {
+        "type": "object",
+        "description": "The elbow default: Archicad 27 gives its radius factor (it calls elbows bends), Archicad 28 none, Archicad 29 and later both values.",
+        "properties": {
+            "factorRadius": {
+                "type": "number"
+            },
+            "preferenceTableId": {
+                "$ref": "#/Guid"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "Transition": {
+        "type": "object",
+        "description": "The transition default.",
+        "properties": {
+            "angle": {
+                "type": "number"
+            },
+            "offsetY": {
+                "type": "number"
+            },
+            "offsetZ": {
+                "type": "number"
+            },
+            "preferenceTableId": {
+                "$ref": "#/Guid",
+                "description": "Available from Archicad 29."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "RoutingNode": {
+        "type": "object",
+        "description": "The node default of the routing tool.",
+        "properties": {
+            "preferredTransitionPlacement": {
+                "$ref": "#/MEPPreferredTransitionPlacement"
+            },
+            "elbow": {
+                "$ref": "#/Elbow"
+            },
+            "transition": {
+                "$ref": "#/Transition"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "RoutingSegment": {
+        "type": "object",
+        "description": "The segment default of the routing tool.",
+        "properties": {
+            "crossSectionShape": {
+                "$ref": "#/MEPCrossSectionShape"
+            },
+            "crossSectionWidth": {
+                "type": "number"
+            },
+            "crossSectionHeight": {
+                "type": "number"
+            },
+            "crossSectionReferenceId": {
+                "type": "integer"
+            },
+            "preferenceTableId": {
+                "$ref": "#/Guid"
+            },
+            "anchor": {
+                "type": "string",
+                "description": "The anchor point of the cross section, with the values of GetMEPRoutingElements."
+            },
+            "referenceLineOffsetX": {
+                "type": "number"
+            },
+            "referenceLineOffsetY": {
+                "type": "number"
+            },
+            "wallThickness": {
+                "type": "number"
+            },
+            "flangeSize": {
+                "type": "number"
+            },
+            "connectionStyle": {
+                "$ref": "#/MEPConnectionStyle"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "FlexibleSegment": {
+        "type": "object",
+        "description": "The flexible segment tool default. Archicad 27 has it in the Ventilation domain only.",
+        "properties": {
+            "shape": {
+                "$ref": "#/MEPCrossSectionShape"
+            },
+            "width": {
+                "type": "number"
+            },
+            "height": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "shape",
+            "width",
+            "height"
+        ]
+    },
+    "RigidSegment": {
+        "type": "object",
+        "description": "The rigid segment default of the routing tool.",
+        "properties": {
+            "shape": {
+                "$ref": "#/MEPCrossSectionShape",
+                "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
+            },
+            "width": {
+                "type": "number",
+                "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
+            },
+            "height": {
+                "type": "number",
+                "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
+            },
+            "insulationThickness": {
+                "type": "number",
+                "description": "The insulation thickness, when the default has insulation."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "RoutingElement": {
+        "type": "object",
+        "description": "The routing tool default.",
+        "properties": {
+            "mepSystemId": {
+                "$ref": "#/AttributeId"
+            },
+            "branchPreferenceTableId": {
+                "$ref": "#/Guid"
+            },
+            "cutPlanePosition": {
+                "$ref": "#/MEPCutPlanePosition"
+            },
+            "floorPlanDisplayOption": {
+                "$ref": "#/MEPFloorPlanDisplayOption"
+            },
+            "showProjection": {
+                "$ref": "#/MEPShowProjection"
+            },
+            "onStoryVisibility": {
+                "$ref": "#/MEPOnStoryVisibility"
+            },
+            "routingSegment": {
+                "$ref": "#/RoutingSegment"
+            },
+            "routingNode": {
+                "$ref": "#/RoutingNode"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "mepSystemId",
+            "routingSegment",
+            "routingNode"
+        ]
+    },
     "MEPDomainToolDefaults": {
         "type": "object",
         "description": "The current settings of the MEP tools of one domain. A tool whose default Archicad does not give for the domain is left out; a setting is left out where the Archicad version does not have it.",
@@ -11164,171 +11339,17 @@
                 "$ref": "#/MEPDomain"
             },
             "routingElement": {
-                "type": "object",
-                "description": "The routing tool default.",
-                "properties": {
-                    "mepSystemId": {
-                        "$ref": "#/AttributeId"
-                    },
-                    "branchPreferenceTableId": {
-                        "$ref": "#/Guid"
-                    },
-                    "cutPlanePosition": {
-                        "$ref": "#/MEPCutPlanePosition"
-                    },
-                    "floorPlanDisplayOption": {
-                        "$ref": "#/MEPFloorPlanDisplayOption"
-                    },
-                    "showProjection": {
-                        "$ref": "#/MEPShowProjection"
-                    },
-                    "onStoryVisibility": {
-                        "$ref": "#/MEPOnStoryVisibility"
-                    },
-                    "routingSegment": {
-                        "type": "object",
-                        "description": "The segment default of the routing tool.",
-                        "properties": {
-                            "crossSectionShape": {
-                                "$ref": "#/MEPCrossSectionShape"
-                            },
-                            "crossSectionWidth": {
-                                "type": "number"
-                            },
-                            "crossSectionHeight": {
-                                "type": "number"
-                            },
-                            "crossSectionReferenceId": {
-                                "type": "integer"
-                            },
-                            "preferenceTableId": {
-                                "$ref": "#/Guid"
-                            },
-                            "anchor": {
-                                "type": "string",
-                                "description": "The anchor point of the cross section, with the values of GetMEPRoutingElements."
-                            },
-                            "referenceLineOffsetX": {
-                                "type": "number"
-                            },
-                            "referenceLineOffsetY": {
-                                "type": "number"
-                            },
-                            "wallThickness": {
-                                "type": "number"
-                            },
-                            "flangeSize": {
-                                "type": "number"
-                            },
-                            "connectionStyle": {
-                                "$ref": "#/MEPConnectionStyle"
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": []
-                    },
-                    "routingNode": {
-                        "type": "object",
-                        "description": "The node default of the routing tool.",
-                        "properties": {
-                            "preferredTransitionPlacement": {
-                                "$ref": "#/MEPPreferredTransitionPlacement"
-                            },
-                            "elbow": {
-                                "type": "object",
-                                "description": "The elbow default: Archicad 27 gives its radius factor (it calls elbows bends), Archicad 28 none, Archicad 29 and later both values.",
-                                "properties": {
-                                    "factorRadius": {
-                                        "type": "number"
-                                    },
-                                    "preferenceTableId": {
-                                        "$ref": "#/Guid"
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": []
-                            },
-                            "transition": {
-                                "type": "object",
-                                "description": "The transition default.",
-                                "properties": {
-                                    "angle": {
-                                        "type": "number"
-                                    },
-                                    "offsetY": {
-                                        "type": "number"
-                                    },
-                                    "offsetZ": {
-                                        "type": "number"
-                                    },
-                                    "preferenceTableId": {
-                                        "$ref": "#/Guid",
-                                        "description": "Available from Archicad 29."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": []
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": []
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "mepSystemId",
-                    "routingSegment",
-                    "routingNode"
-                ]
+                "$ref": "#/RoutingElement"
             },
             "rigidSegment": {
-                "type": "object",
-                "description": "The rigid segment default of the routing tool.",
-                "properties": {
-                    "shape": {
-                        "$ref": "#/MEPCrossSectionShape",
-                        "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
-                    },
-                    "width": {
-                        "type": "number",
-                        "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
-                    },
-                    "height": {
-                        "type": "number",
-                        "description": "Archicad 27 only. Later versions give the size in routingElement.routingSegment."
-                    },
-                    "insulationThickness": {
-                        "type": "number",
-                        "description": "The insulation thickness, when the default has insulation."
-                    }
-                },
-                "additionalProperties": false,
-                "required": []
+                "$ref": "#/RigidSegment"
             },
             "branch": {
                 "$ref": "#/MEPElementDefaultDetails",
                 "description": "The branch default of the routing tool."
             },
             "flexibleSegment": {
-                "type": "object",
-                "description": "The flexible segment tool default. Archicad 27 has it in the Ventilation domain only.",
-                "properties": {
-                    "shape": {
-                        "$ref": "#/MEPCrossSectionShape"
-                    },
-                    "width": {
-                        "type": "number"
-                    },
-                    "height": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "shape",
-                    "width",
-                    "height"
-                ]
+                "$ref": "#/FlexibleSegment"
             },
             "terminal": {
                 "$ref": "#/MEPElementDefaultDetails"
@@ -21556,12 +21577,69 @@
             "polygonCoordinates"
         ]
     },
+    "PartId": {
+        "type": "object",
+        "description": "Archicad's identifier of the plane within the multi-plane roof (API_ElemPartId). Missing for a single-plane roof.",
+        "properties": {
+            "main": {
+                "type": "number",
+                "description": "The main part of Archicad's identifier of the plane (API_ElemPartId main)."
+            },
+            "sub": {
+                "type": "number",
+                "description": "The sub part of Archicad's identifier of the plane (API_ElemPartId sub)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "main",
+            "sub"
+        ]
+    },
+    "RoofPlane": {
+        "type": "object",
+        "properties": {
+            "partId": {
+                "$ref": "#/PartId"
+            },
+            "details": {
+                "$ref": "#/RoofDetails",
+                "description": "The plane as a single-plane roof: slope, pivot line, level and outline."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "details"
+        ]
+    },
+    "RoofPlanesOfElements": {
+        "type": "object",
+        "properties": {
+            "planes": {
+                "type": "array",
+                "description": "The single planes of the roof: the planes Archicad decomposes a multi-plane roof into, or the roof itself for a single-plane roof.",
+                "items": {
+                    "$ref": "#/RoofPlane"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "planes"
+        ]
+    },
+    "RoofClass": {
+        "type": "string",
+        "enum": [
+            "SinglePlane",
+            "MultiPlane"
+        ]
+    },
     "RoofDetails": {
         "type": "object",
         "properties": {
             "roofClass": {
-                "type": "string",
-                "enum": [ "SinglePlane", "MultiPlane" ]
+                "$ref": "#/RoofClass"
             },
             "structureType": {
                 "$ref": "#/RoofStructureType"
@@ -25473,6 +25551,76 @@
             "polylineCoordinates"
         ]
     },
+    "RailingsWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "height": {
+                "type": "number",
+                "minimum": 0.0,
+                "not": {
+                    "enum": [
+                        0.0
+                    ]
+                },
+                "description": "The new height of the railing segments (the height GetDetailsOfElements returns), applied to every segment of the railing."
+            },
+            "bottomOffset": {
+                "type": "number",
+                "description": "The new base height of the railing relative to its home story."
+            },
+            "floorIndex": {
+                "type": "integer",
+                "description": "The new home story index (as returned by GetStories). The bottom offset is kept, or set from bottomOffset when that is given too, so the railing moves with the story."
+            },
+            "visibility": {
+                "$ref": "#/StoryVisibility",
+                "description": "The stories the railing is shown on (API_RailingType::visibility), as GetDetailsOfElements returns it. Archicad only keeps it while isAutoOnStoryVisibility is false, so setting it without isAutoOnStoryVisibility also asks for that to be turned off. Confirmed on Archicad 29: Archicad keeps isAutoOnStoryVisibility true when the API turns it off (also through ACAPI_Element_ChangeParameters and with the railing's memo), so on a railing whose automatic visibility is on, as it is on a new one, the visibility is not changed and the item is reported as a failure. The fields not given are false or 0. A combination Archicad does not take is reported as a failure."
+            },
+            "isAutoOnStoryVisibility": {
+                "type": "boolean",
+                "description": "When true, Archicad recomputes 'visibility' automatically from the actual elevation of the railing (API_RailingType::isAutoOnStoryVisibility) and ignores a visibility given together with it. Turning it on works; Archicad 29 does not take false and the item is reported as a failure (see visibility)."
+            },
+            "referenceLinePen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The new pen index of the railing's reference line (API_RailingType::referenceLinePen)."
+            },
+            "contourPen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The new pen index of the railing's contour line (API_RailingType::contourPen)."
+            },
+            "defaultNode": {
+                "$ref": "#/RailingDefaultNodeChange"
+            },
+            "defaultSegment": {
+                "$ref": "#/RailingDefaultSegmentChange"
+            },
+            "segments": {
+                "type": "array",
+                "description": "Changes to single segments of the railing and to the top rail, rails, handrails, inner posts, panels and baluster sets of a segment, applied after height. Only the given fields of the given segments and components change; the other segments, the nodes and the railing's GUID stay as they are.",
+                "items": {
+                    "$ref": "#/RailingSegmentUpdate"
+                }
+            },
+            "nodes": {
+                "type": "array",
+                "description": "Changes to single nodes of the railing and to the posts of a node, applied after the segments. Only the given fields of the given nodes and posts change.",
+                "items": {
+                    "$ref": "#/RailingNodeUpdate"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
     "RailingDetails": {
         "type": "object",
         "properties": {
@@ -25749,54 +25897,60 @@
         "maximum": 32767,
         "description": "The number of visible posts of a railing node (API_RailingNodeType::visiblePostNum), as GetDetailsOfElements returns it."
     },
+    "RailingHandrailEndsChangeItem": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Which of the two handrail end models to change: its index in handrailEnds of the node GetDetailsOfElements returns."
+            },
+            "settings": {
+                "$ref": "#/RailingRailEndChange",
+                "description": "The changes to the settings of this handrail end model."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "settings"
+        ]
+    },
     "RailingHandrailEndsChange": {
         "type": "array",
         "description": "Changes to the two models of the handrail ends of a railing node (API_RailingNodeType::defHandrailEnd). Only the given models and fields change; each model may be given once.",
         "items": {
-            "type": "object",
-            "properties": {
-                "index": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Which of the two handrail end models to change: its index in handrailEnds of the node GetDetailsOfElements returns."
-                },
-                "settings": {
-                    "$ref": "#/RailingRailEndChange",
-                    "description": "The changes to the settings of this handrail end model."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "index",
-                "settings"
-            ]
+            "$ref": "#/RailingHandrailEndsChangeItem"
         },
         "minItems": 1,
         "maxItems": 2
+    },
+    "RailingHandrailConnectionsChangeItem": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Which of the two handrail connection models to change: its index in handrailConnections of the node GetDetailsOfElements returns."
+            },
+            "settings": {
+                "$ref": "#/RailingRailConnectionChange",
+                "description": "The changes to the settings of this handrail connection model."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "settings"
+        ]
     },
     "RailingHandrailConnectionsChange": {
         "type": "array",
         "description": "Changes to the two models of the handrail connections of a railing node (API_RailingNodeType::defHandrailConnection). Only the given models and fields change; each model may be given once.",
         "items": {
-            "type": "object",
-            "properties": {
-                "index": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Which of the two handrail connection models to change: its index in handrailConnections of the node GetDetailsOfElements returns."
-                },
-                "settings": {
-                    "$ref": "#/RailingRailConnectionChange",
-                    "description": "The changes to the settings of this handrail connection model."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "index",
-                "settings"
-            ]
+            "$ref": "#/RailingHandrailConnectionsChangeItem"
         },
         "minItems": 1,
         "maxItems": 2
@@ -28798,6 +28952,25 @@
             "contourId"
         ]
     },
+    "PanelConnectionHole": {
+        "type": "object",
+        "description": "The parameters of the panel connection hole.",
+        "properties": {
+            "d": {
+                "type": "number",
+                "description": "Depth of the panel connection hole."
+            },
+            "w": {
+                "type": "number",
+                "description": "Width of the panel connection hole."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "d",
+            "w"
+        ]
+    },
     "CurtainWallFrameDetails": {
         "type": "object",
         "properties": {
@@ -28817,23 +28990,7 @@
                 "$ref": "#/Coordinate3D"
             },
             "panelConnectionHole": {
-                "type": "object",
-                "description": "The parameters of the panel connection hole.",
-                "properties": {
-                    "d": {
-                        "type": "number",
-                        "description": "Depth of the panel connection hole."
-                    },
-                    "w": {
-                        "type": "number",
-                        "description": "Width of the panel connection hole."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "d",
-                    "w"
-                ]
+                "$ref": "#/PanelConnectionHole"
             },
             "frameContour": {
                 "$ref": "#/CurtainWallFrameContour"
@@ -32306,6 +32463,15 @@
             "subelementId"
         ]
     },
+    "BaselinePosition": {
+        "type": "string",
+        "enum": [
+            "Left",
+            "Right",
+            "Center"
+        ],
+        "description": "Optional. Where the baseline runs on the flight, looking from the first point to the last. Left: along the left edge, the flight lies to the right of the baseline. Right: along the right edge, the flight lies to the left of it. Center: along the middle of the flight. Without it the baseline position of the Stair tool defaults (or of favoriteName) is used."
+    },
     "StairCreationData": {
         "type": "object",
         "description": "The parameters of the new Stair.",
@@ -32335,13 +32501,7 @@
                 "minItems": 2
             },
             "baselinePosition": {
-                "type": "string",
-                "enum": [
-                    "Left",
-                    "Right",
-                    "Center"
-                ],
-                "description": "Optional. Where the baseline runs on the flight, looking from the first point to the last. Left: along the left edge, the flight lies to the right of the baseline. Right: along the right edge, the flight lies to the left of it. Center: along the middle of the flight. Without it the baseline position of the Stair tool defaults (or of favoriteName) is used."
+                "$ref": "#/BaselinePosition"
             },
             "baselineOffset": {
                 "type": "number",
@@ -32576,6 +32736,248 @@
             "zCoordinate"
         ]
     },
+    "StairFillVisibility": {
+        "type": "object",
+        "properties": {
+            "part": {
+                "$ref": "#/StairSymbolPart"
+            },
+            "structureType": {
+                "$ref": "#/StairStructureSymbolType"
+            },
+            "visible": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "part",
+            "structureType",
+            "visible"
+        ]
+    },
+    "MonolithPart": {
+        "type": "object",
+        "properties": {
+            "part": {
+                "$ref": "#/StairSymbolPart"
+            },
+            "connectionVisible": {
+                "type": "boolean"
+            },
+            "drainingVisible": {
+                "type": "boolean"
+            },
+            "landingLineVisible": {
+                "type": "boolean"
+            },
+            "structureGoingVisible": {
+                "type": "boolean"
+            },
+            "structureGoingNosingVisible": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "part",
+            "connectionVisible",
+            "drainingVisible",
+            "landingLineVisible",
+            "structureGoingVisible",
+            "structureGoingNosingVisible"
+        ]
+    },
+    "RelevantStories": {
+        "type": "string",
+        "enum": [
+            "AllStories",
+            "BelowRelevant",
+            "BottomRelevant",
+            "MiddleRelevant",
+            "TopRelevant",
+            "AboveRelevant",
+            "Unknown"
+        ]
+    },
+    "StairStoryDisplay": {
+        "type": "object",
+        "properties": {
+            "relevantStories": {
+                "$ref": "#/RelevantStories"
+            },
+            "structures": {
+                "type": "array",
+                "description": "Whether the lines of each structure are shown, per visible or hidden part.",
+                "items": {
+                    "$ref": "#/StairStoryStructureVisibility"
+                }
+            },
+            "fills": {
+                "type": "array",
+                "description": "Whether the fills of each structure type are shown, per visible or hidden part.",
+                "items": {
+                    "$ref": "#/StairFillVisibility"
+                }
+            },
+            "monolithParts": {
+                "type": "array",
+                "description": "Which parts of a monolithic structure are shown, per visible or hidden part.",
+                "items": {
+                    "$ref": "#/MonolithPart"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "relevantStories",
+            "structures",
+            "fills",
+            "monolithParts"
+        ]
+    },
+    "MonolithStructureSymbol": {
+        "type": "object",
+        "properties": {
+            "view": {
+                "$ref": "#/StairSymbolView"
+            },
+            "part": {
+                "$ref": "#/StairSymbolPart"
+            },
+            "goingLineTypeId": {
+                "$ref": "#/AttributeId"
+            },
+            "goingLinePen": {
+                "type": "integer"
+            },
+            "goingNosingLineTypeId": {
+                "$ref": "#/AttributeId"
+            },
+            "goingNosingLinePen": {
+                "type": "integer"
+            },
+            "connectionLineTypeId": {
+                "$ref": "#/AttributeId"
+            },
+            "connectionLinePen": {
+                "type": "integer"
+            },
+            "connectionDetailLineTypeId": {
+                "$ref": "#/AttributeId"
+            },
+            "connectionDetailLinePen": {
+                "type": "integer"
+            },
+            "drainingFillId": {
+                "$ref": "#/AttributeId"
+            },
+            "drainingFillPen": {
+                "type": "integer"
+            },
+            "drainingFillBackgroundPen": {
+                "type": "integer"
+            },
+            "contourLineTypeId": {
+                "$ref": "#/AttributeId"
+            },
+            "contourLinePen": {
+                "type": "integer"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "view",
+            "part",
+            "goingLinePen",
+            "goingNosingLinePen",
+            "connectionLinePen",
+            "connectionDetailLinePen",
+            "drainingFillPen",
+            "drainingFillBackgroundPen",
+            "contourLinePen"
+        ]
+    },
+    "StructureSymbol": {
+        "type": "object",
+        "properties": {
+            "structureType": {
+                "$ref": "#/StairStructureSymbolType"
+            },
+            "view": {
+                "$ref": "#/StairSymbolView"
+            },
+            "visibleLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "Line type of the visible structure lines; left out when not set."
+            },
+            "visibleLinePen": {
+                "type": "integer"
+            },
+            "hiddenLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "Line type of the hidden structure lines; left out when not set."
+            },
+            "hiddenLinePen": {
+                "type": "integer"
+            },
+            "visibleFillId": {
+                "$ref": "#/AttributeId",
+                "description": "Fill type of the visible structure; left out when not set."
+            },
+            "visibleFillPen": {
+                "type": "integer"
+            },
+            "visibleFillBackgroundPen": {
+                "type": "integer"
+            },
+            "hiddenFillId": {
+                "$ref": "#/AttributeId",
+                "description": "Fill type of the hidden structure; left out when not set."
+            },
+            "hiddenFillPen": {
+                "type": "integer"
+            },
+            "hiddenFillBackgroundPen": {
+                "type": "integer"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "structureType",
+            "view",
+            "visibleLinePen",
+            "hiddenLinePen",
+            "visibleFillPen",
+            "visibleFillBackgroundPen",
+            "hiddenFillPen",
+            "hiddenFillBackgroundPen"
+        ]
+    },
+    "StructureVisibilityOnStory": {
+        "type": "object",
+        "properties": {
+            "view": {
+                "$ref": "#/StairSymbolView"
+            },
+            "uniformSymbolRepresentationEnabled": {
+                "type": "boolean"
+            },
+            "stories": {
+                "type": "array",
+                "description": "One item per story range relative to the stair's relevant stories (API_StairStructSymbRelevantStoriesID).",
+                "items": {
+                    "$ref": "#/StairStoryDisplay"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "view",
+            "uniformSymbolRepresentationEnabled",
+            "stories"
+        ]
+    },
     "StairDetails": {
         "type": "object",
         "description": "The settings of a Stair element: the ones CreateStairs takes, and its floor plan and section display (stairDisplayType and the fields after it), of which CreateStairs and ModifyStairs write stairDisplayType, structureVisibility and, in floorPlanLayout and reflectedCeilingPlanLayout, storyVisibility and the show... switches. The finishes and the structure are modeled by the Stair's subelements (risers, treads and structures), which GetSubelementsOfHierarchicalElements lists; structures gives the structure settings they are built from, and GetDetailsOfElements reads a StairStructure subelement with the same keys.",
@@ -32773,196 +33175,21 @@
                 "type": "array",
                 "description": "The symbol lines and fills of the stair's structure, one item per structure type and view (API_StairType::structSymbData).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "structureType": {
-                            "$ref": "#/StairStructureSymbolType"
-                        },
-                        "view": {
-                            "$ref": "#/StairSymbolView"
-                        },
-                        "visibleLineTypeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "Line type of the visible structure lines; left out when not set."
-                        },
-                        "visibleLinePen": {
-                            "type": "integer"
-                        },
-                        "hiddenLineTypeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "Line type of the hidden structure lines; left out when not set."
-                        },
-                        "hiddenLinePen": {
-                            "type": "integer"
-                        },
-                        "visibleFillId": {
-                            "$ref": "#/AttributeId",
-                            "description": "Fill type of the visible structure; left out when not set."
-                        },
-                        "visibleFillPen": {
-                            "type": "integer"
-                        },
-                        "visibleFillBackgroundPen": {
-                            "type": "integer"
-                        },
-                        "hiddenFillId": {
-                            "$ref": "#/AttributeId",
-                            "description": "Fill type of the hidden structure; left out when not set."
-                        },
-                        "hiddenFillPen": {
-                            "type": "integer"
-                        },
-                        "hiddenFillBackgroundPen": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["structureType", "view", "visibleLinePen", "hiddenLinePen", "visibleFillPen", "visibleFillBackgroundPen", "hiddenFillPen", "hiddenFillBackgroundPen"]
+                    "$ref": "#/StructureSymbol"
                 }
             },
             "monolithStructureSymbols": {
                 "type": "array",
                 "description": "The symbol lines and fills of a monolithic structure, one item per view and visible or hidden part (API_StairType::monolithStructureSymbolData).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "view": {
-                            "$ref": "#/StairSymbolView"
-                        },
-                        "part": {
-                            "$ref": "#/StairSymbolPart"
-                        },
-                        "goingLineTypeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "goingLinePen": {
-                            "type": "integer"
-                        },
-                        "goingNosingLineTypeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "goingNosingLinePen": {
-                            "type": "integer"
-                        },
-                        "connectionLineTypeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "connectionLinePen": {
-                            "type": "integer"
-                        },
-                        "connectionDetailLineTypeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "connectionDetailLinePen": {
-                            "type": "integer"
-                        },
-                        "drainingFillId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "drainingFillPen": {
-                            "type": "integer"
-                        },
-                        "drainingFillBackgroundPen": {
-                            "type": "integer"
-                        },
-                        "contourLineTypeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "contourLinePen": {
-                            "type": "integer"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["view", "part", "goingLinePen", "goingNosingLinePen", "connectionLinePen", "connectionDetailLinePen", "drainingFillPen", "drainingFillBackgroundPen", "contourLinePen"]
+                    "$ref": "#/MonolithStructureSymbol"
                 }
             },
             "structureVisibilityOnStories": {
                 "type": "array",
                 "description": "Which structure symbols are shown on which of the stair's relevant stories, one item per view (API_StairType::structureVisibilityOnStories).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "view": {
-                            "$ref": "#/StairSymbolView"
-                        },
-                        "uniformSymbolRepresentationEnabled": {
-                            "type": "boolean"
-                        },
-                        "stories": {
-                            "type": "array",
-                            "description": "One item per story range relative to the stair's relevant stories (API_StairStructSymbRelevantStoriesID).",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "relevantStories": {
-                                        "type": "string",
-                                        "enum": ["AllStories", "BelowRelevant", "BottomRelevant", "MiddleRelevant", "TopRelevant", "AboveRelevant", "Unknown"]
-                                    },
-                                    "structures": {
-                                        "type": "array",
-                                        "description": "Whether the lines of each structure are shown, per visible or hidden part.",
-                                        "items": {
-                                            "$ref": "#/StairStoryStructureVisibility"
-                                        }
-                                    },
-                                    "fills": {
-                                        "type": "array",
-                                        "description": "Whether the fills of each structure type are shown, per visible or hidden part.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "part": {
-                                                    "$ref": "#/StairSymbolPart"
-                                                },
-                                                "structureType": {
-                                                    "type": "string",
-                                                    "enum": ["UnderStructure", "Stringer", "Unknown"]
-                                                },
-                                                "visible": {
-                                                    "type": "boolean"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": ["part", "structureType", "visible"]
-                                        }
-                                    },
-                                    "monolithParts": {
-                                        "type": "array",
-                                        "description": "Which parts of a monolithic structure are shown, per visible or hidden part.",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "part": {
-                                                    "$ref": "#/StairSymbolPart"
-                                                },
-                                                "connectionVisible": {
-                                                    "type": "boolean"
-                                                },
-                                                "drainingVisible": {
-                                                    "type": "boolean"
-                                                },
-                                                "landingLineVisible": {
-                                                    "type": "boolean"
-                                                },
-                                                "structureGoingVisible": {
-                                                    "type": "boolean"
-                                                },
-                                                "structureGoingNosingVisible": {
-                                                    "type": "boolean"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": ["part", "connectionVisible", "drainingVisible", "landingLineVisible", "structureGoingVisible", "structureGoingNosingVisible"]
-                                        }
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": ["relevantStories", "structures", "fills", "monolithParts"]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["view", "uniformSymbolRepresentationEnabled", "stories"]
+                    "$ref": "#/StructureVisibilityOnStory"
                 }
             },
             "structures": {
@@ -40622,6 +40849,17 @@
             "domain"
         ]
     },
+    "TakeOffDefaults": {
+        "type": "object",
+        "description": "Optional changes to the settings of the Take-Off tool before the take-off is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed. The insulation thickness of a take-off cannot be set (Archicad stops with a fatal error).",
+        "properties": {
+            "removeInsulation": {
+                "type": "boolean",
+                "description": "If true, the take-off is placed without insulation."
+            }
+        },
+        "additionalProperties": false
+    },
     "MEPTakeOffCreationData": {
         "type": "object",
         "properties": {
@@ -40648,15 +40886,7 @@
                 "minimum": 0, "not": {"enum": [0]}
             },
             "defaults": {
-                "type": "object",
-                "description": "Optional changes to the settings of the Take-Off tool before the take-off is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed. The insulation thickness of a take-off cannot be set (Archicad stops with a fatal error).",
-                "properties": {
-                    "removeInsulation": {
-                        "type": "boolean",
-                        "description": "If true, the take-off is placed without insulation."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/TakeOffDefaults"
             }
         },
         "additionalProperties": false,
@@ -52349,18 +52579,21 @@
             "segmentType"
         ]
     },
+    "TurnType": {
+        "type": "string",
+        "enum": [
+            "None",
+            "Landing",
+            "Winder",
+            "DividedLanding"
+        ],
+        "description": "The turn at this point. The first and last points take None."
+    },
     "StairBaseLineVertex": {
         "type": "object",
         "properties": {
             "turnType": {
-                "type": "string",
-                "enum": [
-                    "None",
-                    "Landing",
-                    "Winder",
-                    "DividedLanding"
-                ],
-                "description": "The turn at this point. The first and last points take None."
+                "$ref": "#/TurnType"
             },
             "minLandingStartEdgeOffset": {
                 "type": "number",
@@ -55657,6 +55890,20 @@
             "revisionIssueId"
         ]
     },
+    "EdgeTrim": {
+        "type": "object",
+        "properties": {
+            "trimType": {
+                "$ref": "#/EdgeTrimTypeUpdate",
+                "description": "Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle)."
+            },
+            "angle": {
+                "type": "number",
+                "description": "The angle of the edge cut in radians, as GetDetailsOfElements reports it. Only CustomAngle uses it."
+            }
+        },
+        "additionalProperties": false
+    },
     "RoofModificationData": {
         "type": "object",
         "properties": {
@@ -55777,18 +56024,7 @@
                 "type": "array",
                 "description": "The cut of each edge of the roof's polygon (polygonOutline: a single-plane roof's outline, a multi-plane roof's contour), one item per edge in the order GetDetailsOfElements reports them in edgeTrims: item i is the edge from vertex i to vertex i + 1 of polygonOutline, then the edges of each hole in the same way, hole by hole. Only the given fields change; an empty item keeps its edge, so one edge is set by sending an empty item for every other edge. On a multi-plane roof this is the cut of the finished contour edge, not its roof plane (pivotEdges). Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with pivotEdges, eavesOverhang, segmentType, segmentsByArc or segmentsByCircle, which move the contour.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "trimType": {
-                            "$ref": "#/EdgeTrimTypeUpdate",
-                            "description": "Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle)."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "The angle of the edge cut in radians, as GetDetailsOfElements reports it. Only CustomAngle uses it."
-                        }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/EdgeTrim"
                 }
             },
             "edgeTypes": {
