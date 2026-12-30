@@ -43264,7 +43264,7 @@
             },
             "targetFolder": {
                 "type": "string",
-                "description": "Optional. The absolute path of an existing folder to put the copy into. By default the folder of the embedded library. The copy can only be found by name after the reload when the folder belongs to a loaded library."
+                "description": "Optional. The absolute path of an existing folder to put the copy into. By default the folder of the embedded library. The copy can only be found by name when the folder belongs to a loaded library; for any other folder the libraries are not reloaded."
             },
             "keepMainGuid": {
                 "type": "boolean",

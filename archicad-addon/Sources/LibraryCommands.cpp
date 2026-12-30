@@ -5458,6 +5458,36 @@ GS::ObjectState GetLibraryPartFileInfoCommand::Execute (const GS::ObjectState& p
 #endif
 }
 
+#ifdef ServerMainVers_2800
+// Whether the folder is the folder of a loaded library, the embedded one included, or inside one, so
+// that a reload finds a file put there. True when the libraries cannot be read.
+static bool IsInLoadedLibrary (const ACAPI::Library::LibraryManager& libraryManager, const IO::Location& folder)
+{
+    const auto isIn = [&folder] (const IO::Location& library) {
+        return SameLocation (library, folder) || library.IsAncestorOf (folder);
+    };
+
+    auto embeddedLibrary = libraryManager.GetEmbeddedLibrary ();
+    if (embeddedLibrary.IsOk ()) {
+        auto location = embeddedLibrary->GetLocation ();
+        if (location.IsOk () && isIn (location.Unwrap ())) {
+            return true;
+        }
+    }
+
+    GS::Array<API_LibraryInfo> libraries;
+    if (ACAPI_LibraryManagement_GetLibraries (&libraries) != NoError) {
+        return true;
+    }
+    for (const API_LibraryInfo& library : libraries) {
+        if (isIn (library.location)) {
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
 CopyLibraryPartsCommand::CopyLibraryPartsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -5510,7 +5540,7 @@ GS::Optional<GS::UniString> CopyLibraryPartsCommand::GetRawResponseSchema () con
             },
             "librariesReloaded": {
                 "type": "boolean",
-                "description": "Whether the libraries were reloaded after copying. False when nothing was copied or the reload failed; then the copies are not found by name until the libraries are reloaded."
+                "description": "Whether the libraries were reloaded after copying. False when nothing was copied, when every copy went to a folder outside the loaded libraries, where a reload would not find it, or when the reload failed; then the copies are not found by name."
             }
         },
         "additionalProperties": false,
@@ -5564,7 +5594,7 @@ GS::ObjectState CopyLibraryPartsCommand::Execute (const GS::ObjectState& paramet
     GS::ObjectState response;
     const auto& libraryPartsOut = response.AddList<GS::ObjectState> ("libraryParts");
 
-    bool anyCopied = false;
+    bool copiedIntoLibrary = false;
     for (const GS::ObjectState& libraryPart : libraryParts) {
         GS::UniString newName;
         if (!libraryPart.Get ("newName", newName) || newName.IsEmpty ()) {
@@ -5604,6 +5634,7 @@ GS::ObjectState CopyLibraryPartsCommand::Execute (const GS::ObjectState& paramet
             continue;
         }
 
+        const IO::Location targetFolderLocation = targetLocation;
         targetLocation.AppendToLocal (IO::Name (newName));
         bool exists = false;
         if (IO::fileSystem.Contains (targetLocation, &exists) != NoError || exists) {
@@ -5626,7 +5657,7 @@ GS::ObjectState CopyLibraryPartsCommand::Execute (const GS::ObjectState& paramet
             libraryPartsOut (CreateErrorResponse (copyResult.UnwrapErr ().kind, "Failed to copy the library part '" + name + "' to '" + targetLocation.ToDisplayText () + "'" + GetResultErrorText (copyResult.UnwrapErr ()) + "."));
             continue;
         }
-        anyCopied = true;
+        copiedIntoLibrary = copiedIntoLibrary || IsInLoadedLibrary (libraryManager.Unwrap (), targetFolderLocation);
 
         GS::ObjectState libraryPartOut;
         libraryPartOut.Add ("libraryPartName", newName);
@@ -5641,8 +5672,10 @@ GS::ObjectState CopyLibraryPartsCommand::Execute (const GS::ObjectState& paramet
         libraryPartsOut (libraryPartOut);
     }
 
-    // One reload for the whole call, so the copies can be found by name.
-    response.Add ("librariesReloaded", anyCopied && ACAPI_ProjectOperation_ReloadLibraries () == NoError);
+    // One reload for the whole call, so the copies can be found by name. Not for copies outside the
+    // loaded libraries: the reload would not find them, and it makes Archicad ask to save a project
+    // that was only copied from (#4649).
+    response.Add ("librariesReloaded", copiedIntoLibrary && ACAPI_ProjectOperation_ReloadLibraries () == NoError);
 
     return response;
 #else
