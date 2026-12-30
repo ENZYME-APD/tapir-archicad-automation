@@ -1257,24 +1257,7 @@ GS::Optional<GS::UniString> GetGraphicOverrideRuleGroupsCommand::GetRawResponseS
                 "type": "array",
                 "description": "The graphic override rule groups of the project, empty ones included.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string"
-                        },
-                        "graphicOverrideRuleIds": {
-                            "type": "array",
-                            "description": "The rules of the group.",
-                            "items": {
-                                "$ref": "#/GraphicOverrideRuleIdArrayItem"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "graphicOverrideRuleIds"
-                    ]
+                    "$ref": "#/GraphicOverrideRuleGroup"
                 }
             }
         },

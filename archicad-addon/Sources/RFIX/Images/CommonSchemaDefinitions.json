@@ -914,6 +914,22 @@
             "Constant"
         ]
     },
+    "AttributesToDeleteItem": {
+        "type": "object",
+        "properties": {
+            "attributeType": {
+                "$ref": "#/AttributeType"
+            },
+            "attributeId": {
+                "$ref": "#/AttributeIdArrayItem"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeType",
+            "attributeId"
+        ]
+    },
     "AttributeType": {
         "type": "string",
         "description": "The type of an attribute.",
@@ -1395,6 +1411,17 @@
             "freeIndexes"
         ]
     },
+    "OwnerAttributeType": {
+        "type": "string",
+        "enum": [
+            "composite",
+            "buildingMaterial",
+            "surface",
+            "mepSystem",
+            "profile"
+        ],
+        "description": "The type of the attribute that refers to the missing one. Only for source attribute."
+    },
     "MissingAttribute": {
         "type": "object",
         "properties": {
@@ -1411,17 +1438,8 @@
                 "description": "The element's type, as GetElementsByType names it: for a tool default or a Favorite the type of its tool. Missing for a graphic override rule, a Model View Options combination and an attribute."
             },
             "overrideRuleId": {
-                "type": "object",
-                "description": "The graphic override rule. Only for source overrideRule.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/GraphicOverrideRuleId",
+                "description": "Only for source overrideRule."
             },
             "overrideRuleName": {
                 "type": "string",
@@ -1440,15 +1458,7 @@
                 "description": "When the reference is a GDL parameter of the library part settings of a Model View Options combination, the name of that option set (the gdlOptions name GetModelViewOptionDetails returns). Missing otherwise."
             },
             "ownerAttributeType": {
-                "type": "string",
-                "enum": [
-                    "composite",
-                    "buildingMaterial",
-                    "surface",
-                    "mepSystem",
-                    "profile"
-                ],
-                "description": "The type of the attribute that refers to the missing one. Only for source attribute."
+                "$ref": "#/OwnerAttributeType"
             },
             "ownerAttributeId": {
                 "$ref": "#/AttributeId",
@@ -1535,45 +1545,37 @@
             "attribute"
         ]
     },
+    "UnusedAttribute": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId"
+            },
+            "index": {
+                "type": "integer"
+            },
+            "name": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "index",
+            "name"
+        ]
+    },
     "UnusedAttributeTypeSummary": {
         "type": "object",
         "properties": {
             "type": {
-                "type": "string",
-                "enum": [
-                    "layer",
-                    "fill",
-                    "surface",
-                    "buildingMaterial",
-                    "composite",
-                    "profile",
-                    "lineType",
-                    "penTable",
-                    "zoneCategory"
-                ]
+                "$ref": "#/AttributeUsageType"
             },
             "unusedAttributes": {
                 "type": "array",
                 "description": "The attributes of this type that no reference found by the command points at.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "integer"
-                        },
-                        "name": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId",
-                        "index",
-                        "name"
-                    ]
+                    "$ref": "#/UnusedAttribute"
                 }
             },
             "attributeCount": {
@@ -1641,6 +1643,16 @@
             "attributes"
         ]
     },
+    "Result": {
+        "type": "string",
+        "enum": [
+            "created",
+            "overwritten",
+            "skipped",
+            "failed"
+        ],
+        "description": "created: new in the open project. overwritten: an attribute of the same name was overwritten. skipped: an attribute of the same name exists and overwriteExisting is false. failed: see error, for example a reference that cannot be mapped. With dryRun the result is what an import would do."
+    },
     "ImportedAttribute": {
         "type": "object",
         "properties": {
@@ -1653,14 +1665,7 @@
                 "description": "The index of the attribute in the source file. Archicad hands out a new guid for the attributes of another file on every read, so they are identified by name and index."
             },
             "result": {
-                "type": "string",
-                "enum": [
-                    "created",
-                    "overwritten",
-                    "skipped",
-                    "failed"
-                ],
-                "description": "created: new in the open project. overwritten: an attribute of the same name was overwritten. skipped: an attribute of the same name exists and overwriteExisting is false. failed: see error, for example a reference that cannot be mapped. With dryRun the result is what an import would do."
+                "$ref": "#/Result"
             },
             "attributeId": {
                 "$ref": "#/AttributeId",
@@ -1763,6 +1768,15 @@
             "propertyId"
         ]
     },
+    "MappedBy": {
+        "type": "string",
+        "enum": [
+            "name",
+            "index",
+            "none"
+        ],
+        "description": "name: an attribute of the open project with the same name. index: the attribute of the open project with the same index (referencesByIndex). none: not mapped, so the attribute was not imported."
+    },
     "ImportedAttributeReference": {
         "type": "object",
         "properties": {
@@ -1778,13 +1792,7 @@
                 "description": "Its name in the source file. Only for Line and Fill: Archicad does not read the other types from a closed file."
             },
             "mappedBy": {
-                "type": "string",
-                "enum": [
-                    "name",
-                    "index",
-                    "none"
-                ],
-                "description": "name: an attribute of the open project with the same name. index: the attribute of the open project with the same index (referencesByIndex). none: not mapped, so the attribute was not imported."
+                "$ref": "#/MappedBy"
             },
             "attributeId": {
                 "$ref": "#/AttributeId",
@@ -3026,6 +3034,26 @@
             "name"
         ]
     },
+    "GraphicOverrideRuleGroup": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "graphicOverrideRuleIds": {
+                "type": "array",
+                "description": "The rules of the group.",
+                "items": {
+                    "$ref": "#/GraphicOverrideRuleIdArrayItem"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "graphicOverrideRuleIds"
+        ]
+    },
     "GraphicOverrideRuleOrder": {
         "type": "object",
         "properties": {
@@ -3121,6 +3149,45 @@
             "timeZoneOffset",
             "sunAngXY",
             "sunAngZ"
+        ]
+    },
+    "ModelViewOptionDetailsSelector": {
+        "type": "object",
+        "properties": {
+            "modelViewOptionId": {
+                "$ref": "#/ModelViewOptionId",
+                "description": "The identifier of the model view option combination (see FindModelViewOption), when Archicad gives it one; give the name otherwise."
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the model view option combination, as shown in Document > Model View > Model View Options."
+            }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+            {
+                "required": [
+                    "modelViewOptionId"
+                ]
+            },
+            {
+                "required": [
+                    "name"
+                ]
+            }
+        ]
+    },
+    "ModelViewOption": {
+        "type": "object",
+        "description": "Represents the model view options.",
+        "properties": {
+            "name": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
         ]
     },
     "ModelViewOptionDetails": {
@@ -5177,42 +5244,76 @@
             "projectInfoFieldId"
         ]
     },
+    "LayersOfLayerCombinationItem": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "description": "The identifier of the Layer attribute.",
+                "$ref": "#/AttributeId"
+            },
+            "isHidden": {
+                "type": "boolean",
+                "description": "Visibility of the Layer in the Layer Combination."
+            },
+            "isLocked": {
+                "type": "boolean",
+                "description": "Lock state of the Layer in the Layer Combination."
+            },
+            "isWireframe": {
+                "type": "boolean",
+                "description": "Is wireframe mode forced for the Layer in the Layer Combination."
+            },
+            "intersectionGroupNr": {
+                "type": "integer",
+                "description": "Intersection group of the Layer in the Layer Combination. Elements on layers having the same group will be intersected."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "isHidden",
+            "isLocked",
+            "isWireframe",
+            "intersectionGroupNr"
+        ]
+    },
     "LayersOfLayerCombination": {
         "type": "array",
         "description": "List of Layers included in the Layer Combination.",
         "items": {
-            "type": "object",
-            "properties": {
-                "attributeId": {
-                    "description": "The identifier of the Layer attribute.",
-                    "$ref": "#/AttributeId"
-                },
-                "isHidden": {
-                    "type": "boolean",
-                    "description": "Visibility of the Layer in the Layer Combination."
-                },
-                "isLocked": {
-                    "type": "boolean",
-                    "description": "Lock state of the Layer in the Layer Combination."
-                },
-                "isWireframe": {
-                    "type": "boolean",
-                    "description": "Is wireframe mode forced for the Layer in the Layer Combination."
-                },
-                "intersectionGroupNr": {
-                    "type": "integer",
-                    "description": "Intersection group of the Layer in the Layer Combination. Elements on layers having the same group will be intersected."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "attributeId",
-                "isHidden",
-                "isLocked",
-                "isWireframe",
-                "intersectionGroupNr"
-            ]
+            "$ref": "#/LayersOfLayerCombinationItem"
         }
+    },
+    "LayerCombinationDataArrayItem": {
+        "type": "object",
+        "description": "Data to create a Layer Combination.",
+        "properties": {
+            "attributeId": {
+                "description": "Indentifier of the existing Layer Combination to overwrite, ignored if overwriteExisting is false.",
+                "$ref": "#/AttributeId"
+            },
+            "index": {
+                "type": "string",
+                "description": "Index of the existing Layer Combination to overwrite, ignored if overwriteExisting is false."
+            },
+            "attributeIndex": {
+                "type": "integer",
+                "description": "Accepted and ignored, so that a layerCombination item returned by GetLayerCombinations can be sent back as it is. The Layer Combination to overwrite is found by attributeId, index or name; an index read in one project names a different Layer Combination in another."
+            },
+            "name": {
+                "type": "string",
+                "description": "Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.",
+                "minLength": 1
+            },
+            "layers": {
+                "$ref": "#/LayersOfLayerCombination",
+                "description": "Layer states to set. Layers not listed keep their current state when overwriting an existing Layer Combination (or get the default visible/unlocked state for a new one), so this can be omitted to e.g. only rename an existing Layer Combination."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
     },
     "LayerCombinationAttributeDetails": {
         "type": "object",
@@ -6095,6 +6196,102 @@
             "description"
         ]
     },
+    "Region": {
+        "type": "object",
+        "description": "Selects the vertices to move: those with xMin <= x <= xMax and yMin <= y <= yMax, in the coordinates GetProfiles reports in skins[].outlineCoords. Each omitted bound leaves that side open, so { \"yMin\": 2.5 } selects every vertex at or above 2.5. Omit region to move every vertex.",
+        "properties": {
+            "xMin": {
+                "type": "number"
+            },
+            "xMax": {
+                "type": "number"
+            },
+            "yMin": {
+                "type": "number"
+            },
+            "yMax": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false
+    },
+    "MoveVertice": {
+        "type": "object",
+        "properties": {
+            "region": {
+                "$ref": "#/Region"
+            },
+            "vector": {
+                "$ref": "#/Coordinate2D",
+                "description": "The displacement of the selected vertices."
+            },
+            "skinIds": {
+                "type": "array",
+                "description": "Moves only the vertices of these skins (GetProfiles' skins[].skinId). Omit to move the vertices of every skin.",
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "vector"
+        ]
+    },
+    "SkinOverride": {
+        "type": "object",
+        "properties": {
+            "skinId": {
+                "type": "string",
+                "description": "Identifies which skin to modify, from GetProfiles' skins[].skinId."
+            },
+            "buildingMaterialId": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "surfaceId": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "fillId": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "contourPen": {
+                "type": "integer"
+            },
+            "contourLineTypeId": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "isCore": {
+                "type": "boolean"
+            },
+            "isFinish": {
+                "type": "boolean"
+            },
+            "visibleCutEndLines": {
+                "type": "boolean"
+            },
+            "cutEndLinePen": {
+                "type": "integer"
+            },
+            "cutEndLineTypeId": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "areaMethod": {
+                "$ref": "#/ProfileAreaMethod",
+                "description": "Sets the component area method of this skin (read it with GetProfiles' skins[].areaMethod). None removes it."
+            },
+            "edgeOverrides": {
+                "type": "array",
+                "description": "Modifications to specific edges of this skin, targeted by their position (0-based) in GetProfiles' skins[].edges.",
+                "items": {
+                    "$ref": "#/ProfileEdgeOverride"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "skinId"
+        ]
+    },
     "ProfileCreationData": {
         "type": "object",
         "description": "Data to create or modify a Profile. Its geometry (the cross-section shape) comes from sourceAttributeId (an existing Profile's geometry, copied), from newSkins (AC27+ only, caller-supplied polygon geometry), or both combined. When creating a brand-new Profile (overwriteExisting false, or true but no existing match), at least one of the two must be given. When overwriteExisting targets an existing Profile, both are optional - the existing Profile's own current geometry is preserved by default (e.g. to change only wallType, or to add newSkins on top of the unchanged existing shape). skinOverrides and newSkins' edgeOverrides target skins/edges by the identifiers/indices GetProfiles reports.",
@@ -6140,101 +6337,14 @@
                 "type": "array",
                 "description": "Modifications to apply to specific skins of the copied geometry, e.g. to change a skin's building material without rebuilding the profile's shape. Each skinId comes from a prior GetProfiles call's skins[].skinId on the source Profile (or, when overwriteExisting is true, on the Profile being overwritten).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "skinId": {
-                            "type": "string",
-                            "description": "Identifies which skin to modify, from GetProfiles' skins[].skinId."
-                        },
-                        "buildingMaterialId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "surfaceId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "fillId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "contourPen": {
-                            "type": "integer"
-                        },
-                        "contourLineTypeId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "isCore": {
-                            "type": "boolean"
-                        },
-                        "isFinish": {
-                            "type": "boolean"
-                        },
-                        "visibleCutEndLines": {
-                            "type": "boolean"
-                        },
-                        "cutEndLinePen": {
-                            "type": "integer"
-                        },
-                        "cutEndLineTypeId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "areaMethod": {
-                            "$ref": "#/ProfileAreaMethod",
-                            "description": "Sets the component area method of this skin (read it with GetProfiles' skins[].areaMethod). None removes it."
-                        },
-                        "edgeOverrides": {
-                            "type": "array",
-                            "description": "Modifications to specific edges of this skin, targeted by their position (0-based) in GetProfiles' skins[].edges.",
-                            "items": {
-                                "$ref": "#/ProfileEdgeOverride"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "skinId"
-                    ]
+                    "$ref": "#/SkinOverride"
                 }
             },
             "moveVertices": {
                 "type": "array",
                 "description": "Moves vertices of the copied (or, when overwriting, the preserved existing) geometry in place, e.g. to change the height of a wall profile by moving its top band, without rebuilding its skins: the skins keep their skinIds, edges and edge settings, so the profileModifiers, the stretch zones and every edge flag are kept. Applied in order, after skinOverrides and before newSkins. Hotspots and fixed modifier anchors inside the region are moved too, and so is a stretch zone limit inside it: a vertical stretch zone limit (a height) when the region has no xMin/xMax, a horizontal one when it has no yMin/yMax.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "region": {
-                            "type": "object",
-                            "description": "Selects the vertices to move: those with xMin <= x <= xMax and yMin <= y <= yMax, in the coordinates GetProfiles reports in skins[].outlineCoords. Each omitted bound leaves that side open, so { \"yMin\": 2.5 } selects every vertex at or above 2.5. Omit region to move every vertex.",
-                            "properties": {
-                                "xMin": {
-                                    "type": "number"
-                                },
-                                "xMax": {
-                                    "type": "number"
-                                },
-                                "yMin": {
-                                    "type": "number"
-                                },
-                                "yMax": {
-                                    "type": "number"
-                                }
-                            },
-                            "additionalProperties": false
-                        },
-                        "vector": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The displacement of the selected vertices."
-                        },
-                        "skinIds": {
-                            "type": "array",
-                            "description": "Moves only the vertices of these skins (GetProfiles' skins[].skinId). Omit to move the vertices of every skin.",
-                            "items": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "vector"
-                    ]
+                    "$ref": "#/MoveVertice"
                 }
             },
             "newSkins": {
@@ -6739,14 +6849,7 @@
                 "type": "array",
                 "description": "Marks which consecutive outlineCoords pairs are connected by an arc instead of a straight edge.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "begIndex": { "type": "integer" },
-                        "endIndex": { "type": "integer" },
-                        "arcAngle": { "type": "number" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["begIndex", "endIndex", "arcAngle"]
+                    "$ref": "#/PolyArc"
                 }
             }
         },
@@ -6794,6 +6897,52 @@
             }
         ]
     },
+    "Separator": {
+        "type": "object",
+        "description": "Data to represent a skin separator.",
+        "properties": {
+            "lineTypeId": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "linePen": {
+                "type": "integer",
+                "description": "Separator line pen index."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "lineTypeId",
+            "linePen"
+        ]
+    },
+    "Skin": {
+        "type": "object",
+        "description": "Data to represent a skin.",
+        "properties": {
+            "type": {
+                "type": "string",
+                "description": "Skin type (Core, Finish, or Other)"
+            },
+            "buildingMaterialId": {
+                "$ref": "#/AttributeIdArrayItem"
+            },
+            "framePen": {
+                "type": "integer",
+                "description": "Skin frame pen index."
+            },
+            "thickness": {
+                "type": "number",
+                "description": "Skin thickness (in meters)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "type",
+            "buildingMaterialId",
+            "framePen",
+            "thickness"
+        ]
+    },
     "CompositeCreationData": {
         "type": "object",
         "description": "Data to create a Composite.",
@@ -6823,54 +6972,14 @@
                 "type": "array",
                 "description": "Array of skin data. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current skins are kept.",
                 "items": {
-                    "type": "object",
-                    "description": "Data to represent a skin.",
-                    "properties": {
-                        "type": {
-                            "type": "string",
-                            "description": "Skin type (Core, Finish, or Other)"
-                        },
-                        "buildingMaterialId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "framePen": {
-                            "type": "integer",
-                            "description": "Skin frame pen index."
-                        },
-                        "thickness": {
-                            "type": "number",
-                            "description": "Skin thickness (in meters)."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "type",
-                        "buildingMaterialId",
-                        "framePen",
-                        "thickness"
-                    ]
+                    "$ref": "#/Skin"
                 }
             },
             "separators": {
                 "type": "array",
                 "description": "Array of skin separator data. The number of items must be the number of skins plus one. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current separators are kept (only possible if the number of skins does not change).",
                 "items": {
-                    "type": "object",
-                    "description": "Data to represent a skin separator.",
-                    "properties": {
-                        "lineTypeId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        },
-                        "linePen": {
-                            "type": "integer",
-                            "description": "Separator line pen index."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "lineTypeId",
-                        "linePen"
-                    ]
+                    "$ref": "#/Separator"
                 }
             }
         },
@@ -7180,6 +7289,126 @@
         "additionalProperties": false,
         "required": [
             "attributeId"
+        ]
+    },
+    "LayersOfElementDefaults": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType"
+            },
+            "layerId": {
+                "$ref": "#/AttributeId",
+                "description": "The layer new elements of this type are placed on."
+            },
+            "layerName": {
+                "type": "string",
+                "description": "The name of the layer."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType",
+            "layerId",
+            "layerName"
+        ]
+    },
+    "Layers": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The layer at its new index. Archicad cannot renumber an attribute in place, so this is a new attribute with a new id; with dryRun it is the layer's current id."
+            },
+            "oldIndex": {
+                "type": "integer"
+            },
+            "newIndex": {
+                "type": "integer"
+            },
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements on the layer, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout. Moved to the new layer unless dryRun is true. The model elements that sections, elevations, interior elevations and 3D documents show are not listed (see viewsToRebuild)."
+            },
+            "blockedElements": {
+                "$ref": "#/Elements",
+                "description": "Only with dryRun: elements on the layer that cannot be moved, because they come from a hotlinked module. Without dryRun such a layer is not moved."
+            },
+            "toolDefaults": {
+                "type": "array",
+                "description": "The element types whose tool default is on this layer. They are set to the new layer unless dryRun is true.",
+                "items": {
+                    "$ref": "#/ElementType"
+                }
+            },
+            "overrideRules": {
+                "type": "array",
+                "description": "The names of the graphic override rules whose criterion refers to the layer (\"Layer is\" or \"is not\": Archicad keeps the layer's index there). Rewritten to the new index unless dryRun is true.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "placeholders": {
+                "type": "integer",
+                "description": "The number of temporary layers needed for the free indices below newIndex."
+            },
+            "warnings": {
+                "type": "array",
+                "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder. With dryRun, also the view and layout databases that were not read, by name: one Archicad reports as not existing yet (a view never opened or generated, such as in a new project) holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, and its elements are missing from elements. Without dryRun such a database stops the move with an error that names it, since deleting the old layer would delete its elements there.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "viewsToRebuild": {
+                "$ref": "#/Databases",
+                "description": "The sections, elevations, interior elevations and 3D documents that show elements of the layer. The model elements they show are deleted with the old layer and come back on the new layer when the view is rebuilt: Archicad does that when the view is opened, unless it is set to be rebuilt manually. To rebuild one at once, call ChangeWindow with its databaseId and then RebuildCurrentDatabase."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "oldIndex",
+            "newIndex",
+            "elements",
+            "toolDefaults",
+            "placeholders",
+            "viewsToRebuild"
+        ]
+    },
+    "Layer": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId",
+                "description": "The layer to move."
+            },
+            "newIndex": {
+                "type": "integer",
+                "description": "The index the layer gets. It must not be used by another layer. Index 1 (the Archicad Layer) cannot be used or moved.",
+                "minimum": 2
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "newIndex"
+        ]
+    },
+    "LayersOfElementDefault": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType"
+            },
+            "layerId": {
+                "$ref": "#/AttributeId",
+                "description": "The layer new elements of this type will be placed on."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType",
+            "layerId"
         ]
     },
     "LayerAttribute": {
@@ -36512,46 +36741,48 @@
             }
         ]
     },
+    "AttributeHeader": {
+        "type": "object",
+        "properties": {
+            "attributeId": {
+                "$ref": "#/AttributeId"
+            },
+            "index": {
+                "type": "number",
+                "description": "Index of the attribute."
+            },
+            "name": {
+                "type": "string",
+                "description": "Name of the attribute."
+            },
+            "folderPath": {
+                "type": "array",
+                "description": "The names of the attribute folders from the root folder of the attribute type down to the folder holding the attribute, the root folder itself not included. An empty array is the root folder. Attribute folders exist from Archicad 26, so before that the array is always empty. GetAttributesByType always returns it; GetAttributesFromProject, which reads another file, does not.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "modificationTime": {
+                "type": "integer",
+                "description": "The last modification time of the attribute, in seconds since 1970-01-01 00:00:00 UTC (a GSTime), the same stamp the Attribute Manager writes as ModiTime into its XML export."
+            },
+            "creationInfo": {
+                "$ref": "#/AttributeCreationInfo"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "attributeId",
+            "index",
+            "name",
+            "modificationTime"
+        ]
+    },
     "AttributeHeaders": {
         "type": "array",
         "description": "Details of attributes.",
         "items": {
-            "type": "object",
-            "properties": {
-                "attributeId": {
-                    "$ref": "#/AttributeId"
-                },
-                "index": {
-                    "type": "number",
-                    "description": "Index of the attribute."
-                },
-                "name": {
-                    "type": "string",
-                    "description": "Name of the attribute."
-                },
-                "folderPath": {
-                    "type": "array",
-                    "description": "The names of the attribute folders from the root folder of the attribute type down to the folder holding the attribute, the root folder itself not included. An empty array is the root folder. Attribute folders exist from Archicad 26, so before that the array is always empty. GetAttributesByType always returns it; GetAttributesFromProject, which reads another file, does not.",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "modificationTime": {
-                    "type": "integer",
-                    "description": "The last modification time of the attribute, in seconds since 1970-01-01 00:00:00 UTC (a GSTime), the same stamp the Attribute Manager writes as ModiTime into its XML export."
-                },
-                "creationInfo": {
-                    "$ref": "#/AttributeCreationInfo"
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "attributeId",
-                "index",
-                "name",
-                "modificationTime"
-            ]
-
+            "$ref": "#/AttributeHeader"
         }
     },
     "AttributeCreationInfo": {
@@ -37139,6 +37370,14 @@
             }
         ]
     },
+    "TransformationType": {
+        "type": "string",
+        "enum": [
+            "Global",
+            "Rotated",
+            "Distorted"
+        ]
+    },
     "CoverFill": {
         "type": "object",
         "description": "Floor plan cover fill settings of a Column or Beam.",
@@ -37165,12 +37404,7 @@
                 "type": "integer"
             },
             "transformationType": {
-                "type": "string",
-                "enum": [
-                    "Global",
-                    "Rotated",
-                    "Distorted"
-                ]
+                "$ref": "#/TransformationType"
             },
             "transformation": {
                 "$ref": "#/CoverFillTransformation"
@@ -43881,6 +44115,117 @@
             "AllTypes"
         ]
     },
+    "TextStyleEnum": {
+        "type": "string",
+        "enum": [
+            "Bold",
+            "Italic",
+            "Underline",
+            "Strikethrough",
+            "Superscript",
+            "Subscript"
+        ]
+    },
+    "BeamCrossSectionType": {
+        "type": "string",
+        "enum": [
+            "Rectangular",
+            "Profiled",
+            "Circular"
+        ],
+        "description": "Matches beams whose cross section equals this."
+    },
+    "HatchCategory": {
+        "type": "string",
+        "enum": [
+            "Drafting",
+            "Cover",
+            "Cut",
+            "BuildingMaterialCut",
+            "SurfaceColor",
+            "SurfaceCover",
+            "SurfaceTexture"
+        ],
+        "description": "Matches hatches whose category equals this: drafting, cover or cut fill, building material cut fill, surface color, cover or texture fill."
+    },
+    "LibraryPartSubtype": {
+        "type": "object",
+        "description": "Narrows elementType or elementTypeNot to a library part subtype of the tool, as the criteria editor stores it: the subtype's main and revision guid. GetGraphicOverrideRules returns it for the tools it decodes.",
+        "properties": {
+            "mainGuid": {
+                "type": "string"
+            },
+            "revGuid": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "mainGuid",
+            "revGuid"
+        ]
+    },
+    "MorphBodyType": {
+        "type": "string",
+        "enum": [
+            "NonSolid",
+            "Solid"
+        ]
+    },
+    "OpeningLimits": {
+        "type": "string",
+        "enum": [
+            "Infinite",
+            "BothSides",
+            "OneSide"
+        ]
+    },
+    "OpeningOrientation": {
+        "type": "string",
+        "enum": [
+            "Vertical",
+            "Horizontal",
+            "Aligned",
+            "Custom"
+        ]
+    },
+    "OpeningShape": {
+        "type": "string",
+        "enum": [
+            "Square",
+            "Rectangle",
+            "Circle",
+            "Ellipse",
+            "Polygonal"
+        ]
+    },
+    "ProfileParameterList": {
+        "type": "object",
+        "description": "Matches elements by a Complex Profile parameter that holds one value per profile component, identified by its plain name (e.g. 'Epaisseur'). The criteria editor only offers equality for it. Archicad 29 (Archicad 27 drops it).",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "equals": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "equals"
+        ]
+    },
+    "TextAlignment": {
+        "type": "string",
+        "enum": [
+            "Left",
+            "Center",
+            "Right",
+            "Justified"
+        ],
+        "description": "Matches texts whose alignment equals this."
+    },
     "GraphicOverrideCriterion": {
         "type": "object",
         "description": "Structured conditions of a graphic override rule, turned into Archicad's criterion XML (an alternative to criterionXML). Give exactly one property (classificationSystem and libraryPartSubtype go next to the condition they belong to). 'and'/'or' combine other conditions, nested at most three levels like the rows of the criteria editor (see their description). GetGraphicOverrideRules returns this shape with includeCriterion. 'elementType' filters by the tool an element was created with; 'all3DTypes'/'all2DTypes' match every 3D or 2D element. The other properties are conditions of Archicad's criteria editor: classification, layer and Model View, Construction, Positioning, Plan and Section, Surfaces and Materials, ID and Categories, Geometry, custom properties, and fields of the Wall, Column, Beam, Slab, Roof, Shell, Object/Lamp, Door/Window, Opening, Curtain Wall and Stair tools. Their identifiers were captured from rules made in the criteria editor of Archicad 29; Archicad 27 keeps the generated rules as well. Not available: text content, the line pen of a dimension, hotlinked modules and Xrefs, and the MEP system (their stored format is not decoded yet).",
@@ -43908,14 +44253,7 @@
                 "description": "Matches elements not created with this tool (the criteria editor's 'is not'). 'AllTypes' is not allowed here."
             },
             "libraryPartSubtype": {
-                "type": "object",
-                "description": "Narrows elementType or elementTypeNot to a library part subtype of the tool, as the criteria editor stores it: the subtype's main and revision guid. GetGraphicOverrideRules returns it for the tools it decodes.",
-                "properties": {
-                    "mainGuid": { "type": "string" },
-                    "revGuid": { "type": "string" }
-                },
-                "additionalProperties": false,
-                "required": [ "mainGuid", "revGuid" ]
+                "$ref": "#/LibraryPartSubtype"
             },
             "classification": {
                 "type": "string",
@@ -44364,18 +44702,50 @@
             "classificationNotChildOf": {"type": "string", "description": "Matches elements not classified with a direct child of this Classification System item ID."},
             "classificationHasValue": {"type": "boolean", "description": "true matches elements that have any item of the classification system (classificationSystem, or the project's only system); false matches elements that have none."},
             "classificationHasNoValue": {"type": "boolean", "description": "true matches elements that have no item of the classification system; false matches elements that have one."},
-            "morphBodyType": {"type": "string", "enum": ["NonSolid", "Solid"], "description": "Matches morphs whose body type equals this."},
-            "morphBodyTypeNot": {"type": "string", "enum": ["NonSolid", "Solid"], "description": "Matches morphs whose body type does not equal this."},
-            "beamCrossSectionType": {"type": "string", "enum": ["Rectangular", "Profiled", "Circular"], "description": "Matches beams whose cross section equals this."},
-            "hatchCategory": {"type": "string", "enum": ["Drafting", "Cover", "Cut", "BuildingMaterialCut", "SurfaceColor", "SurfaceCover", "SurfaceTexture"], "description": "Matches hatches whose category equals this: drafting, cover or cut fill, building material cut fill, surface color, cover or texture fill."},
-            "openingShape": {"type": "string", "enum": ["Square", "Rectangle", "Circle", "Ellipse", "Polygonal"], "description": "Matches openings whose shape equals this."},
-            "openingShapeNot": {"type": "string", "enum": ["Square", "Rectangle", "Circle", "Ellipse", "Polygonal"], "description": "Matches openings whose shape does not equal this."},
-            "openingLimits": {"type": "string", "enum": ["Infinite", "BothSides", "OneSide"], "description": "Matches openings whose extrusion limits equal this: infinite, limited on both sides, limited on one side."},
-            "openingLimitsNot": {"type": "string", "enum": ["Infinite", "BothSides", "OneSide"], "description": "Matches openings whose extrusion limits do not equal this."},
-            "openingOrientation": {"type": "string", "enum": ["Vertical", "Horizontal", "Aligned", "Custom"], "description": "Matches openings whose orientation equals this."},
-            "openingOrientationNot": {"type": "string", "enum": ["Vertical", "Horizontal", "Aligned", "Custom"], "description": "Matches openings whose orientation does not equal this."},
-            "textAlignment": {"type": "string", "enum": ["Left", "Center", "Right", "Justified"], "description": "Matches texts whose alignment equals this."},
-            "textStyle": {"type": "array", "items": {"type": "string", "enum": ["Bold", "Italic", "Underline", "Strikethrough", "Superscript", "Subscript"]}, "description": "Matches texts with exactly this combination of styles (an empty list matches texts with none)."},
+            "morphBodyType": {
+                "$ref": "#/MorphBodyType",
+                "description": "Matches morphs whose body type equals this."
+            },
+            "morphBodyTypeNot": {
+                "$ref": "#/MorphBodyType",
+                "description": "Matches morphs whose body type does not equal this."
+            },
+            "beamCrossSectionType": {
+                "$ref": "#/BeamCrossSectionType"
+            },
+            "hatchCategory": {
+                "$ref": "#/HatchCategory"
+            },
+            "openingShape": {
+                "$ref": "#/OpeningShape",
+                "description": "Matches openings whose shape equals this."
+            },
+            "openingShapeNot": {
+                "$ref": "#/OpeningShape",
+                "description": "Matches openings whose shape does not equal this."
+            },
+            "openingLimits": {
+                "$ref": "#/OpeningLimits",
+                "description": "Matches openings whose extrusion limits equal this: infinite, limited on both sides, limited on one side."
+            },
+            "openingLimitsNot": {
+                "$ref": "#/OpeningLimits",
+                "description": "Matches openings whose extrusion limits do not equal this."
+            },
+            "openingOrientation": {
+                "$ref": "#/OpeningOrientation",
+                "description": "Matches openings whose orientation equals this."
+            },
+            "openingOrientationNot": {
+                "$ref": "#/OpeningOrientation",
+                "description": "Matches openings whose orientation does not equal this."
+            },
+            "textAlignment": {
+                "$ref": "#/TextAlignment"
+            },
+            "textStyle": {"type": "array", "items": {
+                "$ref": "#/TextStyleEnum"
+            }, "description": "Matches texts with exactly this combination of styles (an empty list matches texts with none)."},
             "textLineSpacing": {"type": "integer", "description": "Matches texts whose line spacing equals this percentage (100 is single spacing)."},
             "meshEdgePen": {"type": "integer", "description": "Matches meshes whose edge pen equals this pen index."},
             "meshSkirtSurface": {"type": "string", "description": "Matches meshes whose skirt surface is this Surface attribute (by name)."},
@@ -44398,7 +44768,9 @@
             "variantSetNameContains": {"type": "string", "description": "Matches elements whose design option set name contains this text."},
             "variantNameContains": {"type": "string", "description": "Matches elements whose design option name contains this text."},
             "mepOpenConnection": {"type": "boolean", "description": "Matches MEP elements whose 'open connection' status equals this value. Archicad 29 (Archicad 27 drops it)."},
-            "profileParameterList": {"type": "object", "description": "Matches elements by a Complex Profile parameter that holds one value per profile component, identified by its plain name (e.g. 'Epaisseur'). The criteria editor only offers equality for it. Archicad 29 (Archicad 27 drops it).", "properties": {"name": {"type": "string"}, "equals": {"type": "number"}}, "additionalProperties": false, "required": ["name", "equals"]},
+            "profileParameterList": {
+                "$ref": "#/ProfileParameterList"
+            },
             "wallGeometryType": {
                 "$ref": "#/GraphicOverrideWallGeometryType",
                 "description": "Matches walls whose geometry type equals this."
