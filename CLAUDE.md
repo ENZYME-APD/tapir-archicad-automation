@@ -1212,6 +1212,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `TRY_AGAIN_NOTICE=false` turns it off.
 - `schema_refinement.yml` — manually validate a reviewed draft against current main,
   then mark ready and merge: `gh workflow run schema_refinement.yml --ref main -f pr=123 -f merge=true`.
+  The check-only mode reports stale Grasshopper `InputOptions.json` without pushing.
+  With `merge=true`, the action can refresh that file on a same-repository `schema/` draft.
+  It generates from the proposed merge, includes current main in the refreshed commit,
+  dispatches all three builds and requires the refreshed head to pass before merging.
+  Forks and other branches must regenerate the resource themselves. Keep dependent
+  drafts out of the queue until they target main.
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
   add `--merge` to run sequentially. Use one queue at a time; see `--help` for options.
   Results appear in PR comments and the `schema-report` download.

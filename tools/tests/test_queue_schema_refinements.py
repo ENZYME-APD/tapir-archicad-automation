@@ -23,6 +23,8 @@ class FakeGitHub:
         self.events = []
         self.fail_run = None
         self.fail_checks = None
+        self.check_runs = []
+        self.refresh = None
         self.skip_merge = False
         self.change_after_first = False
         self.missing_url = False
@@ -56,6 +58,8 @@ class FakeGitHub:
     def json(self, *args):
         path = args[1]
         self.events.append(("read", path))
+        if "/check-runs?" in path:
+            return {"total_count": len(self.check_runs), "check_runs": self.check_runs}
         if "/pulls/" in path:
             return copy.deepcopy(self.proposals[int(path.rsplit("/", 1)[1])])
         if path.endswith("/git/ref/heads/main"):
@@ -139,7 +143,11 @@ class FakeGitHub:
             if self.missing_request:raise queue.ItemFailed("Artifact missing")
             request = dict(self.run_requests[int(args[2])]);request.update(self.request_override)
             directory = Path(args[args.index("--dir")+1])
-            (directory/"schema-request.json").write_text(json.dumps(request), encoding="utf-8")
+            if args[args.index("--name")+1] == "schema-refresh":
+                request["refreshed"] = self.refresh
+                (directory/"schema-refresh.json").write_text(json.dumps(request), encoding="utf-8")
+            else:
+                (directory/"schema-request.json").write_text(json.dumps(request), encoding="utf-8")
         else:raise AssertionError(args)
         return ""
 
@@ -241,6 +249,21 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(set(failures), {1, 2})
         self.assertIn("not merged", failures[1])
         self.assertIn(("dispatch", 2), gh.events)
+
+    def test_docs_failure_can_reach_controller_and_accept_its_confirmed_refresh(self):
+        gh = FakeGitHub({1: pr(1)})
+        gh.check_runs = [{"name": "generate_docs", "conclusion": "failure"}]
+        gh.fail_checks = 1
+        gh.change_after_merge = True
+        gh.refresh = "f" * 40
+        self.assertFalse(self.run_queue(gh, (1,)))
+
+    def test_docs_and_another_failure_are_not_repairable(self):
+        gh = FakeGitHub({1: pr(1)})
+        gh.check_runs = [{"name": name, "conclusion": "failure"} for name in ("generate_docs", "build")]
+        gh.fail_checks = 1
+        self.assertIn(1, self.run_queue(gh, (1,)))
+        self.assertNotIn(("dispatch", 1), gh.events)
 
     def test_changed_later_head_moves_behind_other_prs_and_uses_new_head(self):
         gh = FakeGitHub({1: pr(1), 2: pr(2), 3: pr(3)});gh.change_after_first = True

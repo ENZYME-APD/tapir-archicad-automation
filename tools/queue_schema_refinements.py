@@ -181,7 +181,7 @@ def wait_for_checks(
     try:
         gh.run(
             "pr", "checks", str(expected.number), "--repo", repo, "--watch",
-            "--interval", str(interval), "--fail-fast", live=True, timeout=timeout,
+            "--interval", str(interval), live=True, timeout=timeout,
         )
     except ItemFailed:
         # Cancelled checks can belong to an old head. Confirm the new head
@@ -190,7 +190,15 @@ def wait_for_checks(
         if current.merged:
             return current
         ensure_head_unchanged(expected, current)
-        raise
+        # A stale generated options table fails generate_docs before the
+        # controller can repair it. Only that one failure can reach validation.
+        checks = gh.json("api", f"repos/{repo}/commits/{expected.head}/check-runs?filter=latest&per_page=100")
+        runs = checks.get("check_runs", [])
+        failed = [(r.get("name"), r.get("conclusion")) for r in runs
+                  if r.get("conclusion") not in {"success", "neutral", "skipped"}]
+        if failed != [("generate_docs", "failure")] or checks.get("total_count") != len(runs):
+            raise
+        print(f"#{expected.number}: checking for stale Grasshopper options. Final builds remain required.", flush=True)
     current = fetch_proposal(gh, repo, expected.number)
     if not current.merged:
         ensure_head_unchanged(expected, current)
@@ -239,11 +247,11 @@ def preparation_stale_base_reason(errors: Sequence[ControllerError]) -> str | No
     return None
 
 
-def download_merge_request(gh: GitHubClient, repo: str, run_id: int) -> object:
+def download_merge_request(gh: GitHubClient, repo: str, run_id: int, name: str = "schema-request") -> object:
     with tempfile.TemporaryDirectory(prefix="tapir-queue-request-") as directory:
         gh.run("run", "download", str(run_id), "--repo", repo,
-               "--name", "schema-request", "--dir", directory)
-        return json.loads((Path(directory) / "schema-request.json").read_text(encoding="utf-8"))
+               "--name", name, "--dir", directory)
+        return json.loads((Path(directory) / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def matching_request_base(request: object, repo: str, expected: Proposal) -> str | None:
@@ -344,8 +352,17 @@ def check_merge_result(
 ) -> None:
     try:
         result = gh.json("api", f"repos/{repo}/pulls/{expected.number}")
-        if result.get("head", {}).get("sha") != expected.head:
-            raise ItemFailed("The PR head changed during the action; inspect its result.")
+        final_head = result.get("head", {}).get("sha")
+        if final_head != expected.head:
+            receipt = None
+            if watch_error is None and result.get("merged") and re.fullmatch(r"[0-9a-f]{40}", final_head or ""):
+                try:
+                    receipt = download_merge_request(gh, repo, run.id, "schema-refresh")
+                except (ItemFailed, OSError, ValueError, subprocess.TimeoutExpired):
+                    pass
+            if not (isinstance(receipt, dict) and matching_request_base(receipt, repo, expected)
+                    and receipt.get("refreshed") == final_head):
+                raise ItemFailed("The PR head changed during the action; inspect its result.")
     except (ItemFailed, subprocess.TimeoutExpired) as error:
         raise ItemFailed(f"{error} Action: {run.url}") from None
     if not (result.get("merged") or result.get("merged_at")):

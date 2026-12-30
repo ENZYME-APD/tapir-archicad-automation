@@ -7,8 +7,11 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
+import time
 
 from check_schema_refinement import git
+from generate_gh_input_options import OUTPUT
 
 
 WORKFLOWS = ("archicad_addon_build_check.yml", "grasshopper_plugin_build_check.yml", "installer_build_check.yml")
@@ -150,14 +153,24 @@ def prepare(repo, event, out):
     pr, merge = check_request(repo, event)
     head, number = pr["head"]["sha"], pr["number"]
     if merge:
-        check_builds(repo, head)
+        # A stale generated table fails generate_docs. Gate the actual merge
+        # on all builds for the final head, including any generated commit.
         check_reviews(repo, number)
     base = fetch_candidate(repo, number, head)
+    if base != os.environ["GITHUB_SHA"]:
+        raise ValueError("Main moved while fetching the candidate. Start a new workflow run.")
     # This path is for schema-only source proposals, never workflow/tool changes.
-    changed = git(Path.cwd(), "diff", "--name-only", f"{base}...{head}").decode().splitlines()
+    changed = git(Path.cwd(), "diff", "--no-renames", "--name-only", f"{base}...{head}").decode().splitlines()
+    # A previous refresh may have stopped before merging. Validation always
+    # regenerates this exact resource and checks its contents before merge.
+    if OUTPUT.as_posix() in changed:
+        changed.remove(OUTPUT.as_posix())
+        if not git(Path.cwd(), "ls-tree", head, OUTPUT.as_posix()).startswith(b"100644 blob "):
+            raise ValueError("Expected a regular Grasshopper input options file.")
     allowed = re.compile(r"archicad-addon/Sources/(?:[^/]+\.(?:cpp|hpp)|RFIX/Images/CommonSchemaDefinitions\.json)")
     if not changed or any(not allowed.fullmatch(path) for path in changed):
-        raise ValueError("This command accepts only command source/header and CommonSchemaDefinitions.json changes.")
+        raise ValueError("This command accepts only command sources, headers and common schemas, "
+                         "optionally accompanied by the generated InputOptions.json.")
     request = {"repo": repo, "number": number, "merge": merge, "base": base, "head": head}
     out.write_text(json.dumps(request), encoding="utf-8")
     api(
@@ -213,6 +226,65 @@ def merge_draft(repo, number, base, head):
         raise
 
 
+def options_commit(tree, head, base, text):
+    """Build the validated merge plus exactly one generated file without a checkout."""
+    data = json.loads(text)
+    if set(data) != {"commands", "lists", "settings"} or not all(isinstance(v, dict) for v in data.values()):
+        raise ValueError("Invalid generated Grasshopper options.")
+    root = Path.cwd()
+    with TemporaryDirectory() as tmp:
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+        path = Path(tmp) / "options.json"
+        path.write_bytes(text.encode("utf-8"))
+        blob = git(root, "hash-object", "-w", "--no-filters", str(path)).decode().strip()
+        git(root, "read-tree", tree, env=env)
+        git(root, "update-index", "--cacheinfo", f"100644,{blob},{OUTPUT.as_posix()}", env=env)
+        updated = git(root, "write-tree", env=env).decode().strip()
+    if git(root, "diff", "--name-only", tree, updated).decode().splitlines() != [OUTPUT.as_posix()]:
+        raise ValueError("Expected only the Grasshopper options to change.")
+    # Include main as a parent so builds see the exact combined schemas and
+    # future refinements generate against the last merged table.
+    sha = git(root, "-c", "user.name=github-actions[bot]", "-c",
+              "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+              "commit-tree", updated, "-p", head, "-p", base,
+              "-m", "Refresh Grasshopper input options for the validated schemas").decode().strip()
+    return sha, updated
+
+
+def refresh_options(repo, pr, base, tree, text):
+    """Fast-forward only a same-repository draft. A token push needs explicit builds."""
+    source = pr["head"]
+    branch = source["ref"]
+    if (source.get("repo") or {}).get("full_name") != repo or not branch.startswith("schema/"):
+        raise ValueError("Regenerate InputOptions.json manually for forks or branches outside schema/.")
+    head, updated = options_commit(tree, source["sha"], base, text)
+    if fetch_candidate(repo, pr["number"], source["sha"]) != base:
+        raise ValueError("Main changed before refreshing Grasshopper options.")
+    git(Path.cwd(), "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
+        "push", "origin", f"{head}:refs/heads/{branch}")
+    print(f"Refreshed InputOptions.json on {head}. Waiting for new checks.", flush=True)
+    for workflow in WORKFLOWS:
+        api(repo, f"actions/workflows/{workflow}/dispatches", "POST", {"ref": branch})
+    deadline = time.monotonic() + 3600
+    while time.monotonic() < deadline:
+        current = api(repo, f"pulls/{pr['number']}")["head"]["sha"]
+        if current not in (source["sha"], head):
+            raise ValueError("The PR head changed during the generated options build.")
+        if api(repo, "git/ref/heads/main")["object"]["sha"] != base:
+            raise ValueError("Main changed before merging. Start a new workflow run.")
+        pending = current != head
+        for workflow in WORKFLOWS:
+            runs = api(repo, f"actions/workflows/{workflow}/runs?head_sha={head}&per_page=1")["workflow_runs"]
+            if not runs or runs[0]["status"] != "completed":
+                pending = True
+            elif runs[0]["conclusion"] != "success":
+                raise ValueError(f"{workflow} failed on the refreshed draft.")
+        if not pending:
+            return head, updated
+        time.sleep(30)
+    raise ValueError("Timed out waiting for builds on the refreshed draft.")
+
+
 def finish(repo, event, request_path, report_path):
     """Verify the saved comparison, then report it or request a GitHub merge."""
     request = json.loads(request_path.read_text(encoding="utf-8"))
@@ -233,19 +305,31 @@ def finish(repo, event, request_path, report_path):
         f"[Full report and logs]({os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/"
         f"{os.environ['GITHUB_RUN_ID']}). "
     )
+    options = report["input_options"]
     if not merge:
         api(
             repo,
             f"issues/{number}/comments",
             "POST",
-            {"body": summary + "Check-only run. No merge was requested."},
+            {"body": summary + ("InputOptions.json would be refreshed. " if options is not None else "")
+             + "Check-only run. No merge was requested."},
         )
         return
-    check_builds(repo, head)
     check_reviews(repo, number)
     tree = git(Path.cwd(), "merge-tree", "--write-tree", base, head).decode().splitlines()[0]
     if tree != report["tree"]:
         raise ValueError("The merge tree differs from the validated tree.")
+    if options is not None:
+        head, tree = refresh_options(repo, pr, base, tree, options)
+        pr, _ = check_request(repo, event)
+        if pr["head"]["sha"] != head or fetch_candidate(repo, number, head) != base:
+            raise ValueError("The base or PR head changed during validation. Start a new workflow run.")
+        if git(Path.cwd(), "merge-tree", "--write-tree", base, head).decode().splitlines()[0] != tree:
+            raise ValueError("The refreshed tree differs from the validated tree.")
+        check_reviews(repo, number)
+        Path("schema-refresh.json").write_text(json.dumps({**request, "refreshed": head}), encoding="utf-8")
+        summary += f"Regenerated InputOptions.json on `{head}`. "
+    check_builds(repo, head)
     if api(repo, "git/ref/heads/main")["object"]["sha"] != base:
         raise ValueError("Main changed before merging. Start a new workflow run.")
     commit = merge_draft(repo, number, base, head)

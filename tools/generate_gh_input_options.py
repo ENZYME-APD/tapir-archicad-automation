@@ -130,9 +130,10 @@ def setting_kinds (repo, schemas, commands):
     return result
 
 
-def build (repo):
+def build (repo, *, commands=None):
     schemas = new_gh_component.Schemas (repo)
-    commands = new_gh_component.read_commands (repo)
+    if commands is None:
+        commands = new_gh_component.read_commands (repo)
     result = {}
     for name in sorted (commands):
         options = enum_options (schemas, commands[name]['input'])
