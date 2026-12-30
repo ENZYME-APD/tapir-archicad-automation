@@ -187,6 +187,7 @@ const Verb Verbs[] = {
     { "Show", "Showing", false },
     { "Split", "Splitting", false },
     { "Store", "Storing", false },
+    { "Stretch", "Stretching", false },
     { "Transfer", "Transferring", false },
     { "Triangulate", "Triangulating", true },
     { "Trim", "Trimming", false },
