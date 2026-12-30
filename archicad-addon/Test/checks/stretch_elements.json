@@ -1,0 +1,241 @@
+{
+  "title": "StretchElements moves only the points of Walls, Slabs and Zones inside a polygon, moves an element wholly inside it as a whole, finds the elements of a story by itself, lists them on a dry run without a change, and refuses a given element with no point inside (#4643)",
+  "minTapir": "3.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a 4 m square slab",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          {
+            "level": 0.0,
+            "floorIndex": 0,
+            "structureType": "Basic",
+            "thickness": 0.2,
+            "polygonCoordinates": [
+              { "x": 1700.0, "y": 1700.0 },
+              { "x": 1704.0, "y": 1700.0 },
+              { "x": 1704.0, "y": 1704.0 },
+              { "x": 1700.0, "y": 1704.0 }
+            ]
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "slab created" }
+      ]
+    },
+    {
+      "id": "two walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1710.0, "y": 1700.0 }, "endCoordinate": { "x": 1714.0, "y": 1700.0 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2, "floorIndex": 0 },
+          { "begCoordinate": { "x": 1720.0, "y": 1700.0 }, "endCoordinate": { "x": 1722.0, "y": 1700.0 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2, "floorIndex": 0 }
+        ]
+      },
+      "save": { "wp": "elements[0].elementId.guid", "ww": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 2 },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "walls created" }
+      ]
+    },
+    {
+      "id": "a 4 x 3 m zone",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck stretch zone",
+            "numberStr": "ST1",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [
+                { "x": 1730.0, "y": 1700.0 },
+                { "x": 1734.0, "y": 1700.0 },
+                { "x": 1734.0, "y": 1703.0 },
+                { "x": 1730.0, "y": 1703.0 }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "z": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "zone created" }
+      ]
+    },
+    {
+      "id": "dry run: the slab has two corners inside the polygon",
+      "command": "StretchElements",
+      "creates": false,
+      "params": {
+        "polygon": [ { "x": 1703.0, "y": 1699.0 }, { "x": 1705.0, "y": 1699.0 }, { "x": 1705.0, "y": 1705.0 }, { "x": 1703.0, "y": 1705.0 } ],
+        "stretchVector": { "x": 0.25, "y": 0.0 },
+        "elements": [ { "elementId": { "guid": "${s}" } } ],
+        "dryRun": true
+      },
+      "expect": [
+        { "path": "dryRun", "eq": true },
+        { "path": "stretchedElements", "len": 1 },
+        { "path": "stretchedElements[0].elementId.guid", "eq": "${s}" },
+        { "path": "stretchedElements[0].pointsInPolygon", "eq": 2, "name": "two corners of the slab inside" },
+        { "path": "stretchedElements[0].wholeElement", "eq": false },
+        { "path": "stretchedElements[0].executionResult.success", "eq": true }
+      ]
+    },
+    {
+      "id": "the dry run left the slab as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 1704.0, "name": "right corners still at x 1704" },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 1700.0 }
+      ]
+    },
+    {
+      "id": "slab: stretch its two right corners by 0.25 m",
+      "command": "StretchElements",
+      "creates": false,
+      "params": {
+        "polygon": [ { "x": 1703.0, "y": 1699.0 }, { "x": 1705.0, "y": 1699.0 }, { "x": 1705.0, "y": 1705.0 }, { "x": 1703.0, "y": 1705.0 } ],
+        "stretchVector": { "x": 0.25, "y": 0.0 },
+        "elements": [ { "elementId": { "guid": "${s}" } } ]
+      },
+      "expect": [
+        { "path": "stretchedElements", "len": 1 },
+        { "path": "stretchedElements[0].pointsInPolygon", "eq": 2 },
+        { "path": "stretchedElements[0].executionResult.success", "eq": true, "name": "slab stretched" }
+      ]
+    },
+    {
+      "id": "slab: the right corners moved, the left ones stayed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 1704.25, "name": "right corners at x 1704.25" },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 1700.0, "name": "left corners still at x 1700" },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].y", "contains": 1704.0, "name": "y not changed" }
+      ]
+    },
+    {
+      "id": "wall: stretch its end inside the polygon by 0.25 m",
+      "command": "StretchElements",
+      "creates": false,
+      "params": {
+        "polygon": [ { "x": 1713.0, "y": 1699.0 }, { "x": 1715.0, "y": 1699.0 }, { "x": 1715.0, "y": 1701.0 }, { "x": 1713.0, "y": 1701.0 } ],
+        "stretchVector": { "x": 0.25, "y": 0.0 },
+        "elements": [ { "elementId": { "guid": "${wp}" } } ]
+      },
+      "expect": [
+        { "path": "stretchedElements", "len": 1 },
+        { "path": "stretchedElements[0].pointsInPolygon", "eq": 1, "name": "one end of the wall inside" },
+        { "path": "stretchedElements[0].wholeElement", "eq": false },
+        { "path": "stretchedElements[0].executionResult.success", "eq": true, "name": "wall stretched" }
+      ]
+    },
+    {
+      "id": "wall: its end moved, its start stayed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wp}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1710.0, "name": "start still at x 1710" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1700.0 },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1714.25, "name": "end at x 1714.25" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1700.0 }
+      ]
+    },
+    {
+      "id": "wall wholly inside the polygon: moved as a whole by (0.25, 0.5)",
+      "command": "StretchElements",
+      "creates": false,
+      "params": {
+        "polygon": [ { "x": 1719.0, "y": 1699.0 }, { "x": 1723.0, "y": 1699.0 }, { "x": 1723.0, "y": 1701.0 }, { "x": 1719.0, "y": 1701.0 } ],
+        "stretchVector": { "x": 0.25, "y": 0.5 },
+        "elements": [ { "elementId": { "guid": "${ww}" } } ]
+      },
+      "expect": [
+        { "path": "stretchedElements", "len": 1 },
+        { "path": "stretchedElements[0].pointsInPolygon", "eq": 2 },
+        { "path": "stretchedElements[0].wholeElement", "eq": true, "name": "the whole wall is inside" },
+        { "path": "stretchedElements[0].executionResult.success", "eq": true, "name": "wall moved" }
+      ]
+    },
+    {
+      "id": "wall wholly inside: both ends moved",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ww}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1720.25, "name": "start moved" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1700.5 },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1722.25, "name": "end moved" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1700.5 }
+      ]
+    },
+    {
+      "id": "zone found on story 0 by the polygon: two corners stretched by 0.25 m",
+      "command": "StretchElements",
+      "creates": false,
+      "params": {
+        "polygon": [ { "x": 1733.0, "y": 1699.0 }, { "x": 1735.0, "y": 1699.0 }, { "x": 1735.0, "y": 1704.0 }, { "x": 1733.0, "y": 1704.0 } ],
+        "stretchVector": { "x": 0.25, "y": 0.0 },
+        "floorIndices": [ 0 ]
+      },
+      "expect": [
+        { "path": "stretchedElements", "len": 1, "name": "only the zone has points inside" },
+        { "path": "stretchedElements[0].elementId.guid", "eq": "${z}" },
+        { "path": "stretchedElements[0].pointsInPolygon", "eq": 2 },
+        { "path": "stretchedElements[0].executionResult.success", "eq": true, "name": "zone stretched" }
+      ]
+    },
+    {
+      "id": "zone: the right corners moved, the left ones stayed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 1734.25, "name": "right corners at x 1734.25" },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 1730.0, "name": "left corners still at x 1730" }
+      ]
+    },
+    {
+      "id": "a given element with no point inside the polygon gets an error",
+      "command": "StretchElements",
+      "creates": false,
+      "params": {
+        "polygon": [ { "x": 1790.0, "y": 1790.0 }, { "x": 1791.0, "y": 1790.0 }, { "x": 1791.0, "y": 1791.0 } ],
+        "stretchVector": { "x": 0.25, "y": 0.0 },
+        "elements": [ { "elementId": { "guid": "${s}" } } ]
+      },
+      "expect": [
+        { "path": "stretchedElements", "len": 1 },
+        { "path": "stretchedElements[0].pointsInPolygon", "eq": 0 },
+        { "path": "stretchedElements[0].executionResult.success", "eq": false, "name": "no success when nothing is inside" }
+      ]
+    },
+    {
+      "id": "the slab kept its stretched corners",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 1704.25 },
+        { "path": "detailsOfElements[0].details.polygonOutline[*].x", "contains": 1700.0 }
+      ]
+    }
+  ]
+}
