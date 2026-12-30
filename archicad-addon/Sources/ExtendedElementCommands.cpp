@@ -35552,69 +35552,7 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
             "railingsWithDetails": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "height": {
-                            "type": "number",
-                            "minimum": 0.0, "not": {"enum": [0.0]},
-                            "description": "The new height of the railing segments (the height GetDetailsOfElements returns), applied to every segment of the railing."
-                        },
-                        "bottomOffset": {
-                            "type": "number",
-                            "description": "The new base height of the railing relative to its home story."
-                        },
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "The new home story index (as returned by GetStories). The bottom offset is kept, or set from bottomOffset when that is given too, so the railing moves with the story."
-                        },
-                        "visibility": {
-                            "$ref": "#/StoryVisibility",
-                            "description": "The stories the railing is shown on (API_RailingType::visibility), as GetDetailsOfElements returns it. Archicad only keeps it while isAutoOnStoryVisibility is false, so setting it without isAutoOnStoryVisibility also asks for that to be turned off. Confirmed on Archicad 29: Archicad keeps isAutoOnStoryVisibility true when the API turns it off (also through ACAPI_Element_ChangeParameters and with the railing's memo), so on a railing whose automatic visibility is on, as it is on a new one, the visibility is not changed and the item is reported as a failure. The fields not given are false or 0. A combination Archicad does not take is reported as a failure."
-                        },
-                        "isAutoOnStoryVisibility": {
-                            "type": "boolean",
-                            "description": "When true, Archicad recomputes 'visibility' automatically from the actual elevation of the railing (API_RailingType::isAutoOnStoryVisibility) and ignores a visibility given together with it. Turning it on works; Archicad 29 does not take false and the item is reported as a failure (see visibility)."
-                        },
-                        "referenceLinePen": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 255,
-                            "description": "The new pen index of the railing's reference line (API_RailingType::referenceLinePen)."
-                        },
-                        "contourPen": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 255,
-                            "description": "The new pen index of the railing's contour line (API_RailingType::contourPen)."
-                        },
-                        "defaultNode": {
-                            "$ref": "#/RailingDefaultNodeChange"
-                        },
-                        "defaultSegment": {
-                            "$ref": "#/RailingDefaultSegmentChange"
-                        },
-                        "segments": {
-                            "type": "array",
-                            "description": "Changes to single segments of the railing and to the top rail, rails, handrails, inner posts, panels and baluster sets of a segment, applied after height. Only the given fields of the given segments and components change; the other segments, the nodes and the railing's GUID stay as they are.",
-                            "items": {
-                                "$ref": "#/RailingSegmentUpdate"
-                            }
-                        },
-                        "nodes": {
-                            "type": "array",
-                            "description": "Changes to single nodes of the railing and to the posts of a node, applied after the segments. Only the given fields of the given nodes and posts change.",
-                            "items": {
-                                "$ref": "#/RailingNodeUpdate"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId"
-                    ]
+                    "$ref": "#/RailingsWithDetail"
                 }
             }
         },
