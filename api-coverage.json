@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30 19:53 UTC",
+ "generatedAt": "2026-12-30 23:46 UTC",
  "versions": [
   25,
   26,
@@ -5251,12 +5251,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4660,
-     "title": "RebuildCurrentDatabase: rebuild in Archicad 25 and 26 too (fixes #4659)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6701,7 +6696,7 @@
    "pullRequests": [
     {
      "number": 4655,
-     "title": "Refine API schemas following Tapir 3.2.0 — annotations, sections, views and publishing"
+     "title": "Extract shared API schemas for annotations, sections, views and publishing"
     },
     {
      "number": 4645,
@@ -6899,12 +6894,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4652,
-     "title": "Refine API schemas following Tapir 3.2.0 — element geometry, relationships and edits"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6928,11 +6918,7 @@
    "pullRequests": [
     {
      "number": 4655,
-     "title": "Refine API schemas following Tapir 3.2.0 — annotations, sections, views and publishing"
-    },
-    {
-     "number": 4653,
-     "title": "Refine API schemas following Tapir 3.2.0 — stairs, roofs, railings, curtain walls and MEP"
+     "title": "Extract shared API schemas for annotations, sections, views and publishing"
     }
    ],
    "issues": [
@@ -6961,10 +6947,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4652,
-     "title": "Refine API schemas following Tapir 3.2.0 — element geometry, relationships and edits"
-    },
     {
      "number": 4062,
      "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
@@ -20485,12 +20467,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4660,
-     "title": "RebuildCurrentDatabase: rebuild in Archicad 25 and 26 too (fixes #4659)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {

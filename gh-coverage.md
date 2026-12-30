@@ -4,19 +4,19 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **840 of 851** applicable Tapir commands have a Grasshopper component (98 %): ✅ 840 done, ⬜ 11 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 796 every parameter has an input, 🟡 19 the rest through a JSON input, 🟠 25 some parameters missing.
+Parameters of the 840 used commands: 🟢 800 every parameter has an input, 🟡 16 the rest through a JSON input, 🟠 24 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 95 % | 45 | 43 |  |  |  | 2 |  |  | 43 |  |  |
 | Project Commands | 100 % | 70 | 70 |  |  |  |  |  |  | 67 |  | 3 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 96 % | 213 | 206 |  |  |  | 7 |  |  | 177 | 18 | 11 |
+| Element Commands | 96 % | 213 | 206 |  |  |  | 7 |  |  | 180 | 15 | 11 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 100 % | 32 | 32 |  |  |  |  |  |  | 32 |  |  |
 | Classification Commands | 95 % | 20 | 19 |  |  |  | 1 |  |  | 19 |  |  |
-| Attribute Commands | 100 % | 71 | 71 |  |  |  |  |  |  | 70 |  | 1 |
+| Attribute Commands | 100 % | 71 | 71 |  |  |  |  |  |  | 71 |  |  |
 | IFC Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Library Commands | 100 % | 51 | 51 |  |  |  |  |  |  | 49 |  | 2 |
 | Teamwork Commands | 100 % | 18 | 18 |  |  |  |  |  |  | 18 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 796 every parameter has an input, 🟡
 | Script UI Commands | 92 % | 13 | 12 |  |  |  | 1 |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-30 19:53 UTC.
+Updated 2026-12-30 23:46 UTC.
 
 | | Status |
 |---|---|
@@ -66,7 +66,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ScreenToModel` 🟢 1/1 parameters – `ScreenToModelComponent`
 - ✅ `GetElementFromUser` 🟢 4/4 parameters – `GetElementFromUserComponent`
 - ✅ `GetCurrentTool` 🟢 0/0 parameters – `GetCurrentToolComponent`
-- ✅ `SetCurrentTool` 🟢 3/3 parameters – `SetCurrentToolComponent`
+- ✅ `SetCurrentTool` 🟢 0/0 parameters – `SetCurrentToolComponent`
 - ✅ `GetToolboxItems` 🟢 1/1 parameters – `GetToolboxItemsComponent`
 - ✅ `GetLineFromUser` 🟢 5/5 parameters – `GetLineFromUserComponent`
 - ✅ `GetArcFromUser` 🟢 6/6 parameters – `GetArcFromUserComponent`
@@ -197,7 +197,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `FilterElements` 🟢 7/7 parameters – `FilterElementsComponent`
 - ✅ `GetElementsByCriteria` 🟡 7/8 parameters – `GetElementsByCriteriaComponent`<br><sub>no input: `databases`</sub>
 - ✅ `GetDetailsOfElements` 🟡 3/6 parameters – `ArcsComponent`, `BeamsComponent`, `CirclesComponent`, `ColumnsComponent`, `CurtainWallsComponent`, `DoorsComponent`, `DrawingsComponent`, `FillsComponent`, `GetDetailsOfBeamsComponent`, `GetDetailsOfColumnsComponent`, `GetDetailsOfElementsComponent`, `GetDetailsOfLabelsComponent`, `GetDetailsOfPolylinesComponent`, `GetDetailsOfRoofsComponent`, `GetDetailsOfSlabsComponent`, `GetDetailsOfTextsComponent`, `GetDetailsOfWallsComponent`, `GetDetailsOfZonesComponent`, `GetStairOutlinesComponent`, `HotspotsComponent`, `LabelsComponent`, `LampsComponent`, `LevelDimensionsComponent`, `LinesComponent`, `MeshesComponent`, `MorphsComponent`, `ObjectsComponent`, `PolylinesComponent`, `RailingsComponent`, `RoofsComponent`, `SlabsComponent`, `SplinesComponent`, `TextsComponent`, `WallsApiComponent`, `WallsComponent`, `WindowsComponent`, `ZonesComponent`<br><sub>no input: `additionalFields`, `filters`, `readFromOtherDatabases`</sub>
-- ✅ `SetDetailsOfElements` 🟡 8/9 parameters – `ArcsComponent`, `BeamsComponent`, `CirclesComponent`, `ColumnsComponent`, `CurtainWallsComponent`, `DoorsComponent`, `DrawingsComponent`, `FillsComponent`, `HotspotsComponent`, `LabelsComponent`, `LampsComponent`, `LevelDimensionsComponent`, `LinesComponent`, `MeshesComponent`, `MorphsComponent`, `ObjectsComponent`, `PolylinesComponent`, `RailingsComponent`, `RoofsComponent`, `SetDetailsOfTextsComponent`, `SetDetailsOfWallsComponent`, `SetDrawOrderComponent`, `SlabsComponent`, `SplinesComponent`, `TextsComponent`, `WallsApiComponent`, `WallsComponent`, `WindowsComponent`, `ZonesComponent`<br><sub>no input: `elementsWithDetails.details.keepPosition`</sub>
+- ✅ `SetDetailsOfElements` 🟢 1/1 parameters – `ArcsComponent`, `BeamsComponent`, `CirclesComponent`, `ColumnsComponent`, `CurtainWallsComponent`, `DoorsComponent`, `DrawingsComponent`, `FillsComponent`, `HotspotsComponent`, `LabelsComponent`, `LampsComponent`, `LevelDimensionsComponent`, `LinesComponent`, `MeshesComponent`, `MorphsComponent`, `ObjectsComponent`, `PolylinesComponent`, `RailingsComponent`, `RoofsComponent`, `SetDetailsOfTextsComponent`, `SetDetailsOfWallsComponent`, `SetDrawOrderComponent`, `SlabsComponent`, `SplinesComponent`, `TextsComponent`, `WallsApiComponent`, `WallsComponent`, `WindowsComponent`, `ZonesComponent`
 - ✅ `SetElementInfoStrings` 🟢 1/1 parameters – `SetElementInfoStringsComponent`
 - ✅ `GetElementCategories` 🟢 0/0 parameters – `GetElementCategoriesComponent`
 - ✅ `GetCategoryValuesOfElements` 🟢 2/2 parameters – `GetCategoryValuesOfElementsComponent`
@@ -258,13 +258,13 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetZoneLabelingSettings` 🟢 0/0 parameters – `GetZoneLabelingSettingsComponent`
 - ✅ `GetCollisions` 🟢 3/3 parameters – `GetCollisionsComponent`
 - ✅ `HighlightElements` 🟢 4/4 parameters – `HighlightElementsComponent`
-- ✅ `MoveElements` 🟢 7/7 parameters – `MoveElementsComponent`
+- ✅ `MoveElements` 🟢 1/1 parameters – `MoveElementsComponent`
 - ✅ `AlignElements` 🟢 3/3 parameters – `AlignElementsComponent`
 - ✅ `DistributeElements` 🟢 3/3 parameters – `DistributeElementsComponent`
-- ✅ `SplitElements` 🟢 4/4 parameters – `SplitElementsComponent`
+- ✅ `SplitElements` 🟢 2/2 parameters – `SplitElementsComponent`
 - ✅ `CopyElementsToDatabase` 🟢 4/4 parameters – `CopyElementsToDatabaseComponent`
-- ✅ `ElevateElements` 🟢 4/4 parameters – `ElevateElementsComponent`
-- ✅ `RotateElements` 🟢 7/7 parameters – `RotateElementsComponent`
+- ✅ `ElevateElements` 🟢 1/1 parameters – `ElevateElementsComponent`
+- ✅ `RotateElements` 🟢 1/1 parameters – `RotateElementsComponent`
 - ✅ `MirrorElements` 🟢 1/1 parameters – `MirrorElementsComponent`
 - ✅ `CopyElements` 🟢 3/3 parameters – `CopyElementsComponent`
 - ✅ `RotateCopyElements` 🟢 4/4 parameters – `RotateCopyElementsComponent`
@@ -275,7 +275,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `UnlockElements` 🟢 1/1 parameters – `UnlockElementsComponent`
 - ✅ `RefreshElements` 🟢 2/2 parameters – `RefreshElementsComponent`
 - ✅ `GetGDLParametersOfElements` 🟠 1/3 parameters – `GetGDLParametersComponent`<br><sub>no input: `includePossibleValues`, `parameterNames`</sub>
-- ✅ `SetGDLParametersOfElements` 🟠 4/5 parameters – `SetGDLParametersComponent`<br><sub>no input: `readBack`</sub>
+- ✅ `SetGDLParametersOfElements` 🟠 2/3 parameters – `SetGDLParametersComponent`<br><sub>no input: `readBack`</sub>
 - ✅ `GetMarkerParametersOfElements` 🟢 1/1 parameters – `GetMarkerParametersComponent`
 - ✅ `SetMarkerParametersOfElements` 🟢 1/1 parameters – `SetMarkerParametersComponent`
 - ✅ `GetURLReferencesOfElements` 🟢 1/1 parameters – `GetURLReferencesOfElementsComponent`
@@ -311,7 +311,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateRoofs` 🟢 1/1 parameters – `CreateRoofsComponent`, `RoofsComponent`
 - ✅ `CreateShells` 🟢 1/1 parameters – `CreateShellsComponent`
 - ✅ `CreateSkylights` 🟢 1/1 parameters – `CreateSkylightsComponent`
-- ✅ `ModifySkylights` 🟡 11/30 parameters – `ModifySkylightsComponent`<br><sub>no input: `skylightsWithDetails.aboveViewLinePen`, `skylightsWithDetails.aboveViewLineTypeId`, `skylightsWithDetails.belowViewLinePen`, `skylightsWithDetails.belowViewLineTypeId`, `skylightsWithDetails.cutLineTypeId`, `skylightsWithDetails.displayOption`, `skylightsWithDetails.lineTypeId`, `skylightsWithDetails.oSide`, `skylightsWithDetails.refSide`, `skylightsWithDetails.sectionContourPen`, `skylightsWithDetails.sectionFillBackgroundPen`, `skylightsWithDetails.sectionFillId`, `skylightsWithDetails.sectionFillPen`, `skylightsWithDetails.surfaceId`, `skylightsWithDetails.useObjectLineTypes`, `skylightsWithDetails.useObjectMaterials`, `skylightsWithDetails.useObjectPens`, `skylightsWithDetails.useObjectSectionAttributes`, `skylightsWithDetails.wallCutUsing`</sub>
+- ✅ `ModifySkylights` 🟢 1/1 parameters – `ModifySkylightsComponent`
 - ✅ `CreateRailings` 🟢 1/1 parameters – `RailingsComponent`
 - ✅ `CreateRailingsFromPolyline` 🟢 1/1 parameters – `CreateRailingsFromPolylineComponent`
 - ✅ `CreateCurtainWalls` 🟢 1/1 parameters – `CreateCurtainWallsComponent`, `CurtainWallsComponent`
@@ -352,12 +352,12 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ModifyColumns` 🟢 1/1 parameters – `ColumnsComponent`, `ModifyColumnsComponent`
 - ✅ `ModifyWindows` 🟢 1/1 parameters – `WindowsComponent`
 - ✅ `ModifyDoors` 🟢 1/1 parameters – `DoorsComponent`
-- ✅ `ModifyOpenings` 🟢 5/5 parameters – `ModifyOpeningsComponent`
+- ✅ `ModifyOpenings` 🟢 1/1 parameters – `ModifyOpeningsComponent`
 - ✅ `ModifyMorphs` 🟢 1/1 parameters – `ModifyMorphsComponent`, `MorphsComponent`
 - ✅ `ModifyRoofs` 🟢 1/1 parameters – `ModifyRoofsComponent`, `RoofsComponent`
 - ✅ `ModifyShells` 🟢 1/1 parameters – `ModifyShellsComponent`
 - ✅ `ModifyMeshes` 🟢 1/1 parameters – `MeshesComponent`, `ModifyMeshesComponent`
-- ✅ `ModifyRailings` 🟡 9/13 parameters – `RailingsComponent`<br><sub>no input: `railingsWithDetails.defaultNode`, `railingsWithDetails.defaultSegment`, `railingsWithDetails.nodes`, `railingsWithDetails.segments`</sub>
+- ✅ `ModifyRailings` 🟢 1/1 parameters – `RailingsComponent`
 - ✅ `ModifyObjects` 🟢 1/1 parameters – `ModifyObjectsComponent`, `ObjectsComponent`
 - ✅ `ModifyLamps` 🟢 1/1 parameters – `LampsComponent`, `ModifyLampsComponent`
 - ✅ `ModifyTexts` 🟢 9/9 parameters – `ModifyTextsComponent`, `TextsComponent`
@@ -504,7 +504,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetAttributesByType` 🟢 1/1 parameters – `ArchicadOptionsValueList`, `GetAttributesByTypeComponent`, `PolylinesComponent`
 - ✅ `GetAttributeIndexes` 🟢 1/1 parameters – `GetAttributeIndexesComponent`
 - ✅ `GetAttributesFromProject` 🟢 2/2 parameters – `GetAttributesFromProjectComponent`
-- ✅ `DeleteAttributes` 🟢 4/4 parameters – `DeleteAttributesComponent`
+- ✅ `DeleteAttributes` 🟢 2/2 parameters – `DeleteAttributesComponent`
 - ✅ `ImportAttributesFromProject` 🟢 6/6 parameters – `ImportAttributesFromProjectComponent`
 - ✅ `GetUsedAttributes` 🟢 0/0 parameters – `GetUsedAttributesComponent`
 - ✅ `ConsolidateLines` 🟢 0/0 parameters – `ConsolidateLinesComponent`
@@ -513,13 +513,13 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `DeleteAttributeFolders` 🟢 2/2 parameters – `DeleteAttributeFoldersComponent`
 - ✅ `RenameAttributeFolders` 🟢 1/1 parameters – `RenameAttributeFoldersComponent`
 - ✅ `MoveAttributesAndFolders` 🟢 3/3 parameters – `MoveAttributesAndFoldersComponent`
-- ✅ `ReindexLayers` 🟢 5/5 parameters – `ReindexLayersComponent`
+- ✅ `ReindexLayers` 🟢 3/3 parameters – `ReindexLayersComponent`
 - ✅ `ReindexAttributes` 🟢 4/4 parameters – `ReindexAttributesComponent`
 - ✅ `DeleteAndReplaceAttributes` 🟢 3/3 parameters – `DeleteAndReplaceAttributesComponent`
 - ✅ `GetUnusedAttributes` 🟢 1/1 parameters – `GetUnusedAttributesComponent`
 - ✅ `GetMissingAttributes` 🟢 2/2 parameters – `GetMissingAttributesComponent`
 - ✅ `CreateLayers` 🟢 2/2 parameters – `CreateLayersComponent`, `SetLayersComponent`
-- ✅ `CreateLayerCombinations` 🟠 6/7 parameters – `SetLayerCombinationsComponent`<br><sub>no input: `layerCombinationDataArray.attributeIndex`</sub>
+- ✅ `CreateLayerCombinations` 🟢 2/2 parameters – `SetLayerCombinationsComponent`
 - ✅ `CreateLines` 🟢 2/2 parameters – `CreateLinesComponent`
 - ✅ `CreateFills` 🟢 2/2 parameters – `CreateFillsComponent`
 - ✅ `CreateZoneCategories` 🟢 2/2 parameters – `CreateZoneCategoriesComponent`
@@ -535,7 +535,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetCurrentLayerCombination` 🟢 0/0 parameters – `GetCurrentLayerCombinationComponent`
 - ✅ `ActivateLayerCombination` 🟢 1/1 parameters – `ActivateLayerCombinationComponent`
 - ✅ `GetLayerOfElementDefaults` 🟢 1/1 parameters – `GetLayerOfElementDefaultsComponent`
-- ✅ `SetLayerOfElementDefaults` 🟢 3/3 parameters – `SetLayerOfElementDefaultsComponent`
+- ✅ `SetLayerOfElementDefaults` 🟢 1/1 parameters – `SetLayerOfElementDefaultsComponent`
 - ✅ `RenameAttributes` 🟢 1/1 parameters – `RenameAttributesComponent`
 - ✅ `DuplicateAttributes` 🟢 1/1 parameters – `DuplicateAttributesComponent`
 - ✅ `ModifyLayers` 🟢 1/1 parameters – `ModifyLayersComponent`
@@ -641,7 +641,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetLastValidEmbeddedLibraryPartName` 🟢 1/1 parameters – `GetLastValidEmbeddedLibraryPartNameComponent`
 - ✅ `SearchLibraryParts` 🟢 2/2 parameters – `SearchLibraryPartsComponent`
 - ✅ `OpenLibraryPartInEditor` 🟢 1/1 parameters – `OpenLibraryPartInEditorComponent`
-- ✅ `CreateLibraryPartFromElements` 🟢 16/16 parameters – `CreateLibraryPartFromElementsComponent`
+- ✅ `CreateLibraryPartFromElements` 🟢 12/12 parameters – `CreateLibraryPartFromElementsComponent`
 - ✅ `InterpretGDLScript3D` 🟢 2/2 parameters – `InterpretGDLScript3DComponent`
 - ✅ `GetGDLUserGlobals` 🟢 0/0 parameters – `GetGDLUserGlobalsComponent`
 
@@ -692,7 +692,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetDrawingNumberingGridLines` 🟢 0/0 parameters – `GetDrawingNumberingGridLinesComponent`
 - ✅ `GetModelViewOptions` 🟢 0/0 parameters – `GetModelViewOptionsComponent`
 - ✅ `FindModelViewOption` 🟢 2/2 parameters – `FindModelViewOptionComponent`
-- ✅ `GetModelViewOptionDetails` 🟢 3/3 parameters – `GetModelViewOptionDetailsComponent`
+- ✅ `GetModelViewOptionDetails` 🟢 1/1 parameters – `GetModelViewOptionDetailsComponent`
 - ✅ `GetViewOptions` 🟠 0/1 parameters – `GetViewOptionsComponent`<br><sub>no input: `includeGDLOptions`</sub>
 - ✅ `SetViewOptions` 🟢 2/2 parameters – `SetViewOptionsComponent`
 - ✅ `GetViewSettings` 🟢 1/1 parameters – `GetViewSettingsComponent`

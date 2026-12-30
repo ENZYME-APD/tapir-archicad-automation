@@ -1,18 +1,18 @@
 **840 of 851** applicable Tapir commands have a Grasshopper component (98 %): ✅ 840 done, ⬜ 11 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 796 every parameter has an input, 🟡 19 the rest through a JSON input, 🟠 25 some parameters missing.
+Parameters of the 840 used commands: 🟢 800 every parameter has an input, 🟡 16 the rest through a JSON input, 🟠 24 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 95 % | 45 | 43 |  |  |  | 2 |  |  | 43 |  |  |
 | Project Commands | 100 % | 70 | 70 |  |  |  |  |  |  | 67 |  | 3 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 96 % | 213 | 206 |  |  |  | 7 |  |  | 177 | 18 | 11 |
+| Element Commands | 96 % | 213 | 206 |  |  |  | 7 |  |  | 180 | 15 | 11 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 100 % | 32 | 32 |  |  |  |  |  |  | 32 |  |  |
 | Classification Commands | 95 % | 20 | 19 |  |  |  | 1 |  |  | 19 |  |  |
-| Attribute Commands | 100 % | 71 | 71 |  |  |  |  |  |  | 70 |  | 1 |
+| Attribute Commands | 100 % | 71 | 71 |  |  |  |  |  |  | 71 |  |  |
 | IFC Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Library Commands | 100 % | 51 | 51 |  |  |  |  |  |  | 49 |  | 2 |
 | Teamwork Commands | 100 % | 18 | 18 |  |  |  |  |  |  | 18 |  |  |
@@ -30,4 +30,4 @@ Parameters of the 840 used commands: 🟢 796 every parameter has an input, 🟡
 | Script UI Commands | 92 % | 13 | 12 |  |  |  | 1 |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-30 19:53 UTC.
+Updated 2026-12-30 23:46 UTC.

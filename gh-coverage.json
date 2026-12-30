@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-12-30 19:53 UTC",
+ "generatedAt": "2026-12-30 23:46 UTC",
  "counts": {
   "done": 840,
   "open": 11,
   "not applicable": 4
  },
  "parameters": {
-  "all": 796,
-  "partial": 25,
-  "json": 19
+  "all": 800,
+  "partial": 24,
+  "json": 16
  },
  "items": [
   {
@@ -298,12 +298,8 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
-   "coveredParameters": [
-    "classId",
-    "elementType",
-    "variation"
-   ],
+   "parameterCount": 0,
+   "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
    "issues": []
@@ -612,7 +608,7 @@
    "id": "RebuildCurrentDatabase",
    "group": "Application Commands",
    "version": "1.8.0",
-   "brief": "Rebuilds the current database, the one the API works on (see ChangeWindow). Requires Archicad 27 or later.",
+   "brief": "Rebuilds the current database, the one the API works on (see ChangeWindow).",
    "status": "done",
    "reason": "",
    "components": [
@@ -3335,21 +3331,12 @@
      "path": "Components/DesignToolsComponents/ZonesComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 9,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithDetails",
-    "elementsWithDetails.details",
-    "elementsWithDetails.details.drawIndex",
-    "elementsWithDetails.details.floorIndex",
-    "elementsWithDetails.details.id",
-    "elementsWithDetails.details.layerIndex",
-    "elementsWithDetails.details.typeSpecificDetails",
-    "elementsWithDetails.elementId"
+    "elementsWithDetails"
    ],
-   "missingParameters": [
-    "elementsWithDetails.details.keepPosition"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -4709,15 +4696,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 7,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithMoveVectors",
-    "elementsWithMoveVectors.copy",
-    "elementsWithMoveVectors.elementId",
-    "elementsWithMoveVectors.moveVector",
-    "elementsWithMoveVectors.moveVector.x",
-    "elementsWithMoveVectors.moveVector.y",
-    "elementsWithMoveVectors.moveVector.z"
+    "elementsWithMoveVectors"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -4785,12 +4766,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 2,
    "coveredParameters": [
     "elements",
-    "line",
-    "line.begin",
-    "line.end"
+    "line"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -4835,12 +4814,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithElevations",
-    "elementsWithElevations.copy",
-    "elementsWithElevations.elementId",
-    "elementsWithElevations.elevation"
+    "elementsWithElevations"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -4860,15 +4836,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 7,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithRotations",
-    "elementsWithRotations.copy",
-    "elementsWithRotations.elementId",
-    "elementsWithRotations.rotation",
-    "elementsWithRotations.rotation.beginPoint",
-    "elementsWithRotations.rotation.endPoint",
-    "elementsWithRotations.rotation.origin"
+    "elementsWithRotations"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -5128,12 +5098,10 @@
     }
    ],
    "parameters": "partial",
-   "parameterCount": 5,
+   "parameterCount": 3,
    "coveredParameters": [
     "dryRun",
-    "elementsWithGDLParameters",
-    "elementsWithGDLParameters.elementId",
-    "elementsWithGDLParameters.gdlParameters"
+    "elementsWithGDLParameters"
    ],
    "missingParameters": [
     "readBack"
@@ -5942,42 +5910,12 @@
      "path": "Components/ElementsComponents/ModifySkylightsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 30,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "skylightsWithDetails",
-    "skylightsWithDetails.anchorPoint",
-    "skylightsWithDetails.anchorPosition",
-    "skylightsWithDetails.azimuthAngle",
-    "skylightsWithDetails.elementId",
-    "skylightsWithDetails.elevationAngle",
-    "skylightsWithDetails.fixMode",
-    "skylightsWithDetails.height",
-    "skylightsWithDetails.pen",
-    "skylightsWithDetails.reflected",
-    "skylightsWithDetails.width"
+    "skylightsWithDetails"
    ],
-   "missingParameters": [
-    "skylightsWithDetails.aboveViewLinePen",
-    "skylightsWithDetails.aboveViewLineTypeId",
-    "skylightsWithDetails.belowViewLinePen",
-    "skylightsWithDetails.belowViewLineTypeId",
-    "skylightsWithDetails.cutLineTypeId",
-    "skylightsWithDetails.displayOption",
-    "skylightsWithDetails.lineTypeId",
-    "skylightsWithDetails.oSide",
-    "skylightsWithDetails.refSide",
-    "skylightsWithDetails.sectionContourPen",
-    "skylightsWithDetails.sectionFillBackgroundPen",
-    "skylightsWithDetails.sectionFillId",
-    "skylightsWithDetails.sectionFillPen",
-    "skylightsWithDetails.surfaceId",
-    "skylightsWithDetails.useObjectLineTypes",
-    "skylightsWithDetails.useObjectMaterials",
-    "skylightsWithDetails.useObjectPens",
-    "skylightsWithDetails.useObjectSectionAttributes",
-    "skylightsWithDetails.wallCutUsing"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -7003,13 +6941,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [
-    "openingsWithDetails",
-    "openingsWithDetails.basePoint",
-    "openingsWithDetails.elementId",
-    "openingsWithDetails.height",
-    "openingsWithDetails.width"
+    "openingsWithDetails"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -7128,25 +7062,12 @@
      "path": "Components/DesignToolsComponents/RailingsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 13,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "railingsWithDetails",
-    "railingsWithDetails.bottomOffset",
-    "railingsWithDetails.contourPen",
-    "railingsWithDetails.elementId",
-    "railingsWithDetails.floorIndex",
-    "railingsWithDetails.height",
-    "railingsWithDetails.isAutoOnStoryVisibility",
-    "railingsWithDetails.referenceLinePen",
-    "railingsWithDetails.visibility"
+    "railingsWithDetails"
    ],
-   "missingParameters": [
-    "railingsWithDetails.defaultNode",
-    "railingsWithDetails.defaultSegment",
-    "railingsWithDetails.nodes",
-    "railingsWithDetails.segments"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -7940,7 +7861,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 6,
+   "parameterCount": 1,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -7955,7 +7876,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 13,
+   "parameterCount": 1,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -10211,7 +10132,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 7,
+   "parameterCount": 1,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -10329,11 +10250,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 2,
    "coveredParameters": [
     "attributesToDelete",
-    "attributesToDelete.attributeId",
-    "attributesToDelete.attributeType",
     "dryRun"
    ],
    "missingParameters": [],
@@ -10532,12 +10451,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 3,
    "coveredParameters": [
     "dryRun",
     "layers",
-    "layers.attributeId",
-    "layers.newIndex",
     "maxPlaceholders"
    ],
    "missingParameters": [],
@@ -10678,19 +10595,13 @@
      "path": "Components/AttributesComponents/SetLayerCombinationsComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 7,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "layerCombinationDataArray",
-    "layerCombinationDataArray.attributeId",
-    "layerCombinationDataArray.index",
-    "layerCombinationDataArray.layers",
-    "layerCombinationDataArray.name",
     "overwriteExisting"
    ],
-   "missingParameters": [
-    "layerCombinationDataArray.attributeIndex"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -11046,11 +10957,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "layersOfElementDefaults",
-    "layersOfElementDefaults.elementType",
-    "layersOfElementDefaults.layerId"
+    "layersOfElementDefaults"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -13300,7 +13209,7 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 16,
+   "parameterCount": 12,
    "coveredParameters": [
     "comment",
     "elements",
@@ -13313,11 +13222,7 @@
     "parentId",
     "parentName",
     "placeable",
-    "scripts",
-    "scripts.2D",
-    "scripts.3D",
-    "scripts.master",
-    "scripts.parameter"
+    "scripts"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14318,11 +14223,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "modelViewOptions",
-    "modelViewOptions.modelViewOptionId",
-    "modelViewOptions.name"
+    "modelViewOptions"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -19873,7 +19776,7 @@
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 10,
+   "parameterCount": 7,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
