@@ -7825,7 +7825,7 @@
             "$ref": "#/PossibleNumericValue"
         }
     },
-    "Flag": {
+    "GDLParameterFlag": {
         "type": "string",
         "enum": [
             "Hidden",
@@ -7838,7 +7838,7 @@
             "Open"
         ]
     },
-    "Parameter": {
+    "CalculatedGDLParameter": {
         "type": "object",
         "properties": {
             "name": {
@@ -7883,7 +7883,7 @@
                 "type": "array",
                 "description": "The flags of the parameter.",
                 "items": {
-                    "$ref": "#/Flag"
+                    "$ref": "#/GDLParameterFlag"
                 }
             }
         },
@@ -7904,7 +7904,7 @@
                 "type": "array",
                 "description": "The GDL parameters of the sub-element as Archicad calculated them for its place in the curtain wall.",
                 "items": {
-                    "$ref": "#/Parameter"
+                    "$ref": "#/CalculatedGDLParameter"
                 }
             }
         },
@@ -7972,7 +7972,7 @@
                 "type": "array",
                 "description": "The flags of the parameter.",
                 "items": {
-                    "$ref": "#/Flag"
+                    "$ref": "#/GDLParameterFlag"
                 }
             },
             "possibleValues": {
@@ -17452,7 +17452,7 @@
                 "type": "array",
                 "description": "The flags of the parameter.",
                 "items": {
-                    "$ref": "#/Flag"
+                    "$ref": "#/GDLParameterFlag"
                 }
             }
         },
@@ -35558,7 +35558,7 @@
             "Net"
         ]
     },
-    "ObjectType": {
+    "ZoneStampOrLabel": {
         "type": "string",
         "enum": [
             "Label",
@@ -42518,7 +42518,7 @@
                 "type": "array",
                 "description": "The flags of the parameter.",
                 "items": {
-                    "$ref": "#/Flag"
+                    "$ref": "#/GDLParameterFlag"
                 }
             }
         },
@@ -42952,7 +42952,7 @@
         ],
         "description": "A section read from a library part."
     },
-    "Contents": {
+    "LibraryPartContents": {
         "type": "object",
         "description": "Which sections the library part has.",
         "properties": {
@@ -42993,7 +42993,7 @@
             "gdlPictures"
         ]
     },
-    "Scripts": {
+    "LibraryCreationScripts": {
         "type": "object",
         "properties": {
             "master": {
@@ -43048,7 +43048,7 @@
                 "description": "The version of the license of the library part."
             },
             "contents": {
-                "$ref": "#/Contents"
+                "$ref": "#/LibraryPartContents"
             },
             "scripts": {
                 "$ref": "#/LibraryPartObjectScriptAvailability",
@@ -43914,7 +43914,7 @@
         ],
         "description": "Created for a new Favorite (also with RenameNew), Skipped or Overwritten when a Favorite with the name already existed."
     },
-    "SubType": {
+    "FavoriteSubelementFlag": {
         "type": "string",
         "enum": [
             "MainMarker",
@@ -43952,7 +43952,7 @@
             "NoParams"
         ]
     },
-    "SubElement": {
+    "FavoriteSubelementSettings": {
         "type": "object",
         "properties": {
             "elementType": {
@@ -43973,7 +43973,7 @@
                 "type": "array",
                 "description": "The kinds of the sub-element: the API_SubElementType flags set on it, without their APISubElement_ prefix.",
                 "items": {
-                    "$ref": "#/SubType"
+                    "$ref": "#/FavoriteSubelementFlag"
                 }
             }
         },
@@ -44028,7 +44028,7 @@
                 "type": "array",
                 "description": "The sub-elements stored with the Favorite, for example the frames and panels of a Curtain Wall.",
                 "items": {
-                    "$ref": "#/SubElement"
+                    "$ref": "#/FavoriteSubelementSettings"
                 }
             }
         },

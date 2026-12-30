@@ -466,7 +466,7 @@ GS::Optional<GS::UniString> CreateLibraryPartFromElementsCommand::GetInputParame
                 "description": "Optional. Whether the new library part can be placed. True by default."
             },
             "scripts": {
-                "$ref": "#/Scripts",
+                "$ref": "#/LibraryCreationScripts",
                 "description": "Optional. The GDL scripts of the new library part."
             },
             "comment": {

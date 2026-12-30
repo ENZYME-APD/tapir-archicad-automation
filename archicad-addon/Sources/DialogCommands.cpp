@@ -623,7 +623,7 @@ GS::Optional<GS::UniString> PickZoneStampOrLabelFileCommand::GetInputParametersS
         "type": "object",
         "properties": {
             "objectType": {
-                "$ref": "#/ObjectType",
+                "$ref": "#/ZoneStampOrLabel",
                 "description": "Default: Label."
             }
         },
