@@ -12186,6 +12186,14 @@
             },
             "direction": {
                 "$ref": "#/Coordinate2D"
+            },
+            "measure": {
+                "type": "string",
+                "enum": [
+                    "Core",
+                    "Total"
+                ],
+                "description": "Optional thickness the dimension measures. Core (the default): from the outer face of the outermost core skin to the inner face of the innermost core skin of a composite wall, the skins between them included. Total: from one face of the wall to the other, every skin included. On a basic wall and on a composite without a core skin both measure the whole wall. This chooses the witness points only; layeredElementDimensions is the Dimension Settings' automatic dimensioning of layered elements, a separate setting."
             }
         },
         "additionalProperties": false,

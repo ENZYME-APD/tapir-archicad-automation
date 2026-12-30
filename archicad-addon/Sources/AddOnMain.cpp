@@ -1359,7 +1359,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateWallThicknessDimensionsCommand> (
             elementCommands, "1.4.0",
-            "Creates associative wall thickness dimensions for the given walls."
+            "Creates associative wall thickness dimensions for the given walls. On a composite wall a dimension measures its core skins by default, or with measure Total the whole wall."
         );
         err |= RegisterCommand<ModifyAssociativeDimensionsCommand> (
             elementCommands, "2.0.0",
