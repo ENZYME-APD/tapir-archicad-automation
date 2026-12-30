@@ -6936,46 +6936,7 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                 "type": "array",
                 "description": "The elements with parameters.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "details": {
-                            "type": "object",
-                            "description": "Details of an element.",
-                            "properties": {
-                                "id": {
-                                    "type": "string",
-                                    "description": "The Element ID (the ID field of the element's Settings dialog, shown in schedules and labels). The same string GetDetailsOfElements returns as id."
-                                },
-                                "floorIndex": {
-                                    "type": "number"
-                                },
-                                "keepPosition": {
-                                    "type": "boolean",
-                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it. A Railing is read back on its new home story after the change, and when Archicad did not keep it there at that height, the item fails and the railing is put back on its old story."
-                                },
-                                "layerIndex": {
-                                    "type": "number"
-                                },
-                                "drawIndex": {
-                                    "type": "number",
-                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element. A level Archicad does not keep (below 7 or below the host for a door, window or skylight; an Opening (Opening tool) element cannot be moved) is an error that names the level the element stayed on; the other details given are applied."
-                                },
-                                "typeSpecificDetails": {
-                                    "$ref": "#/TypeSpecificSettings"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": []
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "details"
-                    ]
+                    "$ref": "#/ElementsWithDetail"
                 }
             }
         },
@@ -11562,30 +11523,7 @@ GS::Optional<GS::UniString> GetCollisionsCommand::GetRawResponseSchema () const
             "collisions": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId1": {
-                            "$ref": "#/ElementId"
-                        },
-                        "elementId2": {
-                            "$ref": "#/ElementId"
-                        },
-                        "hasBodyCollision": {
-                            "type": "boolean",
-                            "description": "True when the bodies of the two elements collide."
-                        },
-                        "hasClearenceCollision": {
-                            "type": "boolean",
-                            "description": "True when Archicad reports a clearance collision: one element is in the free space required around the other. The name is spelled as in the Archicad API."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId1",
-                        "elementId2",
-                        "hasBodyCollision",
-                        "hasClearenceCollision"
-                    ]
+                    "$ref": "#/Collision"
                 }
             }
         },
@@ -11722,45 +11660,7 @@ GS::Optional<GS::UniString> MoveElementsCommand::GetInputParametersSchema () con
                 "type": "array",
                 "description": "The elements with move vector pairs.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "moveVector": {
-                            "type": "object",
-                            "description" : "Move vector of a 3D point.",
-                            "properties" : {
-                                "x": {
-                                    "type": "number",
-                                    "description" : "X value of the vector."
-                                },
-                                "y" : {
-                                    "type": "number",
-                                    "description" : "Y value of the vector."
-                                },
-                                "z" : {
-                                    "type": "number",
-                                    "description" : "Z value of the vector."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required" : [
-                                "x",
-                                "y",
-                                "z"
-                            ]
-                        },
-                        "copy": {
-                            "type": "boolean",
-                            "description" : "Optional parameter. If true, then a copy of the element will be moved. By default it's false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "moveVector"
-                    ]
+                    "$ref": "#/ElementsWithMoveVector"
                 }
             }
         },
@@ -12270,25 +12170,7 @@ GS::Optional<GS::UniString> ElevateElementsCommand::GetInputParametersSchema () 
                 "type": "array",
                 "description": "The elements with elevation offset pairs.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "elevation": {
-                            "type": "number",
-                            "description" : "The vertical offset in meters to move the element by, like Edit > Move > Elevate. A positive value moves the element up, a negative value moves it down. The home story of the element does not change."
-                        },
-                        "copy": {
-                            "type": "boolean",
-                            "description" : "Optional parameter. If true, then a copy of the element will be elevated. By default it's false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "elevation"
-                    ]
+                    "$ref": "#/ElementsWithElevation"
                 }
             }
         },
@@ -12349,38 +12231,7 @@ GS::Optional<GS::UniString> RotateElementsCommand::GetInputParametersSchema () c
                 "type": "array",
                 "description": "The elements with rotation settings.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "rotation": {
-                            "type": "object",
-                            "description": "Rotation parameters for an element.",
-                            "properties": {
-                                "beginPoint": {
-                                    "$ref": "#/Coordinate2D",
-                                    "description": "Starting point of the rotation arc."
-                                },
-                                "endPoint": {
-                                    "$ref": "#/Coordinate2D",
-                                    "description": "End point of the rotation arc."
-                                },
-                                "origin": {
-                                    "$ref": "#/Coordinate2D",
-                                    "description": "Center of rotation."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": ["beginPoint", "endPoint", "origin"]
-                        },
-                        "copy": {
-                            "type": "boolean",
-                            "description": "Optional parameter. If true, a copy of the element is rotated. By default it's false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId", "rotation"]
+                    "$ref": "#/ElementsWithRotation"
                 }
             }
         },
@@ -12512,19 +12363,7 @@ static const char* CopiesResponseSchema = R"({
             "type": "array",
             "description": "One item for each given element, in the same order.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elements": {
-                        "$ref": "#/Elements",
-                        "description": "The new elements made from this element, the first copy first. When the element is in a group and Suspend Groups is off, Archicad copies the whole group, and the copies of the other members are listed too."
-                    },
-                    "error": {
-                        "$ref": "#/Error",
-                        "description": "Why the element, or some of its copies, could not be made. The copies made before the error are still listed in elements."
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["elements"]
+                "$ref": "#/Copy"
             }
         }
     },
@@ -12758,18 +12597,7 @@ GS::Optional<GS::UniString> SplitElementsCommand::GetInputParametersSchema () co
                 "description": "The elements to split. Supported: straight walls (not polygonal, without Opening tool elements; each door and window stays on the part it lies in, and a line that crosses one is an error naming it), straight beams (not slanted or curved, one segment, without holes or openings), lines, slabs, meshes (without level lines or points), fills and polylines (one contour). Other types are reported with their type name."
             },
             "line": {
-                "type": "object",
-                "description": "The split line in project coordinates: the infinite line through begin and end, as the split line of Archicad's Split command.",
-                "properties": {
-                    "begin": {
-                        "$ref": "#/Coordinate2D"
-                    },
-                    "end": {
-                        "$ref": "#/Coordinate2D"
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["begin", "end"]
+                "$ref": "#/Line"
             }
         },
         "additionalProperties": false,
@@ -15123,9 +14951,7 @@ GS::Optional<GS::UniString> AlignElementsCommand::GetInputParametersSchema () co
                 "description": "The elements to align: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text or Hotspot, in the current database."
             },
             "alignTo": {
-                "type": "string",
-                "enum": ["left", "right", "top", "bottom", "centerX", "centerY"],
-                "description": "The edge of the plan bounding boxes to align: left (smallest X), right (largest X), bottom (smallest Y), top (largest Y), centerX (the middle in X, so the elements line up on one vertical line) or centerY (the middle in Y, on one horizontal line)."
+                "$ref": "#/AlignTo"
             },
             "reference": {
                 "$ref": "#/ElementId",
@@ -15249,14 +15075,10 @@ GS::Optional<GS::UniString> DistributeElementsCommand::GetInputParametersSchema 
                 "description": "At least 3 elements to distribute: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text or Hotspot, in the current database. Their order does not matter: they are distributed in the order of the middles of their plan bounding boxes along the direction."
             },
             "direction": {
-                "type": "string",
-                "enum": ["horizontal", "vertical"],
-                "description": "horizontal distributes the elements along X, vertical along Y. They are not moved in the other direction."
+                "$ref": "#/DistributionAxis"
             },
             "mode": {
-                "type": "string",
-                "enum": ["centers", "gaps"],
-                "description": "centers makes the distances between the middles of the plan bounding boxes equal, gaps makes the empty space between neighbouring bounding boxes equal (the gap is negative, so the boxes overlap, when the elements are wider together than the space between the two outermost elements)."
+                "$ref": "#/DistributionMode"
             }
         },
         "additionalProperties": false,
@@ -15503,39 +15325,7 @@ GS::Optional<GS::UniString> GetSnapPointsOfElementsCommand::GetRawResponseSchema
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "snapPoints": {
-                                    "type": "array",
-                                    "description": "The snap points (hotspots) of the element: the points Archicad snaps to and dimensions attach to, in world coordinates (meters, absolute Z). Empty when the element has none.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "coordinate": {
-                                                "$ref": "#/Coordinate3D"
-                                            },
-                                            "neigId": {
-                                                "type": "integer",
-                                                "description": "Which kind of point of the element the hotspot is, as the DevKit's API_NeigID enumerator value of its neig (for example the begin or end point of a Wall's reference line, or a vertex of a Slab's polygon)."
-                                            },
-                                            "inIndex": {
-                                                "type": "integer",
-                                                "description": "Subindex of the point within its kind (API_Neig inIndex), for example the vertex index in the element's polygon."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "coordinate",
-                                            "neigId",
-                                            "inIndex"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "snapPoints"
-                            ]
+                            "$ref": "#/SnapPointsOfElements"
                         },
                         {
                             "$ref": "#/ErrorItem"
