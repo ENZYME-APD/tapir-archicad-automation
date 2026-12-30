@@ -2191,6 +2191,113 @@
             "designOptionCombinationId"
         ]
     },
+    "DesignOptionForElement": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "type": {
+                "$ref": "#/DesignOptionLinkType"
+            },
+            "designOption": {
+                "$ref": "#/DesignOptionDetails"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "type"
+        ]
+    },
+    "DesignOptionSet": {
+        "type": "object",
+        "properties": {
+            "designOptionSetId": {
+                "$ref": "#/GuidId",
+                "description": "The guid identifier of the design option set."
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the design option set."
+            },
+            "isEditable": {
+                "type": "boolean",
+                "description": "Whether the design option set can be renamed, deleted or changed now (for example it is not reserved by someone else in Teamwork)."
+            },
+            "notEditableError": {
+                "$ref": "#/Error",
+                "description": "The reason why the design option set is not editable. Only present when isEditable is false."
+            },
+            "designOptions": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/DesignOptionIdArrayItem"
+                },
+                "description": "The list of design options in the set."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionSetId",
+            "name",
+            "designOptions"
+        ]
+    },
+    "DesignOptionAndSetPair": {
+        "type": "object",
+        "properties": {
+            "designOptionId": {
+                "description": "The identifier of the design option to move.",
+                "$ref": "#/DesignOptionId"
+            },
+            "setName": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionId",
+            "setName"
+        ]
+    },
+    "ElementDesignOptionPair": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "designOptionId": {
+                "description": "The identifier of the design option to move the element into. Use NULLGuid to remove the element from any design option and move it to the main model.",
+                "$ref": "#/DesignOptionId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "designOptionId"
+        ]
+    },
+    "ActiveDesignOptionsInCombination": {
+        "type": "object",
+        "properties": {
+            "designOptionCombinationId": {
+                "$ref": "#/DesignOptionCombinationId"
+            },
+            "activeDesignOptions": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/DesignOptionIdArrayItem"
+                },
+                "description": "The list of active design options in the combination. A combination has one active design option per set, so at most one option of each set may be listed; two options of the same set give a failed execution result and the combination is not changed."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "designOptionCombinationId",
+            "activeDesignOptions"
+        ]
+    },
     "DesignOptionSetId": {
         "type": "object",
         "description": "The identifier of a design option set.",
@@ -3592,6 +3699,38 @@
             "projectInfoGroupId"
         ]
     },
+    "StoryRangeType": {
+        "type": "string",
+        "description": "Optional. Which stories of the source are placed: all of them, or the single reference story. Ignored when a node for the same file already exists.",
+        "enum": [
+            "AllStories",
+            "SingleStory"
+        ]
+    },
+    "HotlinkNode": {
+        "type": "object",
+        "properties": {
+            "sourceLocation": {
+                "type": "string",
+                "description": "Absolute path of the module source file (.mod or .pln)."
+            },
+            "name": {
+                "type": "string",
+                "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
+            },
+            "storyRangeType": {
+                "$ref": "#/StoryRangeType"
+            },
+            "refFloorIndex": {
+                "type": "integer",
+                "description": "Optional index of the reference story in the source file. Defaults to 0. Ignored when a node for the same file already exists."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "sourceLocation"
+        ]
+    },
     "HotlinkNodeChange": {
         "type": "object",
         "properties": {
@@ -4150,6 +4289,23 @@
             "v"
         ]
     },
+    "ActiveDesignOption": {
+        "type": "object",
+        "properties": {
+            "setName": {
+                "type": "string"
+            },
+            "designOptionName": {
+                "type": "string",
+                "description": "The name of the option to activate in the set. An empty string deactivates every option of the set."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "setName",
+            "designOptionName"
+        ]
+    },
     "HotlinkDesignOptionTableUpdate": {
         "type": "object",
         "properties": {
@@ -4168,21 +4324,7 @@
                 "type": "array",
                 "description": "The option to activate in each given set; the previously active option of the set is deactivated. Sets that are not listed keep their active option.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "setName": {
-                            "type": "string"
-                        },
-                        "designOptionName": {
-                            "type": "string",
-                            "description": "The name of the option to activate in the set. An empty string deactivates every option of the set."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "setName",
-                        "designOptionName"
-                    ]
+                    "$ref": "#/ActiveDesignOption"
                 }
             }
         },
@@ -10627,6 +10769,25 @@
         ],
         "description": "Cross section shape of the wall, distinct from geometryType (which is the plan outline)."
     },
+    "FileType": {
+        "type": "string",
+        "description": "The type of the IFC file.",
+        "enum": [
+            "ifc",
+            "ifcxml",
+            "ifczip",
+            "ifcxmlzip"
+        ]
+    },
+    "Method": {
+        "type": "string",
+        "description": "The file operation method to use.",
+        "enum": [
+            "save",
+            "merge",
+            "open"
+        ]
+    },
     "IFCElementsToExport": {
         "type": "string",
         "description": "Which elements to export.",
@@ -11475,6 +11636,83 @@
             "ShowSmall1",
             "ShowSmall01",
             "InchCaseFractions"
+        ]
+    },
+    "Comment": {
+        "type": "object",
+        "properties": {
+            "guid": {
+                "$ref": "#/Guid",
+                "description": "Comment identifier"
+            },
+            "author": {
+                "type": "string",
+                "description": "Comment author"
+            },
+            "text": {
+                "type": "string",
+                "description": "Comment text"
+            },
+            "status": {
+                "$ref": "#/IssueCommentStatus"
+            },
+            "creaTime": {
+                "type": "integer",
+                "description": "Comment creation time"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "guid",
+            "author",
+            "text",
+            "status",
+            "creaTime"
+        ]
+    },
+    "Issue": {
+        "type": "object",
+        "properties": {
+            "issueId": {
+                "$ref": "#/IssueId"
+            },
+            "name": {
+                "type": "string",
+                "description": "Issue name"
+            },
+            "parentIssueId": {
+                "$ref": "#/IssueId"
+            },
+            "creaTime": {
+                "type": "integer",
+                "description": "Issue creation time"
+            },
+            "modiTime": {
+                "type": "integer",
+                "description": "Issue modification time"
+            },
+            "tagText": {
+                "type": "string",
+                "description": "Issue tag text - labels"
+            },
+            "tagTextElementId": {
+                "$ref": "#/ElementId"
+            },
+            "isTagTextElemVisible": {
+                "type": "boolean",
+                "description": "The visibility of the attached tag text element"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "issueId",
+            "name",
+            "parentIssueId",
+            "creaTime",
+            "modiTime",
+            "tagText",
+            "tagTextElementId",
+            "isTagTextElemVisible"
         ]
     },
     "IssueId": {
@@ -13181,6 +13419,26 @@
             "values"
         ]
     },
+    "Operator": {
+        "type": "string",
+        "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
+        "enum": [
+            "equals",
+            "notEquals",
+            "contains",
+            "greaterThan",
+            "lessThan",
+            "greaterOrEqual",
+            "lessOrEqual",
+            "hasValue",
+            "hasAnyValue",
+            "isUndefined",
+            "isUserUndefined",
+            "isNotAvailable",
+            "isDefault",
+            "hasCustomValue"
+        ]
+    },
     "PropertyCriterion": {
         "type": "object",
         "properties": {
@@ -13196,24 +13454,7 @@
                 "description": "Case-insensitive property group name, to choose between properties of the same name in different groups."
             },
             "operator": {
-                "type": "string",
-                "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
-                "enum": [
-                    "equals",
-                    "notEquals",
-                    "contains",
-                    "greaterThan",
-                    "lessThan",
-                    "greaterOrEqual",
-                    "lessOrEqual",
-                    "hasValue",
-                    "hasAnyValue",
-                    "isUndefined",
-                    "isUserUndefined",
-                    "isNotAvailable",
-                    "isDefault",
-                    "hasCustomValue"
-                ]
+                "$ref": "#/Operator"
             },
             "value": {
                 "type": "string",
@@ -14166,6 +14407,15 @@
             "$ref": "#/PropertyIdOrError"
         }
     },
+    "ValueStatus": {
+        "type": "string",
+        "enum": [
+            "Value",
+            "Default",
+            "UserUndefined"
+        ],
+        "description": "Value (the default) sets propertyValue. Default removes the element's own value, so the property shows its default value (or its expression) again. UserUndefined sets the value to undefined. propertyValue is not needed and is ignored for Default and UserUndefined."
+    },
     "ElementPropertyValue": {
         "type": "object",
         "description": "A property value with the identifiers of the property and its owner element.",
@@ -14180,13 +14430,7 @@
                 "$ref": "#/PropertyValue"
             },
             "valueStatus": {
-                "type": "string",
-                "enum": [
-                    "Value",
-                    "Default",
-                    "UserUndefined"
-                ],
-                "description": "Value (the default) sets propertyValue. Default removes the element's own value, so the property shows its default value (or its expression) again. UserUndefined sets the value to undefined. propertyValue is not needed and is ignored for Default and UserUndefined."
+                "$ref": "#/ValueStatus"
             }
         },
         "additionalProperties": false,
@@ -14965,10 +15209,7 @@
             "description"
         ]
     },
-    "ClassificationSystemsWithItems": {
-      "type": "array",
-      "description": "Classification systems with items.",
-      "items": {
+    "ClassificationSystemsWithItem": {
         "type": "object",
         "properties": {
             "classificationSystem": {
@@ -14987,12 +15228,15 @@
             "classificationSystem",
             "classificationItems"
         ]
-      }
     },
-    "NewClassificationItems": {
+    "ClassificationSystemsWithItems": {
       "type": "array",
       "description": "Classification systems with items.",
       "items": {
+          "$ref": "#/ClassificationSystemsWithItem"
+      }
+    },
+    "NewClassificationItem": {
         "type": "object",
         "properties": {
             "classificationSystemId": {
@@ -15015,6 +15259,12 @@
             "classificationSystemId",
             "classificationItemDetails"
         ]
+    },
+    "NewClassificationItems": {
+      "type": "array",
+      "description": "Classification systems with items.",
+      "items": {
+          "$ref": "#/NewClassificationItem"
       }
     },
     "ClassificationItemId": {
@@ -16077,28 +16327,31 @@
             "$ref": "#/ElementIFCClassificationReferencesOrError"
         }
     },
+    "ElementsByIFCId": {
+        "type": "object",
+        "properties": {
+            "ifcId": {
+                "type": "string"
+            },
+            "elements": {
+                "type": "array",
+                "description": "A list of element identifiers having the given IFC identifier. If the given IFC identifier is an external identifier, the list can contain multiple elements as the IFC can be placed multiple times.",
+                "items": {
+                    "$ref": "#/ElementIdArrayItem"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "ifcId",
+            "elements"
+        ]
+    },
     "ElementsByIFCIds": {
         "type": "array",
         "description": "A list of elements identified by their IFC identifiers or errors.",
         "items": {
-            "type": "object",
-            "properties": {
-                "ifcId": {
-                    "type": "string"
-                },
-                "elements": {
-                    "type": "array",
-                    "description": "A list of element identifiers having the given IFC identifier. If the given IFC identifier is an external identifier, the list can contain multiple elements as the IFC can be placed multiple times.",
-                    "items": {
-                        "$ref": "#/ElementIdArrayItem"
-                    }
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "ifcId",
-                "elements"
-            ]
+            "$ref": "#/ElementsByIFCId"
         }
     },
     "ElementClassification": {
@@ -34913,6 +35166,25 @@
             "ownerUser"
         ]
     },
+    "Change": {
+        "type": "object",
+        "properties": {
+            "id": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "id"
+        ]
+    },
+    "Status": {
+        "type": "string",
+        "enum": [
+            "Actual",
+            "Issued"
+        ]
+    },
     "DocumentRevision": {
         "type": "object",
         "properties": {
@@ -34929,26 +35201,13 @@
                 "type": "string"
             },
             "status": {
-                "type": "string",
-                "enum": [
-                    "Actual",
-                    "Issued"
-                ]
+                "$ref": "#/Status"
             },
             "changes": {
                 "type": "array",
                 "description": "All changes belonging to the given document revision.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "id": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "id"
-                    ]
+                    "$ref": "#/Change"
                 }
             },
             "layoutInfo": {
@@ -35918,21 +36177,102 @@
             "propertyGroup"
         ]
     },
+    "PossibleEnumValue": {
+        "type": "object",
+        "properties": {
+            "enumValue": {
+                "$ref": "#/EnumValue"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "enumValue"
+        ]
+    },
     "PossibleEnumValues": {
         "type": "array",
         "description": "The possible enum values of the property when the property type is enumeration.",
         "items": {
-            "type": "object",
-            "properties": {
-                "enumValue": {
-                    "$ref": "#/EnumValue"
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "enumValue"
-            ]
+            "$ref": "#/PossibleEnumValue"
         }
+    },
+    "References": {
+        "type": "object",
+        "properties": {
+            "reference": {
+                "type": "string",
+                "description": "The string that refers to the property in a property expression."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "reference"
+        ]
+    },
+    "ElementDefaultPropertyValue": {
+        "type": "object",
+        "description": "A property value with the identifier of the property and the element type whose defaults own it.",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType"
+            },
+            "propertyId": {
+                "$ref": "#/PropertyId"
+            },
+            "propertyValue": {
+                "$ref": "#/PropertyValue"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType",
+            "propertyId",
+            "propertyValue"
+        ]
+    },
+    "Filter": {
+        "type": "string",
+        "description": "Which property definitions to return: the user defined (Custom) ones, the built-in ones, or all.",
+        "enum": [
+            "UserDefined",
+            "BuiltIn",
+            "All"
+        ]
+    },
+    "CollectionType": {
+        "type": "string",
+        "description": "Optional filter by property collection type.",
+        "enum": [
+            "Single",
+            "List",
+            "SingleChoiceEnumeration",
+            "MultipleChoiceEnumeration"
+        ]
+    },
+    "ValueType": {
+        "type": "string",
+        "description": "Optional filter by property value type.",
+        "enum": [
+            "Integer",
+            "Real",
+            "String",
+            "Boolean",
+            "Guid"
+        ]
+    },
+    "Group": {
+        "type": "object",
+        "description": "The property group defined by name or id. If both fields exists the id will be used.",
+        "properties": {
+            "propertyGroupId": {
+                "$ref": "#/PropertyGroupId"
+            },
+            "name": {
+                "type": "string"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
     },
     "PropertyDefinition": {
         "type": "object",
@@ -35965,18 +36305,7 @@
         }
             },
             "group": {
-        "type": "object",
-        "description": "The property group defined by name or id. If both fields exists the id will be used.",
-        "properties": {
-            "propertyGroupId": {
-                "$ref": "#/PropertyGroupId"
-            },
-            "name": {
-                "type": "string"
-            }
-        },
-        "additionalProperties": false,
-        "required": []
+                "$ref": "#/Group"
             }
         },
         "additionalProperties": false,
@@ -35990,20 +36319,23 @@
         ]
 
     },
+    "EnumValuesToAddItem": {
+        "type": "object",
+        "properties": {
+            "enumValue": {
+                "$ref": "#/EnumValueToAdd"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "enumValue"
+        ]
+    },
     "EnumValuesToAdd": {
         "type": "array",
         "description": "Enumeration values to add to a property.",
         "items": {
-            "type": "object",
-            "properties": {
-                "enumValue": {
-                    "$ref": "#/EnumValueToAdd"
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "enumValue"
-            ]
+            "$ref": "#/EnumValuesToAddItem"
         }
     },
     "PropertyDefinitionArrayItem": {
@@ -47108,6 +47440,57 @@
         ],
         "additionalProperties": false
     },
+    "Rights": {
+        "type": "object",
+        "properties": {
+            "canCreate": {
+                "type": "boolean",
+                "description": "Whether the current user has the right to create objects of this kind."
+            },
+            "canDeleteModify": {
+                "type": "boolean",
+                "description": "Whether the current user has the right to delete or modify the object."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "canCreate",
+            "canDeleteModify"
+        ]
+    },
+    "AccessRight": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "hasRight": {
+                "type": "boolean",
+                "description": "Whether the role of the current user has this right."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "hasRight"
+        ]
+    },
+    "Conflict": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "user": {
+                "$ref": "#/User"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "user"
+        ]
+    },
     "TeamworkUser": {
         "type": "object",
         "properties": {
@@ -50574,6 +50957,17 @@
             "Classification"
         ]
     },
+    "Match": {
+        "type": "string",
+        "description": "How the name matches. exact: the same characters. normalized: the same except for case, accents, spacing and separators (FireRating, fire_rating, Fire Rating). words: every word of one is a word of the other, or at least half of their words are shared. contains: one contains the other. similar: a few characters differ.",
+        "enum": [
+            "exact",
+            "normalized",
+            "words",
+            "contains",
+            "similar"
+        ]
+    },
     "NameMatch": {
         "type": "object",
         "description": "An item of the project that a name matches, as ResolveNames returns it.",
@@ -50586,15 +50980,7 @@
                 "description": "The name of the item in the project. For an element type, the name the Archicad interface shows (from Archicad 27; the API name before). For a classification item, its name, or its ID when it has no name."
             },
             "match": {
-                "type": "string",
-                "description": "How the name matches. exact: the same characters. normalized: the same except for case, accents, spacing and separators (FireRating, fire_rating, Fire Rating). words: every word of one is a word of the other, or at least half of their words are shared. contains: one contains the other. similar: a few characters differ.",
-                "enum": [
-                    "exact",
-                    "normalized",
-                    "words",
-                    "contains",
-                    "similar"
-                ]
+                "$ref": "#/Match"
             },
             "score": {
                 "type": "number",

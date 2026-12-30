@@ -1317,13 +1317,8 @@ GS::Optional<GS::UniString> GetPropertyDefinitionsOfElementComponentsCommand::Ge
                 "$ref": "#/ElementComponents"
             },
             "filter": {
-                "type": "string",
-                "description": "Which property definitions to return: the user defined (Custom) ones, the built-in ones, or all. The default is All.",
-                "enum": [
-                    "UserDefined",
-                    "BuiltIn",
-                    "All"
-                ]
+                "$ref": "#/Filter",
+                "description": "The default is All."
             }
         },
         "additionalProperties": false,
@@ -1937,25 +1932,7 @@ GS::Optional<GS::UniString> SetPropertyValuesOfElementDefaultsCommand::GetInputP
                 "type": "array",
                 "description": "The property values to set on the tool defaults (the settings new elements get) of element types.",
                 "items": {
-                    "type": "object",
-                    "description": "A property value with the identifier of the property and the element type whose defaults own it.",
-                    "properties": {
-                        "elementType": {
-                            "$ref": "#/ElementType"
-                        },
-                        "propertyId": {
-                            "$ref": "#/PropertyId"
-                        },
-                        "propertyValue": {
-                            "$ref": "#/PropertyValue"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementType",
-                        "propertyId",
-                        "propertyValue"
-                    ]
+                    "$ref": "#/ElementDefaultPropertyValue"
                 }
             }
         },
@@ -4654,17 +4631,7 @@ GS::Optional<GS::UniString> GetPropertyExpressionReferencesCommand::GetRawRespon
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "reference": {
-                                    "type": "string",
-                                    "description": "The string that refers to the property in a property expression."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "reference"
-                            ]
+                            "$ref": "#/References"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4909,17 +4876,7 @@ GS::Optional<GS::UniString> GetPropertyEditabilityCommand::GetRawResponseSchema 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "editable": {
-                                    "type": "boolean",
-                                    "description": "Whether the default value of the property definition can be modified."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "editable"
-                            ]
+                            "$ref": "#/ToolDefaultPropertyEditability"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5345,14 +5302,10 @@ GS::Optional<GS::UniString> SearchPropertiesCommand::GetInputParametersSchema ()
                 "description": "Optional filter by property definition type."
             },
             "valueType": {
-                "type": "string",
-                "description": "Optional filter by property value type.",
-                "enum": ["Integer", "Real", "String", "Boolean", "Guid"]
+                "$ref": "#/ValueType"
             },
             "collectionType": {
-                "type": "string",
-                "description": "Optional filter by property collection type.",
-                "enum": ["Single", "List", "SingleChoiceEnumeration", "MultipleChoiceEnumeration"]
+                "$ref": "#/CollectionType"
             },
             "includeEnumValues": {
                 "type": "boolean",
