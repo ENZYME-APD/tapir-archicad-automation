@@ -10770,7 +10770,7 @@
         ],
         "description": "Cross section shape of the wall, distinct from geometryType (which is the plan outline)."
     },
-    "FileType": {
+    "IFCFileType": {
         "type": "string",
         "description": "The type of the IFC file.",
         "enum": [
@@ -10780,7 +10780,7 @@
             "ifcxmlzip"
         ]
     },
-    "Method": {
+    "IFCOperation": {
         "type": "string",
         "description": "The file operation method to use.",
         "enum": [
@@ -13420,7 +13420,7 @@
             "values"
         ]
     },
-    "Operator": {
+    "PropertyOperator": {
         "type": "string",
         "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
         "enum": [
@@ -13455,7 +13455,7 @@
                 "description": "Case-insensitive property group name, to choose between properties of the same name in different groups."
             },
             "operator": {
-                "$ref": "#/Operator"
+                "$ref": "#/PropertyOperator"
             },
             "value": {
                 "type": "string",
@@ -35179,7 +35179,7 @@
             "id"
         ]
     },
-    "Status": {
+    "RevisionStatus": {
         "type": "string",
         "enum": [
             "Actual",
@@ -35202,7 +35202,7 @@
                 "type": "string"
             },
             "status": {
-                "$ref": "#/Status"
+                "$ref": "#/RevisionStatus"
             },
             "changes": {
                 "type": "array",
@@ -36197,7 +36197,7 @@
             "$ref": "#/PossibleEnumValue"
         }
     },
-    "References": {
+    "PropertyExpressionRef": {
         "type": "object",
         "properties": {
             "reference": {
@@ -36231,7 +36231,7 @@
             "propertyValue"
         ]
     },
-    "Filter": {
+    "PropertyOriginFilter": {
         "type": "string",
         "description": "Which property definitions to return: the user defined (Custom) ones, the built-in ones, or all.",
         "enum": [
@@ -36259,7 +36259,7 @@
             "Guid"
         ]
     },
-    "Group": {
+    "PropertyGroupRef": {
         "type": "object",
         "description": "The property group defined by name or id. If both fields exists the id will be used.",
         "properties": {
@@ -36304,7 +36304,7 @@
         }
             },
             "group": {
-                "$ref": "#/Group"
+                "$ref": "#/PropertyGroupRef"
             }
         },
         "additionalProperties": false,

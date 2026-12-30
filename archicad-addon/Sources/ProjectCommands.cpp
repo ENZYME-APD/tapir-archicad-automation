@@ -7986,7 +7986,7 @@ GS::Optional<GS::UniString> IFCFileOperationCommand::GetInputParametersSchema ()
         "type": "object",
         "properties": {
             "method": {
-                "$ref": "#/Method"
+                "$ref": "#/IFCOperation"
             },
             "ifcFilePath": {
                 "type": "string",
@@ -7997,7 +7997,7 @@ GS::Optional<GS::UniString> IFCFileOperationCommand::GetInputParametersSchema ()
                 "description": "Optional, true by default. Only for the save method: false refuses to save when a file already exists at ifcFilePath, and writes nothing."
             },
             "fileType": {
-                "$ref": "#/FileType",
+                "$ref": "#/IFCFileType",
                 "description": "The default is 'ifc'."
             },
             "translatorName": {

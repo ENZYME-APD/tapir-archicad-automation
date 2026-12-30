@@ -1317,7 +1317,7 @@ GS::Optional<GS::UniString> GetPropertyDefinitionsOfElementComponentsCommand::Ge
                 "$ref": "#/ElementComponents"
             },
             "filter": {
-                "$ref": "#/Filter",
+                "$ref": "#/PropertyOriginFilter",
                 "description": "The default is All."
             }
         },
@@ -4631,7 +4631,7 @@ GS::Optional<GS::UniString> GetPropertyExpressionReferencesCommand::GetRawRespon
                 "items": {
                     "oneOf": [
                         {
-                            "$ref": "#/References"
+                            "$ref": "#/PropertyExpressionRef"
                         },
                         {
                             "$ref": "#/ErrorItem"
