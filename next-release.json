@@ -7,7 +7,9 @@
  },
  "date": "2027-01-04",
  "groups": [],
- "fixes": [],
+ "fixes": [
+  "GetDetailsOfElements reports a window placed with the Window tool as Generic, not as a Corner Window, also for the German library's default window."
+ ],
  "newScripts": [],
  "newCommands": []
 }
