@@ -23386,7 +23386,7 @@
             },
             "variation": {
                 "type": "string",
-                "description": "The variation of the element (API_Elem_Head::type.variationID): Generic for a plain window or door, else its four-character code, e.g. CRWD for a Corner Window or WAEN for a Wall End. Read-only."
+                "description": "The variation of the element (API_Elem_Head::type.variationID): Generic for a plain window or door, else its four-character code, e.g. CRWD for a Corner Window or WAEN for a Wall End. A window part that both the Window and the Corner Window tool place is Generic while its AC_CW_Function parameter is 0, i.e. while it does not act as a corner window, though Archicad reports CRWD for it. Read-only."
             },
             "width": {
                 "type": "number",

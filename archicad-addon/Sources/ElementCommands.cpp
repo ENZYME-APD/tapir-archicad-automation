@@ -6,6 +6,7 @@
 #include "ExtendedElementCommands.hpp"
 #include "RevisionCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "LibraryPartParameters.hpp"
 #include "NotificationCommands.hpp"
 #include "MEPCommands.hpp"
 #include "GSUnID.hpp"
@@ -5740,12 +5741,23 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 AddLibPartBasedElementDetails (typeSpecificDetails, elem.window.openingBase.libInd, elem.window.owner);
                 // The element's variation (API_Elem_Head::type.variationID): "Generic", or the
                 // four-character code of a corner window ("CRWD"), a wall end ("WAEN") and so on (#4613).
+                // A dual-use window part placed with the Window tool reports CRWD while it does not
+                // act as a corner window (the default window of the German library does, #4638): it
+                // is a plain window, as the Favorites commands read it too.
                 {
 #ifdef ServerMainVers_2600
-                    const API_ElemVariationID variationID = elem.header.type.variationID;
+                    API_ElemVariationID variationID = elem.header.type.variationID;
 #else
-                    const API_ElemVariationID variationID = elem.header.variationID;
+                    API_ElemVariationID variationID = elem.header.variationID;
 #endif
+                    if (variationID == APIVarId_CornerWindow && GetElemTypeId (elem.header) == API_WindowID) {
+                        API_ElementMemo parMemo = {};
+                        if (ACAPI_Element_GetMemo (elem.header.guid, &parMemo, APIMemoMask_AddPars) == NoError &&
+                            IsDualUseWindowNotActingAsCornerWindow (parMemo.params)) {
+                            variationID = APIVarId_Generic;
+                        }
+                        ACAPI_DisposeElemMemoHdls (&parMemo);
+                    }
                     typeSpecificDetails.Add ("variation", variationID == APIVarId_Generic ? GS::UniString ("Generic") : ToolVariationToString (variationID));
                 }
                 typeSpecificDetails.Add ("width", elem.window.openingBase.width);
