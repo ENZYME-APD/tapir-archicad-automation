@@ -12206,16 +12206,59 @@ static USize CountMovedNodes (const StretchTarget& target, const API_Coord& stre
         API_Coord expected = ToCoord2D (before.coord);
         expected.x += stretchVector.x;
         expected.y += stretchVector.y;
+        // Found by its place, as a change of the polygon may number the hotspots anew.
         for (const StretchNode& after : nodesAfter) {
-            if (after.neig.neigID == before.neig.neigID && after.neig.inIndex == before.neig.inIndex) {
-                if (IsSame2DCoordinate (ToCoord2D (after.coord), expected)) {
-                    ++moved;
-                }
+            if (after.neig.neigID == before.neig.neigID && IsSame2DCoordinate (ToCoord2D (after.coord), expected)) {
+                ++moved;
                 break;
             }
         }
     }
     return moved;
+}
+
+// Moves the vertices of a slab's or a zone's polygon (its holes too) that are inside the polygon
+// by stretchVector, in the polygon memo itself: ACAPI_Element_Edit's APIEdit_Stretch on a single
+// vertex neig left slabs and zones as they were (#4643). The number of vertices and the arcs stay,
+// so the edge data of a slab stays with its edges. Whether Archicad kept it is read back by the caller.
+static GSErrCode StretchPolygonVertices (const API_Guid& elemGuid, API_ElemTypeID typeId, const std::vector<API_Coord>& polygon, const API_Coord& stretchVector)
+{
+    API_Element element = {};
+    element.header.guid = elemGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    err = typeId == API_SlabID ? ACAPI_Element_GetMemo (elemGuid, &memo) : ACAPI_Element_GetMemo (elemGuid, &memo, APIMemoMask_Polygon);
+    if (err != NoError) {
+        return err;
+    }
+    if (memo.coords == nullptr) {
+        return APIERR_GENERAL;
+    }
+
+    // coords[0] is unused; the closing vertex of each contour repeats its first one and moves with it.
+    const Int32 nCoords = (Int32) (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
+    for (Int32 i = 1; i <= nCoords; ++i) {
+        API_Coord& coord = (*memo.coords)[i];
+        if (GetRingPosition (polygon, coord) != RingPosition::Outside) {
+            coord.x += stretchVector.x;
+            coord.y += stretchVector.y;
+        }
+    }
+
+    if (typeId == API_SlabID) {
+        return ACAPI_Element_ChangeMemo (elemGuid, APIMemoMask_Polygon | APIMemoMask_SideMaterials | APIMemoMask_EdgeTrims, &memo);
+    }
+
+    // A zone's polygon is written as ModifyZones writes it.
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, poly);
+    return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);
 }
 
 GS::ObjectState StretchElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -12388,9 +12431,20 @@ GS::ObjectState StretchElementsCommand::Execute (const GS::ObjectState& paramete
                 dragErr = ACAPI_Element_Edit (&wholeElementNeigs, dragPars);
             }
 
-            // The points inside the polygon of the others are stretched one by one, each by its neig.
+            // The points inside the polygon of the others are stretched: a slab's or a zone's vertices
+            // in its polygon, a wall's ends one by one, each by its neig.
             for (StretchTarget& target : targets) {
                 if (target.failedResult.HasValue () || target.wholeElement) {
+                    continue;
+                }
+                if (target.typeId == API_SlabID || target.typeId == API_ZoneID) {
+                    const GSErrCode polygonErr = StretchPolygonVertices (target.guid, target.typeId, polygon, stretchVector);
+                    if (polygonErr != NoError) {
+                        target.failedResult = CreateFailedExecutionResult (polygonErr,
+                            GS::UniString::Printf ("Archicad refused to change the polygon of the element (error %d), so the whole stretch was undone and nothing was changed.",
+                                static_cast<int> (polygonErr)));
+                        stretchUndone = true;
+                    }
                     continue;
                 }
                 for (const StretchNode& node : target.nodesInPolygon) {
