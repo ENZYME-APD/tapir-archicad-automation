@@ -1291,14 +1291,10 @@ GS::Optional<GS::UniString> RebuildCurrentDatabaseCommand::GetRawResponseSchema 
 
 GS::ObjectState RebuildCurrentDatabaseCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
 {
-#ifdef ServerMainVers_2700
-    const GSErrCode err = ACAPI_Database_RebuildCurrentDatabase ();
+    const GSErrCode err = TAPIR_Database_RebuildCurrentDatabase ();
     return err == NoError
         ? CreateSuccessfulExecutionResult ()
         : CreateFailedExecutionResult (err, "Failed to rebuild the current database.");
-#else
-    return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "RebuildCurrentDatabase requires Archicad 27 or later.");
-#endif
 }
 
 DeleteGhostRecordsCommand::DeleteGhostRecordsCommand () :
