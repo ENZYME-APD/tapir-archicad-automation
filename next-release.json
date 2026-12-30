@@ -6,9 +6,22 @@
   "kind": "patch"
  },
  "date": "2027-01-04",
- "groups": [],
+ "groups": [
+  {
+   "key": "commands",
+   "lines": [
+    {
+     "text": "CreateWallThicknessDimensions takes an optional measure, Core (as before) or Total, so a composite wall's dimension can show the whole wall's thickness instead of only its core.",
+     "highlight": false
+    }
+   ],
+   "count": 0
+  }
+ ],
  "fixes": [
-  "GetDetailsOfElements reports a window placed with the Window tool as Generic, not as a Corner Window, also for the German library's default window."
+  "CreateWindows and CreateDoors with a favoriteName give the window or door the favorite's marker also where the Window or Door tool is set to No Marker, as in the German template.",
+  "GetDetailsOfElements reports a window placed with the Window tool as Generic, not as a Corner Window, also for the German library's default window.",
+  "CopyLibraryParts no longer makes Archicad ask to save a project when library parts are only copied out of it into another folder."
  ],
  "newScripts": [],
  "newCommands": []
