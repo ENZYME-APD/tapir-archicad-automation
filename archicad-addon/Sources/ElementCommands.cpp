@@ -12251,7 +12251,7 @@ static GSErrCode StretchPolygonVertices (const API_Guid& elemGuid, API_ElemTypeI
     }
 
     if (typeId == API_SlabID) {
-        return ACAPI_Element_ChangeMemo (elemGuid, APIMemoMask_Polygon | APIMemoMask_SideMaterials | APIMemoMask_EdgeTrims, &memo);
+        return ACAPI_Element_ChangeMemo (element.header.guid,APIMemoMask_Polygon | APIMemoMask_SideMaterials | APIMemoMask_EdgeTrims, &memo);
     }
 
     // A zone's polygon is written as ModifyZones writes it.
