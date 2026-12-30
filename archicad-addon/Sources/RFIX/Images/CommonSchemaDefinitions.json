@@ -4057,6 +4057,28 @@
             "error"
         ]
     },
+    "QuickPickItem": {
+        "type": "object",
+        "properties": {
+            "id": {
+                "type": "string",
+                "description": "What the answer gives for this item, e.g. the guid of a view or the name of an option. Unique among the items."
+            },
+            "label": {
+                "type": "string",
+                "description": "The text listed for the item."
+            },
+            "detail": {
+                "type": "string",
+                "description": "A second, grey column after the label, e.g. the kind of item. The filter searches it too."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "id",
+            "label"
+        ]
+    },
     "NotificationBubbleIconInput": {
         "type": "string",
         "enum": [
@@ -6493,6 +6515,75 @@
             "type"
         ]
     },
+    "ElementProfileValuesUpdate": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId",
+                "description": "The wall, beam or column."
+            },
+            "segmentIndex": {
+                "type": "integer",
+                "description": "The segment of the beam or column, as GetProfileValuesOfElements gives it. Needed when more than one segment has a custom profile. Not for a wall."
+            },
+            "profileModifiers": {
+                "type": "array",
+                "description": "The offset modifiers to change.",
+                "items": {
+                    "$ref": "#/ProfileModifierUpdate"
+                }
+            },
+            "width": {
+                "type": "number",
+                "description": "The total width of the profile, as GetProfileValuesOfElements gives it. Give at most one of width, nominalWidth and widthStretch, as each of them sets the others."
+            },
+            "height": {
+                "type": "number",
+                "description": "The total height of the profile, as GetProfileValuesOfElements gives it. Give at most one of height, nominalHeight and heightStretch, as each of them sets the others."
+            },
+            "nominalWidth": {
+                "type": "number",
+                "description": "The nominal width of the profile."
+            },
+            "nominalHeight": {
+                "type": "number",
+                "description": "The nominal height of the profile."
+            },
+            "widthStretch": {
+                "type": "number",
+                "description": "The width of the horizontal stretch zone of the profile."
+            },
+            "heightStretch": {
+                "type": "number",
+                "description": "The height of the vertical stretch zone of the profile."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "ProfileModifierUpdate": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the modifier in the profile, as GetProfileValuesOfElements gives it."
+            },
+            "value": {
+                "type": "number",
+                "description": "The new value, in meters."
+            },
+            "reset": {
+                "type": "boolean",
+                "description": "With true instead of a value, the element loses its own value and follows the profile again."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
+    },
     "ProfileModifier": {
         "type": "object",
         "description": "An offset modifier of the profile (Profile Manager, Modifiers): it moves edges of the profile's skins by the distance its dimension measures between two anchors. Its value is a live geometric measurement matching what the Profile Editor's dimension shows.",
@@ -7837,6 +7928,15 @@
             }
         ]
     },
+    "GDLParameterReadBackOutcome": {
+        "type": "string",
+        "description": "kept: the element holds the value given. changed: it holds another value, e.g. one the object's Parameter Script rounded or set back. unverifiable: the value read back cannot be compared with the one given (the parameters could not be read back, the parameter has no value, like a Title, or its type or array size is no longer the one written).",
+        "enum": [
+            "kept",
+            "changed",
+            "unverifiable"
+        ]
+    },
     "GDLParameterReadBack": {
         "type": "object",
         "description": "A given GDL parameter compared with what the element holds after the change: the value requested and the value read back, both in the format of the value of GetGDLParametersOfElements (A and B in metres, an Angle in radians, a whole array as a flat list of its items row by row).",
@@ -7868,19 +7968,55 @@
                 "description": "For a real number, length, angle, color or intensity parameter: the largest difference between requestedValue and valueReadBack that counts as kept, 1e-7 of the larger value and at least 1e-7, in the parameter's unit (metres for a length, radians for an angle)."
             },
             "outcome": {
-                "type": "string",
-                "description": "kept: the element holds the value given. changed: it holds another value, e.g. one the object's Parameter Script rounded or set back. unverifiable: the value read back cannot be compared with the one given (the parameters could not be read back, the parameter has no value, like a Title, or its type or array size is no longer the one written).",
-                "enum": [
-                    "kept",
-                    "changed",
-                    "unverifiable"
-                ]
+                "$ref": "#/GDLParameterReadBackOutcome"
             }
         },
         "additionalProperties": false,
         "required": [
             "name",
             "outcome"
+        ]
+    },
+    "SuccessfulGDLParameterUpdate": {
+        "type": "object",
+        "description": "The element was changed and every given value was kept, as compared by default.",
+        "properties": {
+            "success": {
+                "type": "boolean",
+                "enum": [
+                    true
+                ]
+            },
+            "readBack": {
+                "$ref": "#/GDLParameterReadBackList"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "success"
+        ]
+    },
+    "FailedGDLParameterUpdate": {
+        "type": "object",
+        "description": "The element was not changed, or a given value was not kept.",
+        "properties": {
+            "success": {
+                "type": "boolean",
+                "enum": [
+                    false
+                ]
+            },
+            "error": {
+                "$ref": "#/Error"
+            },
+            "readBack": {
+                "$ref": "#/GDLParameterReadBackList"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "success",
+            "error"
         ]
     },
     "GDLParameterReadBackList": {
@@ -10009,44 +10145,52 @@
             "newClassName"
         ]
     },
+    "SuccessfulCurtainWallClassModification": {
+        "type": "object",
+        "properties": {
+            "success": {
+                "type": "boolean",
+                "enum": [
+                    true
+                ]
+            },
+            "addedPanelClasses": {
+                "type": "array",
+                "description": "The panel classes addPanelClasses added, in the order given, with the classIndex ModifyCurtainWallPanels and the cells of the curtain wall take. Omitted when none was added.",
+                "items": {
+                    "$ref": "#/AddedCurtainWallPanelClass"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "success"
+        ]
+    },
+    "AddedCurtainWallPanelClass": {
+        "type": "object",
+        "properties": {
+            "classIndex": {
+                "type": "integer",
+                "description": "The number of the new panel class: 1 is the first panel class of the curtain wall."
+            },
+            "className": {
+                "type": "string",
+                "description": "The name of the new panel class."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "classIndex",
+            "className"
+        ]
+    },
     "CurtainWallClassModificationResult": {
         "type": "object",
         "description": "The result of the class changes of one curtain wall.",
         "oneOf": [
             {
-                "type": "object",
-                "properties": {
-                    "success": {
-                        "type": "boolean",
-                        "enum": [ true ]
-                    },
-                    "addedPanelClasses": {
-                        "type": "array",
-                        "description": "The panel classes addPanelClasses added, in the order given, with the classIndex ModifyCurtainWallPanels and the cells of the curtain wall take. Omitted when none was added.",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "classIndex": {
-                                    "type": "integer",
-                                    "description": "The number of the new panel class: 1 is the first panel class of the curtain wall."
-                                },
-                                "className": {
-                                    "type": "string",
-                                    "description": "The name of the new panel class."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "classIndex",
-                                "className"
-                            ]
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "success"
-                ]
+                "$ref": "#/SuccessfulCurtainWallClassModification"
             },
             {
                 "$ref": "#/FailedExecutionResult"
@@ -12723,6 +12867,47 @@
             }
         },
         "additionalProperties": false
+    },
+    "ClassificationItemMove": {
+        "type": "object",
+        "properties": {
+            "classificationItemId": {
+                "$ref": "#/ClassificationItemId",
+                "description": "The item to move."
+            },
+            "parentClassificationItemId": {
+                "$ref": "#/ClassificationItemId",
+                "description": "Optional. The new parent of the item. Give at most one of parentClassificationItemId, topLevel, previousClassificationItemId and nextClassificationItemId; without any the item stays in its parent."
+            },
+            "topLevel": {
+                "type": "boolean",
+                "description": "Optional, false by default. true moves the item to the top level of its classification system."
+            },
+            "previousClassificationItemId": {
+                "$ref": "#/ClassificationItemId",
+                "description": "Optional. The item is placed right after this item, in the same parent."
+            },
+            "nextClassificationItemId": {
+                "$ref": "#/ClassificationItemId",
+                "description": "Optional. The item is placed right before this item, in the same parent."
+            },
+            "position": {
+                "$ref": "#/ClassificationItemMovePosition",
+                "description": "Optional, last by default. Cannot be combined with previousClassificationItemId or nextClassificationItemId."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "classificationItemId"
+        ]
+    },
+    "ClassificationItemMovePosition": {
+        "type": "string",
+        "description": "The place among the children of the parent, or on the top level.",
+        "enum": [
+            "first",
+            "last"
+        ]
     },
     "ClassificationItemUpdate": {
         "type": "object",
@@ -17722,6 +17907,15 @@
             "parameters"
         ]
     },
+    "LibraryPartMarker": {
+        "type": "string",
+        "enum": [
+            "Main",
+            "StoryHandle",
+            "Common"
+        ],
+        "description": "Which marker of the element to change. Main: the marker of a Window, Door, Skylight, Detail or Worksheet, the section marker of a Section, Elevation or Interior Elevation segment on the floor plan (its start, middle and end marker all take this library part). StoryHandle: the story handle marker of a Section, Elevation or Interior Elevation segment. Common: the common marker of an Interior Elevation."
+    },
     "MarkerParametersOfElement": {
         "type": "object",
         "properties": {
@@ -19781,6 +19975,46 @@
         "items": {
             "$ref": "#/Hole3D"
         }
+    },
+    "WallEndCreationData": {
+        "type": "object",
+        "properties": {
+            "ownerWallId": {
+                "$ref": "#/ElementId",
+                "description": "The straight wall to place the wall end on."
+            },
+            "end": {
+                "$ref": "#/WallEndPosition"
+            },
+            "libraryPartName": {
+                "type": "string",
+                "description": "Optional. Localized name of a library part of the Wall End subtype. It starts from its own width and GDL parameters. When omitted, the part and the parameters of the Wall End tool are used."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "Optional GDL parameters to set by name, as CreateObjects takes them. B and ZZYZX are refused: the height is always that of the wall. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
+                "items": {
+                    "$ref": "#/ElementGDLParameterData"
+                }
+            },
+            "id": {
+                "type": "string",
+                "description": "Optional Element ID of the new wall end. When omitted it gets the next automatic ID of its tool."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "ownerWallId",
+            "end"
+        ]
+    },
+    "WallEndPosition": {
+        "type": "string",
+        "description": "Where on the wall: Beginning is at its begCoordinate, End at its endCoordinate.",
+        "enum": [
+            "Beginning",
+            "End"
+        ]
     },
     "WallCreationData": {
         "type": "object",
@@ -29209,6 +29443,16 @@
             "position"
         ]
     },
+    "DrawingLinkContentType": {
+        "type": "string",
+        "enum": [
+            "Drawing",
+            "Image",
+            "PDF",
+            "Undefined"
+        ],
+        "description": "What the drawing's content is (API_DrawingLinkInfo::idfTypeID): a drawing (of a view, a viewpoint or a DWG/DXF file), an image or a PDF. Read-only; absent when the link could not be read."
+    },
     "DrawingDetails": {
         "type": "object",
         "properties": {
@@ -29340,14 +29584,7 @@
                 "description": "Path of the drawing's external source file (the Drawing Manager's Path column). Present only when the source is a file (external view, DWG/DXF, PDF, image, ...). Read-only."
             },
             "linkContentType": {
-                "type": "string",
-                "enum": [
-                    "Drawing",
-                    "Image",
-                    "PDF",
-                    "Undefined"
-                ],
-                "description": "What the drawing's content is (API_DrawingLinkInfo::idfTypeID): a drawing (of a view, a viewpoint or a DWG/DXF file), an image or a PDF. Read-only; absent when the link could not be read."
+                "$ref": "#/DrawingLinkContentType"
             },
             "linkViewPath": {
                 "type": "string",
@@ -50854,6 +51091,24 @@
             "count"
         ]
     },
+    "Model3DElementStatus": {
+        "type": "string",
+        "enum": [
+            "present",
+            "absent"
+        ],
+        "description": "present: the element has at least one body in the 3D model. absent: it has none, or its layer is hidden, as the 3D window does not show it (Archicad 30 may still keep the bodies of such an element in the model; they are not counted as its own)."
+    },
+    "Model3DAbsenceReason": {
+        "type": "string",
+        "enum": [
+            "hiddenLayer",
+            "hiddenByRenovationFilter",
+            "hiddenByStructureDisplay",
+            "notShownIn3D",
+            "unknown"
+        ]
+    },
     "Model3DElementBodies": {
         "type": "object",
         "description": "The bodies an element has in the 3D model Archicad currently holds (the one of the 3D window, as it was last built), read without generating anything. An element hidden behind another one still has its bodies there. Whether a body is cut by a cutaway or a section plane cannot be read from the model.",
@@ -50866,12 +51121,7 @@
                 "description": "The root owner of the element when it is a part of another one, e.g. the Curtain Wall of a panel, the Stair of a tread or the Railing of a post. Left out for an element that is not a part."
             },
             "status": {
-                "type": "string",
-                "enum": [
-                    "present",
-                    "absent"
-                ],
-                "description": "present: the element has at least one body in the 3D model. absent: it has none, or its layer is hidden, as the 3D window does not show it (Archicad 30 may still keep the bodies of such an element in the model; they are not counted as its own)."
+                "$ref": "#/Model3DElementStatus"
             },
             "bodyCount": {
                 "type": "integer",
@@ -50900,14 +51150,7 @@
                 "type": "array",
                 "description": "Only for an absent element: why Archicad does not show it. hiddenLayer: its layer is hidden (the layer's Hidden setting). hiddenByRenovationFilter: the renovation filter hides it. hiddenByStructureDisplay: the partial structure display hides it. notShownIn3D: Archicad's filter for having a 3D representation (APIFilt_In3D) fails for it, e.g. its element type has none. unknown: it passes all of these, e.g. a library part whose script makes no body, an element outside the marquee, the selection or the cutaway the 3D window was built from, or one placed after the 3D model was last built.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "hiddenLayer",
-                        "hiddenByRenovationFilter",
-                        "hiddenByStructureDisplay",
-                        "notShownIn3D",
-                        "unknown"
-                    ]
+                    "$ref": "#/Model3DAbsenceReason"
                 }
             }
         },
@@ -51718,21 +51961,24 @@
             "notCarriedOver"
         ]
     },
+    "RecreateCarriedOverRelation": {
+        "type": "string",
+        "enum": [
+            "ElementID",
+            "Classification",
+            "Property",
+            "Category",
+            "SolidElementOperation",
+            "Trim"
+        ],
+        "description": "ElementID: the old element's Element ID. Classification: a classification item. Property: a user-defined property value the element has of its own (not its default). Category: an element category value (Structural Function, Position, Renovation Status ...). SolidElementOperation: a solid element operation link, where the element is the target or the operator. Trim: a trim by a roof or shell. The settings, library part and GDL parameters, layer and renovation status of the old element are always carried over and not listed."
+    },
     "RecreateCarriedOver": {
         "type": "object",
         "description": "Something of the old element of a Recreate command that the new element would get.",
         "properties": {
             "relation": {
-                "type": "string",
-                "enum": [
-                    "ElementID",
-                    "Classification",
-                    "Property",
-                    "Category",
-                    "SolidElementOperation",
-                    "Trim"
-                ],
-                "description": "ElementID: the old element's Element ID. Classification: a classification item. Property: a user-defined property value the element has of its own (not its default). Category: an element category value (Structural Function, Position, Renovation Status ...). SolidElementOperation: a solid element operation link, where the element is the target or the operator. Trim: a trim by a roof or shell. The settings, library part and GDL parameters, layer and renovation status of the old element are always carried over and not listed."
+                "$ref": "#/RecreateCarriedOverRelation"
             },
             "count": {
                 "type": "integer",
