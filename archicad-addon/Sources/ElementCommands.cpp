@@ -15075,10 +15075,10 @@ GS::Optional<GS::UniString> DistributeElementsCommand::GetInputParametersSchema 
                 "description": "At least 3 elements to distribute: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text or Hotspot, in the current database. Their order does not matter: they are distributed in the order of the middles of their plan bounding boxes along the direction."
             },
             "direction": {
-                "$ref": "#/Direction"
+                "$ref": "#/DistributionAxis"
             },
             "mode": {
-                "$ref": "#/Mode"
+                "$ref": "#/DistributionMode"
             }
         },
         "additionalProperties": false,

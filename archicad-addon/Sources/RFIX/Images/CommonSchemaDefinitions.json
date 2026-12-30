@@ -8535,7 +8535,7 @@
         ],
         "description": "How curves are traced: Linear traces them with straight segments as set above, BestMatch with the curves that match them best. Unknown for a method this version of Tapir does not know."
     },
-    "Base": {
+    "SnapFilterBase": {
         "type": "string",
         "description": "What the cursor snaps to before include and exclude are applied: All = everything, None = nothing, Edges = only the lines and edges of the elements, Nodes = only their points (end points, vertices, hotspots). Default: None when include is given, otherwise All.",
         "enum": [
@@ -8550,7 +8550,7 @@
         "description": "Which points and lines of the elements the cursor snaps to while the designer clicks (Archicad's neig filter). Without it, the cursor snaps as usual.",
         "properties": {
             "base": {
-                "$ref": "#/Base"
+                "$ref": "#/SnapFilterBase"
             },
             "include": {
                 "type": "array",
@@ -29098,7 +29098,7 @@
             "vertexIds"
         ]
     },
-    "BodyType": {
+    "MorphSurfaceType": {
         "type": "string",
         "description": "Whether the body is a closed solid or an open surface shell. Reported accurately on Get; on Create/Modify this is set on the element but a confirmed Archicad SDK bug means it may not take effect (bodyType has been observed always coming back Solid regardless of what was requested - see edgeOverrides' note).",
         "enum": [
@@ -29120,7 +29120,7 @@
         "type": "object",
         "properties": {
             "bodyType": {
-                "$ref": "#/BodyType"
+                "$ref": "#/MorphSurfaceType"
             },
             "isClosed": {
                 "type": "boolean",
@@ -34377,7 +34377,7 @@
             }
         ]
     },
-    "Details": {
+    "ElementEdits": {
         "type": "object",
         "description": "Details of an element.",
         "properties": {
@@ -34413,7 +34413,7 @@
                 "$ref": "#/ElementId"
             },
             "details": {
-                "$ref": "#/Details"
+                "$ref": "#/ElementEdits"
             }
         },
         "additionalProperties": false,
@@ -47633,7 +47633,7 @@
         ],
         "description": "The edge of the plan bounding boxes to align: left (smallest X), right (largest X), bottom (smallest Y), top (largest Y), centerX (the middle in X, so the elements line up on one vertical line) or centerY (the middle in Y, on one horizontal line)."
     },
-    "Direction": {
+    "DistributionAxis": {
         "type": "string",
         "enum": [
             "horizontal",
@@ -47641,7 +47641,7 @@
         ],
         "description": "horizontal distributes the elements along X, vertical along Y. They are not moved in the other direction."
     },
-    "Mode": {
+    "DistributionMode": {
         "type": "string",
         "enum": [
             "centers",
