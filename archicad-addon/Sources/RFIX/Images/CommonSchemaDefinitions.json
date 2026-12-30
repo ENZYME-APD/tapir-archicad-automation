@@ -44132,8 +44132,7 @@
             "Rectangular",
             "Profiled",
             "Circular"
-        ],
-        "description": "Matches beams whose cross section equals this."
+        ]
     },
     "HatchCategory": {
         "type": "string",
@@ -44145,8 +44144,7 @@
             "SurfaceColor",
             "SurfaceCover",
             "SurfaceTexture"
-        ],
-        "description": "Matches hatches whose category equals this: drafting, cover or cut fill, building material cut fill, surface color, cover or texture fill."
+        ]
     },
     "LibraryPartSubtype": {
         "type": "object",
@@ -44201,7 +44199,6 @@
     },
     "ProfileParameterList": {
         "type": "object",
-        "description": "Matches elements by a Complex Profile parameter that holds one value per profile component, identified by its plain name (e.g. 'Epaisseur'). The criteria editor only offers equality for it. Archicad 29 (Archicad 27 drops it).",
         "properties": {
             "name": {
                 "type": "string"
@@ -44223,8 +44220,7 @@
             "Center",
             "Right",
             "Justified"
-        ],
-        "description": "Matches texts whose alignment equals this."
+        ]
     },
     "GraphicOverrideCriterion": {
         "type": "object",
@@ -44711,10 +44707,12 @@
                 "description": "Matches morphs whose body type does not equal this."
             },
             "beamCrossSectionType": {
-                "$ref": "#/BeamCrossSectionType"
+                "$ref": "#/BeamCrossSectionType",
+                "description": "Matches beams whose cross section equals this."
             },
             "hatchCategory": {
-                "$ref": "#/HatchCategory"
+                "$ref": "#/HatchCategory",
+                "description": "Matches hatches whose category equals this: drafting, cover or cut fill, building material cut fill, surface color, cover or texture fill."
             },
             "openingShape": {
                 "$ref": "#/OpeningShape",
@@ -44741,7 +44739,8 @@
                 "description": "Matches openings whose orientation does not equal this."
             },
             "textAlignment": {
-                "$ref": "#/TextAlignment"
+                "$ref": "#/TextAlignment",
+                "description": "Matches texts whose alignment equals this."
             },
             "textStyle": {"type": "array", "items": {
                 "$ref": "#/TextStyleEnum"
@@ -44769,7 +44768,8 @@
             "variantNameContains": {"type": "string", "description": "Matches elements whose design option name contains this text."},
             "mepOpenConnection": {"type": "boolean", "description": "Matches MEP elements whose 'open connection' status equals this value. Archicad 29 (Archicad 27 drops it)."},
             "profileParameterList": {
-                "$ref": "#/ProfileParameterList"
+                "$ref": "#/ProfileParameterList",
+                "description": "Matches elements by a Complex Profile parameter that holds one value per profile component, identified by its plain name (e.g. 'Epaisseur'). The criteria editor only offers equality for it. Archicad 29 (Archicad 27 drops it)."
             },
             "wallGeometryType": {
                 "$ref": "#/GraphicOverrideWallGeometryType",
