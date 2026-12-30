@@ -39998,39 +39998,7 @@ GS::Optional<GS::UniString> CreateWallEndsCommand::GetInputParametersSchema () c
                 "type": "array",
                 "description": "The wall ends to place.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "ownerWallId": {
-                            "$ref": "#/ElementId",
-                            "description": "The straight wall to place the wall end on."
-                        },
-                        "end": {
-                            "type": "string",
-                            "description": "Where on the wall: Beginning is at its begCoordinate, End at its endCoordinate.",
-                            "enum": [
-                                "Beginning",
-                                "End"
-                            ]
-                        },
-                        "libraryPartName": {
-                            "type": "string",
-                            "description": "Optional. Localized name of a library part of the Wall End subtype. It starts from its own width and GDL parameters. When omitted, the part and the parameters of the Wall End tool are used."
-                        },
-                        "parameters": {
-                            "type": "array",
-                            "description": "Optional GDL parameters to set by name, as CreateObjects takes them. B and ZZYZX are refused: the height is always that of the wall. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
-                            "items": { "$ref": "#/ElementGDLParameterData" }
-                        },
-                        "id": {
-                            "type": "string",
-                            "description": "Optional Element ID of the new wall end. When omitted it gets the next automatic ID of its tool."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "ownerWallId",
-                        "end"
-                    ]
+                    "$ref": "#/WallEndCreationData"
                 }
             }
         },

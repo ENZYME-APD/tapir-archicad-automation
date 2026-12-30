@@ -14783,70 +14783,7 @@ GS::Optional<GS::UniString> SetProfileValuesOfElementsCommand::GetInputParameter
             "elementsWithProfileValues": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The wall, beam or column."
-                        },
-                        "segmentIndex": {
-                            "type": "integer",
-                            "description": "The segment of the beam or column, as GetProfileValuesOfElements gives it. Needed when more than one segment has a custom profile. Not for a wall."
-                        },
-                        "profileModifiers": {
-                            "type": "array",
-                            "description": "The offset modifiers to change.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "The name of the modifier in the profile, as GetProfileValuesOfElements gives it."
-                                    },
-                                    "value": {
-                                        "type": "number",
-                                        "description": "The new value, in meters."
-                                    },
-                                    "reset": {
-                                        "type": "boolean",
-                                        "description": "With true instead of a value, the element loses its own value and follows the profile again."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "name"
-                                ]
-                            }
-                        },
-                        "width": {
-                            "type": "number",
-                            "description": "The total width of the profile, as GetProfileValuesOfElements gives it. Give at most one of width, nominalWidth and widthStretch, as each of them sets the others."
-                        },
-                        "height": {
-                            "type": "number",
-                            "description": "The total height of the profile, as GetProfileValuesOfElements gives it. Give at most one of height, nominalHeight and heightStretch, as each of them sets the others."
-                        },
-                        "nominalWidth": {
-                            "type": "number",
-                            "description": "The nominal width of the profile."
-                        },
-                        "nominalHeight": {
-                            "type": "number",
-                            "description": "The nominal height of the profile."
-                        },
-                        "widthStretch": {
-                            "type": "number",
-                            "description": "The width of the horizontal stretch zone of the profile."
-                        },
-                        "heightStretch": {
-                            "type": "number",
-                            "description": "The height of the vertical stretch zone of the profile."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId"
-                    ]
+                    "$ref": "#/ElementProfileValuesUpdate"
                 }
             }
         },
