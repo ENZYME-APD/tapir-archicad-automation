@@ -170,6 +170,28 @@ def verify_dispatched_run(
         time.sleep(RUN_IDENTITY_INTERVAL)
 
 
+def stale_options_only(gh: GitHubClient, repo: str, head: str, check: JsonObject) -> bool:
+    """The table assertion shares a test step with the entire tools suite."""
+    job_id = check.get("id")
+    if not isinstance(job_id, int):
+        return False
+    path = f"repos/{repo}/actions/jobs/{job_id}"
+    job = gh.json("api", path)
+    failed = [step["name"] for step in job.get("steps", []) if step.get("conclusion") == "failure"]
+    if (job.get("head_sha") != head or job.get("name") != "generate_docs"
+            or failed != ["Run the tools tests"]):
+        return False
+    # Read as data only. Never echo log text or pass it to a shell.
+    log = gh.run("api", "--allow-escape-sequences", path + "/logs")
+    return (
+        log.count("FAIL: ") == 1
+        and "FAIL: test_the_table_is_current_and_carries_the_element_types (test_generate_gh_input_options." in log
+        and "AssertionError:" in log
+        and ": run python tools/generate_gh_input_options.py" in log
+        and re.search(r"FAILED [(]failures=1(?:, skipped=[0-9]+)?[)]", log) is not None
+    )
+
+
 def wait_for_checks(
     gh: GitHubClient, repo: str, expected: Proposal, interval: int, timeout: float,
 ) -> Proposal:
@@ -197,6 +219,11 @@ def wait_for_checks(
         failed = [(r.get("name"), r.get("conclusion")) for r in runs
                   if r.get("conclusion") not in {"success", "neutral", "skipped"}]
         if failed != [("generate_docs", "failure")] or checks.get("total_count") != len(runs):
+            raise
+        docs = next(r for r in runs if r.get("conclusion") == "failure")
+        statuses = gh.json("api", f"repos/{repo}/commits/{expected.head}/status")
+        if (statuses.get("state") != "success" and statuses.get("total_count") != 0
+                or not stale_options_only(gh, repo, expected.head, docs)):
             raise
         print(f"#{expected.number}: checking for stale Grasshopper options. Final builds remain required.", flush=True)
     current = fetch_proposal(gh, repo, expected.number)

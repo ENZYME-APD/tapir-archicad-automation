@@ -135,6 +135,7 @@ jobs:
         if: needs.validate.result == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCHEMA_PUSH_TOKEN: ${{ inputs.merge && secrets.STEWARD_MERGE_TOKEN || '' }}
         run: python tools/merge_schema_refinement.py finish
       - name: Record a generated head for the ordered queue
         if: success() && hashFiles('schema-refresh.json') != ''

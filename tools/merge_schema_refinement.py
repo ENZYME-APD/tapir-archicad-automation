@@ -251,20 +251,30 @@ def options_commit(tree, head, base, text):
     return sha, updated
 
 
-def refresh_options(repo, pr, base, tree, text):
+def refresh_options(repo, pr, base, tree, text, push_token):
     """Fast-forward only a same-repository draft. A token push needs explicit builds."""
     source = pr["head"]
     branch = source["ref"]
     if (source.get("repo") or {}).get("full_name") != repo or not branch.startswith("schema/"):
         raise ValueError("Regenerate InputOptions.json manually for forks or branches outside schema/.")
     head, updated = options_commit(tree, source["sha"], base, text)
+    # A token with workflow permission may only carry workflows already on main.
+    root = Path.cwd()
+    if git(root, "diff", "--name-only", base, head, "--", ".github/workflows"):
+        raise ValueError("Refusing to push workflows that differ from validated main.")
+    relay = bool(git(root, "diff", "--name-only", source["sha"], head, "--", ".github/workflows"))
+    if relay and not push_token:
+        raise ValueError("Update the draft from main first or configure STEWARD_MERGE_TOKEN.")
     if fetch_candidate(repo, pr["number"], source["sha"]) != base:
         raise ValueError("Main changed before refreshing Grasshopper options.")
     git(Path.cwd(), "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
-        "push", "origin", f"{head}:refs/heads/{branch}")
+        "push", "origin", f"{head}:refs/heads/{branch}",
+        env=dict(os.environ, GH_TOKEN=push_token) if relay else None)
     print(f"Refreshed InputOptions.json on {head}. Waiting for new checks.", flush=True)
-    for workflow in WORKFLOWS:
-        api(repo, f"actions/workflows/{workflow}/dispatches", "POST", {"ref": branch})
+    # The steward push triggers pull_request builds. GITHUB_TOKEN pushes do not.
+    if not relay:
+        for workflow in WORKFLOWS:
+            api(repo, f"actions/workflows/{workflow}/dispatches", "POST", {"ref": branch})
     deadline = time.monotonic() + 3600
     while time.monotonic() < deadline:
         current = api(repo, f"pulls/{pr['number']}")["head"]["sha"]
@@ -285,7 +295,7 @@ def refresh_options(repo, pr, base, tree, text):
     raise ValueError("Timed out waiting for builds on the refreshed draft.")
 
 
-def finish(repo, event, request_path, report_path):
+def finish(repo, event, request_path, report_path, push_token=""):
     """Verify the saved comparison, then report it or request a GitHub merge."""
     request = json.loads(request_path.read_text(encoding="utf-8"))
     report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -320,7 +330,7 @@ def finish(repo, event, request_path, report_path):
     if tree != report["tree"]:
         raise ValueError("The merge tree differs from the validated tree.")
     if options is not None:
-        head, tree = refresh_options(repo, pr, base, tree, options)
+        head, tree = refresh_options(repo, pr, base, tree, options, push_token)
         pr, _ = check_request(repo, event)
         if pr["head"]["sha"] != head or fetch_candidate(repo, number, head) != base:
             raise ValueError("The base or PR head changed during validation. Start a new workflow run.")
@@ -349,6 +359,7 @@ def finish(repo, event, request_path, report_path):
 
 
 def main():
+    push_token = os.environ.pop("SCHEMA_PUSH_TOKEN", "")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=["prepare", "finish", "failure"])
     parser.add_argument("--request", type=Path, default=Path("schema-request.json"))
@@ -360,7 +371,7 @@ def main():
         if args.operation == "prepare":
             prepare(repo, event, args.request)
         elif args.operation == "finish":
-            finish(repo, event, args.request, args.report)
+            finish(repo, event, args.request, args.report, push_token)
         else:
             if not args.request.exists():
                 print("No prepared request. See the failed preparation step.")

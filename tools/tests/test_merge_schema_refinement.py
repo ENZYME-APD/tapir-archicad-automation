@@ -66,7 +66,9 @@ class OptionsRefresh(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "regular Grasshopper"):
             controller.prepare(self.repo, {}, Path("request"))
 
-    def command(self, root, *args):
+    def command(self, root, *args, env=None):
+        if args[0] == "diff":
+            return getattr(self, "workflow_diff", {}).get(args[2], b"")
         if "push" in args:
             self.assertEqual(args[-1], "refreshed:refs/heads/schema/topic")
             self.pushed = True
@@ -91,10 +93,31 @@ class OptionsRefresh(unittest.TestCase):
             return {"statuses": []}
         self.fail(path)
 
-    def finish(self):
+    def finish(self, token=""):
         Path("request").write_text(json.dumps(self.request))
         Path("report").write_text(json.dumps(self.report))
-        controller.finish(self.repo, {}, Path("request"), Path("report"))
+        controller.finish(self.repo, {}, Path("request"), Path("report"), token)
+
+    def test_workflow_update_uses_relay_only_for_push_and_waits_for_automatic_builds(self):
+        self.workflow_diff = {"original": b".github/workflows/schema_refinement.yml"}
+        self.finish("relay")
+        pushes = [call for call in self.git.call_args_list if "push" in call.args]
+        self.assertEqual(len(pushes), 1)
+        self.assertEqual(pushes[0].kwargs["env"]["GH_TOKEN"], "relay")
+        self.assertFalse(any(body == {"ref": self.branch} for _, _, body in self.calls))
+        self.merge_draft.assert_called_once_with(self.repo, 10, "base", "refreshed")
+
+    def test_missing_relay_stops_before_push(self):
+        self.workflow_diff = {"original": b"workflow"}
+        with self.assertRaisesRegex(ValueError, "STEWARD_MERGE_TOKEN"):
+            self.finish()
+        self.assertFalse(self.pushed)
+
+    def test_relay_refuses_workflows_outside_main(self):
+        self.workflow_diff = {"base": b"workflow"}
+        with self.assertRaisesRegex(ValueError, "differ from validated main"):
+            self.finish("relay")
+        self.assertFalse(self.pushed)
 
     def test_only_the_refreshed_commit_can_merge(self):
         self.finish()
@@ -132,7 +155,7 @@ class OptionsRefresh(unittest.TestCase):
         pr = self.pr()
         pr["head"]["repo"]["full_name"] = "other/project"
         with self.assertRaisesRegex(ValueError, "manually"):
-            controller.refresh_options(self.repo, pr, "base", "tree", "new")
+            controller.refresh_options(self.repo, pr, "base", "tree", "new", "relay")
         self.options_commit.assert_not_called()
 
     def test_changed_main_stops_before_push(self):
