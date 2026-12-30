@@ -11645,7 +11645,7 @@
             "marquee"
         ]
     },
-    "Action": {
+    "ViewSettingsAction": {
         "type": "string",
         "description": "Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused. Restore does not bring back the zoom or the Partial Structure Display of the window.",
         "enum": [
@@ -12208,7 +12208,7 @@
             "witnessPoints"
         ]
     },
-    "Preset": {
+    "SectionDimensionPreset": {
         "type": "string",
         "enum": [
             "WallCompositeFaces",
@@ -12352,7 +12352,7 @@
                 "$ref": "#/Coordinate2D"
             },
             "preset": {
-                "$ref": "#/Preset"
+                "$ref": "#/SectionDimensionPreset"
             },
             "mergeCoincidentPoints": {
                 "type": "boolean",
@@ -19743,7 +19743,7 @@
         "additionalProperties": false,
         "minProperties": 1
     },
-    "Axono": {
+    "DocumentAxonometry": {
         "type": "object",
         "properties": {
             "tranmat": {
@@ -19758,7 +19758,7 @@
         },
         "additionalProperties": false
     },
-    "Persp": {
+    "DocumentPerspective": {
         "type": "object",
         "properties": {
             "pos": {
@@ -19809,10 +19809,10 @@
                 "description": "The active Camera Set. Missing when there is none."
             },
             "persp": {
-                "$ref": "#/Persp"
+                "$ref": "#/DocumentPerspective"
             },
             "axono": {
-                "$ref": "#/Axono"
+                "$ref": "#/DocumentAxonometry"
             }
         },
         "additionalProperties": false
@@ -50325,7 +50325,7 @@
             "temporaryFolder"
         ]
     },
-    "Length": {
+    "LengthFormat": {
         "type": "object",
         "properties": {
             "unit": {

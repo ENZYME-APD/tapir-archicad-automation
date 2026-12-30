@@ -5834,7 +5834,7 @@ GS::Optional<GS::UniString> GetCalculationUnitsCommand::GetRawResponseSchema () 
         "type": "object",
         "properties": {
             "length": {
-                "$ref": "#/Length"
+                "$ref": "#/LengthFormat"
             },
             "area": {
                 "$ref": "#/CalculationUnitAreaFormat"

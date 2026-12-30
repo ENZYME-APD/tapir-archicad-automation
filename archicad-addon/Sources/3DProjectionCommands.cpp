@@ -1987,7 +1987,7 @@ GS::Optional<GS::UniString> StoreViewSettingsCommand::GetInputParametersSchema (
     "type": "object",
     "properties": {
         "action": {
-            "$ref": "#/Action"
+            "$ref": "#/ViewSettingsAction"
         }
     },
     "additionalProperties": false,
