@@ -4052,28 +4052,6 @@ GS::ObjectState GetElementFromUserCommand::Execute (const GS::ObjectState& param
 // Toolbox: GetCurrentTool, SetCurrentTool, GetToolboxItems
 // ---------------------------------------------------------------------------
 
-// The JSON form of a Toolbox item, shared by GetCurrentTool, SetCurrentTool and GetToolboxItems:
-// elementType, plus variation (the four-character subtype, e.g. DOOR, SKYL or the signature of an
-// add-on's library part subtype) when it is not generic, plus classId for the tools of add-ons
-// (Archicad 26 and later). The Arrow and the Marquee have no element type and give an empty object.
-static const char* ToolDescriptionPropertiesSchema = R"(
-            "elementType": {
-                "$ref": "#/ElementType",
-                "description": "The element type of the tool. Unknown for the tools of add-ons, which classId identifies."
-            },
-            "variation": {
-                "type": "string",
-                "description": "The four-character subtype of the tool, e.g. DOOR, SKYL, CRWD, or the signature of a library part subtype registered by an add-on. Missing for the generic tool of the element type.",
-                "minLength": 1,
-                "maxLength": 4
-            },
-            "classId": {
-                "type": "string",
-                "description": "The class id (a guid) of the tool of an add-on, whose elementType is Unknown. Archicad 26 and later.",
-                "format": "uuid",
-                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-            })";
-
 // The reverse of ToolVariationToString: 'DOOR' is "DOOR"; a shorter string fills the high bytes.
 static bool ToolVariationFromString (const GS::UniString& str, API_ElemVariationID& variationID)
 {
@@ -4172,7 +4150,7 @@ static GS::Optional<GS::UniString> ToolBoxItemFromObjectState (const GS::ObjectS
 }
 
 GetCurrentToolCommand::GetCurrentToolCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -4183,13 +4161,9 @@ GS::String GetCurrentToolCommand::GetName () const
 
 GS::Optional<GS::UniString> GetCurrentToolCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": "The tool active in the Toolbox, in the form SetCurrentTool accepts. Empty when the active tool makes no element, e.g. the Arrow or the Marquee.",
-        "properties": {)") + ToolDescriptionPropertiesSchema + R"(
-        },
-        "additionalProperties": false,
-        "required": []
+    return R"({
+        "$ref": "#/CurrentTool",
+        "description": "The tool active in the Toolbox, in the form SetCurrentTool accepts. Empty when the active tool makes no element, e.g. the Arrow or the Marquee."
     })";
 }
 
@@ -4224,13 +4198,9 @@ GS::String SetCurrentToolCommand::GetName () const
 
 GS::Optional<GS::UniString> SetCurrentToolCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": "The tool to activate, in the form GetCurrentTool and GetToolboxItems return. An empty object activates the Arrow.",
-        "properties": {)") + ToolDescriptionPropertiesSchema + R"(
-        },
-        "additionalProperties": false,
-        "required": []
+    return R"({
+        "$ref": "#/CurrentTool",
+        "description": "The tool to activate, in the form GetCurrentTool and GetToolboxItems return. An empty object activates the Arrow."
     })";
 }
 
@@ -4303,7 +4273,8 @@ GS::Optional<GS::UniString> GetToolboxItemsCommand::GetRawResponseSchema () cons
                 }
             },
             "currentTool": {
-                "$ref": "#/CurrentTool"
+                "$ref": "#/CurrentTool",
+                "description": "The tool active in the Toolbox, as GetCurrentTool returns it. Empty for the Arrow and the Marquee."
             }
         },
         "additionalProperties": false,

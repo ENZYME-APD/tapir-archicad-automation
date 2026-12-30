@@ -3590,7 +3590,6 @@
     },
     "CurrentTool": {
         "type": "object",
-        "description": "The tool active in the Toolbox, as GetCurrentTool returns it. Empty for the Arrow and the Marquee.",
         "properties": {
             "elementType": {
                 "$ref": "#/ElementType",
@@ -42996,7 +42995,6 @@
     },
     "Scripts": {
         "type": "object",
-        "description": "Optional. The GDL scripts of the new library part.",
         "properties": {
             "master": {
                 "type": "string",
