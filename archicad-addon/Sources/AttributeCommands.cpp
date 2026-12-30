@@ -9240,7 +9240,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetInputParametersSchema () co
                 "type": "array",
                 "description": "The layers to move to a new index, handled in the given order.",
                 "items": {
-                    "$ref": "#/Layer"
+                    "$ref": "#/LayerReindexRequest"
                 }
             },
             "dryRun": {
@@ -9271,7 +9271,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetRawResponseSchema () const
                 "items": {
                     "oneOf": [
                         {
-                            "$ref": "#/Layers"
+                            "$ref": "#/LayerReindexResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -13443,7 +13443,7 @@ GS::Optional<GS::UniString> GetLayerOfElementDefaultsCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "$ref": "#/LayersOfElementDefaults"
+                            "$ref": "#/DefaultLayerInfo"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -13521,7 +13521,7 @@ GS::Optional<GS::UniString> SetLayerOfElementDefaultsCommand::GetInputParameters
                 "type": "array",
                 "description": "The element types whose tool defaults get a new layer.",
                 "items": {
-                    "$ref": "#/LayersOfElementDefault"
+                    "$ref": "#/DefaultLayerSetting"
                 }
             }
         },

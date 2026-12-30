@@ -1643,7 +1643,7 @@
             "attributes"
         ]
     },
-    "Result": {
+    "AttributeImportResult": {
         "type": "string",
         "enum": [
             "created",
@@ -1665,7 +1665,7 @@
                 "description": "The index of the attribute in the source file. Archicad hands out a new guid for the attributes of another file on every read, so they are identified by name and index."
             },
             "result": {
-                "$ref": "#/Result"
+                "$ref": "#/AttributeImportResult"
             },
             "attributeId": {
                 "$ref": "#/AttributeId",
@@ -6215,7 +6215,7 @@
         },
         "additionalProperties": false
     },
-    "MoveVertice": {
+    "ProfileVertexMove": {
         "type": "object",
         "properties": {
             "region": {
@@ -6344,7 +6344,7 @@
                 "type": "array",
                 "description": "Moves vertices of the copied (or, when overwriting, the preserved existing) geometry in place, e.g. to change the height of a wall profile by moving its top band, without rebuilding its skins: the skins keep their skinIds, edges and edge settings, so the profileModifiers, the stretch zones and every edge flag are kept. Applied in order, after skinOverrides and before newSkins. Hotspots and fixed modifier anchors inside the region are moved too, and so is a stretch zone limit inside it: a vertical stretch zone limit (a height) when the region has no xMin/xMax, a horizontal one when it has no yMin/yMax.",
                 "items": {
-                    "$ref": "#/MoveVertice"
+                    "$ref": "#/ProfileVertexMove"
                 }
             },
             "newSkins": {
@@ -7291,7 +7291,7 @@
             "attributeId"
         ]
     },
-    "LayersOfElementDefaults": {
+    "DefaultLayerInfo": {
         "type": "object",
         "properties": {
             "elementType": {
@@ -7313,7 +7313,7 @@
             "layerName"
         ]
     },
-    "Layers": {
+    "LayerReindexResult": {
         "type": "object",
         "properties": {
             "attributeId": {
@@ -7375,7 +7375,7 @@
             "viewsToRebuild"
         ]
     },
-    "Layer": {
+    "LayerReindexRequest": {
         "type": "object",
         "properties": {
             "attributeId": {
@@ -7394,7 +7394,7 @@
             "newIndex"
         ]
     },
-    "LayersOfElementDefault": {
+    "DefaultLayerSetting": {
         "type": "object",
         "properties": {
             "elementType": {
