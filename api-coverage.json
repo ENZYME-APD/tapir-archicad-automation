@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30 07:12 UTC",
+ "generatedAt": "2026-12-30 19:53 UTC",
  "versions": [
   25,
   26,
@@ -4741,6 +4741,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -5247,7 +5251,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4660,
+     "title": "RebuildCurrentDatabase: rebuild in Archicad 25 and 26 too (fixes #4659)"
+    }
+   ],
    "issues": []
   },
   {
@@ -5746,8 +5755,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4632,
-     "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
+     "number": 4646,
+     "title": "GetUnusedAttributes reads each element once for all types"
+    },
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     }
    ],
    "issues": []
@@ -6685,7 +6698,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4655,
+     "title": "Refine API schemas following Tapir 3.2.0 — annotations, sections, views and publishing"
+    },
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    }
+   ],
    "issues": [
     {
      "number": 4250,
@@ -6739,7 +6761,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 4642,
+     "title": "CreateRailings with templateElementId and RecreateRailings lose the railing's pattern: stock glass, wired and timber railings change or fail"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_ChangeDefaultsExt",
@@ -6803,12 +6830,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4632,
-     "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 4230,
@@ -6834,7 +6856,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    }
+   ],
    "issues": []
   },
   {
@@ -6872,7 +6899,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4652,
+     "title": "Refine API schemas following Tapir 3.2.0 — element geometry, relationships and edits"
+    }
+   ],
    "issues": []
   },
   {
@@ -6893,7 +6925,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4655,
+     "title": "Refine API schemas following Tapir 3.2.0 — annotations, sections, views and publishing"
+    },
+    {
+     "number": 4653,
+     "title": "Refine API schemas following Tapir 3.2.0 — stairs, roofs, railings, curtain walls and MEP"
+    }
+   ],
    "issues": [
     {
      "number": 4230,
@@ -6920,6 +6961,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4652,
+     "title": "Refine API schemas following Tapir 3.2.0 — element geometry, relationships and edits"
+    },
     {
      "number": 4062,
      "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
@@ -7001,12 +7046,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4632,
-     "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7092,8 +7132,18 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    }
+   ],
+   "issues": [
+    {
+     "number": 4643,
+     "title": "StretchElements: move the points of several elements inside a polygon, like the marquee and Stretch"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_Elem2UIPriority",
@@ -7182,7 +7232,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 4644,
+     "title": "FilterElements: check the visibility for a given saved view, not only for the current window"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_Get",
@@ -7204,8 +7259,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4632,
-     "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
+     "number": 4646,
+     "title": "GetUnusedAttributes reads each element once for all types"
+    },
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     },
     {
      "number": 4062,
@@ -7518,7 +7577,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    }
+   ],
    "issues": []
   },
   {
@@ -7725,7 +7789,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    }
+   ],
    "issues": []
   },
   {
@@ -7746,7 +7815,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4646,
+     "title": "GetUnusedAttributes reads each element once for all types"
+    },
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    }
+   ],
    "issues": []
   },
   {
@@ -9180,12 +9258,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4632,
-     "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -19427,7 +19500,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    }
+   ],
    "issues": []
   },
   {
@@ -20407,7 +20485,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4660,
+     "title": "RebuildCurrentDatabase: rebuild in Archicad 25 and 26 too (fixes #4659)"
+    }
+   ],
    "issues": []
   },
   {
@@ -25141,12 +25224,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4635,
-     "title": "CreateWallThicknessDimensions: optional measure Core or Total for composite walls"
-    },
-    {
-     "number": 4632,
-     "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     },
     {
      "number": 3129,
@@ -26579,6 +26658,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -30733,6 +30816,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -37176,12 +37263,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4635,
-     "title": "CreateWallThicknessDimensions: optional measure Core or Total for composite walls"
-    },
-    {
-     "number": 4632,
-     "title": "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     },
     {
      "number": 4113,
@@ -43810,6 +43893,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -46925,6 +47012,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -54412,6 +54503,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4645,
+     "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"

@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 70 | 70 |  |  |  |  | 7 | 62 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1446 | 1445 |  |  |  | 1 | 10 | 371 |
 
-Archicad 25–30 DevKits; updated 2026-12-30 07:12 UTC.
+Archicad 25–30 DevKits; updated 2026-12-30 19:53 UTC.
 
 | | Status |
 |---|---|
@@ -127,29 +127,29 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_CalcSideOffsetToCoreOffset` – Converts the reveal depth offset from wall side to core skin for wall openings. <sub>(was `APIAny_CalcSideOffsetToCoreOffsetID`)</sub>
 - ✅ `ACAPI_Element_CatchChangeDefaults` – Register or unregister your add-on to be notified if the default settings of a given element type is modified. <sub>(was `ACAPI_Notify_CatchChangeDefaults`)</sub>
 - ✅ `ACAPI_Element_CatchNewElement` – Register or unregister your add-on to be notified if the given type of element is created. <sub>(was `ACAPI_Notify_CatchNewElement`)</sub>
-- ✅ `ACAPI_Element_Change` — [#4250](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4250 "Template Alignment 1.2.0 (after #4219): windows/doors still fail with APIERR_NOTINIT, Archicad crashes in the fill reindex"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
+- ✅ `ACAPI_Element_Change` — [#4655](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4655 "Refine API schemas following Tapir 3.2.0 — annotations, sections, views and publishing"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4250](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4250 "Template Alignment 1.2.0 (after #4219): windows/doors still fail with APIERR_NOTINIT, Archicad crashes in the fill reindex"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
 - ✅ `ACAPI_Element_ChangeContent` – Change the content of a text or a textual label element. <sub>(was `APIAny_ChangeContentID`)</sub>
-- ✅ `ACAPI_Element_ChangeDefaults` – Changes the default parameters of an element.
+- ✅ `ACAPI_Element_ChangeDefaults` – Changes the default parameters of an element. — [#4642](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4642 "CreateRailings with templateElementId and RecreateRailings lose the railing's pattern: stock glass, wired and timber railings change or fail")
 - ✅ `ACAPI_Element_ChangeDefaultsExt` – Changes the default parameters of the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair default element and its marker(s). This function also allows you to change the default settings of the Curtain Wall and its subelem.
 - ✅ `ACAPI_Element_ChangeElementInfoString` – Changes the compound info string of the given element. <sub>(was `APIDb_ChangeElementInfoStringID`)</sub>
-- ✅ `ACAPI_Element_ChangeExt` – Modifies a Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, Stair or External element in the current database. — [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"), [#4230](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4230 "Interior Elevation Numbering segments")
-- ✅ `ACAPI_Element_ChangeMemo` – Changes the memo part of certain element types.
+- ✅ `ACAPI_Element_ChangeExt` – Modifies a Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, Stair or External element in the current database. — [#4230](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4230 "Interior Elevation Numbering segments")
+- ✅ `ACAPI_Element_ChangeMemo` – Changes the memo part of certain element types. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ⛔ `ACAPI_Element_ChangeMore` – Modifies a number of elements in the current database. *(no speed gain over SetDetailsOfElements / the Modify* commands in the #1226 measurement, and one error code for the whole batch instead of per-element results)*
-- ✅ `ACAPI_Element_ChangeMorphEdgeType` <sub>AC29–30</sub> – Modifies a morph element's edge type in the current database.
-- ✅ `ACAPI_Element_ChangeParameters` – Changes the parameters of a number of elements. — [#4230](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4230 "Interior Elevation Numbering segments")
-- ✅ `ACAPI_Element_Create` — [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"), [#2970](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2970 "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)")
+- ✅ `ACAPI_Element_ChangeMorphEdgeType` <sub>AC29–30</sub> – Modifies a morph element's edge type in the current database. — [#4652](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4652 "Refine API schemas following Tapir 3.2.0 — element geometry, relationships and edits")
+- ✅ `ACAPI_Element_ChangeParameters` – Changes the parameters of a number of elements. — [#4655](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4655 "Refine API schemas following Tapir 3.2.0 — annotations, sections, views and publishing"), [#4653](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4653 "Refine API schemas following Tapir 3.2.0 — stairs, roofs, railings, curtain walls and MEP"), [#4230](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4230 "Interior Elevation Numbering segments")
+- ✅ `ACAPI_Element_Create` — [#4652](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4652 "Refine API schemas following Tapir 3.2.0 — element geometry, relationships and edits"), [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"), [#2970](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2970 "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)")
 - ✅ `ACAPI_Element_CreateExt` – Places a new Window, Door, Skylight, Section, Elevation, Interior Elevation, ChangeMarker, Detail, or Worksheet element with the specified marker into the current database. — [#4013](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4013 "CreateRailings: ask Archicad only for the railing parts the favorite has (#4012)")
 - ✅ `ACAPI_Element_Decompose` – Enumerates the planes of a Multi-plane Roof.
-- ✅ `ACAPI_Element_Delete` – Deletes a number of elements. — [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)")
+- ✅ `ACAPI_Element_Delete` – Deletes a number of elements.
 - ✅ `ACAPI_Element_DeleteSelected` – Deletes the selected elements.
 - ✅ `ACAPI_Element_DetachObserver` – Detaches the observer from the given element.
 - ➖ `ACAPI_Element_DrawElement` – Shows/draws an existing element. <sub>(was `APIDb_DrawElementID`)</sub> *(draws into the add-on's drawing-data database or own window, only useful inside one add-on call)*
-- ✅ `ACAPI_Element_Edit` – Transforms a set of elements.
+- ✅ `ACAPI_Element_Edit` – Transforms a set of elements. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4643](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4643 "StretchElements: move the points of several elements inside a polygon, like the marquee and Stretch")
 - ✅ `ACAPI_Element_Elem2UIPriority` – Returns user interface priority for a building material connection priority. <sub>(was `APIAny_Elem2UIPriorityID`)</sub>
 - ✅ `ACAPI_Element_ElemHasVisibleSkin` – Returns if elem has visible skin depending on Partial Structure Display. <sub>(was `APIAny_ElemHasVisibleSkinID`)</sub>
 - ➖ `ACAPI_Element_ElemTypeToNeigID` <sub>AC26–30</sub> – Returns a neig for the given element type. <sub>(was `ACAPI_Goodies_ElemTypeToNeigID`)</sub> *(neig ids, an internal of interactive input and selection)*
-- ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria.
-- ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"), [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
+- ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria. — [#4644](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4644 "FilterElements: check the visibility for a given saved view, not only for the current window")
+- ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#4646](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4646 "GetUnusedAttributes reads each element once for all types"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI_Element_GetActualOverrideStyle` – Get actual (merged) visual override style for an element.
 - ✅ `ACAPI_Element_GetClassificationInSystem` – Retrieves a classification of an elem in a given classification system.
 - ✅ `ACAPI_Element_GetClassificationInSystemDefault` – Retrieves a classification of a default elem in a given classification system.
@@ -163,7 +163,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetDefaultsExt` – Retrieves the actual default settings for the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair element with its marker(s). You are also able to obtain the Curtain Wall and its sub-element default settings via this function. — [#4013](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4013 "CreateRailings: ask Archicad only for the railing parts the favorite has (#4012)")
 - ✅ `ACAPI_Element_GetDescriptors` – Returns the descriptors of an element.
 - ✅ `ACAPI_Element_GetElemCreatorToolUnId` – Returns the unique ID of the creator tool of the specified object. <sub>(was `APIAny_GetElemCreatorToolUnIdID`)</sub>
-- ✅ `ACAPI_Element_GetElemList` – Returns an array of guids of the elements of the given type.
+- ✅ `ACAPI_Element_GetElemList` – Returns an array of guids of the elements of the given type. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_Element_GetElemTypeName` – Returns the localized name of the built-in element types. <sub>(was `ACAPI_Goodies_GetElemTypeName`, `APIAny_GetElemTypeNameID`)</sub>
 - ✅ `ACAPI_Element_GetElementFromAnywhere` – Returns the element referred by guid irrespectively of the current database. <sub>(was `APIDb_GetElementFromAnywhereID`)</sub>
 - ✅ `ACAPI_Element_GetElementInfoString` – Returns the compound info string of the given element. <sub>(was `APIDb_GetElementInfoStringID`)</sub>
@@ -172,8 +172,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetExtent` – Returns the drawing extent of the current database. <sub>(was `APIDb_GetExtentID`)</sub>
 - ✅ `ACAPI_Element_GetExtent3D` – Returns the model extent of the current database. <sub>(was `APIDb_GetExtent3DID`)</sub>
 - ✅ `ACAPI_Element_GetHeader` – Returns general information on the given element. — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
-- ✅ `ACAPI_Element_GetHotspots` – Retrieves the hotspots of the given element.
-- ✅ `ACAPI_Element_GetMemo`
+- ✅ `ACAPI_Element_GetHotspots` – Retrieves the hotspots of the given element. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
+- ✅ `ACAPI_Element_GetMemo` — [#4646](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4646 "GetUnusedAttributes reads each element once for all types"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_Element_GetMemo_ExternalHierarchical` <sub>AC27–30</sub> – @brief Retrieves all additional information of the sub-elements of an external hierarchical element.
 - ✅ `ACAPI_Element_GetMoreQuantities` – Returns information on the quantities parameters of multiple elements of the same type.
 - ✅ `ACAPI_Element_GetOpeningTransformation` – Returns the position and the normal vector of the given opening. <sub>(was `APIAny_GetOpeningTransformationID`)</sub>
@@ -398,7 +398,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_View_GoToView` – Switches to the given navigator view. <sub>(was `APIDo_GoToViewID`)</sub>
 - ✅ `ACAPI_View_IsAutoGroupOn` – Returns the current state of the autogroup mode. <sub>(was `APIEnv_IsAutoGroupOnID`)</sub>
 - ✅ `ACAPI_View_IsAutoIntersectOn` – Returns the state of the automatic wall intersection flag. <sub>(was `APIEnv_IsAutoIntersectOnID`)</sub>
-- ✅ `ACAPI_View_IsSuspendGroupOn` – Returns the current state of the Suspend Groups mode. <sub>(was `APIEnv_IsSuspendGroupOnID`)</sub>
+- ✅ `ACAPI_View_IsSuspendGroupOn` – Returns the current state of the Suspend Groups mode. <sub>(was `APIEnv_IsSuspendGroupOnID`)</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_View_ModelToScreen` <sub>AC29–30</sub> – Projects a model coordinate to screen in the current view.
 - ✅ `ACAPI_View_PointToCoord` – Converts a screen coordinate into a model coordinate in the current database. <sub>(was `APIDb_PointToCoordID`)</sub>
 - ✅ `ACAPI_View_Rebuild` – Rebuilds the content of the current window. <sub>(was `APIDo_RebuildID`)</sub>
@@ -513,7 +513,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_DisposeAttrDefsHdlsExt` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeBeamRelationHdls` – Frees the memory occupied by all allocated beam relation handles.
 - ✅ `ACAPI_DisposeBeamSegmentRelationHdls` – Frees the memory occupied by all the allocated beam segment relation handles.
-- ✅ `ACAPI_DisposeElemMemoHdls` – Frees the memory occupied by all of the allocated memo handles. — [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)")
+- ✅ `ACAPI_DisposeElemMemoHdls` – Frees the memory occupied by all of the allocated memo handles. — [#4646](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4646 "GetUnusedAttributes reads each element once for all types"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_DisposeParagraphsHdl` – Frees the memory occupied by a handle to an array of @ref API_ParagraphType.
 - ✅ `ACAPI_DisposeRoomRelationHdls` – Frees the memory occupied by all allocated room relation handles.
 - ✅ `ACAPI_DisposeWallRelationHdls` – Frees the memory occupied by all allocated wall relation handles.
@@ -536,7 +536,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_UnregisterTeamworkReserveInterface` – Unregisters a previously registered interface. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ✅ `ACAPI_WriteReport` – Writes a report string into the Report Window or into a custom alert window. — [#4559](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4559 "Office policy: set the scripts and menu names of shortcut slots"), [#4557](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4557 "Office policy: turn off Edit, Make my own copy, New script, Add scripts and Share one by one")
 - ✅ `ACAPI_Automate` <sub>AC25–26</sub>
-- ✅ `ACAPI_Database` <sub>AC25–26</sub>
+- ✅ `ACAPI_Database` <sub>AC25–26</sub> — [#4660](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4660 "RebuildCurrentDatabase: rebuild in Archicad 25 and 26 too (fixes #4659)")
 - ✅ `ACAPI_Environment` <sub>AC25–26</sub>
 - ✅ `ACAPI_Goodies` <sub>AC25–26</sub>
 - ✅ `ACAPI_Interface` <sub>AC25–26</sub>
@@ -582,7 +582,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 ## Database
 
 - ➖ `ACAPI_Database_BuildWindowValidator` – Registers a new window validator for the given guid. <sub>(was `APIDb_BuildWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
-- ✅ `ACAPI_Database_ChangeCurrentDatabase` – Changes the current (active) database. <sub>(was `APIDb_ChangeCurrentDatabaseID`)</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_Database_ChangeCurrentDatabase` – Changes the current (active) database. <sub>(was `APIDb_ChangeCurrentDatabaseID`)</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ➖ `ACAPI_Database_CheckWindowValidator` – Cheks the already added list of elements and checksums form the validator (identified by the guid) against the lists from the parameter if there was any changes. <sub>(was `APIDb_CheckWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
 - ✅ `ACAPI_Database_DeleteDatabase` – Deletes an independent detail, worksheet, layout, or master layout database. <sub>(was `APIDb_DeleteDatabaseID`)</sub>
 - ➖ `ACAPI_Database_DoClip` – Clips the elements created during a clipping session. <sub>(was `APIDb_DoClipID`)</sub> *(clipping session for the add-on's own drawing primitive calls, no effect a JSON caller can see)*
@@ -604,7 +604,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Database_JsonQuery` – Helper function to call various functions inside Archicad. <sub>(was `APIDb_JsonQueryID`)</sub>
 - ✅ `ACAPI_Database_ModifyDatabase` – Modifies the parameters of an independent detail, worksheet, layout or master layout database. <sub>(was `APIDb_ModifyDatabaseID`)</sub>
 - ✅ `ACAPI_Database_NewDatabase` – Creates a new independent detail, worksheet, layout or master layout database. <sub>(was `APIDb_NewDatabaseID`)</sub>
-- ✅ `ACAPI_Database_RebuildCurrentDatabase` – Rebuilds the current database, even it's associated window is in the background. <sub>(was `APIDb_RebuildCurrentDatabaseID`)</sub>
+- ✅ `ACAPI_Database_RebuildCurrentDatabase` – Rebuilds the current database, even it's associated window is in the background. <sub>(was `APIDb_RebuildCurrentDatabaseID`)</sub> — [#4660](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4660 "RebuildCurrentDatabase: rebuild in Archicad 25 and 26 too (fixes #4659)")
 - ➖ `ACAPI_Database_RebuildWindowValidator` – Sets the element and checksum list for an already added validator with given guid. <sub>(was `APIDb_RebuildWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
 - ✅ `ACAPI_Database_RedrawCurrentDatabase` – Redraws the current database, even it's associated window is in the background. <sub>(was `APIDb_RedrawCurrentDatabaseID`)</sub>
 - ➖ `ACAPI_Database_StartClippingSession` – Sets up a clipping session for newly created elements to be clipped. <sub>(was `APIDb_StartClippingSessionID`)</sub> *(clipping session for the add-on's own drawing primitive calls, no effect a JSON caller can see)*
@@ -1031,7 +1031,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Favorite_Create` – Creates a new Favorites entry based on the given element.
 - ✅ `ACAPI_Favorite_Delete` – Deletes a Favorites entry.
 - ✅ `ACAPI_Favorite_Export` – Exports the Favorites in the plan into a Favorites file or folder.
-- ✅ `ACAPI_Favorite_Get` – Loads the parameters of the given favorite. — [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)")
+- ✅ `ACAPI_Favorite_Get` – Loads the parameters of the given favorite.
 - ✅ `ACAPI_Favorite_GetNum` – Returns the names and indexes of the contents of the Favorites list, along with the amount of entries, for a given type and variation.
 - ✅ `ACAPI_Favorite_GetPreviewImage` – Returns the favorite preview image.
 - ✅ `ACAPI_Favorite_Import` – Imports the contents of a Favorites file or folder into the plan.
@@ -1392,7 +1392,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsAngleDefined` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::Delete` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub>
@@ -1764,7 +1764,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::RemoveWiringType` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::SetVoltage` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modify` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#4635](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4635 "CreateWallThicknessDimensions: optional measure Core or Total for composite walls"), [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::ElementBase::Exists` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetAnchorPoint` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetBaseRotation` <sub>AC30</sub>
@@ -2141,7 +2141,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsReferenceIdDefined` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Delete` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub>
@@ -2310,7 +2310,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub>
@@ -2446,7 +2446,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::SetPolygon` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::Transform` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4635](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4635 "CreateWallThicknessDimensions: optional measure Core or Total for composite walls"), [#4632](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4632 "CreateWindows and CreateDoors give the favorite's marker when the tool has none (#4631)"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
+- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI::Element::Opening::GetConnectedOpenings` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetCutElements` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetExtrusionParameters` <sub>AC29–30</sub>
@@ -2529,7 +2529,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::Favorite::GetElementType` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemo` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemoMarker` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::Favorite::Favorite::GetOldElementDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetParentFolder` <sub>AC29–30</sub>
 - ⛔ `ACAPI::Favorite::Favorite::GetPreviewImage` <sub>AC29–30</sub> *(GetFavoritePreviewImage stays on the C API on purpose (8dbbe7b9))*
@@ -3062,7 +3062,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `IFCAPI::ObjectAccessor::GetStoryIndex` <sub>AC28–30</sub>
 - ✅ `IFCAPI::ObjectAccessor::GetTypeObjectIFCType` <sub>AC28–30</sub>
 - ✅ `IFCAPI::ObjectID::GenerateHashValue` <sub>AC28–30</sub>
-- ✅ `IFCAPI::Property::GetName` <sub>AC28–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `IFCAPI::Property::GetName` <sub>AC28–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `IFCAPI::Property::GetPropertySetName` <sub>AC28–30</sub>
 - ✅ `IFCAPI::Property::GetTyped` <sub>AC28–30</sub>
 - ✅ `IFCAPI::PropertyAccessor::GetAttributes` <sub>AC28–30</sub>
