@@ -224,7 +224,7 @@ GS::ObjectState GetArchicadReleaseInfoCommand::Execute (const GS::ObjectState& /
 }
 
 GetArchicadLicenseInfoCommand::GetArchicadLicenseInfoCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -239,16 +239,7 @@ GS::Optional<GS::UniString> GetArchicadLicenseInfoCommand::GetRawResponseSchema 
         "type": "object",
         "properties": {
             "licenseType": {
-                "type": "string",
-                "enum": [
-                    "Full",
-                    "Education",
-                    "Trial",
-                    "Demo",
-                    "Start",
-                    "BIMcloudTeamClient"
-                ],
-                "description": "The kind of license Archicad runs on, read from protectionMode: Trial, Demo, Education (an education license with or without a key), BIMcloudTeamClient, Start (the Start edition), otherwise Full."
+                "$ref": "#/LicenseType"
             },
             "protectionMode": {
                 "type": "integer",
@@ -257,36 +248,12 @@ GS::Optional<GS::UniString> GetArchicadLicenseInfoCommand::GetRawResponseSchema 
             "licenseFlags": {
                 "type": "array",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "Site",
-                        "NotForResale",
-                        "School",
-                        "PayPerUse",
-                        "Network",
-                        "Teamwork",
-                        "Education",
-                        "Start",
-                        "Solo",
-                        "LiveSubscription",
-                        "OEM",
-                        "SSA",
-                        "EducationWithoutKey",
-                        "Demo",
-                        "Trial",
-                        "BIMcloudTeamClient"
-                    ]
+                    "$ref": "#/LicenseFlag"
                 },
                 "description": "The bits set in protectionMode, by name: Site (more licenses), NotForResale, School, PayPerUse, Network (network licensing), Teamwork (Teamwork functionality is on), Education (education key), Start (Start edition), Solo (SOLO edition), LiveSubscription, OEM (Archicad 27 or later), SSA (SSA license, Archicad 25 only), and without a hardware or software key EducationWithoutKey, Demo, Trial and BIMcloudTeamClient."
             },
             "ssaLevel": {
-                "type": "string",
-                "enum": [
-                    "NoSSA",
-                    "SSA",
-                    "Forward"
-                ],
-                "description": "The highest Software Service Agreement (SSA) level the license has: NoSSA, SSA or Forward. A script needing a level checks that this is at least that level, in this order. Missing in Archicad 25, which cannot report it."
+                "$ref": "#/SsaLevel"
             }
         },
         "additionalProperties": false,
@@ -1391,7 +1358,7 @@ GS::ObjectState DeleteGhostRecordsCommand::Execute (const GS::ObjectState& param
 
 
 ShowAlertCommand::ShowAlertCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {}
 
 GS::String ShowAlertCommand::GetName () const
@@ -1405,9 +1372,7 @@ GS::Optional<GS::UniString> ShowAlertCommand::GetInputParametersSchema () const
         "type": "object",
         "properties": {
             "alertType": {
-                "type": "string",
-                "enum": ["information", "warning", "error"],
-                "description": "The type of the alert dialog."
+                "$ref": "#/AlertType"
             },
             "title": {
                 "type": "string",
@@ -4327,29 +4292,18 @@ GS::Optional<GS::UniString> GetToolboxItemsCommand::GetInputParametersSchema () 
 
 GS::Optional<GS::UniString> GetToolboxItemsCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "toolboxItems": {
                 "type": "array",
                 "description": "The tools installed in the Toolbox, the tools of add-ons included, each in the form SetCurrentTool accepts.",
                 "items": {
-                    "type": "object",
-                    "properties": {)") + ToolDescriptionPropertiesSchema + R"(
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementType"
-                    ]
+                    "$ref": "#/ToolboxItem"
                 }
             },
             "currentTool": {
-                "type": "object",
-                "description": "The tool active in the Toolbox, as GetCurrentTool returns it. Empty for the Arrow and the Marquee.",
-                "properties": {)" + ToolDescriptionPropertiesSchema + R"(
-                },
-                "additionalProperties": false,
-                "required": []
+                "$ref": "#/CurrentTool"
             }
         },
         "additionalProperties": false,

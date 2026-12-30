@@ -3484,6 +3484,134 @@
         ],
         "description": "What stopped the progress ring, or None if it completed."
     },
+    "AppCommand": {
+        "type": "object",
+        "properties": {
+            "appCommandId": {
+                "$ref": "#/AppCommandId"
+            },
+            "text": {
+                "type": "string",
+                "description": "The menu text as Archicad shows it now, in its language. Some commands change it with the project's state, e.g. 'Undo Create Morph'."
+            },
+            "category": {
+                "type": "string",
+                "description": "The command's category in the Work Environment's shortcut and menu lists, e.g. 'Edit'."
+            },
+            "isEnabled": {
+                "type": "boolean",
+                "description": "Whether the menu item can be chosen now. ExecuteAppCommand refuses a command that is not enabled."
+            },
+            "isChecked": {
+                "type": "boolean",
+                "description": "Whether the menu item shows a tick, for the commands that switch something on and off."
+            },
+            "opensDialog": {
+                "type": "boolean",
+                "description": "The command opens a dialog: its menu text ends with an ellipsis, or it is one of Archicad's own commands that open one without, Edit > Element Settings > Tool Settings ('Wall Selection Settings' while a wall is selected), Edit > Check for inverted elements (an alert with its result), Document > Layout Book > New Master Layout and File > Info > Project Preview & Architect Credits in BIMx. An add-on's command without an ellipsis may open one too. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "appCommandId",
+            "text",
+            "category",
+            "isEnabled",
+            "isChecked",
+            "opensDialog"
+        ]
+    },
+    "LicenseFlag": {
+        "type": "string",
+        "enum": [
+            "Site",
+            "NotForResale",
+            "School",
+            "PayPerUse",
+            "Network",
+            "Teamwork",
+            "Education",
+            "Start",
+            "Solo",
+            "LiveSubscription",
+            "OEM",
+            "SSA",
+            "EducationWithoutKey",
+            "Demo",
+            "Trial",
+            "BIMcloudTeamClient"
+        ]
+    },
+    "ToolboxItem": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType",
+                "description": "The element type of the tool. Unknown for the tools of add-ons, which classId identifies."
+            },
+            "variation": {
+                "type": "string",
+                "description": "The four-character subtype of the tool, e.g. DOOR, SKYL, CRWD, or the signature of a library part subtype registered by an add-on. Missing for the generic tool of the element type.",
+                "minLength": 1,
+                "maxLength": 4
+            },
+            "classId": {
+                "type": "string",
+                "description": "The class id (a guid) of the tool of an add-on, whose elementType is Unknown. Archicad 26 and later.",
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType"
+        ]
+    },
+    "LicenseType": {
+        "type": "string",
+        "enum": [
+            "Full",
+            "Education",
+            "Trial",
+            "Demo",
+            "Start",
+            "BIMcloudTeamClient"
+        ],
+        "description": "The kind of license Archicad runs on, read from protectionMode: Trial, Demo, Education (an education license with or without a key), BIMcloudTeamClient, Start (the Start edition), otherwise Full."
+    },
+    "SsaLevel": {
+        "type": "string",
+        "enum": [
+            "NoSSA",
+            "SSA",
+            "Forward"
+        ],
+        "description": "The highest Software Service Agreement (SSA) level the license has: NoSSA, SSA or Forward. A script needing a level checks that this is at least that level, in this order. Missing in Archicad 25, which cannot report it."
+    },
+    "CurrentTool": {
+        "type": "object",
+        "description": "The tool active in the Toolbox, as GetCurrentTool returns it. Empty for the Arrow and the Marquee.",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType",
+                "description": "The element type of the tool. Unknown for the tools of add-ons, which classId identifies."
+            },
+            "variation": {
+                "type": "string",
+                "description": "The four-character subtype of the tool, e.g. DOOR, SKYL, CRWD, or the signature of a library part subtype registered by an add-on. Missing for the generic tool of the element type.",
+                "minLength": 1,
+                "maxLength": 4
+            },
+            "classId": {
+                "type": "string",
+                "description": "The class id (a guid) of the tool of an add-on, whose elementType is Unknown. Archicad 26 and later.",
+                "format": "uuid",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
     "AddOnViewpointType": {
         "type": "string",
         "description": "Whether to create a root, a group or a leaf node. Roots and groups can't be created in a Teamwork project.",
@@ -4098,6 +4226,15 @@
             "h",
             "v"
         ]
+    },
+    "AlertType": {
+        "type": "string",
+        "enum": [
+            "information",
+            "warning",
+            "error"
+        ],
+        "description": "The type of the alert dialog."
     },
     "NotificationBubbleIcon": {
         "type": "string",
@@ -7656,35 +7793,142 @@
             "type": "string"
         }
     },
+    "PossibleNumericValue": {
+        "type": "object",
+        "properties": {
+            "value": {
+                "type": "number",
+                "description": "The numeric value. Present for all flags except 'Step', which instead carries stepBegin/stepValue."
+            },
+            "flag": {
+                "type": "string",
+                "description": "The flag."
+            },
+            "stepBegin": {
+                "type": "number",
+                "description": "Only present when flag is 'Step': the value is stepBegin + n*stepValue for n >= 0."
+            },
+            "stepValue": {
+                "type": "number",
+                "description": "Only present when flag is 'Step' - see stepBegin."
+            },
+            "description": {
+                "type": "string",
+                "description": "The description of the value."
+            }
+        },
+        "additionalProperties": false
+    },
     "PossibleNumericValues": {
         "type": "array",
         "description": "The possible numeric values of a GDL parameter.",
         "items": {
-            "type": "object",
-            "properties": {
-                "value": {
-                    "type": "number",
-                    "description": "The numeric value. Present for all flags except 'Step', which instead carries stepBegin/stepValue."
-                },
-                "flag": {
-                    "type": "string",
-                    "description": "The flag."
-                },
-                "stepBegin": {
-                    "type": "number",
-                    "description": "Only present when flag is 'Step': the value is stepBegin + n*stepValue for n >= 0."
-                },
-                "stepValue": {
-                    "type": "number",
-                    "description": "Only present when flag is 'Step' - see stepBegin."
-                },
-                "description": {
-                    "type": "string",
-                    "description": "The description of the value."
+            "$ref": "#/PossibleNumericValue"
+        }
+    },
+    "Flag": {
+        "type": "string",
+        "enum": [
+            "Hidden",
+            "HiddenFromScript",
+            "Disabled",
+            "Child",
+            "Unique",
+            "Fixed",
+            "BoldName",
+            "Open"
+        ]
+    },
+    "Parameter": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the parameter."
+            },
+            "displayName": {
+                "type": "string",
+                "description": "The display name of the parameter."
+            },
+            "index": {
+                "type": "integer",
+                "description": "The index of the parameter."
+            },
+            "type": {
+                "type": "string",
+                "description": "The type of the parameter."
+            },
+            "dimension1": {
+                "type": "integer",
+                "description": "The 1st dimension of array (in case of array value)."
+            },
+            "dimension2": {
+                "type": "integer",
+                "description": "The 2nd dimension of array (in case of array value)."
+            },
+            "value": {
+                "description": "The value of the parameter."
+            },
+            "valueDescription": {
+                "type": "string",
+                "description": "The value description for numeric parameter."
+            },
+            "itemDescriptions": {
+                "type": "array",
+                "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
+                "items": {
+                    "type": "string"
                 }
             },
-            "additionalProperties": false
-        }
+            "flags": {
+                "type": "array",
+                "description": "The flags of the parameter.",
+                "items": {
+                    "$ref": "#/Flag"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "displayName",
+            "index",
+            "type",
+            "value",
+            "flags"
+        ]
+    },
+    "CalculatedParametersOfElements": {
+        "type": "object",
+        "properties": {
+            "parameters": {
+                "type": "array",
+                "description": "The GDL parameters of the sub-element as Archicad calculated them for its place in the curtain wall.",
+                "items": {
+                    "$ref": "#/Parameter"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "parameters"
+        ]
+    },
+    "ElementsWithGDLParameter": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "gdlParameters": {
+                "$ref": "#/SetGDLParameterArray"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "gdlParameters"
+        ]
     },
     "GDLParameterDetails": {
         "type": "object",
@@ -7729,17 +7973,7 @@
                 "type": "array",
                 "description": "The flags of the parameter.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "Hidden",
-                        "HiddenFromScript",
-                        "Disabled",
-                        "Child",
-                        "Unique",
-                        "Fixed",
-                        "BoldName",
-                        "Open"
-                    ]
+                    "$ref": "#/Flag"
                 }
             },
             "possibleValues": {
@@ -17219,17 +17453,7 @@
                 "type": "array",
                 "description": "The flags of the parameter.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "Hidden",
-                        "HiddenFromScript",
-                        "Disabled",
-                        "Child",
-                        "Unique",
-                        "Fixed",
-                        "BoldName",
-                        "Open"
-                    ]
+                    "$ref": "#/Flag"
                 }
             }
         },
@@ -35335,6 +35559,14 @@
             "Net"
         ]
     },
+    "ObjectType": {
+        "type": "string",
+        "enum": [
+            "Label",
+            "ZoneStamp"
+        ],
+        "description": "The type of library part the dialog lets the user open."
+    },
     "ZoneStampPen": {
         "type": "object",
         "description": "The pen of the zone stamp. GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
@@ -42287,17 +42519,7 @@
                 "type": "array",
                 "description": "The flags of the parameter.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "Hidden",
-                        "HiddenFromScript",
-                        "Disabled",
-                        "Child",
-                        "Unique",
-                        "Fixed",
-                        "BoldName",
-                        "Open"
-                    ]
+                    "$ref": "#/Flag"
                 }
             }
         },
@@ -42310,6 +42532,21 @@
             "flags"
         ],
         "description": "A stored default GDL parameter of a library part."
+    },
+    "Hole": {
+        "type": "object",
+        "properties": {
+            "coordinates": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "coordinates"
+        ]
     },
     "LibraryPart2DPrimitive": {
         "type": "object",
@@ -42360,19 +42597,7 @@
                 "type": "array",
                 "description": "The holes of a Polygon.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "coordinates": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/Coordinate2D"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "coordinates"
-                    ]
+                    "$ref": "#/Hole"
                 }
             }
         },
@@ -42728,6 +42953,153 @@
         ],
         "description": "A section read from a library part."
     },
+    "Contents": {
+        "type": "object",
+        "description": "Which sections the library part has.",
+        "properties": {
+            "interfaceScript": {
+                "type": "boolean"
+            },
+            "forwardMigrationScript": {
+                "type": "boolean"
+            },
+            "backwardMigrationScript": {
+                "type": "boolean"
+            },
+            "2dVectorImage": {
+                "type": "boolean"
+            },
+            "previewPicture": {
+                "type": "boolean"
+            },
+            "gdlPictures": {
+                "type": "boolean"
+            },
+            "darkPreviewPicture": {
+                "type": "boolean",
+                "description": "Archicad 29 or newer."
+            },
+            "darkGdlPictures": {
+                "type": "boolean",
+                "description": "Archicad 29 or newer."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "interfaceScript",
+            "forwardMigrationScript",
+            "backwardMigrationScript",
+            "2dVectorImage",
+            "previewPicture",
+            "gdlPictures"
+        ]
+    },
+    "Scripts": {
+        "type": "object",
+        "description": "Optional. The GDL scripts of the new library part.",
+        "properties": {
+            "master": {
+                "type": "string",
+                "description": "The master script."
+            },
+            "2D": {
+                "type": "string",
+                "description": "The 2D script. When it is empty, the 2D symbol is drawn; a 2D script draws it with FRAGMENT2 ALL, 0."
+            },
+            "3D": {
+                "type": "string",
+                "description": "The 3D script."
+            },
+            "parameter": {
+                "type": "string",
+                "description": "The parameter script."
+            }
+        },
+        "additionalProperties": false
+    },
+    "GsmObject": {
+        "type": "object",
+        "description": "The GDL object data. Omitted for a library part that is not a GDL object, e.g. an image.",
+        "properties": {
+            "guid": {
+                "type": "string",
+                "description": "The main GUID of the library part, the guid field of GetAvailableLibraryParts."
+            },
+            "isSubType": {
+                "type": "boolean",
+                "description": "True if the library part is a subtype other library parts can be derived from."
+            },
+            "subTypeGuid": {
+                "type": "string",
+                "description": "The main GUID of the subtype (parent) of the library part."
+            },
+            "isInSubTypeOf": {
+                "type": "boolean",
+                "description": "True if the library part is in the subtype given by subTypeOf. Only when subTypeOf is given."
+            },
+            "isUIDefault": {
+                "type": "boolean",
+                "description": "True if the library part is marked as the default user interface (UI default)."
+            },
+            "license": {
+                "type": "string",
+                "description": "The license of the library part."
+            },
+            "licenseVersion": {
+                "type": "string",
+                "description": "The version of the license of the library part."
+            },
+            "contents": {
+                "$ref": "#/Contents"
+            },
+            "scripts": {
+                "$ref": "#/LibraryPartObjectScriptAvailability",
+                "description": "Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "contents"
+        ]
+    },
+    "LibraryTreePath": {
+        "type": "object",
+        "description": "The place of the library part in the library tree.",
+        "properties": {
+            "parts": {
+                "type": "array",
+                "description": "The names along the path, from the root.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "lastPart": {
+                "type": "string",
+                "description": "The last name of the path."
+            },
+            "isRoot": {
+                "type": "boolean",
+                "description": "True if the path is the root of the library tree."
+            },
+            "parentParts": {
+                "type": "array",
+                "description": "The names along the path of the parent, from the root. Omitted for the root.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "teamworkId": {
+                "type": "string",
+                "description": "The Teamwork identifier of the path. Omitted when Archicad has none for it, e.g. outside Teamwork."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "parts",
+            "lastPart",
+            "isRoot"
+        ]
+    },
     "LibraryPartDetails": {
         "type": "object",
         "properties": {
@@ -42744,128 +43116,13 @@
                 "description": "The index of the library part in the loaded libraries."
             },
             "libraryTreePath": {
-                "type": "object",
-                "description": "The place of the library part in the library tree.",
-                "properties": {
-                    "parts": {
-                        "type": "array",
-                        "description": "The names along the path, from the root.",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "lastPart": {
-                        "type": "string",
-                        "description": "The last name of the path."
-                    },
-                    "isRoot": {
-                        "type": "boolean",
-                        "description": "True if the path is the root of the library tree."
-                    },
-                    "parentParts": {
-                        "type": "array",
-                        "description": "The names along the path of the parent, from the root. Omitted for the root.",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "teamworkId": {
-                        "type": "string",
-                        "description": "The Teamwork identifier of the path. Omitted when Archicad has none for it, e.g. outside Teamwork."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "parts",
-                    "lastPart",
-                    "isRoot"
-                ]
+                "$ref": "#/LibraryTreePath"
             },
             "library": {
                 "$ref": "#/LibraryPartLibraryDetails"
             },
             "gsmObject": {
-                "type": "object",
-                "description": "The GDL object data. Omitted for a library part that is not a GDL object, e.g. an image.",
-                "properties": {
-                    "guid": {
-                        "type": "string",
-                        "description": "The main GUID of the library part, the guid field of GetAvailableLibraryParts."
-                    },
-                    "isSubType": {
-                        "type": "boolean",
-                        "description": "True if the library part is a subtype other library parts can be derived from."
-                    },
-                    "subTypeGuid": {
-                        "type": "string",
-                        "description": "The main GUID of the subtype (parent) of the library part."
-                    },
-                    "isInSubTypeOf": {
-                        "type": "boolean",
-                        "description": "True if the library part is in the subtype given by subTypeOf. Only when subTypeOf is given."
-                    },
-                    "isUIDefault": {
-                        "type": "boolean",
-                        "description": "True if the library part is marked as the default user interface (UI default)."
-                    },
-                    "license": {
-                        "type": "string",
-                        "description": "The license of the library part."
-                    },
-                    "licenseVersion": {
-                        "type": "string",
-                        "description": "The version of the license of the library part."
-                    },
-                    "contents": {
-                        "type": "object",
-                        "description": "Which sections the library part has.",
-                        "properties": {
-                            "interfaceScript": {
-                                "type": "boolean"
-                            },
-                            "forwardMigrationScript": {
-                                "type": "boolean"
-                            },
-                            "backwardMigrationScript": {
-                                "type": "boolean"
-                            },
-                            "2dVectorImage": {
-                                "type": "boolean"
-                            },
-                            "previewPicture": {
-                                "type": "boolean"
-                            },
-                            "gdlPictures": {
-                                "type": "boolean"
-                            },
-                            "darkPreviewPicture": {
-                                "type": "boolean",
-                                "description": "Archicad 29 or newer."
-                            },
-                            "darkGdlPictures": {
-                                "type": "boolean",
-                                "description": "Archicad 29 or newer."
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "interfaceScript",
-                            "forwardMigrationScript",
-                            "backwardMigrationScript",
-                            "2dVectorImage",
-                            "previewPicture",
-                            "gdlPictures"
-                        ]
-                    },
-                    "scripts": {
-                        "$ref": "#/LibraryPartObjectScriptAvailability",
-                        "description": "Only when includeScripts is true. A script is omitted when the library part has none or it cannot be read, e.g. without the right password."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "contents"
-                ]
+                "$ref": "#/GsmObject"
             }
         },
         "additionalProperties": false
@@ -43324,6 +43581,17 @@
             }
         ]
     },
+    "LockStatus": {
+        "type": "string",
+        "enum": [
+            "Free",
+            "Editable",
+            "Locked",
+            "NotAvailable",
+            "NotExist"
+        ],
+        "description": "The Teamwork lock status of the library part file. Missing when Archicad could not tell it."
+    },
     "LibraryPartIdentity": {
         "type": "object",
         "properties": {
@@ -43348,15 +43616,7 @@
                 "description": "The reference GUID of the library part file. Missing when Archicad could not tell it."
             },
             "lockStatus": {
-                "type": "string",
-                "enum": [
-                    "Free",
-                    "Editable",
-                    "Locked",
-                    "NotAvailable",
-                    "NotExist"
-                ],
-                "description": "The Teamwork lock status of the library part file. Missing when Archicad could not tell it."
+                "$ref": "#/LockStatus"
             },
             "isServerLibraryPart": {
                 "type": "boolean",
@@ -43554,29 +43814,7 @@
                 "type": "array",
                 "description": "The element category values stored with the Favorite, in the format of GetCategoryValuesOfElements.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "type": {
-                            "$ref": "#/ElementCategoryType"
-                        },
-                        "categoryId": {
-                            "$ref": "#/ElementCategoryId"
-                        },
-                        "categoryValueId": {
-                            "$ref": "#/ElementCategoryValueId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The localized name of the value, for display only."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "type",
-                        "categoryId",
-                        "categoryValueId",
-                        "name"
-                    ]
+                    "$ref": "#/ElementCategoryValue"
                 }
             },
             "properties": {
@@ -43678,6 +43916,76 @@
         ],
         "description": "Created for a new Favorite (also with RenameNew), Skipped or Overwritten when a Favorite with the name already existed."
     },
+    "SubType": {
+        "type": "string",
+        "enum": [
+            "MainMarker",
+            "SHMarker",
+            "CommonMarker",
+            "CWFrameClass",
+            "CWPanelClass",
+            "CWJunction",
+            "CWAccessory",
+            "StairRiser",
+            "StairTread",
+            "StairStructure",
+            "StairFPDMarker",
+            "StairRCPDMarker",
+            "RailingNode",
+            "RailingSegment",
+            "RailingPost",
+            "RailingInnerPost",
+            "RailingRail",
+            "RailingHandrail",
+            "RailingToprail",
+            "RailingPanel",
+            "RailingBaluster",
+            "RailingPattern",
+            "RailingBalusterSet",
+            "RailingRailEnd",
+            "RailingHandrailEnd",
+            "RailingToprailEnd",
+            "RailingRailConnection",
+            "RailingHandrailConnection",
+            "RailingToprailConnection",
+            "RailingFinish",
+            "CWTag",
+            "NoElem",
+            "NoParams"
+        ]
+    },
+    "SubElement": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType"
+            },
+            "libPart": {
+                "$ref": "#/LibPartDetails",
+                "description": "The library part of the sub-element. Absent when it has none or it could not be read."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "The GDL parameters of the sub-element.",
+                "items": {
+                    "$ref": "#/StoredGDLParameter"
+                }
+            },
+            "subTypes": {
+                "type": "array",
+                "description": "The kinds of the sub-element: the API_SubElementType flags set on it, without their APISubElement_ prefix.",
+                "items": {
+                    "$ref": "#/SubType"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType",
+            "parameters",
+            "subTypes"
+        ]
+    },
     "FavoriteDefaults": {
         "type": "object",
         "properties": {
@@ -43722,71 +44030,7 @@
                 "type": "array",
                 "description": "The sub-elements stored with the Favorite, for example the frames and panels of a Curtain Wall.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": {
-                            "$ref": "#/ElementType"
-                        },
-                        "libPart": {
-                            "$ref": "#/LibPartDetails",
-                            "description": "The library part of the sub-element. Absent when it has none or it could not be read."
-                        },
-                        "parameters": {
-                            "type": "array",
-                            "description": "The GDL parameters of the sub-element.",
-                            "items": {
-                                "$ref": "#/StoredGDLParameter"
-                            }
-                        },
-                        "subTypes": {
-                            "type": "array",
-                            "description": "The kinds of the sub-element: the API_SubElementType flags set on it, without their APISubElement_ prefix.",
-                            "items": {
-                                "type": "string",
-                                "enum": [
-                                    "MainMarker",
-                                    "SHMarker",
-                                    "CommonMarker",
-                                    "CWFrameClass",
-                                    "CWPanelClass",
-                                    "CWJunction",
-                                    "CWAccessory",
-                                    "StairRiser",
-                                    "StairTread",
-                                    "StairStructure",
-                                    "StairFPDMarker",
-                                    "StairRCPDMarker",
-                                    "RailingNode",
-                                    "RailingSegment",
-                                    "RailingPost",
-                                    "RailingInnerPost",
-                                    "RailingRail",
-                                    "RailingHandrail",
-                                    "RailingToprail",
-                                    "RailingPanel",
-                                    "RailingBaluster",
-                                    "RailingPattern",
-                                    "RailingBalusterSet",
-                                    "RailingRailEnd",
-                                    "RailingHandrailEnd",
-                                    "RailingToprailEnd",
-                                    "RailingRailConnection",
-                                    "RailingHandrailConnection",
-                                    "RailingToprailConnection",
-                                    "RailingFinish",
-                                    "CWTag",
-                                    "NoElem",
-                                    "NoParams"
-                                ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementType",
-                        "parameters",
-                        "subTypes"
-                    ]
+                    "$ref": "#/SubElement"
                 }
             }
         },
@@ -46723,6 +46967,15 @@
             "RenderingWindow"
         ]
     },
+    "ImageType": {
+        "type": "string",
+        "description": "The type of the preview image.",
+        "enum": [
+            "2D",
+            "Section",
+            "3D"
+        ]
+    },
     "ViewImageFormat": {
         "type": "string",
         "description": "The image format.",
@@ -47061,6 +47314,28 @@
         "additionalProperties": false,
         "required": [
             "name"
+        ]
+    },
+    "ModulData": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the module data."
+            },
+            "dataVersion": {
+                "type": "integer",
+                "description": "The version number stored with the data."
+            },
+            "content": {
+                "type": "string",
+                "description": "The content of the module data. Left out when includeContent is false."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "dataVersion"
         ]
     },
     "ProjectDataKey": {

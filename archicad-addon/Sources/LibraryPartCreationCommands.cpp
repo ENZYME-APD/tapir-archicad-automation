@@ -466,27 +466,7 @@ GS::Optional<GS::UniString> CreateLibraryPartFromElementsCommand::GetInputParame
                 "description": "Optional. Whether the new library part can be placed. True by default."
             },
             "scripts": {
-                "type": "object",
-                "description": "Optional. The GDL scripts of the new library part.",
-                "properties": {
-                    "master": {
-                        "type": "string",
-                        "description": "The master script."
-                    },
-                    "2D": {
-                        "type": "string",
-                        "description": "The 2D script. When it is empty, the 2D symbol is drawn; a 2D script draws it with FRAGMENT2 ALL, 0."
-                    },
-                    "3D": {
-                        "type": "string",
-                        "description": "The 3D script."
-                    },
-                    "parameter": {
-                        "type": "string",
-                        "description": "The parameter script."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/Scripts"
             },
             "comment": {
                 "type": "string",
