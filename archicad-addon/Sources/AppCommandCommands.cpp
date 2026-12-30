@@ -140,41 +140,7 @@ GS::Optional<GS::UniString> GetAppCommandsCommand::GetRawResponseSchema () const
                 "type": "array",
                 "description": "The commands of Archicad's command table (the menu items, the commands of add-ons included) that have a menu text, sorted by their text.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "appCommandId": {
-                            "$ref": "#/AppCommandId"
-                        },
-                        "text": {
-                            "type": "string",
-                            "description": "The menu text as Archicad shows it now, in its language. Some commands change it with the project's state, e.g. 'Undo Create Morph'."
-                        },
-                        "category": {
-                            "type": "string",
-                            "description": "The command's category in the Work Environment's shortcut and menu lists, e.g. 'Edit'."
-                        },
-                        "isEnabled": {
-                            "type": "boolean",
-                            "description": "Whether the menu item can be chosen now. ExecuteAppCommand refuses a command that is not enabled."
-                        },
-                        "isChecked": {
-                            "type": "boolean",
-                            "description": "Whether the menu item shows a tick, for the commands that switch something on and off."
-                        },
-                        "opensDialog": {
-                            "type": "boolean",
-                            "description": "The command opens a dialog: its menu text ends with an ellipsis, or it is one of Archicad's own commands that open one without, Edit > Element Settings > Tool Settings ('Wall Selection Settings' while a wall is selected), Edit > Check for inverted elements (an alert with its result), Document > Layout Book > New Master Layout and File > Info > Project Preview & Architect Credits in BIMx. An add-on's command without an ellipsis may open one too. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "appCommandId",
-                        "text",
-                        "category",
-                        "isEnabled",
-                        "isChecked",
-                        "opensDialog"
-                    ]
+                    "$ref": "#/AppCommand"
                 }
             }
         },

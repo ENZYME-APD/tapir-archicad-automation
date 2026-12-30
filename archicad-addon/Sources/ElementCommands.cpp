@@ -17308,14 +17308,12 @@ GS::Optional<GS::UniString> GetElementPreviewImageCommand::GetInputParametersSch
                 "$ref": "#/ElementId"
             },
             "imageType": {
-                "type": "string",
-                "description": "The type of the preview image. Default is 3D.",
-                "enum": ["2D", "Section", "3D"]
+                "$ref": "#/ImageType",
+                "description": "Default is 3D."
             },
             "format": {
-                "type": "string",
-                "description": "The image format. Default is png.",
-                "enum": ["png", "jpg"]
+                "$ref": "#/ViewImageFormat",
+                "description": "Default is png."
             },
             "width": {
                 "type": "integer",
@@ -17421,9 +17419,8 @@ GS::Optional<GS::UniString> GetRoomImageCommand::GetInputParametersSchema () con
                 "$ref": "#/ElementId"
             },
             "format": {
-                "type": "string",
-                "description": "The image format. Default is png.",
-                "enum": ["png", "jpg"]
+                "$ref": "#/ViewImageFormat",
+                "description": "Default is png."
             },
             "width": {
                 "type": "integer",
