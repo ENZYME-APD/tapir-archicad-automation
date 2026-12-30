@@ -5302,10 +5302,12 @@ GS::Optional<GS::UniString> SearchPropertiesCommand::GetInputParametersSchema ()
                 "description": "Optional filter by property definition type."
             },
             "valueType": {
-                "$ref": "#/ValueType"
+                "$ref": "#/ValueType",
+                "description": "Optional filter by property value type."
             },
             "collectionType": {
-                "$ref": "#/CollectionType"
+                "$ref": "#/CollectionType",
+                "description": "Optional filter by property collection type."
             },
             "includeEnumValues": {
                 "type": "boolean",

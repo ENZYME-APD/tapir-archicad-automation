@@ -3701,7 +3701,7 @@
     },
     "StoryRangeType": {
         "type": "string",
-        "description": "Optional. Which stories of the source are placed: all of them, or the single reference story. Ignored when a node for the same file already exists.",
+        "description": "Which stories of the source are placed: all of them, or the single reference story.",
         "enum": [
             "AllStories",
             "SingleStory"
@@ -3719,7 +3719,8 @@
                 "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
             },
             "storyRangeType": {
-                "$ref": "#/StoryRangeType"
+                "$ref": "#/StoryRangeType",
+                "description": "Optional. Ignored when a node for the same file already exists."
             },
             "refFloorIndex": {
                 "type": "integer",
@@ -36241,7 +36242,6 @@
     },
     "CollectionType": {
         "type": "string",
-        "description": "Optional filter by property collection type.",
         "enum": [
             "Single",
             "List",
@@ -36251,7 +36251,6 @@
     },
     "ValueType": {
         "type": "string",
-        "description": "Optional filter by property value type.",
         "enum": [
             "Integer",
             "Real",
