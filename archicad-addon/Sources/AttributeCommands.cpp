@@ -5239,17 +5239,7 @@ GS::Optional<GS::UniString> DeleteAttributesCommand::GetInputParametersSchema ()
                 "type": "array",
                 "description" : "Array of attributes to delete.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeType": {
-                            "$ref": "#/AttributeType"
-                        },
-                        "attributeId": {
-                            "$ref": "#/AttributeIdArrayItem"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["attributeType", "attributeId"]
+                    "$ref": "#/AttributesToDeleteItem"
                 }
             },
             "dryRun": {
@@ -6269,35 +6259,7 @@ GS::Optional<GS::UniString> CreateLayerCombinationsCommand::GetInputParametersSc
                 "type": "array",
                 "description" : "Array of data to create new Layer Combinations.",
                 "items": {
-                    "type": "object",
-                    "description": "Data to create a Layer Combination.",
-                    "properties": {
-                        "attributeId": {
-                            "description": "Indentifier of the existing Layer Combination to overwrite, ignored if overwriteExisting is false.",
-                            "$ref": "#/AttributeId"
-                        },
-                        "index": {
-                            "type": "string",
-                            "description": "Index of the existing Layer Combination to overwrite, ignored if overwriteExisting is false."
-                        },
-                        "attributeIndex": {
-                            "type": "integer",
-                            "description": "Accepted and ignored, so that a layerCombination item returned by GetLayerCombinations can be sent back as it is. The Layer Combination to overwrite is found by attributeId, index or name; an index read in one project names a different Layer Combination in another."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.",
-                            "minLength": 1
-                        },
-                        "layers": {
-                            "$ref": "#/LayersOfLayerCombination",
-                            "description": "Layer states to set. Layers not listed keep their current state when overwriting an existing Layer Combination (or get the default visible/unlocked state for a new one), so this can be omitted to e.g. only rename an existing Layer Combination."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required" : [
-                        "name"
-                    ]
+                    "$ref": "#/LayerCombinationDataArrayItem"
                 }
             },
             "overwriteExisting": {
@@ -9278,23 +9240,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetInputParametersSchema () co
                 "type": "array",
                 "description": "The layers to move to a new index, handled in the given order.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The layer to move."
-                        },
-                        "newIndex": {
-                            "type": "integer",
-                            "description": "The index the layer gets. It must not be used by another layer. Index 1 (the Archicad Layer) cannot be used or moved.",
-                            "minimum": 2
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "attributeId",
-                        "newIndex"
-                    ]
+                    "$ref": "#/LayerReindexRequest"
                 }
             },
             "dryRun": {
@@ -9325,66 +9271,7 @@ GS::Optional<GS::UniString> ReindexLayersCommand::GetRawResponseSchema () const
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "attributeId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The layer at its new index. Archicad cannot renumber an attribute in place, so this is a new attribute with a new id; with dryRun it is the layer's current id."
-                                },
-                                "oldIndex": {
-                                    "type": "integer"
-                                },
-                                "newIndex": {
-                                    "type": "integer"
-                                },
-                                "elements": {
-                                    "$ref": "#/Elements",
-                                    "description": "The elements on the layer, in the floor plan and in every section, elevation, interior elevation, detail, worksheet, 3D document, layout and master layout. Moved to the new layer unless dryRun is true. The model elements that sections, elevations, interior elevations and 3D documents show are not listed (see viewsToRebuild)."
-                                },
-                                "blockedElements": {
-                                    "$ref": "#/Elements",
-                                    "description": "Only with dryRun: elements on the layer that cannot be moved, because they come from a hotlinked module. Without dryRun such a layer is not moved."
-                                },
-                                "toolDefaults": {
-                                    "type": "array",
-                                    "description": "The element types whose tool default is on this layer. They are set to the new layer unless dryRun is true.",
-                                    "items": {
-                                        "$ref": "#/ElementType"
-                                    }
-                                },
-                                "overrideRules": {
-                                    "type": "array",
-                                    "description": "The names of the graphic override rules whose criterion refers to the layer (\"Layer is\" or \"is not\": Archicad keeps the layer's index there). Rewritten to the new index unless dryRun is true.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                },
-                                "placeholders": {
-                                    "type": "integer",
-                                    "description": "The number of temporary layers needed for the free indices below newIndex."
-                                },
-                                "warnings": {
-                                    "type": "array",
-                                    "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder. With dryRun, also the view and layout databases that were not read, by name: one Archicad reports as not existing yet (a view never opened or generated, such as in a new project) holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, and its elements are missing from elements. Without dryRun such a database stops the move with an error that names it, since deleting the old layer would delete its elements there.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                },
-                                "viewsToRebuild": {
-                                    "$ref": "#/Databases",
-                                    "description": "The sections, elevations, interior elevations and 3D documents that show elements of the layer. The model elements they show are deleted with the old layer and come back on the new layer when the view is rebuilt: Archicad does that when the view is opened, unless it is set to be rebuilt manually. To rebuild one at once, call ChangeWindow with its databaseId and then RebuildCurrentDatabase."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "attributeId",
-                                "oldIndex",
-                                "newIndex",
-                                "elements",
-                                "toolDefaults",
-                                "placeholders",
-                                "viewsToRebuild"
-                            ]
+                            "$ref": "#/LayerReindexResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -13556,26 +13443,7 @@ GS::Optional<GS::UniString> GetLayerOfElementDefaultsCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "elementType": {
-                                    "$ref": "#/ElementType"
-                                },
-                                "layerId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The layer new elements of this type are placed on."
-                                },
-                                "layerName": {
-                                    "type": "string",
-                                    "description": "The name of the layer."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "elementType",
-                                "layerId",
-                                "layerName"
-                            ]
+                            "$ref": "#/DefaultLayerInfo"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -13653,21 +13521,7 @@ GS::Optional<GS::UniString> SetLayerOfElementDefaultsCommand::GetInputParameters
                 "type": "array",
                 "description": "The element types whose tool defaults get a new layer.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": {
-                            "$ref": "#/ElementType"
-                        },
-                        "layerId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The layer new elements of this type will be placed on."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementType",
-                        "layerId"
-                    ]
+                    "$ref": "#/DefaultLayerSetting"
                 }
             }
         },
@@ -14783,70 +14637,7 @@ GS::Optional<GS::UniString> SetProfileValuesOfElementsCommand::GetInputParameter
             "elementsWithProfileValues": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The wall, beam or column."
-                        },
-                        "segmentIndex": {
-                            "type": "integer",
-                            "description": "The segment of the beam or column, as GetProfileValuesOfElements gives it. Needed when more than one segment has a custom profile. Not for a wall."
-                        },
-                        "profileModifiers": {
-                            "type": "array",
-                            "description": "The offset modifiers to change.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "The name of the modifier in the profile, as GetProfileValuesOfElements gives it."
-                                    },
-                                    "value": {
-                                        "type": "number",
-                                        "description": "The new value, in meters."
-                                    },
-                                    "reset": {
-                                        "type": "boolean",
-                                        "description": "With true instead of a value, the element loses its own value and follows the profile again."
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "name"
-                                ]
-                            }
-                        },
-                        "width": {
-                            "type": "number",
-                            "description": "The total width of the profile, as GetProfileValuesOfElements gives it. Give at most one of width, nominalWidth and widthStretch, as each of them sets the others."
-                        },
-                        "height": {
-                            "type": "number",
-                            "description": "The total height of the profile, as GetProfileValuesOfElements gives it. Give at most one of height, nominalHeight and heightStretch, as each of them sets the others."
-                        },
-                        "nominalWidth": {
-                            "type": "number",
-                            "description": "The nominal width of the profile."
-                        },
-                        "nominalHeight": {
-                            "type": "number",
-                            "description": "The nominal height of the profile."
-                        },
-                        "widthStretch": {
-                            "type": "number",
-                            "description": "The width of the horizontal stretch zone of the profile."
-                        },
-                        "heightStretch": {
-                            "type": "number",
-                            "description": "The height of the vertical stretch zone of the profile."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId"
-                    ]
+                    "$ref": "#/ElementProfileValuesUpdate"
                 }
             }
         },

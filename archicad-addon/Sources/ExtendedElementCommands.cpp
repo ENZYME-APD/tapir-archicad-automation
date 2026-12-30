@@ -10657,46 +10657,6 @@ const std::pair<const char*, API_SkylightFixModeID> SkylightFixModes[] = {
     { "Horizontal", APISkylightFixMode_Horizontal }, { "Vertical", APISkylightFixMode_Vertical }
 };
 
-// The keys CreateSkylights and ModifySkylights take on top of their own (ownerId and
-// libraryPartName/favoriteName/id, or elementId), one string for both schemas, so they accept
-// the same keys - the ones ApplySkylightDetails writes and GetDetailsOfElements returns for
-// skylights (AddSkylightDetails).
-GS::UniString SkylightDetailSchemaFields ()
-{
-    return R"(
-        "anchorPosition": { "$ref": "#/Coordinate2D", "description": "Global XY coordinates of the skylight's anchor point (API_SkylightType::anchorPosition). Archicad places the skylight on its owner roof or shell at this point. CreateSkylights puts it on the plane of a multi-plane roof whose outline holds this point (API_SkylightType::vertexID); moving it onto another plane with ModifySkylights has not been verified." },
-        "anchorPoint": {
-            "$ref": "#/SkylightAnchorPoint"
-        },
-        "fixMode": {
-            "$ref": "#/SkylightFixMode"
-        },
-        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
-        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
-        "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad takes it from the slope of the owner and keeps no other (a new skylight is deleted again, a modified one put back)." },
-        "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
-        "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
-        "oSide": { "type": "boolean", "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
-        "refSide": { "type": "boolean", "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
-        "displayOption": { "$ref": "#/DisplayOption", "description": "Floor Plan Display of the skylight. CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad puts CutOnly for OutLinesOnly and CutAll on a skylight (a new skylight is deleted again, a modified one put back)." },
-        "pen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true." },
-        "lineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true." },
-        "cutLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the cut lines of the skylight." },
-        "sectionFillId": { "$ref": "#/AttributeId", "description": "Fill of the section of the skylight; used unless useObjectSectionAttributes is true." },
-        "sectionFillPen": { "type": "integer", "minimum": 1, "maximum": 255, "description": "Foreground pen of the fill of the section of the skylight." },
-        "sectionFillBackgroundPen": { "type": "integer", "minimum": -1, "maximum": 255, "description": "Background pen of the fill of the section of the skylight; 0 makes the background transparent and -1 gives it the window background color." },
-        "sectionContourPen": { "type": "integer", "minimum": 0, "maximum": 255 },
-        "aboveViewLinePen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the overhead lines." },
-        "aboveViewLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the overhead lines." },
-        "belowViewLinePen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the uncut lines of the skylight." },
-        "belowViewLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the uncut lines." },
-        "surfaceId": { "$ref": "#/AttributeId", "description": "Surface of the skylight (API_OpeningBaseType::mat); used unless useObjectMaterials is true." },
-        "useObjectPens": { "type": "boolean", "description": "Use the pens defined in the library part instead of 'pen'." },
-        "useObjectLineTypes": { "type": "boolean", "description": "Use the line types defined in the library part instead of 'lineTypeId'." },
-        "useObjectMaterials": { "type": "boolean", "description": "Use the surfaces defined in the library part instead of 'surfaceId'." },
-        "useObjectSectionAttributes": { "type": "boolean", "description": "Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens." })";
-}
-
 // Writes the given keys of a skylight to `element` and sets them in `mask`; shared by
 // CreateSkylights (whose mask is not used) and ModifySkylights. `changed` tells whether any key
 // was given. An invalid enum value or attribute reference returns the error, and nothing is to
@@ -22078,10 +22038,6 @@ static GS::UniString SlabFieldsWrittenFirstNotKept (const GS::ObjectState& item,
     return list;
 }
 
-// The key ModifySkylights writes on its own, first, and reads back.
-static const char* ModifySkylightFieldsWrittenFirstSchema = R"(,
-                        "wallCutUsing": { "type": "boolean", "description": "Whether the skylight inherits the gables of its owner (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Written on its own, first, and read back: Archicad keeps no new value, so an item that changes it fails, naming it, and the skylight is put back as it was (see the limits page)." })";
-
 ModifyWallsCommand::ModifyWallsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -29080,24 +29036,21 @@ GS::String ModifySkylightsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifySkylightsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "skylightsWithDetails": {
                 "type": "array",
                 "description": "The skylights to modify, each with the settings to change. The settings not given stay as they are.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },)") + SkylightDetailSchemaFields () + ModifySkylightFieldsWrittenFirstSchema + R"(
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/SkylightsWithDetail"
                 }
             }
         },
         "additionalProperties": false,
-        "required": ["skylightsWithDetails"]
+        "required": [
+            "skylightsWithDetails"
+        ]
     })";
 }
 
@@ -29229,15 +29182,7 @@ GS::Optional<GS::UniString> ModifyOpeningsCommand::GetInputParametersSchema () c
             "openingsWithDetails": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "basePoint": { "$ref": "#/Coordinate3D", "description": "New base point of the opening: its bottom left corner in world space, the same point CreateOpenings takes." },
-                        "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "New width of the opening." },
-                        "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "New height of the opening. The bottom edge stays where it is, the opening grows or shrinks upwards." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/OpeningsWithDetail"
                 }
             }
         },
@@ -35552,69 +35497,7 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
             "railingsWithDetails": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "height": {
-                            "type": "number",
-                            "minimum": 0.0, "not": {"enum": [0.0]},
-                            "description": "The new height of the railing segments (the height GetDetailsOfElements returns), applied to every segment of the railing."
-                        },
-                        "bottomOffset": {
-                            "type": "number",
-                            "description": "The new base height of the railing relative to its home story."
-                        },
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "The new home story index (as returned by GetStories). The bottom offset is kept, or set from bottomOffset when that is given too, so the railing moves with the story."
-                        },
-                        "visibility": {
-                            "$ref": "#/StoryVisibility",
-                            "description": "The stories the railing is shown on (API_RailingType::visibility), as GetDetailsOfElements returns it. Archicad only keeps it while isAutoOnStoryVisibility is false, so setting it without isAutoOnStoryVisibility also asks for that to be turned off. Confirmed on Archicad 29: Archicad keeps isAutoOnStoryVisibility true when the API turns it off (also through ACAPI_Element_ChangeParameters and with the railing's memo), so on a railing whose automatic visibility is on, as it is on a new one, the visibility is not changed and the item is reported as a failure. The fields not given are false or 0. A combination Archicad does not take is reported as a failure."
-                        },
-                        "isAutoOnStoryVisibility": {
-                            "type": "boolean",
-                            "description": "When true, Archicad recomputes 'visibility' automatically from the actual elevation of the railing (API_RailingType::isAutoOnStoryVisibility) and ignores a visibility given together with it. Turning it on works; Archicad 29 does not take false and the item is reported as a failure (see visibility)."
-                        },
-                        "referenceLinePen": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 255,
-                            "description": "The new pen index of the railing's reference line (API_RailingType::referenceLinePen)."
-                        },
-                        "contourPen": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 255,
-                            "description": "The new pen index of the railing's contour line (API_RailingType::contourPen)."
-                        },
-                        "defaultNode": {
-                            "$ref": "#/RailingDefaultNodeChange"
-                        },
-                        "defaultSegment": {
-                            "$ref": "#/RailingDefaultSegmentChange"
-                        },
-                        "segments": {
-                            "type": "array",
-                            "description": "Changes to single segments of the railing and to the top rail, rails, handrails, inner posts, panels and baluster sets of a segment, applied after height. Only the given fields of the given segments and components change; the other segments, the nodes and the railing's GUID stay as they are.",
-                            "items": {
-                                "$ref": "#/RailingSegmentUpdate"
-                            }
-                        },
-                        "nodes": {
-                            "type": "array",
-                            "description": "Changes to single nodes of the railing and to the posts of a node, applied after the segments. Only the given fields of the given nodes and posts change.",
-                            "items": {
-                                "$ref": "#/RailingNodeUpdate"
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId"
-                    ]
+                    "$ref": "#/RailingsWithDetail"
                 }
             }
         },
@@ -39998,39 +39881,7 @@ GS::Optional<GS::UniString> CreateWallEndsCommand::GetInputParametersSchema () c
                 "type": "array",
                 "description": "The wall ends to place.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "ownerWallId": {
-                            "$ref": "#/ElementId",
-                            "description": "The straight wall to place the wall end on."
-                        },
-                        "end": {
-                            "type": "string",
-                            "description": "Where on the wall: Beginning is at its begCoordinate, End at its endCoordinate.",
-                            "enum": [
-                                "Beginning",
-                                "End"
-                            ]
-                        },
-                        "libraryPartName": {
-                            "type": "string",
-                            "description": "Optional. Localized name of a library part of the Wall End subtype. It starts from its own width and GDL parameters. When omitted, the part and the parameters of the Wall End tool are used."
-                        },
-                        "parameters": {
-                            "type": "array",
-                            "description": "Optional GDL parameters to set by name, as CreateObjects takes them. B and ZZYZX are refused: the height is always that of the wall. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
-                            "items": { "$ref": "#/ElementGDLParameterData" }
-                        },
-                        "id": {
-                            "type": "string",
-                            "description": "Optional Element ID of the new wall end. When omitted it gets the next automatic ID of its tool."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "ownerWallId",
-                        "end"
-                    ]
+                    "$ref": "#/WallEndCreationData"
                 }
             }
         },

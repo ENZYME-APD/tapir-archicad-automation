@@ -608,7 +608,7 @@ GS::ObjectState PickPictureFileCommand::Execute (const GS::ObjectState& /*parame
 }
 
 PickZoneStampOrLabelFileCommand::PickZoneStampOrLabelFileCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -623,9 +623,8 @@ GS::Optional<GS::UniString> PickZoneStampOrLabelFileCommand::GetInputParametersS
         "type": "object",
         "properties": {
             "objectType": {
-                "type": "string",
-                "enum": ["Label", "ZoneStamp"],
-                "description": "The type of library part the dialog lets the user open. Default: Label."
+                "$ref": "#/ZoneStampOrLabel",
+                "description": "Default: Label."
             }
         },
         "additionalProperties": false
@@ -1466,7 +1465,7 @@ private:
 }
 
 ShowQuickPickCommand::ShowQuickPickCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -1484,23 +1483,7 @@ GS::Optional<GS::UniString> ShowQuickPickCommand::GetInputParametersSchema () co
                 "type": "array",
                 "description": "The items to choose from, listed in this order.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "id": {
-                            "type": "string",
-                            "description": "What the answer gives for this item, e.g. the guid of a view or the name of an option. Unique among the items."
-                        },
-                        "label": {
-                            "type": "string",
-                            "description": "The text listed for the item."
-                        },
-                        "detail": {
-                            "type": "string",
-                            "description": "A second, grey column after the label, e.g. the kind of item. The filter searches it too."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["id", "label"]
+                    "$ref": "#/QuickPickItem"
                 },
                 "minItems": 1,
                 "maxItems": 30000

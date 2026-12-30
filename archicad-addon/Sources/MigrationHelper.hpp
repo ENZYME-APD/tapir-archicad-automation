@@ -1602,6 +1602,17 @@ inline GSErrCode TAPIR_Database_RedrawCurrentDatabase ()
 #endif
 }
 
+// AC25/26: APIDb_RebuildCurrentDatabaseID 'RBDB' of APIdefs_Database.h, which AC27's
+// ACAPI_MigrationHeader.hpp maps to ACAPI_Database_RebuildCurrentDatabase.
+inline GSErrCode TAPIR_Database_RebuildCurrentDatabase ()
+{
+#ifdef ServerMainVers_2700
+    return ACAPI_Database_RebuildCurrentDatabase ();
+#else
+    return ACAPI_Database (APIDb_RebuildCurrentDatabaseID);
+#endif
+}
+
 // The visibility of the Archicad application; supported on Windows only.
 inline GSErrCode TAPIR_View_GetShowHideState (bool* isShown)
 {
