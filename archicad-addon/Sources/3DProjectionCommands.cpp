@@ -255,92 +255,7 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
             "type": "array",
             "description": "The Camera Sets (camera paths) of the project, each with its cameras; only those asked for, in their order, when cameraSets is given.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "cameraSetElementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the Camera Set, as the navigator shows it."
-                    },
-                    "isActive": {
-                        "type": "boolean",
-                        "description": "True for the active Camera Set."
-                    },
-                    "activeCameraElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The current camera of the set. Missing when the set has none."
-                    },
-                    "showFrom": {
-                        "type": "integer",
-                        "description": "The index of the first camera of the path the animation shows (API_PersCamSetPars::showFrom). Read only: Archicad does not keep a value written through its API."
-                    },
-                    "showTo": {
-                        "type": "integer",
-                        "description": "The index of the last camera of the path the animation shows (API_PersCamSetPars::showTo). Read only: Archicad does not keep a value written through its API."
-                    },
-                    "cameras": {
-                        "type": "array",
-                        "description": "The cameras of the set, in the order of the path.",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "cameraElementId": {
-                                    "$ref": "#/ElementId"
-                                },
-                                "isActiveInPath": {
-                                    "type": "boolean",
-                                    "description": "True when the camera is active in the path of its Camera Set."
-                                },
-                                "pen": {
-                                    "type": "integer",
-                                    "description": "The pen index of the camera's symbol on the floor plan."
-                                },
-                                "waitFrames": {
-                                    "type": "integer",
-                                    "description": "The number of frames the animation of the path waits at this camera (API_PerspCamPars::waitFrames). CreateCameras and ModifyCameras take the same key."
-                                },
-                                "bezierLengthPrevious": {
-                                    "type": "number",
-                                    "description": "The length of the Bezier direction of the path towards the previous camera, in meters (API_PerspCamPars::lenPrev). It shapes the path when the Camera Set's path is a Bezier curve. Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
-                                },
-                                "bezierLengthNext": {
-                                    "type": "number",
-                                    "description": "The length of the Bezier direction of the path towards the next camera, in meters (API_PerspCamPars::lenNext). Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
-                                },
-                                "bezierDirectionAngle": {
-                                    "type": "number",
-                                    "description": "The angle of the Bezier direction of the path at this camera, in radians (API_PerspCamPars::dirAng). Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
-                                },
-                                "perspective": {
-                                    "$ref": "#/PerspectiveProjectionParameters",
-                                    "description": "The perspective of the camera, in the shape Set3DProjectionSettings accepts as its perspective, so passing it there shows the camera's view in the 3D window."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "cameraElementId",
-                                "isActiveInPath",
-                                "pen",
-                                "waitFrames",
-                                "bezierLengthPrevious",
-                                "bezierLengthNext",
-                                "bezierDirectionAngle",
-                                "perspective"
-                            ]
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "cameraSetElementId",
-                    "name",
-                    "isActive",
-                    "showFrom",
-                    "showTo",
-                    "cameras"
-                ]
+                "$ref": "#/CameraSet"
             }
         }
     },
@@ -1394,32 +1309,7 @@ GS::Optional<GS::UniString> Set3DProjectionSettingsCommand::GetInputParametersSc
             "$ref": "#/PerspectiveProjectionParameters"
         },
         "axonometry": {
-            "type": "object",
-            "description": "Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.",
-            "properties": {
-                "projectionType": {
-                    "$ref": "#/AxonometryProjectionType"
-                },
-                "azimuth": {
-                    "type": "number",
-                    "description": "The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on."
-                },
-                "transformationMatrix": {
-                    "type": "array",
-                    "description": "The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers), as Get3DProjectionSettings returns it. Its 3x3 part must be invertible.",
-                    "items": {
-                        "type": "number"
-                    },
-                    "minItems": 12,
-                    "maxItems": 12
-                },
-                "sun": {
-                    "$ref": "#/ProjectionSunSettings",
-                    "description": "The sun position of the axonometry. Only the values given change."
-                }
-            },
-            "additionalProperties": false,
-            "minProperties": 1
+            "$ref": "#/Axonometry"
         }
     },
     "additionalProperties": false,
@@ -2097,12 +1987,7 @@ GS::Optional<GS::UniString> StoreViewSettingsCommand::GetInputParametersSchema (
     "type": "object",
     "properties": {
         "action": {
-            "type": "string",
-            "description": "Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused. Restore does not bring back the zoom or the Partial Structure Display of the window.",
-            "enum": [
-                "Store",
-                "Restore"
-            ]
+            "$ref": "#/Action"
         }
     },
     "additionalProperties": false,

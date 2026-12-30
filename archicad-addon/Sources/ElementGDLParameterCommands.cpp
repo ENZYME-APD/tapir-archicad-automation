@@ -3379,30 +3379,7 @@ GS::Optional<GS::UniString> SetMarkerLibraryPartOfElementsCommand::GetInputParam
             "type": "array",
             "description": "The elements with the library part their marker should use: Windows, Doors, Skylights, Sections, Elevations, Interior Elevations, Details and Worksheets. A Window, Door or Skylight without a marker gets one with this library part; a Section, Elevation or Interior Elevation that shows no marker of the kind given gets none.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "libraryPartName": {
-                        "type": "string",
-                        "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements, GetDetailsOfElements (the libPart of the marker's own id) and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type, a library part of the subtype the marker's present library part is in (Sections, Elevations, Interior Elevations, Details and Worksheets), or a library part derived from one of them. Any other library part is refused."
-                    },
-                    "marker": {
-                        "$ref": "#/LibraryPartMarker",
-                        "description": "Defaults to Main."
-                    },
-                    "segmentIndex": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "For an Interior Elevation with marker Main or StoryHandle, required: the index of the segment whose marker to change, as in the segments of GetDetailsOfElements. Not allowed for any other element or marker."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId",
-                    "libraryPartName"
-                ]
+                "$ref": "#/ElementsWithMarkerLibraryPartItem"
             }
         }
     },

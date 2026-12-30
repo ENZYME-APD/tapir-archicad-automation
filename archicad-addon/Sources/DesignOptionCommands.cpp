@@ -2315,24 +2315,7 @@ GS::Optional<GS::UniString> SetDesignOptionCombinationOfViewsCommand::GetInputPa
             "navigatorItemIdsWithCombination": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId"
-                        },
-                        "designOptionCombinationId": {
-                            "$ref": "#/DesignOptionCombinationId",
-                            "description": "The design option combination the view should show."
-                        },
-                        "mainModelOnly": {
-                            "type": "boolean",
-                            "description": "Set it to true to make the view show only the main model, without any design option."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "navigatorItemId"
-                    ]
+                    "$ref": "#/NavigatorItemIdsWithCombinationItem"
                 },
                 "description": "The views (View Map navigator items), each with either a 'designOptionCombinationId' or 'mainModelOnly': true."
             }

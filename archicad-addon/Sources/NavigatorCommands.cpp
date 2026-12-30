@@ -268,38 +268,7 @@ GS::Optional<GS::UniString> GetPublisherSetsCommand::GetRawResponseSchema () con
                 "type": "array",
                 "description": "The publisher sets of the project, in the order of the Publisher Sets map.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the publisher set."
-                        },
-                        "rootNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The navigator item ID of the root of the publisher set."
-                        },
-                        "path": {
-                            "type": "string",
-                            "description": "The saved local or LAN output path, when the set is published to files. When it is also uploaded to a Teamwork file server, this is the temporary local path."
-                        },
-                        "twFileServerPath": {
-                            "type": "string",
-                            "description": "The saved output path on the Teamwork file server, when the set is published to files onto a file server."
-                        },
-                        "host": {
-                            "type": "string",
-                            "description": "The saved host name, when the set is published to the Internet."
-                        },
-                        "dirName": {
-                            "type": "string",
-                            "description": "The saved directory name on the host, when the set is published to the Internet."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "rootNavigatorItemId"
-                    ]
+                    "$ref": "#/PublisherSet"
                 }
             }
         },
@@ -2177,20 +2146,7 @@ GS::Optional<GS::UniString> SetViewSettingsCommand::GetInputParametersSchema () 
             "navigatorItemIdsWithViewSettings": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId"
-                        },
-                        "viewSettings": {
-                            "$ref": "#/ViewSettings"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "navigatorItemId",
-                        "viewSettings"
-                    ]
+                    "$ref": "#/NavigatorItemIdsWithViewSetting"
                 }
             }
         },
@@ -3637,18 +3593,7 @@ GS::Optional<GS::UniString> SetViewRotationCommand::GetInputParametersSchema () 
             "navigatorItemIdsWithRotation": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId"
-                        },
-                        "rotation": {
-                            "type": "number",
-                            "description": "View rotation angle in radians."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["navigatorItemId", "rotation"]
+                    "$ref": "#/NavigatorItemIdsWithRotationItem"
                 }
             }
         },
@@ -6185,9 +6130,7 @@ GS::Optional<GS::UniString> GetNavigatorItemTreeCommand::GetInputParametersSchem
         "type": "object",
         "properties": {
             "navigatorMapId": {
-                "type": "string",
-                "enum": ["PublicViewMap", "ProjectMap", "LayoutBook", "PublisherSets"],
-                "description": "The navigator map to retrieve."
+                "$ref": "#/NavigatorMapId"
             },
             "publisherSetName": {
                 "type": "string",

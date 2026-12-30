@@ -3159,26 +3159,7 @@ GS::Optional<GS::UniString> GetSectionElementsCommand::GetRawResponseSchema () c
                 "type": "array",
                 "description": "The elements drawn in the given databases, each with the owner element it was generated from.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "sectionElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The identifier of the section element itself, accepted by CreateAssociativeDimensionsOnSection as sectionElementId."
-                        },
-                        "ownerElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The identifier of the owner element the section element was generated from - this is what every other listing command returns."
-                        },
-                        "ownerElementType": {
-                            "$ref": "#/ElementType",
-                            "description": "The type of the owner element. Only present when the owner's header is readable from the section database."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "sectionElementId",
-                        "ownerElementId"
-                    ]
+                    "$ref": "#/SectionElement"
                 }
             },
             "executionResultForDatabases": {
