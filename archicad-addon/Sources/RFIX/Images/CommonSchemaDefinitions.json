@@ -21217,7 +21217,7 @@
             "sub"
         ]
     },
-    "Plane": {
+    "RoofPlane": {
         "type": "object",
         "properties": {
             "partId": {
@@ -21240,7 +21240,7 @@
                 "type": "array",
                 "description": "The single planes of the roof: the planes Archicad decomposes a multi-plane roof into, or the roof itself for a single-plane roof.",
                 "items": {
-                    "$ref": "#/Plane"
+                    "$ref": "#/RoofPlane"
                 }
             }
         },
@@ -32189,7 +32189,7 @@
             "zCoordinate"
         ]
     },
-    "Fill": {
+    "StairFillVisibility": {
         "type": "object",
         "properties": {
             "part": {
@@ -32253,7 +32253,7 @@
             "Unknown"
         ]
     },
-    "Story": {
+    "StairStoryDisplay": {
         "type": "object",
         "properties": {
             "relevantStories": {
@@ -32270,7 +32270,7 @@
                 "type": "array",
                 "description": "Whether the fills of each structure type are shown, per visible or hidden part.",
                 "items": {
-                    "$ref": "#/Fill"
+                    "$ref": "#/StairFillVisibility"
                 }
             },
             "monolithParts": {
@@ -32420,7 +32420,7 @@
                 "type": "array",
                 "description": "One item per story range relative to the stair's relevant stories (API_StairStructSymbRelevantStoriesID).",
                 "items": {
-                    "$ref": "#/Story"
+                    "$ref": "#/StairStoryDisplay"
                 }
             }
         },
@@ -40254,7 +40254,7 @@
             "domain"
         ]
     },
-    "Defaults": {
+    "TakeOffDefaults": {
         "type": "object",
         "description": "Optional changes to the settings of the Take-Off tool before the take-off is placed. Only what is placed changes, not the tool's settings. A value that cannot be set gives an error for the item, and nothing is placed. The insulation thickness of a take-off cannot be set (Archicad stops with a fatal error).",
         "properties": {
@@ -40291,7 +40291,7 @@
                 "minimum": 0, "not": {"enum": [0]}
             },
             "defaults": {
-                "$ref": "#/Defaults"
+                "$ref": "#/TakeOffDefaults"
             }
         },
         "additionalProperties": false,
