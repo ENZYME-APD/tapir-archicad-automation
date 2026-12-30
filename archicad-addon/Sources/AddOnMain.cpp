@@ -398,7 +398,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<RebuildCurrentDatabaseCommand> (
             applicationCommands, "1.8.0",
-            "Rebuilds the current database, the one the API works on (see ChangeWindow). Requires Archicad 27 or later."
+            "Rebuilds the current database, the one the API works on (see ChangeWindow)."
         );
         err |= RegisterCommand<DeleteGhostRecordsCommand> (
             applicationCommands, "1.8.0",
