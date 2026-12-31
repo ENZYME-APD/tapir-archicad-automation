@@ -39,8 +39,8 @@ layer of its own.
   tolerance). A column that runs through several stories carries every slab it passes. A slab of the lowest story
   that nothing carries rests on the ground; one higher up is listed as unsupported, and its load is not counted.
 - **Tributary areas**: a **Voronoi diagram** of the supports (`scipy.spatial.Voronoi`): each point of the slab
-  belongs to the nearest support. A load-bearing wall counts as a line support, sampled along its length (every
-  0.5 m by default). Each cell is clipped to the slab's outline and holes (`shapely`).
+  belongs to the nearest support. A load-bearing wall counts as a line support, sampled along its length, a curved
+  one along its arc (every 0.5 m by default). Each cell is clipped to the slab's outline and holes (`shapely`).
 - **Loads per m²**: the slab's self-weight, its thickness × its building material's density × g (a composite's
   skins weighted by their thickness; the default density when a material has none), plus the superimposed dead
   load (finishes, partitions): together **G**. The **live load Q** is that of the zones of the slab's story, from the
@@ -66,7 +66,8 @@ layer of its own.
   whose home story it is.
 - **Centre of rigidity** from the lateral stiffness of the story's load-bearing walls and, when ticked, its columns:
   - a wall is a cantilever with bending and shear deformation, k = 1 / (h³ / (3 E I) + 1.2 h / (G A)), with
-    I = t L³ / 12 and A = t L for a push along it (and L and t swapped across it), G = E / 2.4;
+    I = t L³ / 12 and A = t L for a push along it (and L and t swapped across it), G = E / 2.4; a curved wall bends as
+    one section, with I and A of its plan, along the line between its ends and across it;
   - a column is fixed at both ends, k = 12 E I / h³ in each direction of its section;
   - E is from the table by the name of the building material (a composite's thickest core skin): the first line
     one of whose names is in the material's name; `*` for the rest. Each element counts with its stiffness in x and
@@ -138,13 +139,15 @@ It writes its settings to `Documents/Tapir/StructuralSchemeCheck.json`, and *Exp
 ## Limits
 
 - It is a scheme-stage estimate: it checks no bending, buckling, punching, beams, transfer structures, wind or
-  foundations beyond a footing area, and it applies no reduction for the number of stories (αn).
+  foundations beyond a footing area, and it applies no reduction for the number of stories (αn). The reduction by
+  area is the plain formula for every live load: EN 1991-1-1 keeps αA at 0.6 or more for assembly and shops
+  (categories C and D, which matters above 100 m² per column) and does not give it for storage, so leave it off there.
 - Beams are not read: a slab goes straight to the columns and walls under it. The loads the walls carry are drawn
   in grey but not listed.
 - The supports of a slab are found by height (0.5 m) and in plan (the plan tolerance); a column that stops well
   short of the slab, under a deep beam, is not counted.
-- Curved edges of slabs and zones are read as straight lines between their ends. A slanted column is taken at its
-  base point.
+- A slanted column is taken at its base point. A wall drawn as a polygon is taken as the smallest rectangle round it
+  for its stiffness and as that rectangle's middle line where it carries a slab.
 - The centre of rigidity is the simplified one of the lateral stiffnesses in x and in y of each element on its own;
   coupled walls, openings in walls and the floor's flexibility are not modelled. A column's width is taken along its
   axis rotation.

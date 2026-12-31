@@ -38,20 +38,25 @@ anything is renamed.
 ## What it changes
 
 The names of the views it lists as *rename* or *clash*, after you confirm, one view at a time.
-In the Project Map it renames the section, elevation, interior elevation, detail or worksheet
-behind the viewpoint, so its marker and every View Map view that takes its name from it show the
-new name too. Views that could not be renamed are named in the palette's output, and the first
-one in the window's status line. It writes no files.
+In the Project Map it renames the section, elevation, detail, worksheet or (up to Archicad 29)
+interior elevation behind the viewpoint, so its marker and every View Map view that takes its name
+from it show the new name too. After renaming, the script reads the map again and compares: views
+that could not be renamed are named in the palette's output, and the first one in the window's
+status line. It writes no files.
 
 ## Limits
 
 - Only the chosen field (name or ID) changes, not the views' settings. An ID that would become
   empty is skipped, because Archicad ignores an empty ID.
-- In the Project Map only sections, elevations, interior elevations, details and worksheets can
-  be renamed. Archicad does not let a script rename the other viewpoints (stories, 3D views,
-  schedules, project indexes, lists) through the Navigator, so they are listed as
-  *cannot rename*, skipped and not counted. Rename a story in the Story Settings, or rename its
-  saved views in the View Map.
+- A view gets the new name as a fixed text: a view whose name follows its source or holds an
+  autotext (`<SourceItemName>`) keeps the text it shows now, changed, and no longer follows.
+  Views the settings do not change stay as they are.
+- In the Project Map only sections, elevations, details and worksheets can be renamed, and up to
+  Archicad 29 interior elevations. Archicad 30 does not take a new name for an interior elevation
+  and mixes up the IDs of its views, so there they are listed as *cannot rename*. Archicad does not
+  let a script rename the other viewpoints (stories, 3D views, schedules, project indexes, lists)
+  through the Navigator, so they are listed as *cannot rename*, skipped and not counted. Rename a
+  story in the Story Settings, or rename its saved views in the View Map.
 - Works in Archicad 25 to 30 with Tapir 1.8.0 or later.
 - It needs the `utilities/` and `aclib/` folders of
   [`builtin-scripts/`](../../builtin-scripts/) next to it (see

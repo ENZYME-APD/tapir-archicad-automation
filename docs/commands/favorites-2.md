@@ -2,9 +2,135 @@
 
 # Tapir commands: Favorites Commands, part 2 of 2
 
-1 commands of this group (SearchFavorites to SearchFavorites), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/favorites.md](https://archicad-api.com/commands/favorites.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+8 commands of this group (ChangeFavorite to SearchFavorites), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/favorites.md](https://archicad-api.com/commands/favorites.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Favorites Commands
+
+### ChangeFavorite
+
+Gives an existing Favorite the settings of another Favorite or of the current Opening tool default. Available from Archicad 29.
+
+Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#ChangeFavorite
+
+Parameters:
+
+- `favoriteName` (string, required): The name of the Favorite to change.
+- `source` (FavoriteSettingsSource, required): Where the new settings of the Favorite come from: exactly one of favoriteName and toolDefault.
+
+
+Grasshopper: `ChangeFavoriteComponent`
+
+Example: [archicad-addon/Examples/Favorites/ChangeFavorite.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/ChangeFavorite.py): Gives a Favorite the settings of another Favorite with ChangeFavorite. Needs a Wall Favorite. The changed Favorite is a copy of the first Wall Favorite, created by the script and deleted at the end; it gets the settings of the last Wall Favorite. Requires Archicad 29 or later.
+
+### ApplyFavoriteToToolDefault
+
+Makes the settings of the given Favorite the settings of its tool, and returns the element type of that tool. Available from Archicad 29.
+
+Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#ApplyFavoriteToToolDefault
+
+Parameters:
+
+- `favoriteName` (string, required): The name of the Favorite whose settings become the settings of its tool.
+
+Returns:
+
+- `elementType` (ElementType, required): The element type of the tool whose settings changed.
+
+Grasshopper: `ApplyFavoriteToToolDefaultComponent`
+
+Example: [archicad-addon/Examples/Favorites/ApplyFavoriteToToolDefault.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/ApplyFavoriteToToolDefault.py): Makes the settings of the first Favorite of the project the settings of its tool with ApplyFavoriteToToolDefault. Needs a Favorite. Changes the default settings of that tool. Requires Archicad 29 or later.
+
+### MoveFavoriteFolder
+
+Moves a folder of the Favorites palette, with its Favorites and subfolders, into another folder. Folders are given as their path of folder names from the root. Returns the new path of the folder. Available from Archicad 29.
+
+Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#MoveFavoriteFolder
+
+Parameters:
+
+- `folder` (array of string, required): The folder of the Favorites palette to move, as the folder names from the root down. The root folder cannot be moved.
+- `targetFolder` (array of string, required): The folder to move it into, as the folder names from the root down. Empty = root. It cannot be the moved folder or one of its subfolders.
+
+Returns:
+
+- `folder` (array of string, required): The new path of the moved folder, as the folder names from the root down.
+
+Grasshopper: `MoveFavoriteFolderComponent`
+
+Example: [archicad-addon/Examples/Favorites/MoveFavoriteFolder.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/MoveFavoriteFolder.py): Moves a folder of the Favorites palette into another folder with MoveFavoriteFolder. Both folders are created by the script and deleted at the end. Requires Archicad 29 or later.
+
+### GetFavoriteContents
+
+Returns the Favorites of a folder of the Favorites palette and of its subfolders (every Favorite when no folder is given), each with its folder path, classifications, element category values and property values, read through the Favorite manager. Available from Archicad 29.
+
+Group: Favorites Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetFavoriteContents
+
+Parameters:
+
+- `folderPath` (array of string): The folder to read, the folder names from the root of the Favorites palette down. The Favorites of its subfolders are returned too. Omit it or leave it empty for every Favorite.
+
+Returns:
+
+- `favorites` (array of FavoriteContents or ErrorItem, required): The Favorites of the folder and of its subfolders, or an error for a Favorite that could not be read.
+
+Grasshopper: `GetFavoriteContentsComponent`
+
+Example: [archicad-addon/Examples/Favorites/GetFavoriteContents.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoriteContents.py): Lists every Favorite with its folder path, classifications, element category and property values with GetFavoriteContents. Give 'folderPath', the folder names from the root down, to read only one folder and its subfolders. Requires Archicad 29 or later.
+
+### DeleteFavoritesWithManager
+
+Deletes the given Favorites through the Favorite manager, each found by name, optionally only in the given folder. One execution result for each. Available from Archicad 29.
+
+Group: Favorites Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#DeleteFavoritesWithManager
+
+Parameters:
+
+- `favorites` (array of FavoriteNameAndFolder, required): The Favorites to delete.
+
+Returns:
+
+- `executionResults` (ExecutionResults, required)
+
+Grasshopper: `DeleteFavoritesWithManagerComponent`
+
+Example: [archicad-addon/Examples/Favorites/DeleteFavoritesWithManager.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/DeleteFavoritesWithManager.py): Deletes a Favorite through the Favorite manager with DeleteFavoritesWithManager. Needs at least one Wall. The deleted Favorite is created from the first wall by the script first; the second, missing Favorite shows the error item. Requires Archicad 29 or later.
+
+### MoveFavorites
+
+Moves Favorites given by their names into a folder of the Favorites palette given by its path. Returns an execution result for each Favorite. Available from Archicad 29.
+
+Group: Favorites Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#MoveFavorites
+
+Parameters:
+
+- `favorites` (Favorites, required)
+- `targetPath` (array of string, required): The path of the folder to move the Favorites into, in the format GetFavoriteFolders returns: the folder names from the root down. Empty for the root folder.
+
+Returns:
+
+- `executionResults` (ExecutionResults, required)
+
+Grasshopper: `MoveFavoritesComponent`
+
+Example: [archicad-addon/Examples/Favorites/MoveFavorites.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/MoveFavorites.py): Moves a Favorite into a folder of the Favorites palette with MoveFavorites. Needs a Favorite. The moved Favorite is a copy of the first Favorite and the folder is new; both are created by the script and deleted at the end. Requires Archicad 29 or later.
+
+### GetFavoriteDefaults
+
+Reads the element default stored in each given Favorite through the Favorite manager, without applying it or placing an element: the element type, the layer, the element ID, the folder, the library part and GDL parameters, the marker of every element type that has one, and the sub-elements with each of their kinds (Curtain Wall frames and panels, Stair treads and risers, Railing posts and rails, markers ...). Available from Archicad 29.
+
+Group: Favorites Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetFavoriteDefaults
+
+Parameters:
+
+- `favorites` (Favorites, required)
+
+Returns:
+
+- `favoriteDefaults` (array of FavoriteDefaults or ErrorItem, required): The element default of each given Favorite, in the order of the input, or an error for a Favorite that could not be read.
+
+Grasshopper: `GetFavoriteDefaultsComponent`
+
+Example: [archicad-addon/Examples/Favorites/GetFavoriteDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoriteDefaults.py): Reads the element default stored in Favorites through the Favorite manager (Archicad 29 or newer), without applying it or placing an element: element type, layer, element ID, folder, library part and GDL parameters, the marker of every element type that has one and the sub-elements with their kinds (subTypes). A Favorite without a marker has no 'marker' field, and a Favorite that cannot be read gets an error item.
 
 ### SearchFavorites
 
@@ -30,9 +156,182 @@ Example: [archicad-addon/Examples/Favorites/SearchFavorites.py](https://github.c
 
 Types that parameters and results refer to by name.
 
+### FavoritePropertyValue
+
+object
+- `propertyId` (PropertyId, required)
+- `propertyValue` (PropertyValue)
+- `error` (Error)
+
+### Guid
+
+string: A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.
+
+### Error
+
+object: The details of an error.
+- `code` (integer, required): The code of the error.
+- `message` (string, required): The error message.
+
+### ErrorItem
+
+object
+- `error` (Error, required)
+
+### SuccessfulExecutionResult
+
+object: The result of a successful execution.
+- `success` (boolean (true), required)
+
+### FailedExecutionResult
+
+object: The result of a failed execution.
+- `success` (boolean (false), required)
+- `error` (Error, required)
+
+### ExecutionResult
+
+SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
+
+### ExecutionResults
+
+array of ExecutionResult: A list of execution results.
+
+### ElementCategoryType
+
+string ("StructuralFunction", "Position", "RenovationStatus", "RenovationFilter", "BRI"): The type of an element category. The names of the categories and of their values are localized, so scripts should select a category by this type and a value by its categoryValueId, never by name. BRI is available only in the German localized version of Archicad.
+
+### ElementCategoryValueId
+
+object: The identifier of a value of an element category.
+- `guid` (Guid, required)
+
+### ElementCategoryId
+
+object: The identifier of an element category.
+- `guid` (Guid, required)
+
 ### ElementType
 
 string ("Wall", "Column", "Beam", "Window", "Door", "Object", "Lamp", "Slab", "Roof", "Mesh", "Dimension", "RadialDimension", ...): The type of an element.
+
+### PropertyId
+
+object: The identifier of a property.
+- `guid` (Guid, required)
+
+### PropertyValue
+
+object: The string value of a property, formatted according to the command's options.
+- `value` (string, required)
+
+### ClassificationSystemId
+
+object: The identifier of a classification system.
+- `guid` (Guid, required)
+
+### ClassificationItemId
+
+object: The identifier of a classification item.
+- `guid` (Guid, required)
+
+### ClassificationId
+
+object: The element classification identifier.
+- `classificationSystemId` (ClassificationSystemId, required)
+- `classificationItemId` (ClassificationItemId): The element's classification in the given system. If no value is specified here, the element is Unclassified in this system.
+
+### ClassificationIdArrayItem
+
+object: A wrapper containing the classification identifier.
+- `classificationId` (ClassificationId, required)
+
+### ClassificationIdOrError
+
+ClassificationIdArrayItem or ErrorItem: A classification identifier or an error.
+
+### ClassificationIdsOrErrors
+
+array of ClassificationIdOrError: A list of element classification identifiers or errors.
+
+### LibPartUnId
+
+object
+- `guid` (Guid, required)
+
+### LibPartDetails
+
+object
+- `name` (string, required)
+- `parentUnID` (LibPartUnId, required)
+- `ownUnID` (LibPartUnId, required)
+
+### StoredGDLParameter
+
+object: A GDL parameter as it is stored with a marker or a Favorite, read without a parameter interface (so without isLocked and possibleValues).
+- `name` (string, required): The name of the parameter.
+- `displayName` (string, required): The display name of the parameter.
+- `index` (integer, required): The index of the parameter.
+- `type` (string, required): The type of the parameter.
+- `dimension1` (integer): The 1st dimension of array (in case of array value).
+- `dimension2` (integer): The 2nd dimension of array (in case of array value).
+- `value` (any): The value of the parameter.
+- `valueDescription` (string): The value description for numeric parameter.
+- `itemDescriptions` (array of string): Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.
+- `flags` (array of string ("Hidden", "HiddenFromScript", "Disabled", "Child", "Unique", "Fixed", "BoldName", "Open"), required): The flags of the parameter.
+
+### FavoriteDefaultMarker
+
+object: The marker stored with a Favorite for element types that have one.
+- `elementType` (ElementType, required)
+- `libPart` (LibPartDetails): The library part of the marker. Absent when it could not be read.
+- `parameters` (array of StoredGDLParameter, required): The GDL parameters of the marker.
+
+### Favorites
+
+array of string: A list of favorite names
+
+### FavoriteContents
+
+object
+- `name` (string, required): The name of the Favorite.
+- `folderPath` (array of string, required): The folder the Favorite is in, the folder names from the root of the Favorites palette down, without the root itself, in the form the folder commands take (e.g. the folderPath of GetFavoriteContents). Empty for the root folder.
+- `classifications` (ClassificationIdsOrErrors, required): The classifications stored with the Favorite, in the format of GetClassificationsOfElements.
+- `categoryValues` (array of object, required): The element category values stored with the Favorite, in the format of GetCategoryValuesOfElements.
+  - `type` (ElementCategoryType, required)
+  - `categoryId` (ElementCategoryId, required)
+  - `categoryValueId` (ElementCategoryValueId, required)
+  - `name` (string, required): The localized name of the value, for display only.
+- `properties` (array of FavoritePropertyValue, required): The property values stored with the Favorite. Each has propertyValue, in the format of GetPropertyValuesOfElements, or an error when its value cannot be read.
+
+### FavoriteNameAndFolder
+
+object
+- `name` (string, required): The name of the Favorite.
+- `folderPath` (array of string): The folder the Favorite is in, the folder names from the root of the Favorites palette down, in the format GetFavoriteContents returns. When given, the Favorite is only looked for directly in that folder. Omit it to find the Favorite by name anywhere.
+
+### FavoriteSettingsSource
+
+object: Where the settings of the new Favorite come from: exactly one of favoriteName and toolDefault.
+- `favoriteName` (string): Take the settings of this Favorite.
+- `toolDefault` (string ("Opening")): Take the current settings of this tool.
+
+### FavoriteDefaults
+
+object
+- `favorite` (string, required): The name of the Favorite.
+- `elementType` (ElementType, required)
+- `layerIndex` (integer, required): The index of the layer the Favorite places its elements on.
+- `elementId` (string): The element ID stored with the Favorite. Absent when it is empty.
+- `folder` (array of string): The folder hierarchy of the Favorite in the Favorites palette, outermost folder first. Empty for the root.
+- `libPart` (LibPartDetails): The library part of the Favorite, for the library part based types (Object, Lamp, Window, Door, Skylight, Zone). Absent otherwise or when it could not be read.
+- `parameters` (array of StoredGDLParameter, required): The GDL parameters stored with the Favorite. Empty for the types without GDL parameters.
+- `marker` (FavoriteDefaultMarker): Absent when the Favorite has no marker; that is not an error.
+- `subElements` (array of object, required): The sub-elements stored with the Favorite, for example the frames and panels of a Curtain Wall.
+  - `elementType` (ElementType, required)
+  - `libPart` (LibPartDetails): The library part of the sub-element. Absent when it has none or it could not be read.
+  - `parameters` (array of StoredGDLParameter, required): The GDL parameters of the sub-element.
+  - `subTypes` (array of string ("MainMarker", "SHMarker", "CommonMarker", "CWFrameClass", "CWPanelClass", "CWJunction", "CWAccessory", "StairRiser", "StairTread", "StairStructure", "StairFPDMarker", "StairRCPDMarker", ...), required): The kinds of the sub-element: the API_SubElementType flags set on it, without their APISubElement_ prefix.
 
 ### FavoriteSummary
 

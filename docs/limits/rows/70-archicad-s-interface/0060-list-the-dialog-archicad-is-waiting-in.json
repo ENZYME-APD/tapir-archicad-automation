@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Let a script list the texts and buttons of the dialog Archicad is waiting in",
+    "de": "Ein Skript die Texte und Schaltflächen des Dialogs auflisten lassen, in dem Archicad wartet",
+    "es": "Que un script enumere los textos y botones del diálogo en el que Archicad está esperando",
+    "fr": "Faire lister par un script les textes et boutons du dialogue dans lequel Archicad attend",
+    "hi": "स्क्रिप्ट से उस डायलॉग के टेक्स्ट और बटन की सूची बनवाना जिसमें Archicad प्रतीक्षा कर रहा है",
+    "it": "Far elencare a uno script i testi e i pulsanti della finestra di dialogo in cui Archicad è in attesa",
+    "ja": "Archicad が待機しているダイアログのテキストとボタンをスクリプトで一覧にする",
+    "zh": "让脚本列出 Archicad 正在等待的对话框中的文字和按钮"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "While such a dialog is open, commands are refused with error 4001, whose message names the dialog (<code>there is an open modal dialog: Work Environment</code>): show that to the user. With <a href=\"../archicad-addon/#SetDialogAutoClose\">SetDialogAutoClose</a> turned on beforehand, Archicad closes its dialogs with their default button instead of waiting.",
+    "de": "Solange ein solcher Dialog offen ist, werden Befehle mit dem Fehler 4001 abgelehnt, dessen Meldung den Dialog nennt (<code>there is an open modal dialog: Work Environment</code>): Zeigen Sie sie dem Benutzer. Ist <a href=\"../archicad-addon/#SetDialogAutoClose\">SetDialogAutoClose</a> vorher eingeschaltet, schließt Archicad seine Dialoge mit der Standardschaltfläche, statt zu warten.",
+    "es": "Mientras ese diálogo esté abierto, los comandos se rechazan con el error 4001, cuyo mensaje nombra el diálogo (<code>there is an open modal dialog: Work Environment</code>): muéstreselo al usuario. Si <a href=\"../archicad-addon/#SetDialogAutoClose\">SetDialogAutoClose</a> está activado antes, Archicad cierra sus diálogos con el botón predeterminado en lugar de esperar.",
+    "fr": "Tant qu’un tel dialogue est ouvert, les commandes sont refusées avec l’erreur 4001, dont le message nomme le dialogue (<code>there is an open modal dialog: Work Environment</code>) : montrez-le à l’utilisateur. Si <a href=\"../archicad-addon/#SetDialogAutoClose\">SetDialogAutoClose</a> est activé auparavant, Archicad ferme ses dialogues avec le bouton par défaut au lieu d’attendre.",
+    "hi": "ऐसा डायलॉग खुला रहने तक कमांड त्रुटि 4001 के साथ अस्वीकार होते हैं, जिसका संदेश डायलॉग का नाम बताता है (<code>there is an open modal dialog: Work Environment</code>): उसे उपयोगकर्ता को दिखाएँ। यदि <a href=\"../archicad-addon/#SetDialogAutoClose\">SetDialogAutoClose</a> पहले से चालू हो, तो Archicad प्रतीक्षा करने के बजाय अपने डायलॉग डिफ़ॉल्ट बटन से बंद कर देता है।",
+    "it": "Finché tale finestra è aperta, i comandi vengono rifiutati con l’errore 4001, il cui messaggio ne indica il nome (<code>there is an open modal dialog: Work Environment</code>): mostrarlo all’utente. Se <a href=\"../archicad-addon/#SetDialogAutoClose\">SetDialogAutoClose</a> è attivato prima, Archicad chiude le sue finestre di dialogo con il pulsante predefinito invece di attendere.",
+    "ja": "そのようなダイアログが開いている間、コマンドはエラー 4001 で拒否され、そのメッセージにダイアログの名前が含まれます（<code>there is an open modal dialog: Work Environment</code>）。これをユーザーに表示してください。事前に <a href=\"../archicad-addon/#SetDialogAutoClose\">SetDialogAutoClose</a> をオンにしておくと、Archicad は待機せずに既定のボタンでダイアログを閉じます。",
+    "zh": "此类对话框打开时，命令会被拒绝并返回错误 4001，其消息会指出对话框名称（<code>there is an open modal dialog: Work Environment</code>）：请将其显示给用户。如果事先打开 <a href=\"../archicad-addon/#SetDialogAutoClose\">SetDialogAutoClose</a>，Archicad 会用默认按钮关闭其对话框，而不是等待。"
+  },
+  "evidence": "Tried in Archicad 30 INT (build 3001) with <em>Options &gt; Work Environment</em> open: Archicad refuses every JSON command, also its own <code>API.GetProductInfo</code>, before an add-on's code runs, so a command that reads the dialog with the Dialog Manager (<code>DGGetDialogId</code>, #4084) never gets to run. Not tried with an alert such as <em>Missing Add-Ons</em>, nor in other versions.",
+  "issues": [
+    4083
+  ]
+}

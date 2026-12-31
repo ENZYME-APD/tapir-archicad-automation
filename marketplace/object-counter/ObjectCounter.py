@@ -45,13 +45,55 @@ GDL_TYPES = ["Object", "Lamp", "Door", "Window"]
 NO_ZONE = "(no zone)"
 UNKNOWN_POSITION = "(position unknown)"
 GDL_BATCH_SIZE = 200
+EDGE_TOLERANCE = 0.001  # an object this close to a zone's edge stands in it, as a socket on the wall does
 NULL_REVISION = "{00000000-0000-0000-0000-000000000000}"
+
+
+def require_floor_plan() -> None:
+    """ Archicad lists only the elements of the window in front: on a worksheet, a section or a layout
+    the project's elements would be missing from the answer without any error. """
+    window = run_tapir("GetCurrentWindowType").get("currentWindowType", "")
+    if window not in ("FloorPlan", "3DModel"):
+        raise ArchicadError(f"Bring the floor plan to the front and try again: with another window in front ({window}) "
+                            "Archicad does not list the elements of the project.")
+
+
+def elements_in(scope: str, element_types: list[str]) -> list[dict]:
+    """ The elements in the scope; for the current story those that stand on it. Archicad's own filter gives
+    what the story's floor plan shows, which can leave some of them out and add elements of other stories. """
+    if scope != "story":
+        return get_elements(scope, element_types)
+    current = run_tapir("GetStories").get("actStory")
+    elements = get_elements("project", element_types)
+    details = get_details_of_elements(elements, ["floorIndex"])
+    return [e for e, d in zip(elements, details) if d.get("floorIndex") == current]
 
 
 # ---- geometry ----
 
-def _ring(points: list[dict]) -> list[tuple[float, float]]:
-    return [(p["x"], p["y"]) for p in points or [] if "x" in p and "y" in p]
+def curve_points(a: tuple, b: tuple, angle: float) -> list[tuple]:
+    """ The points between a and b on the arc from a to b that turns by angle (counterclockwise when positive). """
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    if math.hypot(dx, dy) < 1e-9 or abs(angle) < 1e-9:
+        return []
+    h = 0.5 / math.tan(angle / 2.0)
+    cx, cy = (a[0] + b[0]) / 2.0 - dy * h, (a[1] + b[1]) / 2.0 + dx * h
+    radius, start = math.hypot(a[0] - cx, a[1] - cy), math.atan2(a[1] - cy, a[0] - cx)
+    steps = max(2, math.ceil(abs(angle) / 0.05))
+    return [(cx + radius * math.cos(start + angle * i / steps), cy + radius * math.sin(start + angle * i / steps))
+            for i in range(1, steps)]
+
+
+def _ring(points: list[dict], arcs: list[dict] | None) -> list[tuple[float, float]]:
+    """ The contour as points, its curved edges as short straight ones. """
+    raw = [(p["x"], p["y"]) for p in points or [] if "x" in p and "y" in p]
+    angles = {a["begIndex"]: a["arcAngle"] for a in arcs or []}
+    ring = []
+    for i, point in enumerate(raw):
+        ring.append(point)
+        if i in angles and i + 1 < len(raw):
+            ring += curve_points(point, raw[i + 1], angles[i])
+    return ring
 
 
 def _inside_ring(x: float, y: float, ring: list[tuple[float, float]]) -> bool:
@@ -66,6 +108,16 @@ def _inside_ring(x: float, y: float, ring: list[tuple[float, float]]) -> bool:
     return inside
 
 
+def _on_ring(x: float, y: float, ring: list[tuple[float, float]]) -> bool:
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        dx, dy = bx - ax, by - ay
+        length2 = dx * dx + dy * dy
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / length2)) if length2 else 0.0
+        if math.hypot(x - ax - t * dx, y - ay - t * dy) <= EDGE_TOLERANCE:
+            return True
+    return False
+
+
 def _ring_area(ring: list[tuple[float, float]]) -> float:
     count = len(ring)
     return abs(sum(ring[i][0] * ring[(i + 1) % count][1] - ring[(i + 1) % count][0] * ring[i][1]
@@ -73,15 +125,18 @@ def _ring_area(ring: list[tuple[float, float]]) -> float:
 
 
 class Zone:
-    """ A zone's outline on the floor plan. Arcs are taken as straight edges. """
+    """ A zone's outline on the floor plan. """
 
-    def __init__(self, label: str, outline: list[dict], holes: list[dict]):
+    def __init__(self, guid: str, label: str, outline: list[dict], arcs: list[dict], holes: list[dict]):
+        self.guid = guid
         self.label = label
-        self.outline = _ring(outline)
-        self.holes = [_ring(h.get("polygonOutline")) for h in holes or []]
+        self.outline = _ring(outline, arcs)
+        self.holes = [_ring(h.get("polygonOutline"), h.get("polygonArcs")) for h in holes or []]
         self.area = _ring_area(self.outline) - sum(_ring_area(h) for h in self.holes)
 
     def contains(self, x: float, y: float) -> bool:
+        if any(_on_ring(x, y, ring) for ring in [self.outline] + self.holes):
+            return True
         return (len(self.outline) >= 3 and _inside_ring(x, y, self.outline)
                 and not any(len(h) >= 3 and _inside_ring(x, y, h) for h in self.holes))
 
@@ -170,6 +225,8 @@ class ObjectCounter:
             self.window.set_status("Choose at least one element type.", "warning")
             return
         scope = self.scope.get()
+        if scope != "selection":
+            require_floor_plan()
         parameter = self.parameter.get().strip()
         notes = []
 
@@ -203,10 +260,11 @@ class ObjectCounter:
 
             groups: dict[tuple, dict] = {}
             for item in items:
-                zone = ""
+                zone = zone_guid = ""
                 if self.by_zone.get():
-                    zone = self._zone_of(item, zones.get(item["floorIndex"], []))
-                key = (item["floorIndex"], zone, item["type"], item["part"])
+                    zone, zone_guid = self._zone_of(item, zones.get(item["floorIndex"], []))
+                # two zones with the same number and name are still two zones
+                key = (item["floorIndex"], zone, zone_guid, item["type"], item["part"])
                 group = groups.setdefault(key, {"elements": [], "sum": 0.0, "valued": 0})
                 group["elements"].append({"elementId": item["elementId"]})
                 value = values.get(item["elementId"]["guid"])
@@ -215,15 +273,16 @@ class ObjectCounter:
                     group["valued"] += 1
 
         def sort_key(entry):
-            (floor, zone, type_label, part), _ = entry
+            (floor, zone, zone_guid, type_label, part), _ = entry
             return (-(floor if floor is not None else -10 ** 6), zone in (NO_ZONE, UNKNOWN_POSITION), zone.lower(),
-                    type_label, part.lower())
+                    zone_guid, type_label, part.lower())
 
         self.rows = []
-        for (floor, zone, type_label, part), group in sorted(groups.items(), key=sort_key):
+        for (floor, zone, zone_guid, type_label, part), group in sorted(groups.items(), key=sort_key):
             self.rows.append({
                 "story": stories.get(floor, "" if floor is None else str(floor)),
                 "zone": zone,
+                "zoneGuid": zone_guid,
                 "type": type_label,
                 "part": part,
                 "count": len(group["elements"]),
@@ -240,7 +299,7 @@ class ObjectCounter:
         self.window.set_status(" ".join([text] + notes), "warning" if notes else "ok")
 
     def _read_gdl_elements(self, scope: str, element_types: list[str]) -> list[dict]:
-        elements = get_elements(scope, element_types)
+        elements = elements_in(scope, element_types)
         details = get_details_of_elements(elements, ["type", "floorIndex", "details"])
         labels = {key: label for key, _, label in TYPES}
         items, openings = [], []
@@ -288,6 +347,15 @@ class ObjectCounter:
                 continue
             ux, uy = (ex - bx) / length, (ey - by) / length
             px, py = bx + ux * offset, by + uy * offset
+            angle = _number(wall.get("arcAngle")) or 0.0
+            if abs(angle) > 1e-9:
+                # in a curved wall the offset runs along the arc, and the wall's sides are towards and off its center
+                half = length / 2.0 / math.tan(angle / 2.0)
+                cx, cy = (bx + ex) / 2.0 - uy * half, (by + ey) / 2.0 + ux * half
+                radius = math.hypot(bx - cx, by - cy)
+                direction = math.atan2(by - cy, bx - cx) + math.copysign(offset / radius, angle)
+                px, py = cx + radius * math.cos(direction), cy + radius * math.sin(direction)
+                ux, uy = -math.sin(direction), math.cos(direction)
             # the reference line may be on either face, so step a full thickness off it
             thickness = max(_number(wall.get("begThickness")) or 0.0, _number(wall.get("endThickness")) or 0.0)
             side = (thickness or 0.3) + 0.1
@@ -356,23 +424,28 @@ class ObjectCounter:
         elements = run_tapir("GetElementsByType", {"elementType": "Zone"}).get("elements", [])
         details = get_details_of_elements(elements, ["floorIndex", "details"])
         zones: dict[int, list[Zone]] = {}
-        for detail in details:
+        for element, detail in zip(elements, details):
             if "error" in detail:
                 continue
             specific = detail.get("details") or {}
             label = f"{specific.get('numberStr', '')} {specific.get('name', '')}".strip() or "(unnamed zone)"
-            zone = Zone(label, specific.get("polygonOutline"), specific.get("holes"))
+            zone = Zone(element["elementId"]["guid"], label, specific.get("polygonOutline"), specific.get("polygonArcs"),
+                        specific.get("holes"))
             if len(zone.outline) >= 3:
                 zones.setdefault(detail.get("floorIndex"), []).append(zone)
         return zones
 
     @staticmethod
-    def _zone_of(item: dict, zones: list[Zone]) -> str:
+    def _zone_of(item: dict, zones: list[Zone]) -> tuple[str, str]:
+        """ The label and the GUID of the zone. """
         if not item["points"]:
-            return UNKNOWN_POSITION
+            return UNKNOWN_POSITION, ""
         # the smallest zone wins: a room drawn inside a larger zone, a room rather than the corridor
         found = [zone for zone in zones if any(zone.contains(x, y) for x, y in item["points"])]
-        return min(found, key=lambda z: z.area).label if found else NO_ZONE
+        if not found:
+            return NO_ZONE, ""
+        smallest = min(found, key=lambda z: z.area)
+        return smallest.label, smallest.guid
 
     def _read_parameter(self, items: list[dict], parameter: str) -> dict[str, float | None]:
         wanted = parameter.lower()
@@ -402,7 +475,7 @@ class ObjectCounter:
         total = sum(r["count"] for r in self.rows)
         self.stat_labels["elements"].configure(text=str(total))
         self.stat_labels["parts"].configure(text=str(len({(r["type"], r["part"]) for r in self.rows})))
-        zones = {(r["story"], r["zone"]) for r in self.rows if r["zone"] and r["zone"] not in (NO_ZONE, UNKNOWN_POSITION)}
+        zones = {r["zoneGuid"] for r in self.rows if r["zoneGuid"]}
         self.stat_labels["zones"].configure(text=str(len(zones)) if self.by_zone.get() else "–")
         if parameter:
             numbers = [v for v in values.values() if v is not None]
@@ -416,7 +489,7 @@ class ObjectCounter:
     def _format(value: float | None) -> str:
         if value is None:
             return ""
-        return str(int(round(value))) if abs(value - round(value)) < 1e-9 else f"{value:.3f}".rstrip("0")
+        return str(int(round(value))) if abs(value - round(value)) < 1e-9 else f"{value:.3f}".rstrip("0").rstrip(".")
 
     # ---- actions ----
 

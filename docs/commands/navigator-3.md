@@ -54,8 +54,7 @@ Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `cameraSets` (array of object): The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.
-  - `cameraSetElementId` (ElementId, required): The Camera Set, as GetCameras or CreateCameraSets returns it.
+- `cameraSets` (array of CameraSetIdArrayItem): The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.
 
 Returns:
 
@@ -80,9 +79,7 @@ Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `cameraSets` (array of object, required): The Camera Sets (camera paths) to create, each empty: cameras are added to them later.
-  - `name` (string, required): The name of the new Camera Set, as the navigator shows it.
-  - `isActive` (boolean): If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false.
+- `cameraSets` (array of CameraSetCreationData, required): The Camera Sets (camera paths) to create, each empty: cameras are added to them later.
 
 Returns:
 
@@ -100,10 +97,7 @@ Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `cameraSets` (array of object, required): The Camera Sets to change, each with the values to change; the values not given are kept.
-  - `cameraSetElementId` (ElementId, required): The Camera Set, as GetCameras or CreateCameraSets returns it.
-  - `name` (string): The new name of the Camera Set, as the navigator shows it. Archicad refuses it through the API (APIERR_BADID from ACAPI_Element_ChangeParameters and ACAPI_Element_Change in Archicad 26, 29 and 30), and the item then fails.
-  - `isActive` (boolean): true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). Archicad 26, 29 and 30 keep neither (the flag answers APIERR_BADID, and the 3D projection reads no active Camera Set back), so the item fails, and the active flags and the 3D projection are put back as they were. false is refused: one set is always the active one, so make another set active instead.
+- `cameraSets` (array of CameraSetModificationData, required): The Camera Sets to change, each with the values to change; the values not given are kept.
 
 Returns:
 
@@ -121,16 +115,7 @@ Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `cameras` (array of object, required): The perspective cameras to create. Each is added at the end of the path of its Camera Set, in the order of this list. The values not given come from the Camera tool defaults.
-  - `cameraSetElementId` (ElementId, required): The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it.
-  - `cameraPosition` (Coordinate3D, required): The position of the camera; z is its height.
-  - `targetPosition` (Coordinate3D, required): The position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions.
-  - `viewCone` (number): The view cone angle of the camera, in the units GetCameras returns it.
-  - `rollAngle` (number): The roll angle of the camera, in the units GetCameras returns it.
-  - `isTwoPointPersp` (boolean): True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 create the camera without it and keep none written again, so true fails the item and the camera is not created.
-  - `sun` (ProjectionSunSettings): The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others come from the Camera tool defaults.
-  - `pen` (integer): The pen index of the camera's symbol on the floor plan.
-  - `waitFrames` (integer): The number of frames the animation of the path waits at this camera, as GetCameras returns it.
+- `cameras` (array of CameraCreationData, required): The perspective cameras to create. Each is added at the end of the path of its Camera Set, in the order of this list. The values not given come from the Camera tool defaults.
 
 Returns:
 
@@ -148,16 +133,7 @@ Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `cameras` (array of object, required): The perspective cameras to change, each with the values to change; the values not given are kept. A camera keeps its element id, its Camera Set and its place in the path.
-  - `cameraElementId` (ElementId, required): The camera, as GetCameras or CreateCameras returns it.
-  - `cameraPosition` (Coordinate3D): The new position of the camera; z is its height. Archicad 26, 29 and 30 keep the camera's x and y (ACAPI_Element_ChangeParameters, with the azimuth and distance worked out from the positions; ACAPI_Element_Change answers APIERR_BADID for cameras), so a new x or y fails the item, and the camera is put back as it was.
-  - `targetPosition` (Coordinate3D): The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions. Archicad 26, 29 and 30 keep the target's x and y, as for cameraPosition.
-  - `viewCone` (number): The view cone angle of the camera, in the units GetCameras returns it.
-  - `rollAngle` (number): The roll angle of the camera, in the units GetCameras returns it.
-  - `isTwoPointPersp` (boolean): True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 do not change it, so the item fails and the camera is put back as it was.
-  - `sun` (ProjectionSunSettings): The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others are kept.
-  - `pen` (integer): The pen index of the camera's symbol on the floor plan.
-  - `waitFrames` (integer): The number of frames the animation of the path waits at this camera, as GetCameras returns it.
+- `cameras` (array of CameraModificationData, required): The perspective cameras to change, each with the values to change; the values not given are kept. A camera keeps its element id, its Camera Set and its place in the path.
 
 Returns:
 
@@ -496,6 +472,11 @@ Types that parameters and results refer to by name.
 
 array of ElementIdArrayItem: A list of elements.
 
+### CameraSetIdArrayItem
+
+object
+- `cameraSetElementId` (ElementId, required): The Camera Set, as GetCameras or CreateCameraSets returns it.
+
 ### ElementIdArrayItem
 
 object
@@ -822,3 +803,42 @@ object: The uniform attribute options (cut and uncut surfaces, shading, hidden e
 - `shadContPen` (integer): The pen of the shadow contours.
 - `hiddenEdgeLineType` (integer): The index of the line type of the hidden edges.
 - `hiddenEdgeLinePen` (integer): The pen of the hidden edges.
+
+### CameraCreationData
+
+object
+- `cameraSetElementId` (ElementId, required): The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it.
+- `cameraPosition` (Coordinate3D, required): The position of the camera; z is its height.
+- `targetPosition` (Coordinate3D, required): The position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions.
+- `viewCone` (number): The view cone angle of the camera, in the units GetCameras returns it.
+- `rollAngle` (number): The roll angle of the camera, in the units GetCameras returns it.
+- `isTwoPointPersp` (boolean): True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 create the camera without it and keep none written again, so true fails the item and the camera is not created.
+- `sun` (ProjectionSunSettings): The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others come from the Camera tool defaults.
+- `pen` (integer): The pen index of the camera's symbol on the floor plan.
+- `waitFrames` (integer): The number of frames the animation of the path waits at this camera, as GetCameras returns it.
+
+### CameraSetCreationData
+
+object
+- `name` (string, required): The name of the new Camera Set, as the navigator shows it.
+- `isActive` (boolean): If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false.
+
+### CameraModificationData
+
+object
+- `cameraElementId` (ElementId, required): The camera, as GetCameras or CreateCameras returns it.
+- `cameraPosition` (Coordinate3D): The new position of the camera; z is its height. Archicad 26, 29 and 30 keep the camera's x and y (ACAPI_Element_ChangeParameters, with the azimuth and distance worked out from the positions; ACAPI_Element_Change answers APIERR_BADID for cameras), so a new x or y fails the item, and the camera is put back as it was.
+- `targetPosition` (Coordinate3D): The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions. Archicad 26, 29 and 30 keep the target's x and y, as for cameraPosition.
+- `viewCone` (number): The view cone angle of the camera, in the units GetCameras returns it.
+- `rollAngle` (number): The roll angle of the camera, in the units GetCameras returns it.
+- `isTwoPointPersp` (boolean): True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 do not change it, so the item fails and the camera is put back as it was.
+- `sun` (ProjectionSunSettings): The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others are kept.
+- `pen` (integer): The pen index of the camera's symbol on the floor plan.
+- `waitFrames` (integer): The number of frames the animation of the path waits at this camera, as GetCameras returns it.
+
+### CameraSetModificationData
+
+object
+- `cameraSetElementId` (ElementId, required): The Camera Set, as GetCameras or CreateCameraSets returns it.
+- `name` (string): The new name of the Camera Set, as the navigator shows it. Archicad refuses it through the API (APIERR_BADID from ACAPI_Element_ChangeParameters and ACAPI_Element_Change in Archicad 26, 29 and 30), and the item then fails.
+- `isActive` (boolean): true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). Archicad 26, 29 and 30 keep neither (the flag answers APIERR_BADID, and the 3D projection reads no active Camera Set back), so the item fails, and the active flags and the 3D projection are put back as they were. false is refused: one set is always the active one, so make another set active instead.

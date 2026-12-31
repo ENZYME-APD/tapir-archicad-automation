@@ -52,6 +52,8 @@
         'ENZYME-APD leitet das Projekt und veröffentlicht Tapir unter der MIT-Lizenz. Alle unten haben Code dafür geschrieben oder es getestet und die Rückmeldungen gegeben, auf denen es aufbaut, in alphabetischer Reihenfolge.',
     'Many more report bugs, test fixes in their own Archicad and share scripts; bots draft fixes, and people test and approve them. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/graphs/contributors">All contributors on GitHub</a>':
         'Viele weitere melden Fehler, testen Korrekturen in ihrem eigenen Archicad und teilen Skripte; Bots entwerfen Korrekturen, und Menschen testen und genehmigen sie. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/graphs/contributors">Alle Mitwirkenden auf GitHub</a>',
+    'Some of them take support on GitHub Sponsors: <a href="../community/#support-people">Support the people behind Tapir</a>':
+        'Einige von ihnen nehmen Unterstützung über GitHub Sponsors an: <a href="../community/#support-people">Unterstützen Sie die Menschen hinter Tapir</a>',
 
     // Principles
     'Principles': 'Grundsätze',

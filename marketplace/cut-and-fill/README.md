@@ -47,8 +47,10 @@ inside it.
 
 - Inside a face of the mesh the surface is flat, and the centre of a cell gives the exact average
   height of the cell, so a cell that lies within one face of each surface is exact. Only the cells
-  crossed by a ridge or an edge of a face carry a small error, and those errors partly cancel.
-- At the edge of a boundary a cell counts whole or not at all. A boundary whose sides run along
+  crossed by a ridge or an edge of a face, or by the line where cut turns into fill (such a cell counts
+  as the one that is larger in it), carry a small error, and those errors partly cancel.
+- At the edge of a boundary, or without boundaries at the edge of a surface, a cell counts whole or not
+  at all. A boundary whose sides run along
   the grid lines (a rectangle parallel to the project's X and Y axes, whose sides are a whole
   number of grid cells) is measured exactly. Along any other edge the error is at most half a
   cell's width times the depth along that edge, and usually much less.
@@ -75,7 +77,8 @@ the save dialog (default name `Cut and fill <date> <time>.xlsx`).
   as *Not covered*.
 - An element must be visible in the 3D model (its layer shown, not left out by the 3D window's
   filters), otherwise the script says it has no 3D model.
-- A polyline is closed by a straight line from its last point to its first.
+- A polyline is closed by a straight line from its last point to its first. One that encloses nothing (a
+  single straight line) is left out, and the status line says so.
 - The grid has at most 4,000,000 points; a larger site needs a larger grid size. Very large sites
   at a fine grid take a minute or more.
 - Differences smaller than 5 mm are not drawn (they are still summed).

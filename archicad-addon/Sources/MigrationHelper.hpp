@@ -179,6 +179,16 @@ inline GSErrCode ACAPI_HierarchicalEditing_GetHierarchicalElementOwner (const AP
 #define ACAPI_AddOnIntegration_InstallModulCommandHandler ACAPI_Install_ModulCommandHandler
 
 #define ACAPI_GraphicalOverride_GetVisualOverriddenImage ACAPI_Element_GetVisualOverriddenImage
+// The override functions that kept their parameters; CreateOverrideRule did not (rule groups).
+#define ACAPI_GraphicalOverride_GetOverrideRuleList ACAPI_Override_GetOverrideRuleList
+#define ACAPI_GraphicalOverride_GetOverrideRuleById ACAPI_Override_GetOverrideRule
+#define ACAPI_GraphicalOverride_ChangeOverrideRule ACAPI_Override_ChangeOverrideRule
+#define ACAPI_GraphicalOverride_DeleteOverrideRule ACAPI_Override_DeleteOverrideRule
+#define ACAPI_GraphicalOverride_GetOverrideCombinationList ACAPI_Override_GetOverrideCombinationList
+#define ACAPI_GraphicalOverride_GetOverrideCombination ACAPI_Override_GetOverrideCombination
+#define ACAPI_GraphicalOverride_CreateOverrideCombination ACAPI_Override_CreateOverrideCombination
+#define ACAPI_GraphicalOverride_ChangeOverrideCombination ACAPI_Override_ChangeOverrideCombination
+#define ACAPI_GraphicalOverride_DeleteOverrideCombination ACAPI_Override_DeleteOverrideCombination
 #define ACAPI_Element_InstallElementObserver ACAPI_Notify_InstallElementObserver
 #define ACAPI_Element_CatchNewElement ACAPI_Notify_CatchNewElement
 #define ACAPI_Notification_GetParentElement ACAPI_Notify_GetParentElement
@@ -1589,6 +1599,17 @@ inline GSErrCode TAPIR_Database_RedrawCurrentDatabase ()
     return ACAPI_Database_RedrawCurrentDatabase ();
 #else
     return ACAPI_Database (APIDb_RedrawCurrentDatabaseID);
+#endif
+}
+
+// AC25/26: APIDb_RebuildCurrentDatabaseID 'RBDB' of APIdefs_Database.h, which AC27's
+// ACAPI_MigrationHeader.hpp maps to ACAPI_Database_RebuildCurrentDatabase.
+inline GSErrCode TAPIR_Database_RebuildCurrentDatabase ()
+{
+#ifdef ServerMainVers_2700
+    return ACAPI_Database_RebuildCurrentDatabase ();
+#else
+    return ACAPI_Database (APIDb_RebuildCurrentDatabaseID);
 #endif
 }
 

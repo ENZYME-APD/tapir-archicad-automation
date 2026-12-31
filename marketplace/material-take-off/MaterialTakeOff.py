@@ -114,8 +114,14 @@ class MaterialTakeOffWindow:
         with self.window.busy("Reading the elements..."):
             self.story_names = get_story_names()
             filters = ["IsVisibleByLayer"] if self.visible_only.get() else []
-            elements = get_elements(self.scope.get(), ELEMENT_TYPES, filters)
+            scope = self.scope.get()
+            # the filter of the current story goes by what the floor plan shows, not by the home story, so read all
+            elements = get_elements("project" if scope == "story" else scope, ELEMENT_TYPES, filters)
             details = get_details_of_elements(elements, ["type", "floorIndex"])
+            if scope == "story":
+                current = run_tapir("GetStories").get("actStory")
+                kept = [i for i, d in enumerate(details) if d.get("floorIndex") == current]
+                elements, details = [elements[i] for i in kept], [details[i] for i in kept]
             warnings += item_errors(details)
 
             # (floor index, element type or "", building material guid) -> [volume, area, element guids]

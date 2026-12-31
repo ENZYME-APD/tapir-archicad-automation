@@ -6,6 +6,7 @@
 #include "ExtendedElementCommands.hpp"
 #include "RevisionCommands.hpp"
 #include "MigrationHelper.hpp"
+#include "LibraryPartParameters.hpp"
 #include "NotificationCommands.hpp"
 #include "MEPCommands.hpp"
 #include "GSUnID.hpp"
@@ -1530,15 +1531,17 @@ static void AddStairOutlineFromMemo (const API_ElementMemo& memo, const API_Plan
     AddStairWalkingLineFromMemo (memo.stairCenterWalkLine, plane, "centerWalkingLine", os);
 }
 
-// The section line and the depth line of a Section (CutPlane), or of an Elevation, live in the memo's
-// sectionSegmentMainCoords and sectionSegmentDepthCoords, 0-based pointers with
-// cutPlane.segment.nMainCoord and nDepthCoord points: the very ones CreateSectionsCommand
-// fills in to place one (#1607). The counts are checked against the pointer sizes. depth and
+// The section line, the marked distant area line and the depth line of a Section (CutPlane), or of an
+// Elevation, live in the memo's sectionSegmentMainCoords, sectionSegmentDistCoords and
+// sectionSegmentDepthCoords, 0-based pointers with cutPlane.segment.nMainCoord, nDistCoord and
+// nDepthCoord points (the main and depth lines are the very ones CreateSectionsCommand
+// fills in to place one, #1607; the distant area line #4613). The counts are checked against the pointer sizes. depth and
 // viewDirection are derived from the first segment of the section line and the first depth
 // point, the way CreateSections puts the depth line to the left of start -> end.
-static void AddSectionLinesFromMemo (const API_Guid& guid, GSSize nMainCoord, GSSize nDepthCoord, GS::ObjectState& os)
+static void AddSectionLinesFromMemo (const API_Guid& guid, GSSize nMainCoord, GSSize nDistCoord, GSSize nDepthCoord, GS::ObjectState& os)
 {
     const auto& mainCoords = os.AddList<GS::ObjectState> ("mainCoordinates");
+    const auto& distantAreaCoords = os.AddList<GS::ObjectState> ("distantAreaCoordinates");
     const auto& depthCoords = os.AddList<GS::ObjectState> ("depthCoordinates");
 
     API_ElementMemo memo = {};
@@ -1551,6 +1554,14 @@ static void AddSectionLinesFromMemo (const API_Guid& guid, GSSize nMainCoord, GS
         BMGetPtrSize (reinterpret_cast<GSPtr> (memo.sectionSegmentMainCoords)) / sizeof (API_Coord));
     for (GSIndex i = 0; i < nMain; ++i) {
         mainCoords (Create2DCoordinateObjectState (memo.sectionSegmentMainCoords[i]));
+    }
+    // The marked distant area line: memo sectionSegmentDistCoords, segment.nDistCoord points.
+    if (memo.sectionSegmentDistCoords != nullptr) {
+        const GSSize nDist = std::min<GSSize> (nDistCoord,
+            BMGetPtrSize (reinterpret_cast<GSPtr> (memo.sectionSegmentDistCoords)) / sizeof (API_Coord));
+        for (GSIndex i = 0; i < nDist; ++i) {
+            distantAreaCoords (Create2DCoordinateObjectState (memo.sectionSegmentDistCoords[i]));
+        }
     }
     if (nMain < 2) {
         return;
@@ -1648,6 +1659,64 @@ static bool SetLineFamilySettingsFields (const GS::ObjectState& typeSpecificDeta
         roomSepChanged = true;
     }
     return penChanged || ltypeChanged || roomSepChanged;
+}
+
+// Writes the "bezierHandles" of SetDetailsOfElements to a placed Spline (#4612): its points as they
+// are, the handles given (one per point) and autoSmooth off, in a change of their own, then reads
+// the handles back. The DevKit says ACAPI_Element_Change reaches only a spline's settings, so what
+// Archicad did not keep is found by that read-back, and the spline is then put back as it was.
+// Returns the error text of the item; empty when Archicad kept every handle.
+static GS::UniString ApplySplineBezierHandles (const API_Guid& splineGuid, const GS::Array<GS::ObjectState>& handles)
+{
+    API_Element original = {};
+    original.header.guid = splineGuid;
+    API_ElementMemo originalMemo = {};
+    const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+    if (ACAPI_Element_Get (&original) != NoError || ACAPI_Element_GetMemo (splineGuid, &originalMemo, APIMemoMask_All) != NoError || originalMemo.coords == nullptr) {
+        return "The spline could not be read, so nothing of it was changed.";
+    }
+    const Int32 nPoints = (Int32) (BMGetHandleSize (reinterpret_cast<GSHandle> (originalMemo.coords)) / sizeof (API_Coord));
+    if ((Int32) handles.GetSize () != nPoints) {
+        return GS::UniString::Printf ("bezierHandles must have one handle for each of the %d points of the spline, not %d; nothing of it was changed.", nPoints, (Int32) handles.GetSize ());
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle (nPoints * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr || !SetSplineBezierDirs (handles, memo)) {
+        return "Failed to allocate the Bezier handles of the spline; nothing of it was changed.";
+    }
+    for (Int32 i = 0; i < nPoints; ++i) {
+        (*memo.coords)[i] = (*originalMemo.coords)[i];
+    }
+
+    API_Element elem = original;
+    elem.spline.autoSmooth = false;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, autoSmooth);
+    const GSErrCode err = ACAPI_Element_Change (&elem, &mask, &memo, APIMemoMask_Polygon, true);
+    const GS::UniString notKept = err == NoError ? GetSplineBezierHandlesNotKept (splineGuid, handles) : GS::UniString::Printf (" bezierHandles (Archicad answered error %d).", static_cast<int> (err));
+    if (notKept.IsEmpty ()) {
+        return {};
+    }
+
+    // Put back: the handles the spline had, and its autoSmooth.
+    GS::Array<GS::ObjectState> originalHandles;
+    if (originalMemo.bezierDirs != nullptr) {
+        const Int32 nDirs = (Int32) (BMGetHandleSize (reinterpret_cast<GSHandle> (originalMemo.bezierDirs)) / sizeof (API_SplineDir));
+        for (Int32 i = 0; i < nDirs; ++i) {
+            const API_SplineDir& dir = (*originalMemo.bezierDirs)[i];
+            originalHandles.Push (GS::ObjectState ("direction", dir.dirAng, "previousLength", dir.lenPrev, "nextLength", dir.lenNext));
+        }
+    }
+    GS::UniString notPutBack = PutElementBack (original, mask, &originalMemo, APIMemoMask_Polygon,
+        [] (const API_Element& before, const API_Element& after) { return before.spline.autoSmooth != after.spline.autoSmooth ? GS::UniString ("autoSmooth") : GS::UniString (); });
+    if (notPutBack.IsEmpty () && !originalHandles.IsEmpty () && !GetSplineBezierHandlesNotKept (splineGuid, originalHandles).IsEmpty ()) {
+        notPutBack = "its Bezier handles differ";
+    }
+    return "Archicad did not keep the Bezier handles of the spline:" + notKept + " Archicad's API changes only the settings of a placed spline; delete it and create it again with CreateSplines and bezierHandles." +
+        (notPutBack.IsEmpty () ? GS::UniString (" The spline was put back as it was, and nothing else of the item was changed.") : " The spline was not put back as it was: " + notPutBack + ".");
 }
 
 // Applies the "startArrow"/"endArrow" of SetDetailsOfElements to a Line/PolyLine/Arc/Spline and
@@ -1827,9 +1896,20 @@ static GS::UniString DrawingLinkTypeToString (API_DrawingLinkTypeID linkType)
     }
 }
 
+static GS::UniString DrawingContentTypeToString (API_IDFTypeID idfTypeID)
+{
+    switch (idfTypeID) {
+        case API_IDFTypeDrawing:   return "Drawing";
+        case API_IDFTypeImage:     return "Image";
+        case API_IDFTypePdf:       return "PDF";
+        case API_IDFTypeUndefined:
+        default:                   return "Undefined";
+    }
+}
+
 // Adds the Drawing Manager columns that are not stored in API_DrawingType itself:
-// status (ACAPI_Drawing_CheckDrawingStatus), and the source link type and path
-// (ACAPI_Drawing_GetDrawingLink). Each is left out when its API call fails.
+// status (ACAPI_Drawing_CheckDrawingStatus), and the source link type, content type, path and
+// view path (ACAPI_Drawing_GetDrawingLink). Each is left out when its API call fails.
 static void AddDrawingManagerDetails (const API_Guid& drawingGuid, GS::ObjectState& os)
 {
     API_Guid guid = drawingGuid;
@@ -1856,6 +1936,11 @@ static void AddDrawingManagerDetails (const API_Guid& drawingGuid, GS::ObjectSta
     os.Add ("linkType", DrawingLinkTypeToString (linkInfo.linkTypeID));
     if (linkInfo.linkPath != nullptr) {
         os.Add ("linkPath", linkInfo.linkPath->ToDisplayText ());
+    }
+    os.Add ("linkContentType", DrawingContentTypeToString (linkInfo.idfTypeID));
+    // The path of the source view in the Project Navigator, which Archicad gives for view type links only.
+    if (linkInfo.viewPath != nullptr) {
+        os.Add ("linkViewPath", GS::UniString (linkInfo.viewPath, CC_UTF8));
     }
     // The navigator item the drawing shows: the same guid as the sourceNavigatorItemId of the
     // drawing's Layout Book item (see FindDrawingOfNavigatorItemInCurrentDatabase), so it can be
@@ -3074,26 +3159,7 @@ GS::Optional<GS::UniString> GetSectionElementsCommand::GetRawResponseSchema () c
                 "type": "array",
                 "description": "The elements drawn in the given databases, each with the owner element it was generated from.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "sectionElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The identifier of the section element itself, accepted by CreateAssociativeDimensionsOnSection as sectionElementId."
-                        },
-                        "ownerElementId": {
-                            "$ref": "#/ElementId",
-                            "description": "The identifier of the owner element the section element was generated from - this is what every other listing command returns."
-                        },
-                        "ownerElementType": {
-                            "$ref": "#/ElementType",
-                            "description": "The type of the owner element. Only present when the owner's header is readable from the section database."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "sectionElementId",
-                        "ownerElementId"
-                    ]
+                    "$ref": "#/SectionElement"
                 }
             },
             "executionResultForDatabases": {
@@ -4051,6 +4117,13 @@ static const API_CWFrameType* FindNextFrameOfPanel (std::vector<const API_CWFram
 // segment's grid mesh or the panel's grid cells cannot be read.
 static void GetCurtainWallPanelPolygonAndFrames (const API_Element& elem, std::vector<API_Coord3D>& polygonCoords, std::vector<API_Guid>& frameGuids)
 {
+    // The default panel of a curtain wall, which holds the settings of its panels and which
+    // GetElementsByClassification lists as well, has no edges and is in no cell of the grid.
+    // Reading its polygon from the memo crashes Archicad (30, VBElem::CWPanel::GetOwnerCWSegmentID).
+    if (elem.cwPanel.defaultSubElem || elem.cwPanel.edgesNum == 0) {
+        return;
+    }
+
     API_Element ownerCW = {};
     ownerCW.header.guid = elem.cwPanel.owner;
     if (ACAPI_Element_Get (&ownerCW) != NoError) {
@@ -4147,6 +4220,7 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
     const auto& referenceLine = typeSpecificDetails.AddList<GS::ObjectState> ("referenceLine");
+    const auto& referenceLineArcs = typeSpecificDetails.AddList<GS::ObjectState> ("referenceLineArcs");
     if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_Polygon) != NoError || memo.coords == nullptr) {
         return;
     }
@@ -4154,6 +4228,10 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     const Int32 nVertices = std::min<Int32> (nCoords, static_cast<Int32> (elem.curtainWall.nSegments) + 1);
     for (Int32 i = 1; i <= nVertices; ++i) {
         referenceLine (Create2DCoordinateObjectState (CurtainWallMemoToFloorPlan (elem.curtainWall, (*memo.coords)[i])));
+    }
+    // The curved segments, in the form CreateCurtainWalls and RecreateCurtainWalls take them as arcs.
+    for (const API_PolyArc& arc : GetCurtainWallReferenceLineArcs (elem.curtainWall, memo, nVertices)) {
+        referenceLineArcs (GS::ObjectState ("begIndex", arc.begIndex, "endIndex", arc.endIndex, "arcAngle", arc.arcAngle));
     }
 }
 
@@ -4811,7 +4889,10 @@ static GS::Array<RailingPatternOfSegment> GetRailingPatternsOfMemo (const API_El
     GS::Array<RailingPatternOfSegment> patterns;
     const GSSize nPatterns = memo.railingPatterns == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPatterns)) / sizeof (API_RailingPatternType);
     for (GSSize i = 0; i < nPatterns; ++i) {
-        patterns.Push ({ memo.railingPatterns[i].head.guid, memo.railingPatterns[i].owner });
+        // The owner field may hold the railing (or nothing) instead of the segment, as it does for the
+        // components in Archicad 29; then no segment would list the pattern and its inner posts and
+        // baluster sets (#4451), so the pattern's parent in the hierarchy is taken as its segment.
+        patterns.Push ({ memo.railingPatterns[i].head.guid, GetRailingComponentOwner (memo.railingPatterns[i].head, memo.railingPatterns[i].owner) });
     }
     if (!patterns.IsEmpty ()) {
         return patterns;
@@ -5640,6 +5721,27 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             case API_DoorID:
             case API_WindowID:
                 AddLibPartBasedElementDetails (typeSpecificDetails, elem.window.openingBase.libInd, elem.window.owner);
+                // The element's variation (API_Elem_Head::type.variationID): "Generic", or the
+                // four-character code of a corner window ("CRWD"), a wall end ("WAEN") and so on (#4613).
+                // A dual-use window part placed with the Window tool reports CRWD while it does not
+                // act as a corner window (the default window of the German library does, #4638): it
+                // is a plain window, as the Favorites commands read it too.
+                {
+#ifdef ServerMainVers_2600
+                    API_ElemVariationID variationID = elem.header.type.variationID;
+#else
+                    API_ElemVariationID variationID = elem.header.variationID;
+#endif
+                    if (variationID == APIVarId_CornerWindow && GetElemTypeId (elem.header) == API_WindowID) {
+                        API_ElementMemo parMemo = {};
+                        if (ACAPI_Element_GetMemo (elem.header.guid, &parMemo, APIMemoMask_AddPars) == NoError &&
+                            IsDualUseWindowNotActingAsCornerWindow (parMemo.params)) {
+                            variationID = APIVarId_Generic;
+                        }
+                        ACAPI_DisposeElemMemoHdls (&parMemo);
+                    }
+                    typeSpecificDetails.Add ("variation", variationID == APIVarId_Generic ? GS::UniString ("Generic") : ToolVariationToString (variationID));
+                }
                 typeSpecificDetails.Add ("width", elem.window.openingBase.width);
                 typeSpecificDetails.Add ("height", elem.window.openingBase.height);
                 typeSpecificDetails.Add ("sillHeight", elem.window.lower);
@@ -6013,16 +6115,27 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // point count is implicit in the coords memo handle's byte size. Index 0 is a
                 // real point here (not a dummy sentinel), and no closing duplicate is stored even
                 // when closed=true (per the ACAPI_SplineType reference docs).
+                // The Bezier handles of the points (bezierDirs, one per point, #4612) come with
+                // the whole memo, as GetSplineMaxDistances reads them.
                 API_ElementMemo splineMemo = {};
-                if (ACAPI_Element_GetMemo (elem.header.guid, &splineMemo, APIMemoMask_Polygon) == NoError && splineMemo.coords != nullptr) {
+                if (ACAPI_Element_GetMemo (elem.header.guid, &splineMemo, APIMemoMask_All) == NoError && splineMemo.coords != nullptr) {
                     const Int32 nPoints = BMGetHandleSize (reinterpret_cast<GSHandle> (splineMemo.coords)) / sizeof (API_Coord);
                     const auto& coords = typeSpecificDetails.AddList<GS::ObjectState> ("coordinates");
                     for (Int32 i = 0; i < nPoints; ++i) {
                         coords (Create2DCoordinateObjectState ((*splineMemo.coords)[i]));
                     }
+                    if (splineMemo.bezierDirs != nullptr) {
+                        const Int32 nDirs = BMGetHandleSize (reinterpret_cast<GSHandle> (splineMemo.bezierDirs)) / sizeof (API_SplineDir);
+                        const auto& handles = typeSpecificDetails.AddList<GS::ObjectState> ("bezierHandles");
+                        for (Int32 i = 0; i < nDirs; ++i) {
+                            const API_SplineDir& dir = (*splineMemo.bezierDirs)[i];
+                            handles (GS::ObjectState ("direction", dir.dirAng, "previousLength", dir.lenPrev, "nextLength", dir.lenNext));
+                        }
+                    }
                 }
                 ACAPI_DisposeElemMemoHdls (&splineMemo);
                 typeSpecificDetails.Add ("closed", elem.spline.closed);
+                typeSpecificDetails.Add ("autoSmooth", elem.spline.autoSmooth);
                 AddLineFamilySettingsDetails (typeSpecificDetails, elem.spline.linePen, elem.spline.ltypeInd, elem.spline.roomSeparator, elem.spline.determination);
                 AddLineArrowsDetails (typeSpecificDetails, GetLineArrows (elem.spline));
                 typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, 0, stories));
@@ -6703,7 +6816,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // The fields CreateSections writes, read back (#1607).
                 typeSpecificDetails.Add ("name", GS::UniString (elem.cutPlane.segment.cutPlName));
                 typeSpecificDetails.Add ("idStr", GS::UniString (elem.cutPlane.segment.cutPlIdStr));
-                AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.cutPlane.segment.nMainCoord), static_cast<GSSize> (elem.cutPlane.segment.nDepthCoord), typeSpecificDetails);
+                AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.cutPlane.segment.nMainCoord), static_cast<GSSize> (elem.cutPlane.segment.nDistCoord), static_cast<GSSize> (elem.cutPlane.segment.nDepthCoord), typeSpecificDetails);
             } break;
 
             case API_ElevationID: {
@@ -6711,7 +6824,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // same memo fields as a section, so the section reader applies as it is.
                 typeSpecificDetails.Add ("name", GS::UniString (elem.elevation.segment.cutPlName));
                 typeSpecificDetails.Add ("idStr", GS::UniString (elem.elevation.segment.cutPlIdStr));
-                AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.elevation.segment.nMainCoord), static_cast<GSSize> (elem.elevation.segment.nDepthCoord), typeSpecificDetails);
+                AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.elevation.segment.nMainCoord), static_cast<GSSize> (elem.elevation.segment.nDistCoord), static_cast<GSSize> (elem.elevation.segment.nDepthCoord), typeSpecificDetails);
             } break;
 
             case API_InteriorElevationID:
@@ -6805,46 +6918,7 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                 "type": "array",
                 "description": "The elements with parameters.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "details": {
-                            "type": "object",
-                            "description": "Details of an element.",
-                            "properties": {
-                                "id": {
-                                    "type": "string",
-                                    "description": "The Element ID (the ID field of the element's Settings dialog, shown in schedules and labels). The same string GetDetailsOfElements returns as id."
-                                },
-                                "floorIndex": {
-                                    "type": "number"
-                                },
-                                "keepPosition": {
-                                    "type": "boolean",
-                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it. A Railing is read back on its new home story after the change, and when Archicad did not keep it there at that height, the item fails and the railing is put back on its old story."
-                                },
-                                "layerIndex": {
-                                    "type": "number"
-                                },
-                                "drawIndex": {
-                                    "type": "number",
-                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element. A level Archicad does not keep (below 7 or below the host for a door, window or skylight; an Opening (Opening tool) element cannot be moved) is an error that names the level the element stayed on; the other details given are applied."
-                                },
-                                "typeSpecificDetails": {
-                                    "$ref": "#/TypeSpecificSettings"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": []
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "details"
-                    ]
+                    "$ref": "#/ElementsWithDetail"
                 }
             }
         },
@@ -7551,6 +7625,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             GS::Optional<bool> requestedSubelementVisible;
             RequestedDrawingSettings requestedDrawingSettings;
             GS::Optional<short> requestedLineCategory;
+            GS::Optional<GS::Array<GS::ObjectState>> requestedSplineHandles;
 
             API_ElementMemo clipMemo = {};
             UInt64 memoMask = 0;
@@ -7745,10 +7820,11 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         // Any other field (e.g. the coordinates of PolylineSettings, which the oneOf of
                         // TypeSpecificSettings lets through) used to be dropped with success (#2662), so
                         // it fails the item instead and nothing of it is changed.
+                        // bezierHandles (#4612) are tried in a change of their own below and read back.
                         GS::UniString unsupportedFields;
                         for (const GS::String& fieldName : typeSpecificDetails->GetFieldNames ()) {
                             const bool isSplineSetting = fieldName == "linePenIndex" || fieldName == "lineTypeId" || fieldName == "roomSeparator" || fieldName == "lineCategory" ||
-                                                         fieldName == "startArrow" || fieldName == "endArrow" || fieldName == "linkedArrowAttributes";
+                                                         fieldName == "startArrow" || fieldName == "endArrow" || fieldName == "linkedArrowAttributes" || fieldName == "bezierHandles";
                             if (!isSplineSetting) {
                                 if (!unsupportedFields.IsEmpty ()) {
                                     unsupportedFields += ", ";
@@ -7759,8 +7835,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (!unsupportedFields.IsEmpty ()) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
                             executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
-                                GS::UniString ("A Spline takes only linePenIndex, lineTypeId, roomSeparator, lineCategory, startArrow, endArrow and linkedArrowAttributes; its geometry cannot be changed by Archicad's API (delete it and create it again with CreateSplines). Not supported: ") + unsupportedFields));
+                                GS::UniString ("A Spline takes only linePenIndex, lineTypeId, roomSeparator, lineCategory, startArrow, endArrow, linkedArrowAttributes and bezierHandles; its points cannot be changed by Archicad's API (delete it and create it again with CreateSplines). Not supported: ") + unsupportedFields));
                             continue;
+                        }
+                        GS::Array<GS::ObjectState> bezierHandles;
+                        if (typeSpecificDetails->Get ("bezierHandles", bezierHandles)) {
+                            requestedSplineHandles = bezierHandles;
                         }
                         bool penChanged = false, ltypeChanged = false, roomSepChanged = false;
                         SetLineFamilySettingsFields (*typeSpecificDetails, elem.spline.linePen, elem.spline.ltypeInd, elem.spline.roomSeparator, penChanged, ltypeChanged, roomSepChanged);
@@ -8327,6 +8407,17 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
             }
 
+            // The Bezier handles of a Spline (#4612) are written first, in a change of their own,
+            // and read back: when Archicad did not keep them, nothing of the item is changed.
+            if (requestedSplineHandles.HasValue ()) {
+                const GS::UniString handlesError = ApplySplineBezierHandles (elem.header.guid, *requestedSplineHandles);
+                if (!handlesError.IsEmpty ()) {
+                    ACAPI_DisposeElemMemoHdls (&clipMemo);
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, handlesError));
+                    continue;
+                }
+            }
+
             // The Element ID is a memo part of its own (elemInfoString), written separately
             // from the element change below so it never depends on the type specific mask.
             // It is written first, before anything else of the element is changed, so a
@@ -8724,10 +8815,13 @@ GS::ObjectState SetElementInfoStringsCommand::Execute (const GS::ObjectState& pa
             }
 
             const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
-            // Before Archicad 27 MigrationHelper.hpp calls APIDb_ChangeElementInfoStringID.
-            const GSErrCode err = ACAPI_Element_ChangeElementInfoString (&elemGuid, &infoString);
+            // ChangeElementId reads the ID back: Archicad answers NoError for some elements and
+            // keeps the old ID, e.g. for an Electrical Device in Archicad 30.
+            const GSErrCode err = ChangeElementId (elemGuid, infoString);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to change the info string of the element"));
+                executionResults (CreateFailedExecutionResult (err, err == APIERR_REFUSEDPAR
+                    ? "Archicad did not keep the new info string (Element ID) of the element"
+                    : "Failed to change the info string of the element"));
                 continue;
             }
 
@@ -11411,30 +11505,7 @@ GS::Optional<GS::UniString> GetCollisionsCommand::GetRawResponseSchema () const
             "collisions": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId1": {
-                            "$ref": "#/ElementId"
-                        },
-                        "elementId2": {
-                            "$ref": "#/ElementId"
-                        },
-                        "hasBodyCollision": {
-                            "type": "boolean",
-                            "description": "True when the bodies of the two elements collide."
-                        },
-                        "hasClearenceCollision": {
-                            "type": "boolean",
-                            "description": "True when Archicad reports a clearance collision: one element is in the free space required around the other. The name is spelled as in the Archicad API."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId1",
-                        "elementId2",
-                        "hasBodyCollision",
-                        "hasClearenceCollision"
-                    ]
+                    "$ref": "#/Collision"
                 }
             }
         },
@@ -11571,45 +11642,7 @@ GS::Optional<GS::UniString> MoveElementsCommand::GetInputParametersSchema () con
                 "type": "array",
                 "description": "The elements with move vector pairs.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "moveVector": {
-                            "type": "object",
-                            "description" : "Move vector of a 3D point.",
-                            "properties" : {
-                                "x": {
-                                    "type": "number",
-                                    "description" : "X value of the vector."
-                                },
-                                "y" : {
-                                    "type": "number",
-                                    "description" : "Y value of the vector."
-                                },
-                                "z" : {
-                                    "type": "number",
-                                    "description" : "Z value of the vector."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required" : [
-                                "x",
-                                "y",
-                                "z"
-                            ]
-                        },
-                        "copy": {
-                            "type": "boolean",
-                            "description" : "Optional parameter. If true, then a copy of the element will be moved. By default it's false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "moveVector"
-                    ]
+                    "$ref": "#/ElementsWithMoveVector"
                 }
             }
         },
@@ -12119,25 +12152,7 @@ GS::Optional<GS::UniString> ElevateElementsCommand::GetInputParametersSchema () 
                 "type": "array",
                 "description": "The elements with elevation offset pairs.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "elevation": {
-                            "type": "number",
-                            "description" : "The vertical offset in meters to move the element by, like Edit > Move > Elevate. A positive value moves the element up, a negative value moves it down. The home story of the element does not change."
-                        },
-                        "copy": {
-                            "type": "boolean",
-                            "description" : "Optional parameter. If true, then a copy of the element will be elevated. By default it's false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "elevation"
-                    ]
+                    "$ref": "#/ElementsWithElevation"
                 }
             }
         },
@@ -12198,38 +12213,7 @@ GS::Optional<GS::UniString> RotateElementsCommand::GetInputParametersSchema () c
                 "type": "array",
                 "description": "The elements with rotation settings.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "rotation": {
-                            "type": "object",
-                            "description": "Rotation parameters for an element.",
-                            "properties": {
-                                "beginPoint": {
-                                    "$ref": "#/Coordinate2D",
-                                    "description": "Starting point of the rotation arc."
-                                },
-                                "endPoint": {
-                                    "$ref": "#/Coordinate2D",
-                                    "description": "End point of the rotation arc."
-                                },
-                                "origin": {
-                                    "$ref": "#/Coordinate2D",
-                                    "description": "Center of rotation."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": ["beginPoint", "endPoint", "origin"]
-                        },
-                        "copy": {
-                            "type": "boolean",
-                            "description": "Optional parameter. If true, a copy of the element is rotated. By default it's false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId", "rotation"]
+                    "$ref": "#/ElementsWithRotation"
                 }
             }
         },
@@ -12361,19 +12345,7 @@ static const char* CopiesResponseSchema = R"({
             "type": "array",
             "description": "One item for each given element, in the same order.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elements": {
-                        "$ref": "#/Elements",
-                        "description": "The new elements made from this element, the first copy first. When the element is in a group and Suspend Groups is off, Archicad copies the whole group, and the copies of the other members are listed too."
-                    },
-                    "error": {
-                        "$ref": "#/Error",
-                        "description": "Why the element, or some of its copies, could not be made. The copies made before the error are still listed in elements."
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["elements"]
+                "$ref": "#/Copy"
             }
         }
     },
@@ -12607,18 +12579,7 @@ GS::Optional<GS::UniString> SplitElementsCommand::GetInputParametersSchema () co
                 "description": "The elements to split. Supported: straight walls (not polygonal, without Opening tool elements; each door and window stays on the part it lies in, and a line that crosses one is an error naming it), straight beams (not slanted or curved, one segment, without holes or openings), lines, slabs, meshes (without level lines or points), fills and polylines (one contour). Other types are reported with their type name."
             },
             "line": {
-                "type": "object",
-                "description": "The split line in project coordinates: the infinite line through begin and end, as the split line of Archicad's Split command.",
-                "properties": {
-                    "begin": {
-                        "$ref": "#/Coordinate2D"
-                    },
-                    "end": {
-                        "$ref": "#/Coordinate2D"
-                    }
-                },
-                "additionalProperties": false,
-                "required": ["begin", "end"]
+                "$ref": "#/Line"
             }
         },
         "additionalProperties": false,
@@ -14972,9 +14933,7 @@ GS::Optional<GS::UniString> AlignElementsCommand::GetInputParametersSchema () co
                 "description": "The elements to align: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text or Hotspot, in the current database."
             },
             "alignTo": {
-                "type": "string",
-                "enum": ["left", "right", "top", "bottom", "centerX", "centerY"],
-                "description": "The edge of the plan bounding boxes to align: left (smallest X), right (largest X), bottom (smallest Y), top (largest Y), centerX (the middle in X, so the elements line up on one vertical line) or centerY (the middle in Y, on one horizontal line)."
+                "$ref": "#/AlignTo"
             },
             "reference": {
                 "$ref": "#/ElementId",
@@ -15098,14 +15057,10 @@ GS::Optional<GS::UniString> DistributeElementsCommand::GetInputParametersSchema 
                 "description": "At least 3 elements to distribute: Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Zone, Object, Lamp, Stair, Railing, CurtainWall, Line, PolyLine, Arc, Circle, Spline, Hatch, Text or Hotspot, in the current database. Their order does not matter: they are distributed in the order of the middles of their plan bounding boxes along the direction."
             },
             "direction": {
-                "type": "string",
-                "enum": ["horizontal", "vertical"],
-                "description": "horizontal distributes the elements along X, vertical along Y. They are not moved in the other direction."
+                "$ref": "#/DistributionAxis"
             },
             "mode": {
-                "type": "string",
-                "enum": ["centers", "gaps"],
-                "description": "centers makes the distances between the middles of the plan bounding boxes equal, gaps makes the empty space between neighbouring bounding boxes equal (the gap is negative, so the boxes overlap, when the elements are wider together than the space between the two outermost elements)."
+                "$ref": "#/DistributionMode"
             }
         },
         "additionalProperties": false,
@@ -15352,39 +15307,7 @@ GS::Optional<GS::UniString> GetSnapPointsOfElementsCommand::GetRawResponseSchema
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "snapPoints": {
-                                    "type": "array",
-                                    "description": "The snap points (hotspots) of the element: the points Archicad snaps to and dimensions attach to, in world coordinates (meters, absolute Z). Empty when the element has none.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "coordinate": {
-                                                "$ref": "#/Coordinate3D"
-                                            },
-                                            "neigId": {
-                                                "type": "integer",
-                                                "description": "Which kind of point of the element the hotspot is, as the DevKit's API_NeigID enumerator value of its neig (for example the begin or end point of a Wall's reference line, or a vertex of a Slab's polygon)."
-                                            },
-                                            "inIndex": {
-                                                "type": "integer",
-                                                "description": "Subindex of the point within its kind (API_Neig inIndex), for example the vertex index in the element's polygon."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "coordinate",
-                                            "neigId",
-                                            "inIndex"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "snapPoints"
-                            ]
+                            "$ref": "#/SnapPointsOfElements"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -16358,49 +16281,7 @@ GS::Optional<GS::UniString> GetRoofPlanesCommand::GetRawResponseSchema () const
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "planes": {
-                                    "type": "array",
-                                    "description": "The single planes of the roof: the planes Archicad decomposes a multi-plane roof into, or the roof itself for a single-plane roof.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "partId": {
-                                                "type": "object",
-                                                "description": "Archicad's identifier of the plane within the multi-plane roof (API_ElemPartId). Missing for a single-plane roof.",
-                                                "properties": {
-                                                    "main": {
-                                                        "type": "number",
-                                                        "description": "The main part of Archicad's identifier of the plane (API_ElemPartId main)."
-                                                    },
-                                                    "sub": {
-                                                        "type": "number",
-                                                        "description": "The sub part of Archicad's identifier of the plane (API_ElemPartId sub)."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "main",
-                                                    "sub"
-                                                ]
-                                            },
-                                            "details": {
-                                                "$ref": "#/RoofDetails",
-                                                "description": "The plane as a single-plane roof: slope, pivot line, level and outline."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "details"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "planes"
-                            ]
+                            "$ref": "#/RoofPlanesOfElements"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -17409,14 +17290,12 @@ GS::Optional<GS::UniString> GetElementPreviewImageCommand::GetInputParametersSch
                 "$ref": "#/ElementId"
             },
             "imageType": {
-                "type": "string",
-                "description": "The type of the preview image. Default is 3D.",
-                "enum": ["2D", "Section", "3D"]
+                "$ref": "#/ImageType",
+                "description": "Default is 3D."
             },
             "format": {
-                "type": "string",
-                "description": "The image format. Default is png.",
-                "enum": ["png", "jpg"]
+                "$ref": "#/ViewImageFormat",
+                "description": "Default is png."
             },
             "width": {
                 "type": "integer",
@@ -17522,9 +17401,8 @@ GS::Optional<GS::UniString> GetRoomImageCommand::GetInputParametersSchema () con
                 "$ref": "#/ElementId"
             },
             "format": {
-                "type": "string",
-                "description": "The image format. Default is png.",
-                "enum": ["png", "jpg"]
+                "$ref": "#/ViewImageFormat",
+                "description": "Default is png."
             },
             "width": {
                 "type": "integer",

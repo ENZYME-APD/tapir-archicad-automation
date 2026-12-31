@@ -53,15 +53,17 @@ project before you rely on it.
 
 ## How it works
 
-- The room is the zone's outline, with its holes.
+- The room is the zone's outline, with its holes, minus what the walls, columns and curtain walls of
+  the zone's home story cover on the floor plan. So a column in a zone drawn by hand, or a zone drawn to
+  the middle of its walls, is measured right too.
 - An object's obstacle is the convex hull of what Archicad draws for it on the floor plan (its lines,
   arcs, fills and pictures; texts are left out), the same outline as in Wall Clearance. An object
   counts when it overlaps the zone and stands on the zone's home story.
 - A door's swing is drawn from its wall: a quarter circle with the door's width as its radius, from
   the wall face on the room's side. The model does not tell reliably on which jamb a door is hinged,
   so both quarter circles count, which covers either hinge.
-- The free area is the zone minus the obstacles and the swings; the largest circle in it is found with
-  [shapely](https://shapely.readthedocs.io/)'s `maximum_inscribed_circle`, to 1 mm. When the free
+- The free area is the room minus the obstacles and the swings; the largest circle in it is found with
+  [shapely](https://shapely.readthedocs.io/)'s `maximum_inscribed_circle`, to half a millimetre. When the free
   area falls into several parts, the largest circle of all of them counts.
 
 ## What it changes
@@ -76,8 +78,8 @@ own: anything else of those types on that layer inside the rooms is deleted too.
 
 ## Limits
 
-- Objects are the obstacles; walls and columns are not, as the zone's outline already leaves them
-  out. Furniture modelled as morphs, slabs or other elements is not counted.
+- Furniture modelled as morphs, slabs or other elements is not counted, nor is a column or wall whose
+  home story is another one than the zone's.
 - An object whose 2D symbol draws more than the object itself (a clear floor space, a turning circle,
   a door swing of a cabinet) blocks all of it: turn that part of the symbol off, or leave the object
   out with the layer or classification setting.

@@ -124,6 +124,7 @@
       "id": "reload the libraries, so the new part can be placed",
       "command": "ReloadLibraries",
       "creates": false,
+      "timeout": 180,
       "params": {},
       "expect": [ { "path": "success", "eq": true, "name": "libraries reloaded" } ],
       "stopOnFail": true
@@ -255,6 +256,24 @@
         { "expr": "${widthAfter}", "approx": 1.0, "name": "A is still 1.0" },
         { "expr": "${heightAfter}", "approx": 1.2, "name": "B is still 1.2" }
       ]
+    },
+    {
+      "id": "delete the own window and the default window",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } }, { "elementId": { "guid": "${defaultWindow}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "own window deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "default window deleted" }
+      ]
+    },
+    {
+      "id": "delete the own part's folder from the embedded library (this reloads the libraries, which may take longer than the 60 s a teardown step gets, #4640)",
+      "command": "DeleteEmbeddedLibraryItems",
+      "creates": false,
+      "timeout": 180,
+      "params": { "embeddedLibraryItems": [ { "path": "TapirCheckFillWindow4218" } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "folder deleted" } ]
     }
   ],
   "teardown": [

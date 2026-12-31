@@ -259,7 +259,15 @@
                         data-maintainer-since="Maintainer since {month}."
                         data-github="GitHub profile"
                         data-pulls="Their pull requests"
-                        data-i18n-attrs="data-role-maintainer data-role-contributor data-role-member data-role-maintainer-title data-role-contributor-title data-role-member-title data-maintainer-since data-commit data-commits data-report data-reports data-test data-tests data-since data-releases-one data-releases-many data-built-commands-one data-built-commands-many data-built-commands-plain-one data-built-commands-plain-many data-asked-commands-one data-asked-commands-many data-asked-commands-plain-one data-asked-commands-plain-many data-built-components-one data-built-components-many data-asked-components-one data-asked-components-many data-scripts-one data-scripts-many data-more-one data-more-many data-tested-one data-tested-many data-reported-one data-reported-many data-merged-one data-merged-many data-largest data-assisted data-highlight data-work data-github data-pulls"></ol>
+                        data-sponsor="Support on GitHub Sponsors"
+                        data-i18n-attrs="data-role-maintainer data-role-contributor data-role-member data-role-maintainer-title data-role-contributor-title data-role-member-title data-maintainer-since data-commit data-commits data-report data-reports data-test data-tests data-since data-releases-one data-releases-many data-built-commands-one data-built-commands-many data-built-commands-plain-one data-built-commands-plain-many data-asked-commands-one data-asked-commands-many data-asked-commands-plain-one data-asked-commands-plain-many data-built-components-one data-built-components-many data-asked-components-one data-asked-components-many data-scripts-one data-scripts-many data-more-one data-more-many data-tested-one data-tested-many data-reported-one data-reported-many data-merged-one data-merged-many data-largest data-assisted data-highlight data-work data-github data-pulls data-sponsor"></ol>
+                </div>
+                <!-- Read from sponsors.json (tools/generate_sponsors.py): the contributors and script authors who
+                     have a public GitHub Sponsors page; hidden while nobody has one or it was not read. -->
+                <div class="contributors" id="support-people" hidden>
+                    <h3 data-i18n>Support the people behind Tapir</h3>
+                    <p class="contributors-note" data-i18n>Tapir is free and open source. These contributors and script authors take support on GitHub Sponsors: it goes to them directly, not to the project.</p>
+                    <ul class="profile-names"></ul>
                 </div>
             </section>
         </div>

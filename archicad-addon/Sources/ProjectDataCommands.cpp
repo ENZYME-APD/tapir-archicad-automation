@@ -874,26 +874,7 @@ GS::Optional<GS::UniString> GetModulDataCommand::GetRawResponseSchema () const
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "name": {
-                                    "type": "string",
-                                    "description": "The name of the module data."
-                                },
-                                "dataVersion": {
-                                    "type": "integer",
-                                    "description": "The version number stored with the data."
-                                },
-                                "content": {
-                                    "type": "string",
-                                    "description": "The content of the module data. Left out when includeContent is false."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "name",
-                                "dataVersion"
-                            ]
+                            "$ref": "#/ModulData"
                         },
                         {
                             "$ref": "#/ErrorItem"

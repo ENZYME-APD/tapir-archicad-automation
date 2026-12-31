@@ -9,6 +9,12 @@
     "entry": "VisibilityGraphAnalysis.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Draw isovist failed in every room and now draws. The analysis was wrong in some plans, so run it again there: it saw through windows and closed doors where the zones meet inside the wall, took curved walls and curved zone edges as straight and round columns and objects as too small, and let a curtain wall lower than the eye block the view. Some fills of the colour map were missing. It needs about a sixth of the memory. When old fills on the layer cannot be deleted, the window says so."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

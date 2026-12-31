@@ -17,7 +17,8 @@ Each script is a marketplace/<slug>/ folder of the checked-out commit (see marke
     in listing.json, so the page reads the README, screenshots and code at it; url: the entry file
     on jsDelivr's CDN at that commit (cdn.jsdelivr.net/gh/<repo>@<commit>/...), where the add-on's
     Script Manager downloads it, so jsDelivr's public per-file statistics count the installs
-    (tools/generate_script_downloads.py adds them as each script's "downloads"); sha256: the SHA-256 of the entry file there, which
+    (tools/generate_script_downloads.py adds them as each script's "downloads", and
+    tools/generate_sponsors.py "sponsors": true to an author with a GitHub Sponsors page); sha256: the SHA-256 of the entry file there, which
     the page checks before it shows the code. A version that was never the newest in a commit (it
     was added below a newer one) gets no commit, url or sha256; date: the day (UTC, YYYY-MM-DD) of the
     oldest commit at which that version was the newest, so when it came out, not when its README last

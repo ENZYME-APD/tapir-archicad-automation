@@ -36,12 +36,9 @@ CONFIRM_LIST_LENGTH = 25
 
 
 def _name_variants(name: str) -> set[str]:
-    """ A library part name as it is, in lowercase, and without its file extension. """
+    """ A library part name in lowercase, as it is and without its file extension ("Table 1.5" has none). """
     name = name.strip().lower()
-    variants = {name}
-    if "." in name:
-        variants.add(name.rsplit(".", 1)[0])
-    return variants
+    return {name, name.removesuffix(".gsm")}
 
 
 class MissingLibraryParts:
@@ -132,8 +129,13 @@ class MissingLibraryParts:
             loaded_names.discard("")
 
             self.window.set_status("Reading the elements...")
-            elements = get_elements(scope, ELEMENT_TYPES)
+            # the filter of the current story goes by what the floor plan shows, not by the home story, so read all
+            elements = get_elements("project" if scope == "story" else scope, ELEMENT_TYPES)
             details = get_details_of_elements(elements, ["id", "type", "floorIndex", "details"])
+            if scope == "story":
+                current = run_tapir("GetStories").get("actStory")
+                kept = [i for i, d in enumerate(details) if d.get("floorIndex") == current]
+                elements, details = [elements[i] for i in kept], [details[i] for i in kept]
 
             self.missing = []
             # GetMissingLibPartNames is only in newer Add-Ons; without it the name in the details is used.

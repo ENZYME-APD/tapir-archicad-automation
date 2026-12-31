@@ -476,6 +476,7 @@
     ]
    },
    "grasshopperComponents": [
+    "ArchicadOptionsValueList",
     "GetClassificationSystemsComponent"
    ],
    "example": {
@@ -718,7 +719,7 @@
    "name": "UpdateClassificationItems",
    "group": "Classification Commands",
    "version": "1.6.0",
-   "description": "Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so the elements classified with them. Items cannot be moved to another parent.",
+   "description": "Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so the elements classified with them. MoveClassificationItems moves items to another place or parent.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -874,6 +875,83 @@
    "docsUrl": "https://archicad-api.com/archicad-addon/#ImportClassificationsXml"
   },
   {
+   "name": "MoveClassificationItems",
+   "group": "Classification Commands",
+   "version": "3.2.0",
+   "description": "Moves Classification Items within their Classification System: right before or after another item, or to the first or last place in a parent item or on the top level. The items below a moved item go with it. Items keep their guid, id, name and description, and the elements classified with them stay classified. Archicad has no call that moves an item, so the whole system is written again in the new order by an import; it is read back, and if anything but the order is different the whole call is taken back and nothing is moved.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "classificationItemsToMove": {
+      "type": "array",
+      "description": "The items to move, one after the other. An item moves with the items below it, and only within its classification system.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "classificationItemId": {
+         "$ref": "#/ClassificationItemId",
+         "description": "The item to move."
+        },
+        "parentClassificationItemId": {
+         "$ref": "#/ClassificationItemId",
+         "description": "Optional. The new parent of the item. Give at most one of parentClassificationItemId, topLevel, previousClassificationItemId and nextClassificationItemId; without any the item stays in its parent."
+        },
+        "topLevel": {
+         "type": "boolean",
+         "description": "Optional, false by default. true moves the item to the top level of its classification system."
+        },
+        "previousClassificationItemId": {
+         "$ref": "#/ClassificationItemId",
+         "description": "Optional. The item is placed right after this item, in the same parent."
+        },
+        "nextClassificationItemId": {
+         "$ref": "#/ClassificationItemId",
+         "description": "Optional. The item is placed right before this item, in the same parent."
+        },
+        "position": {
+         "type": "string",
+         "description": "Optional, last by default. The place among the children of the parent, or on the top level. Cannot be combined with previousClassificationItemId or nextClassificationItemId.",
+         "enum": [
+          "first",
+          "last"
+         ]
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "classificationItemId"
+       ]
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "classificationItemsToMove"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Classification/MoveClassificationItems.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Classification/MoveClassificationItems.py",
+    "description": "Creates a temporary classification system with three items and moves the last one below the first with MoveClassificationItems. The items keep their guid, so the elements classified with them stay classified. The script deletes the temporary system at the end.",
+    "code": "\"\"\"Creates a temporary classification system with three items and moves the last one below the first with MoveClassificationItems.\n\nThe items keep their guid, so the elements classified with them stay classified. The script deletes the temporary\nsystem at the end.\n\"\"\"\nimport aclib\n\nsystemId = aclib.RunTapirCommand ('CreateClassificationSystems', {\n    'classificationSystemsWithItems': [{\n        'classificationSystem': {'name': 'Tapir Example System', 'description': '', 'source': '', 'version': '1.0', 'date': '2026-01-01'},\n        'classificationItems': []\n    }]\n})['classificationSystemIds'][0]\nif 'error' in systemId:\n    raise SystemExit ('Could not create the classification system: ' + systemId['error']['message'])\nwalls, floors, externalWalls = aclib.RunTapirCommand ('CreateClassificationItems', {\n    'newClassificationItems': [{\n        'classificationSystemId': systemId['classificationSystemId'],\n        'classificationItemDetails': {'id': itemId, 'name': name, 'description': ''}\n    } for itemId, name in (('10', 'Walls'), ('20', 'Floors'), ('10.1', 'External walls'))]\n})['classificationItemIds']\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveClassificationItems', {\n    'classificationItemsToMove': [\n        {'classificationItemId': externalWalls['classificationItemId'], 'parentClassificationItemId': walls['classificationItemId']},\n        {'classificationItemId': floors['classificationItemId'], 'nextClassificationItemId': walls['classificationItemId']}\n    ]\n}))\n\naclib.RunTapirCommand ('DeleteClassificationSystems', {'classificationSystemIds': [systemId]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveClassificationItems"
+  },
+  {
    "name": "GetClassificationItemVisibility",
    "group": "Classification Commands",
    "version": "1.8.0",
@@ -888,41 +966,13 @@
        "type": "object",
        "oneOf": [
         {
-         "type": "object",
-         "properties": {
-          "elementId": {
-           "$ref": "#/ElementId"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elementId"
-         ]
+         "$ref": "#/ElementIdArrayItem"
         },
         {
-         "type": "object",
-         "properties": {
-          "elementType": {
-           "$ref": "#/ElementType",
-           "description": "The tool default of this element type is checked."
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elementType"
-         ]
+         "$ref": "#/ClassificationVisibilityToolDefault"
         },
         {
-         "type": "object",
-         "properties": {
-          "attributeId": {
-           "$ref": "#/AttributeId"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "attributeId"
-         ]
+         "$ref": "#/AttributeIdArrayItem"
         }
        ]
       },
@@ -1407,6 +1457,19 @@
     "classificationSystemId"
    ]
   },
+  "ClassificationVisibilityToolDefault": {
+   "type": "object",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType",
+     "description": "The tool default of this element type is checked."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType"
+   ]
+  },
   "ClassificationSystemId": {
    "type": "object",
    "description": "The identifier of a classification system.",
@@ -1837,6 +1900,7 @@
    ]
   },
   "ElementClassificationItemArray": {
+   "type": "object",
    "description": "A wrapper containing a list of element classification identifiers or errors.",
    "properties": {
     "classificationIds": {

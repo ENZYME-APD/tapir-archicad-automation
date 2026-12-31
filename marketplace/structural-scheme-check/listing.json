@@ -9,6 +9,12 @@
     "entry": "StructuralSchemeCheck.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Curved walls are measured along their arc: before, they were taken as a straight, very thick wall, so their weight, stiffness, the centre of rigidity and the areas they carry were wrong. Slabs and zones with curved edges have their real area (a round slab counted only the square inside it). A slab whose reference plane is not its top is carried only by columns that end within 0.5 m of its underside, as described. Draw says when items of the earlier drawing could not be deleted."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

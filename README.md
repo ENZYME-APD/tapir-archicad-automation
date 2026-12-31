@@ -130,6 +130,7 @@ The Add-On adds a **Tapir** menu to Archicad; open the palette with **Tapir > Ta
 - The palette lists the scripts of [builtin-scripts/](builtin-scripts/), which it reads from this repository on GitHub when Archicad starts, the scripts of the GitHub repositories and folders named in its configuration file (`Documents/Tapir/config.json`), and the scripts you add with its *Add* button.
 - Choose a script and run it. Python scripts run with [uv](https://docs.astral.sh/uv/), which takes care of Python and of the packages the script needs; if uv is missing, the palette offers to install it. The script is told the port of the Archicad it was started from, so it works on that Archicad, and its output is shown in the palette. A running script can be stopped.
 - Up to six scripts go on the menu commands *Tapir > Run Script Shortcut 1* to *6*, which you can give keyboard shortcuts in Archicad's Work Environment. Pick a number in the boxes *1* to *6* of a script's details in the Script Manager; *Tapir > Manage Script Shortcuts...* opens it on *Installed* with the scripts that have one first, and its *Shortcut* column shows which script is on which slot.
+- Tapir can arrange the toolbars along the top again when Archicad's window changes width, so they fill the rows in your order instead of piling up at the left (Archicad 30 and later on Windows). Floating toolbars stay where they are. It is off until you tick *Fit Toolbars to the Window* in the three dots of the Tapir palette (`toolbarsFitWindow` in `Documents/Tapir/config.json`).
 
 ### Update the Add-On
 
@@ -221,6 +222,12 @@ the code, and [CONTRIBUTING.md](CONTRIBUTING.md) has how to build it, how to run
 build on your Archicad is a contribution on its own — the
 [community test runner](tools/community-test-runner/) does the work. Please report security problems
 privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
+
+### Support the people behind Tapir
+
+Tapir is free. Some of its maintainers, contributors and script authors take support on GitHub Sponsors:
+the [Community page](https://archicad-api.com/community/#support-people) lists them, and their scripts link to
+their page on the website and in the Script Manager. It goes to them directly, not to the project.
 
 ## Code signing policy
 

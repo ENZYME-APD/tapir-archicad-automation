@@ -10,8 +10,8 @@ switch them to a loaded library part.
 1. Run the script. It reads the loaded library parts and the elements, and lists each missing
    library part with its type, the stories it is on and the number of elements. Open a row to
    see its stories, and a story to see its elements by Element ID.
-2. Under *Elements*, choose *Selection*, *Current story* or *Whole project*; the list is read
-   again.
+2. Under *Elements*, choose *Selection*, *Current story* (the elements whose home story it is) or
+   *Whole project*; the list is read again.
 3. Select rows and press *Select in Archicad* (or double-click a row) to select their elements.
    With no row selected, every listed element is selected.
 4. To replace a missing library part, select its rows (elements of one type), find a loaded

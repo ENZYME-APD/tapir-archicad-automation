@@ -68,6 +68,7 @@
     'Script': 'Script',
     'Effect': 'Effet',
     'Author': 'Auteur',
+    'Support on GitHub Sponsors': 'Soutenir sur GitHub Sponsors',
     'Changes the model': 'Modifie le modèle',
     'In the palette:': 'Dans la palette :',
     'How to run it': 'Comment le lancer',

@@ -13,13 +13,14 @@ namespace JSON { class ObjectValue; }
 // adds and removes localFolders and repositories with it.
 bool UpdateConfigFile (const std::function<void (JSON::ObjectValue&)>& change);
 
-// The "Share a script" dialog: shows the whole file that will be sent, asks for a sentence, the name to credit and
-// the MIT licence, and sends it to the project's share service. While the service does not answer, it opens the
-// website's share page instead and stores nothing.
+// The "Share a script" dialog: shows the whole file that will be sent, asks only, and optionally, for the name it is
+// credited under (a name, or @ and a GitHub username; empty shares it anonymously), says that the file is posted as it is in
+// a public GitHub issue before it is adapted, and sends it to the project's share service once the person confirmed
+// that it holds nothing confidential and may be published under the MIT licence. While the service does not answer, it opens the website's
+// share page instead and stores nothing.
 class ShareDialog : public DG::ModalDialog,
     public DG::ButtonItemObserver,
-    public DG::CheckItemObserver,
-    public DG::TextEditBaseObserver
+    public DG::CheckItemObserver
 {
 public:
     // Opens the dialog for the given script. Shows an alert instead when the file cannot be shared (unreadable,
@@ -35,7 +36,6 @@ private:
 
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
-    virtual void TextEditChanged (const DG::TextEditChangeEvent& ev) override;
 
     void UpdateShareButton ();
     void Share ();
@@ -46,13 +46,11 @@ private:
 
     DG::Button        shareButton;
     DG::Button        cancelButton;
-    DG::TextEdit      summaryEdit;
     DG::TextEdit      creditNameEdit;
-    DG::TextEdit      emailEdit;
-    DG::CheckBox      licenceCheck;
     DG::LeftText      statusText;
     DG::Button        openIssueButton;
     DG::Button        yourSharesButton;
+    DG::CheckBox      confidentialCheck;
     DG::MultiLineEdit contentEdit;
 
     GS::UniString     issueUrl;

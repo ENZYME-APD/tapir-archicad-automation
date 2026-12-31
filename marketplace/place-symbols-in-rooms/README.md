@@ -38,7 +38,11 @@ their layer and the changed parameters. *Preview* only highlights the zones. It 
 ## Limits
 
 - Only Objects and Lamps can be placed.
-- The zone's polygon is its boundary. Curved edges get no elements along them.
+- The zone's polygon is its boundary. Curved edges get no elements along them; a grid follows them.
+- A zone too narrow for the margin gets one element in its middle in a grid, closer to the walls
+  than the margin; the list says so.
+- Run it with the floor plan or the 3D window in front. With a worksheet, a section or a layout in
+  front Archicad does not list the project's zones, and the script says so.
 - Distances are in metres, whatever the project's units.
 - Works in Archicad 25 to 30 with Tapir 1.8.1 or later, which reads the parameters of a library
   part before it is placed. The distance from doors needs Archicad 26 or later; in Archicad 25

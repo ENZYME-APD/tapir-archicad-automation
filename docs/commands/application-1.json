@@ -1262,7 +1262,7 @@
         },
         "opensDialog": {
          "type": "boolean",
-         "description": "The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
+         "description": "The command opens a dialog: its menu text ends with an ellipsis, or it is one of Archicad's own commands that open one without, Edit > Element Settings > Tool Settings ('Wall Selection Settings' while a wall is selected), Edit > Check for inverted elements (an alert with its result), Document > Layout Book > New Master Layout and File > Info > Project Preview & Architect Credits in BIMx. An add-on's command without an ellipsis may open one too. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
         }
        },
        "additionalProperties": false,
@@ -1295,7 +1295,7 @@
    "name": "ExecuteAppCommand",
    "group": "Application Commands",
    "version": "3.0.0",
-   "description": "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.",
+   "description": "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or that opens a dialog (its menu text ends with an ellipsis, or it is Tool Settings, e.g. 'Wall Selection Settings', Check for inverted elements, New Master Layout or Project Preview & Architect Credits in BIMx), is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2212,32 +2212,35 @@
     "Unknown"
    ]
   },
+  "WindowByNavigatorItem": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId"
+    },
+    "windowType": {
+     "$ref": "#/WindowType",
+     "description": "Ignored when navigatorItemId is given."
+    },
+    "databaseId": {
+     "$ref": "#/DatabaseId",
+     "description": "Ignored when navigatorItemId is given."
+    },
+    "storyIndex": {
+     "type": "integer",
+     "description": "Ignored when navigatorItemId is given."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId"
+   ]
+  },
   "NavigatorItemIdOrDatabaseIdAndWindowType": {
    "description": "Identifies the window to change to. Either a navigatorItemId (the navigator item's saved view settings are applied; a windowType, databaseId or storyIndex given with it is ignored), or a windowType optionally narrowed to a specific databaseId, or a databaseId on its own (its window type is resolved automatically).",
    "anyOf": [
     {
-     "type": "object",
-     "properties": {
-      "navigatorItemId": {
-       "$ref": "#/NavigatorItemId"
-      },
-      "windowType": {
-       "$ref": "#/WindowType",
-       "description": "Ignored when navigatorItemId is given."
-      },
-      "databaseId": {
-       "$ref": "#/DatabaseId",
-       "description": "Ignored when navigatorItemId is given."
-      },
-      "storyIndex": {
-       "type": "integer",
-       "description": "Ignored when navigatorItemId is given."
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "navigatorItemId"
-     ]
+     "$ref": "#/WindowByNavigatorItem"
     },
     {
      "$ref": "#/DatabaseIdAndWindowType"
