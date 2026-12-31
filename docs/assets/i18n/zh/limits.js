@@ -205,6 +205,10 @@
         '设置尺寸标注文字的图层、默认文字、引线点或三维位置，或其测量值',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         '尺寸标注的文字位于尺寸标注的图层上：将尺寸标注移到另一个图层（SetDetailsOfElements 的 layerIndex）。用尺寸标注命令写入测量点自己的文字，在 Archicad 有引线的地方（线性和角度标注）写入引线。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名这些字段的错误，尺寸标注保持原样。',
+    'Hide the arrowhead of the leader line of a dimension text or a label in Archicad 29':
+        '在 Archicad 29 中隐藏尺寸标注文字或标签的引线箭头',
+    'Switch the arrowhead off in the settings dialog in Archicad, or make it small with <code>arrowSize</code> of <a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> or <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. Both fail an item that gives <code>arrowVisible</code> <code>false</code> and Archicad does not keep it, naming it.':
+        '在 Archicad 的设置对话框中关闭箭头，或用 <a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> 或 <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> 的 <code>arrowSize</code> 将其缩小。如果 Archicad 未保留 <code>arrowVisible</code> <code>false</code>，两者都会使该项失败并指出它。',
     'Set the GDL parameters of a railing\'s posts, for example after changing their library part':
         '设置栏杆立柱的 GDL 参数，例如在更换其库部件之后',
     'Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.':
