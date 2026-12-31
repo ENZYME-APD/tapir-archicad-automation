@@ -13,17 +13,29 @@
     {
      "text": "CreateWallThicknessDimensions takes an optional measure, Core (as before) or Total, so a composite wall's dimension can show the whole wall's thickness instead of only its core.",
      "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements returns a column's anchorPosition, the point to send back to ModifyColumns or CreateColumns without moving the column.",
+     "highlight": false
+    },
+    {
+     "text": "CreateAngleDimensions and ModifyAngleDimensions place the leader line of an angle dimension's text with leaderLine.",
+     "highlight": false
     }
    ],
    "count": 0
   }
  ],
  "fixes": [
+  "CreateSections and CreateElevations keep the name and ID you give also after the settings of a placed section or elevation were picked up, instead of refusing to create it.",
   "CreateWindows and CreateDoors with a favoriteName give the window or door the favorite's marker also where the Window or Door tool is set to No Marker, as in the German template.",
   "GetDetailsOfElements reports a window placed with the Window tool as Generic, not as a Corner Window, also for the German library's default window.",
   "CopyLibraryParts no longer makes Archicad ask to save a project when library parts are only copied out of it into another folder.",
   "RebuildCurrentDatabase now rebuilds the current view in Archicad 25 and 26 too, instead of answering that it needs Archicad 27.",
-  "SetLibraryPartScripts, SetLibraryPartParameters and the other commands that change a part of the embedded library now keep the change when the project is saved and opened again."
+  "SetLibraryPartScripts, SetLibraryPartParameters and the other commands that change a part of the embedded library now keep the change when the project is saved and opened again.",
+  "ChangeDrawingLink keeps the position, crop and anchor point of the drawing it relinks, and setting anchorPoint on a cropped drawing works.",
+  "RebuildMEPRoutingElements no longer deletes a take-off on the route in Archicad 28; it refuses the route, as in later versions.",
+  "SaveCurrentWindowAsImage saves the 3D window in the size you ask for also on a Windows screen scaled to 150%."
  ],
  "newScripts": [],
  "newCommands": []
