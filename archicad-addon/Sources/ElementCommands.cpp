@@ -17408,7 +17408,7 @@ GS::Optional<GS::UniString> GetRoomImageCommand::GetInputParametersSchema () con
             },
             "scale": {
                 "type": "number",
-                "description": "Scale of the view (e.g. 0.005 for 1:200). Default is 0.005."
+                "description": "Scale of the view (e.g. 0.005 for 1:200). Default is 0.005. How much of the plan an image of a given size covers depends on the scaling of the screen: 256 pixels at 1:200 are about 13.5 m on a screen at 100% and 9 m at 150%, so a large zone can fill the whole image; give a smaller scale to show it all."
             },
             "backgroundColor": {
                 "$ref": "#/ColorRGB",

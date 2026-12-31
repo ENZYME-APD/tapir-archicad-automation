@@ -110,12 +110,13 @@
     },
     {
       "id": "the refused camera is not left in the path: camera 2 is still the last one",
-      "command": "GetElementFields",
+      "command": "GetCameras",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${cam2}" } } ], "fields": [ "perspCam.nextCam", "perspCam.persp.isTwoPointPersp" ] },
+      "params": { "cameraSets": [ { "cameraSetElementId": { "guid": "${set}" } } ] },
       "expect": [
-        { "path": "elementFields[0].fields.perspCam.nextCam", "eq": "00000000-0000-0000-0000-000000000000", "name": "camera 2 has no next camera" },
-        { "path": "elementFields[0].fields.perspCam.persp.isTwoPointPersp", "eq": false, "name": "camera 2 is not two-point" }
+        { "path": "cameraSets[0].cameras", "len": 2, "name": "camera 2 has no next camera" },
+        { "path": "cameraSets[0].cameras[1].cameraElementId.guid", "eq": "${cam2}", "name": "camera 2 is the last one of the path" },
+        { "path": "cameraSets[0].cameras[1].perspective.isTwoPointPersp", "eq": false, "name": "camera 2 is not two-point" }
       ]
     },
     {
