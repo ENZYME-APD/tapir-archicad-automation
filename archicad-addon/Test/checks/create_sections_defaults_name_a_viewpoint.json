@@ -1,6 +1,6 @@
 {
   "title": "CreateSections and CreateElevations keep the given name, ID and depth when the tool defaults still name the viewpoint of a placed section or elevation (#3249)",
-  "minTapir": "3.1.1",
+  "minTapir": "3.2.1",
   "minArchicad": "29",
   "steps": [
     {
