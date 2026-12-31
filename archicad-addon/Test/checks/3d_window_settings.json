@@ -42,6 +42,12 @@
       "params": { "hSize": 720, "vSize": 540 }
     },
     {
+      "id": "the starting size again",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": "${h0}", "vSize": "${v0}" }
+    },
+    {
       "id": "zoom scale and displacement",
       "command": "Set3DWindowSettings",
       "creates": false,
