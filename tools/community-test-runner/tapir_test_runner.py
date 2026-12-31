@@ -281,6 +281,39 @@ def substitute(value: Any, variables: dict) -> Any:
 _ARITH = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 
 
+def error_messages(value: Any) -> list[str]:
+    """Every error message in an answer, in order: {"error": {"code": ..., "message": ...}} at any depth."""
+    if isinstance(value, list):
+        return [m for item in value for m in error_messages(item)]
+    if not isinstance(value, dict):
+        return []
+    error = value.get("error")
+    own = [str(error["message"])] if isinstance(error, dict) and error.get("message") else []
+    return own + [m for key, item in value.items() if key != "error" for m in error_messages(item)]
+
+
+REASON_LENGTH = 700  # of one reason in a row, so a long answer leaves room for the other failures
+
+
+def refusal(answer: dict, path: str = "") -> str:
+    """Why the command says it failed, for a row that did not pass: the error message of the item the path
+    reads (executionResults[1].success -> that of executionResults[1]), else every one in the answer. A row
+    that only says "false (want == true)" gives nobody a way to fix it."""
+    found: list[str] = []
+    parts = re.findall(r"[^.\[\]]+|\[(?:\d+|\*)\]", path)
+    for end in range(len(parts), 0, -1):
+        try:
+            item = resolve(answer, "".join(p if p.startswith("[") else "." + p for p in parts[:end]).lstrip("."))
+        except KeyError:
+            continue
+        found = error_messages(item)
+        if found or parts[end - 1].startswith("["):
+            break  # an item of a list without an error: those of the other items say nothing about it
+    else:
+        found = error_messages(answer)
+    return "; ".join(dict.fromkeys(found))[:REASON_LENGTH]
+
+
 def evaluate(expression: str, variables: dict) -> float:
     """Arithmetic over numbers and ${variables} only: + - * / and parentheses, nothing else, and
     count(${name}), the number of items of a list an earlier step saved (a `[*]` path)."""
@@ -405,14 +438,27 @@ class CheckRun:
             return False
         if step.get("creates", True):
             self.created.extend(created_guids(answer))
+        told: set[str] = set()  # each reason once per step, however many rows it fails
+
+        def why(path: str, detail: str) -> str:
+            reason = refusal(answer, path)
+            if not reason or reason in told or json.dumps(reason)[1:-1][:100] in detail:
+                return detail
+            told.add(reason)
+            return f"{detail}. {step['command']} answered: {reason}"
+
         for name, path in step.get("save", {}).items():
             try:
                 self.variables[name] = resolve(answer, path)
             except KeyError:
-                self._row(label, f"save {name}", False, f"{path} not in answer: {json.dumps(answer)[:200]}")
+                reason = refusal(answer, path)
+                self._row(label, f"save {name}", False, f"{path} not in answer: " +
+                          (f"{step['command']} answered: {reason}" if reason else json.dumps(answer)[:200]))
                 return False
         for rule in step.get("expect", []):
             ok, what, detail = self._judge(rule, answer)
+            if not ok:
+                detail = why(rule.get("path", ""), detail)
             self._row(label, rule.get("name", what), ok, detail)
             if not ok and step.get("stopOnFail"):
                 return False
@@ -427,7 +473,9 @@ class CheckRun:
             else:
                 detail = " | ".join(f"case {i}: " + next(f"{w} {d}" for ok, w, d in case if not ok)
                                     for i, case in enumerate(judged, 1) if case)
-            self._row(label, either.get("name", "one of the cases"), passed is not None, detail[:400])
+            detail = detail[:400]
+            self._row(label, either.get("name", "one of the cases"), passed is not None,
+                      detail if passed is not None else why("", detail))
             if passed is None and step.get("stopOnFail"):
                 return False
         return True
@@ -456,7 +504,8 @@ class CheckRun:
             ok, expectation = compare(actual, substitute_expectation(rule, self.variables))
         except KeyError as exc:
             return False, what, f"unknown variable {exc} in the expectation"
-        return ok, what, f"{json.dumps(actual)[:120]} (want {expectation})"
+        # A failing row shows enough of a message to read what it says; an image in base64 is cut.
+        return ok, what, f"{json.dumps(actual)[:120 if ok else REASON_LENGTH]} (want {str(expectation)[:REASON_LENGTH]})"
 
     def _cleanup(self) -> None:
         # One call per element: in a batch, a guid that is already gone can roll back the whole delete (#749).
@@ -1988,6 +2037,7 @@ RELATED_ARTIFACT = "Tapir related checks"  # the build check's list of the check
 DEVKIT_BRANCH = "claude/devkit-"  # archicad_devkit_update.yml's pull requests: a new Archicad version
 CHECK_NAME = re.compile(r"[\w.-]+\.json")
 BLOCKER_LABEL = "test-blocker"    # an issue a failed test waits for (claude_pr_review.yml)
+MAIN_BUILD_EVENTS = ("push", "workflow_dispatch")  # the events whose runs on main build main itself (main_build)
 BASELINE_LABEL = "test-baseline"  # the issue that holds the results of main itself (test_baseline)
 
 
@@ -2418,10 +2468,15 @@ class GitHub:
 
     def main_build(self, ac_version: str) -> dict | None:
         """The newest successful build check run of main that made this Archicad's add-on for this system
-        (a push that changed no code skips the build and makes none)."""
-        runs = self._request(f"actions/workflows/{BUILD_WORKFLOW}/runs?branch=main&event=push&status=success&per_page=20")
-        for run in runs["workflow_runs"]:
-            if run.get("name") == BUILD_CHECK and run["repository"]["full_name"] == self.repo \
+        (a push that changed no code skips the build and makes none). Not only a push builds main: when no
+        Apple-silicon runner is free, a dispatched run on Intel replaces it (mac_fallback in the build check),
+        and a person can dispatch one. From 28 to 31 Dec 2026 every green build of main was such a run, and
+        with pushes alone testers got no new build for three days. A pull request from a fork whose branch is
+        called main is listed for branch=main too, so its event is left out."""
+        runs = self._request(f"actions/workflows/{BUILD_WORKFLOW}/runs?branch=main&status=success&per_page=100")
+        for run in sorted(runs["workflow_runs"], key=lambda run: str(run.get("created_at")), reverse=True):
+            if run.get("event") in MAIN_BUILD_EVENTS and run.get("name") == BUILD_CHECK \
+                    and run["repository"]["full_name"] == self.repo \
                     and str(ac_version) in self.artifact_versions(run["id"]):
                 return run
         return None

@@ -107,11 +107,24 @@ class GitHubTest(unittest.TestCase):
     def test_mains_build_is_the_newest_that_made_this_version(self):
         gh = r.GitHub("o/r", "t")
         runs = {"workflow_runs": [
-            {"id": 3, "name": r.BUILD_CHECK, "repository": {"full_name": "o/r"}, "head_sha": "c" * 40},
-            {"id": 2, "name": r.BUILD_CHECK, "repository": {"full_name": "o/r"}, "head_sha": "b" * 40}]}
+            {"id": 3, "event": "push", "created_at": "2026-12-03", "name": r.BUILD_CHECK, "repository": {"full_name": "o/r"}, "head_sha": "c" * 40},
+            {"id": 2, "event": "push", "created_at": "2026-12-02", "name": r.BUILD_CHECK, "repository": {"full_name": "o/r"}, "head_sha": "b" * 40}]}
         with mock.patch.object(gh, "_request", return_value=runs), \
                 mock.patch.object(gh, "artifact_versions", side_effect=lambda run: [] if run == 3 else ["29", "30"]):
             self.assertEqual(gh.main_build("30")["id"], 2)  # 3 skipped the build (a docs-only push)
+
+    def test_a_dispatched_build_of_main_counts_and_a_forks_main_does_not(self):
+        gh = r.GitHub("o/r", "t")
+
+        def run(number, event):
+            return {"id": number, "event": event, "created_at": f"2026-12-{number:02}", "name": r.BUILD_CHECK,
+                    "repository": {"full_name": "o/r"}, "head_sha": "a" * 40}
+
+        listed = [run(27, "push"), run(31, "pull_request"), run(30, "workflow_dispatch"), run(28, "push"), run(29, "schedule")]
+        with mock.patch.object(gh, "_request", return_value={"workflow_runs": listed}) as request, \
+                mock.patch.object(gh, "artifact_versions", return_value=["30"]):
+            self.assertEqual(gh.main_build("30")["id"], 30)
+        self.assertNotIn("event=", request.call_args[0][0])
 
     def test_a_check_folder_without_a_pull_request(self):
         gh = r.GitHub("o/r", "t")
