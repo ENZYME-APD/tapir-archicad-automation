@@ -115,8 +115,8 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "cameraSets[*].cameras[*].cameraElementId.guid", "eq": "${camerasBefore}", "name": "camera 2 has no next camera" },
-        { "path": "cameraSets[*].cameras[*].perspective.isTwoPointPersp", "eq": "${twoPointBefore}", "name": "camera 2 is not two-point" }
+        { "path": "cameraSets[*].cameras[*].cameraElementId.guid", "eq": "${camerasBefore}", "name": "the Camera Sets hold the same cameras as before the refused one" },
+        { "path": "cameraSets[*].cameras[*].perspective.isTwoPointPersp", "eq": "${twoPointBefore}", "name": "and none became two-point" }
       ]
     },
     {

@@ -10072,9 +10072,11 @@ static std::optional<GS::UniString> FindPartDeletedWithRoute (const RoutingEleme
         }
     }
 
+#ifndef ServerMainVers_2900
     // Archicad 28 does not list a take-off among the connections of the segment it sits on, and the
     // rebuild deleted it without a word (#3759). So every take-off of the project is asked for its own
-    // connections, and for its anchor point, which is on the route or on its surface.
+    // connections, and for its anchor point, which is on the route or on its surface. One at the first or
+    // the last node is where a branch leaves another route, so its place says nothing.
     const std::vector<API_Coord3D> nodes = routingElement.GetPolyLine ();
     GS::Array<API_Guid> externalElements;
     ACAPI_Element_GetElemList (API_ExternalElemID, &externalElements);
@@ -10090,12 +10092,20 @@ static std::optional<GS::UniString> FindPartDeletedWithRoute (const RoutingEleme
             }
         }
         const API_Coord3D anchor = takeOff->GetAnchorPoint ();
+        const double reach = routeRadius + RouteGeometryTolerance;
+        if (nodes.empty () || GetDistance (anchor, nodes.front ()) <= reach || GetDistance (anchor, nodes.back ()) <= reach) {
+            continue;
+        }
         for (size_t i = 1; i < nodes.size (); ++i) {
-            if (GetDistanceOfPointFromSegment (anchor, nodes[i - 1], nodes[i]) <= routeRadius + RouteGeometryTolerance) {
+            if (GetDistanceOfPointFromSegment (anchor, nodes[i - 1], nodes[i]) <= reach) {
                 return describeTakeOff (candidateId);
             }
         }
     }
+#else
+    UNUSED_VARIABLE (partGuids);
+    UNUSED_VARIABLE (routeRadius);
+#endif
     return std::nullopt;
 }
 
