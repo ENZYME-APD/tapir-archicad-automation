@@ -71,6 +71,7 @@ jobs:
     # Pull request conversations only, comments by people, and only comments
     # that start with the runner's marker (it writes nothing in front of it).
     if: >
+      (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') &&
       github.event.issue.pull_request &&
       github.event.issue.state == 'open' &&
       github.event.comment.user.type != 'Bot' &&

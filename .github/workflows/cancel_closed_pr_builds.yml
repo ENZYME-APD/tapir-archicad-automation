@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   cancel:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

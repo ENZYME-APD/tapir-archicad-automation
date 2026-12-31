@@ -752,6 +752,11 @@ merged since the last release has a line, the Roadmap page says so instead of hi
 
 ## CI
 
+In a fork these workflows do not run on their own: a job that an event or a schedule can
+start requires this repository or the fork's variable `RUN_ACTIONS=true` (the weekly release
+and the Discord issue bot keep their own repository check). Give a new such job the same
+condition, and also a job with `!cancelled()` or `always()` that would run after it is skipped.
+
 GitHub Actions in [.github/workflows/](.github/workflows/):
 - `archicad_addon_build_check.yml`, `grasshopper_plugin_build_check.yml`,
   `installer_build_check.yml` — PR build checks for each component, also run

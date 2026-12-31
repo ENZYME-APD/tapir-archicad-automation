@@ -11,6 +11,7 @@ on:
 
 jobs:
   build:
+    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true'
     strategy:
       fail-fast: false
     runs-on: [ windows-2022 ]

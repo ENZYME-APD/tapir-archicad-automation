@@ -48,7 +48,7 @@ concurrency:
 
 jobs:
   generate_docs:
-    if: github.event_name != 'schedule'
+    if: (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') && github.event_name != 'schedule'
     # The weekly release regenerates docs/archicad-addon with this script;
     # running it here reports schema code it cannot evaluate on the PR that
     # adds it instead of at release time.
@@ -94,6 +94,7 @@ jobs:
   # Whether this change needs the builds below (see the top of this file).
   # If it fails, they build (`changes` outputs nothing, which is not 'false').
   changes:
+    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true'
     runs-on: ubuntu-latest
     # actions: read for build-gate, which reads main's last green run on a push to main.
     permissions:
@@ -278,7 +279,7 @@ jobs:
   # copy only while main has none. Pull requests and the steward's dispatches only, not the
   # combined test build (test_bundle.yml), whose members were each compared on their own.
   guardrails:
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && (github.head_ref || github.ref_name) != 'test-bundle'
+    if: (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && (github.head_ref || github.ref_name) != 'test-bundle'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -349,6 +350,7 @@ jobs:
   # ccache-macintel (the others on Intel), kept current by main's runs and the nightly Intel run.
   # A dispatch can choose with its mac_runner input. Any error here keeps Apple silicon.
   devkits:
+    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -675,6 +677,7 @@ jobs:
   start_steward:
     needs: [generate_docs, changes, schema_compare, devkits, build_win, build_mac]
     if: >-
+      (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') &&
       !cancelled() &&
       ((github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'claude/')) ||
        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
@@ -702,7 +705,7 @@ jobs:
   # caches.
   prune_caches:
     needs: [build_win, build_mac]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    if: ${{ (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') && !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       actions: write

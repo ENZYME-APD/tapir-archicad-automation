@@ -49,7 +49,7 @@ concurrency:
 
 jobs:
   bundle:
-    if: vars.TEST_BUNDLE != 'false'
+    if: (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') && vars.TEST_BUNDLE != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

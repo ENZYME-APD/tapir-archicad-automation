@@ -55,7 +55,8 @@ concurrency:
 jobs:
   open:
     if: >-
-      ${{ vars.BASELINE_ISSUES != 'false' &&
+      ${{ (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') &&
+          vars.BASELINE_ISSUES != 'false' &&
           (github.event_name != 'issue_comment' ||
            (!github.event.issue.pull_request && contains(github.event.issue.labels.*.name, 'test-baseline') &&
             startsWith(github.event.comment.body, 'tapir-test:'))) }}
