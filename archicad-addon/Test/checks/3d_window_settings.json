@@ -36,18 +36,6 @@
       ]
     },
     {
-      "id": "a first resize: after the first one Archicad moved the window by a point once the command had answered, on a screen scaled to 150% (#4402)",
-      "command": "Set3DWindowSettings",
-      "creates": false,
-      "params": { "hSize": 720, "vSize": 540 }
-    },
-    {
-      "id": "the starting size again",
-      "command": "Set3DWindowSettings",
-      "creates": false,
-      "params": { "hSize": "${h0}", "vSize": "${v0}" }
-    },
-    {
       "id": "zoom scale and displacement",
       "command": "Set3DWindowSettings",
       "creates": false,
@@ -92,6 +80,18 @@
         { "path": "zoomDispY", "approx": -0.25, "tol": 1e-6, "name": "zoomDispY kept" },
         { "path": "zoomScaleX", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleX kept" }
       ]
+    },
+    {
+      "id": "another size first: resized from its starting size, the window ended a point wider once Archicad had answered, on a screen scaled to 150% (#4402)",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": 720, "vSize": 540 }
+    },
+    {
+      "id": "the zoom again, in a call of its own, as Archicad resets it after a resize",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "zoomScaleX": 0.5, "zoomScaleY": 0.5, "zoomDispX": 0.5, "zoomDispY": -0.25 }
     },
     {
       "id": "pixel size 640 x 480",
