@@ -216,6 +216,8 @@ class EngineTest(unittest.TestCase):
             if command == "CloseProject":
                 state["open"] = not closes
                 return answer
+            if command == "API.GetProductInfo":
+                return {"version": 30}
             raise AssertionError(command)
         spec = json.loads((CHECK_DIR / "close_project.json").read_text(encoding="utf-8"))
         return {row["step"]: row for row in r.CheckRun(send, spec).run()}

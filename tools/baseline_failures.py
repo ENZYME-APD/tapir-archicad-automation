@@ -193,7 +193,7 @@ def Body (file, failing, passing):
     for result in sorted (failing, key=lambda r: (r['version'], r['language'], r['login'])):
         for row in result['failures'][file]['rows'][:10]:
             lines.append (f"| {Label (result)} | {result['login']} | {result['build'][:7]} | {Cell (row['step'])} | "
-                          f"`{Cell (row['what'])}` | {Cell (row['detail'])[:300]} |")
+                          f"`{Cell (row['what'])}` | {Cell (row['detail'])[:900]} |")
     lines += ['',
               'Find why, and fix it in one pull request that says `Fixes #<this issue>`:',
               '',
