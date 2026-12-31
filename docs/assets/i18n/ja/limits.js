@@ -235,6 +235,10 @@
         '配置済みの梁、柱、メッシュ、ゾーンのホームストーリーリンクの作成モード（linkToSettings.newCreationMode）を変更する',
     'It is an instruction for creating an element. Set the home story with <code>linkToSettings.homeStoryDifference</code> in <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>, <a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>, <a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a> or <a href="../archicad-addon/#ModifyZones">ModifyZones</a>, which Archicad keeps. These commands fail an item that gives <code>newCreationMode</code>, naming it, and put the element back.':
         'これは要素作成時の指示です。ホームストーリーは <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>、<a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>、<a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a>、<a href="../archicad-addon/#ModifyZones">ModifyZones</a> の <code>linkToSettings.homeStoryDifference</code> で設定してください（Archicad はこれを保持します）。これらのコマンドは <code>newCreationMode</code> を指定した項目をその名前を示して失敗させ、要素を元に戻します。',
+    'Always show the reference axis of a beam on the floor plan, whatever the Model View Options say':
+        'Model View Options に関係なく、平面図に梁の基準軸を常に表示する',
+    'Show the axis through the Model View Options, and hide it on single beams with <code>showReferenceAxis</code> <code>HideAlways</code> of <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>. <code>ShowAlways</code> fails, naming the setting.':
+        '軸は Model View Options で表示し、個々の梁では <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> の <code>showReferenceAxis</code> の <code>HideAlways</code> で非表示にしてください。<code>ShowAlways</code> は設定名を示して失敗します。',
     'Set the junction order (sequence) of a beam': '梁の接合順序（sequence）を設定する',
     'Archicad numbers it itself. <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> fails an item that gives <code>junctionSequence</code>, naming it, and puts the beam back; set the junction priority of the beams\' building materials instead.':
         'Archicad が自動で番号を付けます。<a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> は <code>junctionSequence</code> を指定した項目をその名前を示して失敗させ、梁を元に戻します。代わりにビルディングマテリアルの交差優先度を設定してください。',
