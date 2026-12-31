@@ -822,7 +822,6 @@ GS::ObjectState ChangeWindowCommand::Execute (const GS::ObjectState& parameters,
 {
     const GS::ObjectState* navigatorItemId = parameters.Get ("navigatorItemId");
     if (navigatorItemId != nullptr) {
-#if defined (ServerMainVers_2700)
         API_Guid navGuid = GetGuidFromObjectState (*navigatorItemId);
         if (navGuid == APINULLGuid) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "navigatorItemId is corrupt or missing");
@@ -854,8 +853,10 @@ GS::ObjectState ChangeWindowCommand::Execute (const GS::ObjectState& parameters,
 
         // ACAPI_View_GoToView applies the view's saved settings (layer combo,
         // scale, MVO, dim, zoom). The whole point of accepting navigatorItemId
-        // is to apply those settings, so AC25/26 (without GoToView) rejects
-        // rather than silently falling back to a plain database/window switch.
+        // is to apply those settings, so a failure is reported rather than falling
+        // back silently to a plain database/window switch. Archicad 25 and 26 have
+        // the same function as APIDo_GoToViewID (MigrationHelper.hpp): opening a
+        // view by navigatorItemId was refused there before (#4672).
         const GS::UniString guidStr = APIGuidToString (navGuid);
         err = ACAPI_View_GoToView (guidStr.ToCStr ().Get ());
 
@@ -910,9 +911,6 @@ GS::ObjectState ChangeWindowCommand::Execute (const GS::ObjectState& parameters,
             }
         }
         return CreateSuccessfulExecutionResult ();
-#else
-        return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "navigatorItemId requires Archicad 27 or later; use databaseId instead.");
-#endif
     }
 
     // windowType may be omitted when a databaseId is given: the database identifies its
