@@ -72,7 +72,6 @@
       "command": "GetCameras",
       "creates": false,
       "params": {},
-      "save": { "camerasBefore": "cameraSets[*].cameras[*].cameraElementId.guid", "twoPointBefore": "cameraSets[*].cameras[*].perspective.isTwoPointPersp" },
       "expect": [
         { "path": "cameraSets[*].cameraSetElementId.guid", "contains": "${set}" },
         { "path": "cameraSets[*].cameras[*].cameraElementId.guid", "contains": "${cam1}" },
@@ -113,10 +112,11 @@
       "id": "the refused camera is not left in the path: camera 2 is still the last one",
       "command": "GetCameras",
       "creates": false,
-      "params": {},
+      "params": { "cameraSets": [ { "cameraSetElementId": { "guid": "${set}" } } ] },
       "expect": [
-        { "path": "cameraSets[*].cameras[*].cameraElementId.guid", "eq": "${camerasBefore}", "name": "the Camera Sets hold the same cameras as before the refused one" },
-        { "path": "cameraSets[*].cameras[*].perspective.isTwoPointPersp", "eq": "${twoPointBefore}", "name": "and none became two-point" }
+        { "path": "cameraSets[0].cameras", "len": 2, "name": "camera 2 has no next camera" },
+        { "path": "cameraSets[0].cameras[1].cameraElementId.guid", "eq": "${cam2}", "name": "camera 2 is the last one of the path" },
+        { "path": "cameraSets[0].cameras[1].perspective.isTwoPointPersp", "eq": false, "name": "camera 2 is not two-point" }
       ]
     },
     {

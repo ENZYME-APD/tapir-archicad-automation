@@ -763,6 +763,13 @@
       "expect": [{"path": "width", "eq": 3000}, {"path": "height", "eq": 4000}]
     },
     {
+      "id": "the 3D window, 1600 x 1000 as jpg: neither side is a whole number of points on a screen scaled to 150%",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": { "imageFilePath": "${tmp}/TapirCheckWindowSize_3D_32.jpg", "width": 1600, "height": 1000 },
+      "expect": [ { "path": "width", "eq": 1600 }, { "path": "height", "eq": 1000 } ]
+    },
+    {
       "id": "the 3D window, width only",
       "command": "SaveCurrentWindowAsImage",
       "creates": false,
