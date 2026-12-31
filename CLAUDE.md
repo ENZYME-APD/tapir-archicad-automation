@@ -163,7 +163,6 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
   share-service/         The server behind Tapir > Share a Script... (Cloudflare Worker): turns a script into a
                          script-share issue and answers My Shared Scripts; stores nothing (README.md)
-sandbox/                 Experiments / scratch
 .github/workflows/       CI: build checks + release pipelines for both components
 ```
 
