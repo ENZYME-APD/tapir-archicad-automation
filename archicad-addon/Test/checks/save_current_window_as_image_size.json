@@ -721,6 +721,12 @@
       "expect": [{"path": "hSize", "gt": 0}]
     },
     {
+      "id": "a first resize: after the first one Archicad moved the window by a point once the command had answered, on a screen scaled to 150% (#4402)",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": 720, "vSize": 540 }
+    },
+    {
       "id": "a 3D window of 640 x 480, which Archicad fits the zoom to",
       "command": "Set3DWindowSettings",
       "creates": false,

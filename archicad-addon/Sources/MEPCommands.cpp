@@ -10045,7 +10045,14 @@ static std::optional<GS::UniString> FindPartDeletedWithRoute (const RoutingEleme
                 APIGuidToString (MEPUniqueIDToAPIGuid (connectedId)).ToPrintf ());
         }
     }
+    const auto describeTakeOff = [] (const ACAPI::MEP::UniqueID& takeOffId) {
+        return GS::UniString::Printf ("The take-off %T sits on the route, and Archicad deletes it with the route",
+            APIGuidToString (MEPUniqueIDToAPIGuid (takeOffId)).ToPrintf ());
+    };
+    std::vector<API_Guid> partGuids;
+    double routeRadius = 0.0;       // half the larger side of the route's largest section
     for (const ACAPI::MEP::UniqueID& segmentId : routingElement.GetRoutingSegmentIds ()) {
+        partGuids.push_back (MEPUniqueIDToAPIGuid (segmentId));
         ACAPI::Result<RoutingSegment> segment = RoutingSegment::Get (segmentId);
         if (segment.IsErr ()) {
             continue;
@@ -10057,9 +10064,35 @@ static std::optional<GS::UniString> FindPartDeletedWithRoute (const RoutingEleme
             }
             for (const ACAPI::MEP::UniqueID& connectedId : rigidSegment->GetDirectConnectedMEPElementIds ()) {
                 if (TakeOff::Get (connectedId).IsOk ()) {
-                    return GS::UniString::Printf ("The take-off %T sits on the route, and Archicad deletes it with the route",
-                        APIGuidToString (MEPUniqueIDToAPIGuid (connectedId)).ToPrintf ());
+                    return describeTakeOff (connectedId);
                 }
+            }
+            partGuids.push_back (MEPUniqueIDToAPIGuid (rigidSegmentId));
+            routeRadius = std::max (routeRadius, std::max (rigidSegment->GetWidth (), rigidSegment->GetHeight ()) / 2.0);
+        }
+    }
+
+    // Archicad 28 does not list a take-off among the connections of the segment it sits on, and the
+    // rebuild deleted it without a word (#3759). So every take-off of the project is asked for its own
+    // connections, and for its anchor point, which is on the route or on its surface.
+    const std::vector<API_Coord3D> nodes = routingElement.GetPolyLine ();
+    GS::Array<API_Guid> externalElements;
+    ACAPI_Element_GetElemList (API_ExternalElemID, &externalElements);
+    for (const API_Guid& guid : externalElements) {
+        const ACAPI::MEP::UniqueID candidateId = Adapter::UniqueID (guid);
+        ACAPI::Result<TakeOff> takeOff = TakeOff::Get (candidateId);
+        if (takeOff.IsErr ()) {
+            continue;
+        }
+        for (const ACAPI::MEP::UniqueID& connectedId : takeOff->GetDirectConnectedMEPElementIds ()) {
+            if (std::find (partGuids.begin (), partGuids.end (), MEPUniqueIDToAPIGuid (connectedId)) != partGuids.end ()) {
+                return describeTakeOff (candidateId);
+            }
+        }
+        const API_Coord3D anchor = takeOff->GetAnchorPoint ();
+        for (size_t i = 1; i < nodes.size (); ++i) {
+            if (GetDistanceOfPointFromSegment (anchor, nodes[i - 1], nodes[i]) <= routeRadius + RouteGeometryTolerance) {
+                return describeTakeOff (candidateId);
             }
         }
     }
