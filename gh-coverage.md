@@ -4,14 +4,14 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **840 of 851** applicable Tapir commands have a Grasshopper component (98 %): ✅ 840 done, ⬜ 11 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 800 every parameter has an input, 🟡 16 the rest through a JSON input, 🟠 24 some parameters missing.
+Parameters of the 840 used commands: 🟢 805 every parameter has an input, 🟡 14 the rest through a JSON input, 🟠 21 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 95 % | 45 | 43 |  |  |  | 2 |  |  | 43 |  |  |
 | Project Commands | 100 % | 70 | 70 |  |  |  |  |  |  | 67 |  | 3 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 96 % | 213 | 206 |  |  |  | 7 |  |  | 180 | 15 | 11 |
+| Element Commands | 96 % | 213 | 206 |  |  |  | 7 |  |  | 183 | 13 | 10 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 100 % | 32 | 32 |  |  |  |  |  |  | 32 |  |  |
@@ -20,7 +20,7 @@ Parameters of the 840 used commands: 🟢 800 every parameter has an input, 🟡
 | IFC Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Library Commands | 100 % | 51 | 51 |  |  |  |  |  |  | 49 |  | 2 |
 | Teamwork Commands | 100 % | 18 | 18 |  |  |  |  |  |  | 18 |  |  |
-| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 87 |  | 5 |
+| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 89 |  | 3 |
 | Graphic Override Commands | 100 % | 4 | 4 |  |  |  |  |  |  | 4 |  |  |
 | Issue Management Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | Revision Management Commands | 100 % | 9 | 9 |  |  |  |  |  |  | 9 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 800 every parameter has an input, 🟡
 | Script UI Commands | 92 % | 13 | 12 |  |  |  | 1 |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-31 00:42 UTC.
+Updated 2026-12-31 00:57 UTC.
 
 | | Status |
 |---|---|
@@ -287,7 +287,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `SetZoneStampOfDefaults` 🟢 3/3 parameters – `SetZoneStampOfDefaultsComponent`
 - ✅ `GetCalculatedParametersOfCurtainWallSubElements` 🟢 1/1 parameters – `GetCalculatedParametersOfCurtainWallSubElementsComponent`
 - ✅ `GetHotspotsOfElements` 🟢 1/1 parameters – `GetHotspotsOfElementsComponent`
-- ✅ `SetMarkerLibraryPartOfElements` 🟠 3/5 parameters – `SetMarkerLibraryPartOfElementsComponent`<br><sub>no input: `elementsWithMarkerLibraryPart.marker`, `elementsWithMarkerLibraryPart.segmentIndex`</sub>
+- ✅ `SetMarkerLibraryPartOfElements` 🟢 1/1 parameters – `SetMarkerLibraryPartOfElementsComponent`
 - ✅ `RunParameterScriptOfElements` 🟢 1/1 parameters – `RunParameterScriptOfElementsComponent`
 - ✅ `CreateColumns` 🟢 1/1 parameters – `ColumnsComponent`, `CreateColumnsComponent`
 - ✅ `CreateWalls` 🟢 1/1 parameters – `CreateWallsComponent`, `WallsApiComponent`, `WallsComponent`
@@ -345,7 +345,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateRadialDimensions` 🟢 2/2 parameters – `CreateRadialDimensionsComponent`
 - ✅ `ModifyRadialDimensions` 🟢 1/1 parameters – `ModifyRadialDimensionsComponent`
 - ✅ `ModifyAngleDimensions` 🟢 1/1 parameters – `ModifyAngleDimensionsComponent`
-- ✅ `ModifyLevelDimensions` 🟡 26/27 parameters – `LevelDimensionsComponent`<br><sub>no input: `levelDimensionsWithDetails.staticLevel`</sub>
+- ✅ `ModifyLevelDimensions` 🟢 1/1 parameters – `LevelDimensionsComponent`
 - ✅ `ModifyWalls` 🟢 1/1 parameters – `ModifyWallsComponent`, `WallsApiComponent`, `WallsComponent`
 - ✅ `ModifyBeams` 🟢 1/1 parameters – `BeamsComponent`, `ModifyBeamsComponent`
 - ✅ `ModifySlabs` 🟢 1/1 parameters – `ModifySlabsComponent`, `SlabsComponent`
@@ -360,9 +360,9 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ModifyRailings` 🟢 1/1 parameters – `RailingsComponent`
 - ✅ `ModifyObjects` 🟢 1/1 parameters – `ModifyObjectsComponent`, `ObjectsComponent`
 - ✅ `ModifyLamps` 🟢 1/1 parameters – `LampsComponent`, `ModifyLampsComponent`
-- ✅ `ModifyTexts` 🟢 9/9 parameters – `ModifyTextsComponent`, `TextsComponent`
+- ✅ `ModifyTexts` 🟢 1/1 parameters – `ModifyTextsComponent`, `TextsComponent`
 - ✅ `ModifyPictures` 🟢 2/2 parameters – `ModifyPicturesComponent`
-- ✅ `ModifyLabels` 🟡 10/11 parameters – `LabelsComponent`, `ModifyLabelsComponent`<br><sub>no input: `labelsWithDetails.textWay`</sub>
+- ✅ `ModifyLabels` 🟢 1/1 parameters – `LabelsComponent`, `ModifyLabelsComponent`
 - ✅ `ModifyCurtainWalls` 🟢 1/1 parameters – `CurtainWallsComponent`, `ModifyCurtainWallsComponent`
 - ✅ `ModifyCurtainWallFrames` 🟢 1/1 parameters – `ModifyCurtainWallFramesComponent`
 - ✅ `ModifyCurtainWallPanels` 🟢 1/1 parameters – `ModifyCurtainWallPanelsComponent`
@@ -679,14 +679,14 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `Create3DDocuments` 🟢 1/1 parameters – `Create3DDocumentsComponent`
 - ✅ `CreateDetailMarkers` 🟢 1/1 parameters – `CreateDetailMarkersComponent`
 - ✅ `CreateWorksheetMarkers` 🟢 1/1 parameters – `CreateWorksheetMarkersComponent`
-- ✅ `ModifyDetailMarkers` 🟠 11/13 parameters – `ModifyDetailMarkersComponent`<br><sub>no input: `detailMarkersWithDetails.constructionElementsOnly`, `detailMarkersWithDetails.markerReference`</sub>
+- ✅ `ModifyDetailMarkers` 🟢 1/1 parameters – `ModifyDetailMarkersComponent`
 - ✅ `CreateLayout` 🟢 1/1 parameters – `CreateLayoutComponent`
 - ✅ `CreateLayoutSubset` 🟢 1/1 parameters – `CreateLayoutSubsetComponent`
 - ✅ `GetLayoutSubsetSettings` 🟢 1/1 parameters – `GetLayoutSubsetSettingsComponent`
 - ✅ `ChangeLayoutSubsetSettings` 🟢 1/1 parameters – `ChangeLayoutSubsetSettingsComponent`
 - ✅ `CreateDrawings` 🟢 1/1 parameters – `CreateDrawingsComponent`, `DrawingsComponent`
-- ✅ `ChangeDrawingLink` 🟢 4/4 parameters – `ChangeDrawingLinkComponent`
-- ✅ `GetLayoutSettings` 🟢 3/3 parameters – `GetLayoutSettingsComponent`
+- ✅ `ChangeDrawingLink` 🟢 1/1 parameters – `ChangeDrawingLinkComponent`
+- ✅ `GetLayoutSettings` 🟢 1/1 parameters – `GetLayoutSettingsComponent`
 - ✅ `SetLayoutSettings` 🟢 1/1 parameters – `SetLayoutSettingsComponent`
 - ✅ `GetLayoutCustomScheme` 🟢 0/0 parameters – `GetLayoutCustomSchemeComponent`
 - ✅ `GetDrawingNumberingGridLines` 🟢 0/0 parameters – `GetDrawingNumberingGridLinesComponent`
@@ -696,7 +696,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetViewOptions` 🟠 0/1 parameters – `GetViewOptionsComponent`<br><sub>no input: `includeGDLOptions`</sub>
 - ✅ `SetViewOptions` 🟢 2/2 parameters – `SetViewOptionsComponent`
 - ✅ `GetViewSettings` 🟢 1/1 parameters – `GetViewSettingsComponent`
-- ✅ `SetViewSettings` 🟢 3/3 parameters – `SetViewSettingsComponent`
+- ✅ `SetViewSettings` 🟢 1/1 parameters – `SetViewSettingsComponent`
 - ✅ `GetActiveGraphicalOverrideCombination` 🟢 0/0 parameters – `GetActiveGraphicalOverrideCombinationComponent`
 - ✅ `SetActiveGraphicalOverrideCombination` 🟢 2/2 parameters – `SetActiveGraphicalOverrideCombinationComponent`
 - ✅ `GetRenovationFilters` 🟢 0/0 parameters – `GetRenovationFiltersComponent`
@@ -706,7 +706,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetStructureDisplay` 🟢 0/0 parameters – `GetStructureDisplayComponent`
 - ✅ `SetStructureDisplay` 🟢 1/1 parameters – `SetStructureDisplayComponent`
 - ✅ `GetView2DTransformations` 🟢 2/2 parameters – `GetView2DTransformationsComponent`
-- ✅ `SetViewRotation` 🟢 3/3 parameters – `SetViewRotationComponent`
+- ✅ `SetViewRotation` 🟢 1/1 parameters – `SetViewRotationComponent`
 - ✅ `CloneProjectMapItemToViewMap` 🟢 1/1 parameters – `CloneProjectMapItemToViewMapComponent`
 - ✅ `CreateViewsInViewMap` 🟢 1/1 parameters – `CreateViewsInViewMapComponent`
 - ✅ `CreateViewMapFolder` 🟢 2/2 parameters – `CreateViewMapFolderComponent`
@@ -716,7 +716,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `Create3DStyles` 🟢 1/1 parameters – `Create3DStylesComponent`
 - ✅ `Change3DStyles` 🟢 1/1 parameters – `Change3DStylesComponent`
 - ✅ `Get3DProjectionSettings` 🟢 0/0 parameters – `Get3DProjectionSettingsComponent`
-- ✅ `Set3DProjectionSettings` 🟢 6/6 parameters – `Set3DProjectionSettingsComponent`
+- ✅ `Set3DProjectionSettings` 🟢 2/2 parameters – `Set3DProjectionSettingsComponent`
 - ✅ `GetCameras` 🟢 1/1 parameters – `GetCamerasComponent`
 - ✅ `CreateCameraSets` 🟢 1/1 parameters – `CreateCameraSetsComponent`
 - ✅ `ModifyCameraSets` 🟢 1/1 parameters – `ModifyCameraSetsComponent`
@@ -741,7 +741,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `SetZoom` 🟢 1/1 parameters – `SetZoomComponent`
 - ✅ `ResetZoom` 🟢 1/1 parameters – `ResetZoomComponent`
 - ✅ `CreateSections` 🟢 1/1 parameters – `CreateSectionsComponent`
-- ✅ `ModifySections` 🟠 6/8 parameters – `ModifySectionsComponent`<br><sub>no input: `sectionsWithDetails.mainCoordinates`, `sectionsWithDetails.startCoordinate`</sub>
+- ✅ `ModifySections` 🟢 1/1 parameters – `ModifySectionsComponent`
 - ✅ `CreateInteriorElevations` 🟢 1/1 parameters – `CreateInteriorElevationsComponent`
 - ✅ `CreateElevations` 🟢 1/1 parameters – `CreateElevationsComponent`
 - ✅ `GetSectionsAndElevationsDetails` 🟢 1/1 parameters – `GetSectionsAndElevationsDetailsComponent`
@@ -824,7 +824,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CanMoveElementsToDesignOptions` 🟢 1/1 parameters – `CanMoveElementsToDesignOptionsComponent`
 - ✅ `DuplicateDesignOptionCombinations` 🟢 1/1 parameters – `DuplicateDesignOptionCombinationsComponent`
 - ✅ `GetDesignOptionCombinationOfViews` 🟢 1/1 parameters – `GetDesignOptionCombinationOfViewsComponent`
-- ✅ `SetDesignOptionCombinationOfViews` 🟢 4/4 parameters – `SetDesignOptionCombinationOfViewsComponent`
+- ✅ `SetDesignOptionCombinationOfViews` 🟢 1/1 parameters – `SetDesignOptionCombinationOfViewsComponent`
 - ✅ `GetHotlinkDesignOptionTableDetails` 🟢 1/1 parameters – `GetHotlinkDesignOptionTableDetailsComponent`
 
 ## Keynote Commands

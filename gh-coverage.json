@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-12-31 00:42 UTC",
+ "generatedAt": "2026-12-31 00:57 UTC",
  "counts": {
   "done": 840,
   "open": 11,
   "not applicable": 4
  },
  "parameters": {
-  "all": 800,
-  "partial": 24,
-  "json": 16
+  "all": 805,
+  "partial": 21,
+  "json": 14
  },
  "items": [
   {
@@ -5346,17 +5346,12 @@
      "path": "Components/ElementsComponents/SetMarkerLibraryPartOfElementsComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 5,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementsWithMarkerLibraryPart",
-    "elementsWithMarkerLibraryPart.elementId",
-    "elementsWithMarkerLibraryPart.libraryPartName"
+    "elementsWithMarkerLibraryPart"
    ],
-   "missingParameters": [
-    "elementsWithMarkerLibraryPart.marker",
-    "elementsWithMarkerLibraryPart.segmentIndex"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -6735,39 +6730,12 @@
      "path": "Components/DocumentToolsComponents/LevelDimensionsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 27,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "levelDimensionsWithDetails",
-    "levelDimensionsWithDetails.angle",
-    "levelDimensionsWithDetails.bold",
-    "levelDimensionsWithDetails.customText",
-    "levelDimensionsWithDetails.dimForm",
-    "levelDimensionsWithDetails.elementId",
-    "levelDimensionsWithDetails.fontIndex",
-    "levelDimensionsWithDetails.fontName",
-    "levelDimensionsWithDetails.hideWithBaseElem",
-    "levelDimensionsWithDetails.italic",
-    "levelDimensionsWithDetails.level",
-    "levelDimensionsWithDetails.markerSize",
-    "levelDimensionsWithDetails.needPlus",
-    "levelDimensionsWithDetails.origin",
-    "levelDimensionsWithDetails.ownerElementId",
-    "levelDimensionsWithDetails.parentElementId",
-    "levelDimensionsWithDetails.pen",
-    "levelDimensionsWithDetails.position",
-    "levelDimensionsWithDetails.secondCustomText",
-    "levelDimensionsWithDetails.secondTextBox",
-    "levelDimensionsWithDetails.secondTextContent",
-    "levelDimensionsWithDetails.textBox",
-    "levelDimensionsWithDetails.textContent",
-    "levelDimensionsWithDetails.textHeight",
-    "levelDimensionsWithDetails.textPen",
-    "levelDimensionsWithDetails.underline"
+    "levelDimensionsWithDetails"
    ],
-   "missingParameters": [
-    "levelDimensionsWithDetails.staticLevel"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -7137,17 +7105,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 9,
+   "parameterCount": 1,
    "coveredParameters": [
-    "textsWithDetails",
-    "textsWithDetails.coordinate",
-    "textsWithDetails.elementId",
-    "textsWithDetails.floorIndex",
-    "textsWithDetails.position",
-    "textsWithDetails.runs",
-    "textsWithDetails.style",
-    "textsWithDetails.text",
-    "textsWithDetails.width"
+    "textsWithDetails"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -7193,23 +7153,12 @@
      "path": "Components/ElementsComponents/ModifyLabelsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 11,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "labelsWithDetails",
-    "labelsWithDetails.begCoordinate",
-    "labelsWithDetails.elementId",
-    "labelsWithDetails.endCoordinate",
-    "labelsWithDetails.leaderLine",
-    "labelsWithDetails.midCoordinate",
-    "labelsWithDetails.runs",
-    "labelsWithDetails.style",
-    "labelsWithDetails.symbolStyle",
-    "labelsWithDetails.text"
+    "labelsWithDetails"
    ],
-   "missingParameters": [
-    "labelsWithDetails.textWay"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -13912,25 +13861,12 @@
      "path": "Components/NavigatorComponents/ModifyDetailMarkersComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 13,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "detailMarkersWithDetails",
-    "detailMarkersWithDetails.angle",
-    "detailMarkersWithDetails.clipPolygon",
-    "detailMarkersWithDetails.elementId",
-    "detailMarkersWithDetails.id",
-    "detailMarkersWithDetails.isHorizontalMarker",
-    "detailMarkersWithDetails.lineTypeIndex",
-    "detailMarkersWithDetails.markerPenIndex",
-    "detailMarkersWithDetails.name",
-    "detailMarkersWithDetails.penIndex",
-    "detailMarkersWithDetails.polygonArcs"
+    "detailMarkersWithDetails"
    ],
-   "missingParameters": [
-    "detailMarkersWithDetails.constructionElementsOnly",
-    "detailMarkersWithDetails.markerReference"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -14062,12 +13998,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "drawingsWithNewLinks",
-    "drawingsWithNewLinks.elementId",
-    "drawingsWithNewLinks.layoutDatabaseId",
-    "drawingsWithNewLinks.navigatorItemId"
+    "drawingsWithNewLinks"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14087,11 +14020,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "layoutDatabaseIds",
-    "layoutDatabaseIds.databaseId",
-    "layoutDatabaseIds.navigatorItemId"
+    "layoutDatabaseIds"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14305,11 +14236,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "navigatorItemIdsWithViewSettings",
-    "navigatorItemIdsWithViewSettings.navigatorItemId",
-    "navigatorItemIdsWithViewSettings.viewSettings"
+    "navigatorItemIdsWithViewSettings"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14528,11 +14457,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "navigatorItemIdsWithRotation",
-    "navigatorItemIdsWithRotation.navigatorItemId",
-    "navigatorItemIdsWithRotation.rotation"
+    "navigatorItemIdsWithRotation"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -14751,13 +14678,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 6,
+   "parameterCount": 2,
    "coveredParameters": [
     "axonometry",
-    "axonometry.azimuth",
-    "axonometry.projectionType",
-    "axonometry.sun",
-    "axonometry.transformationMatrix",
     "perspective"
    ],
    "missingParameters": [],
@@ -15319,20 +15242,12 @@
      "path": "Components/NavigatorComponents/ModifySectionsComponent.cs"
     }
    ],
-   "parameters": "partial",
-   "parameterCount": 8,
+   "parameters": "all",
+   "parameterCount": 1,
    "coveredParameters": [
-    "sectionsWithDetails",
-    "sectionsWithDetails.depth",
-    "sectionsWithDetails.elementId",
-    "sectionsWithDetails.endCoordinate",
-    "sectionsWithDetails.id",
-    "sectionsWithDetails.name"
+    "sectionsWithDetails"
    ],
-   "missingParameters": [
-    "sectionsWithDetails.mainCoordinates",
-    "sectionsWithDetails.startCoordinate"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -16907,12 +16822,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "navigatorItemIdsWithCombination",
-    "navigatorItemIdsWithCombination.designOptionCombinationId",
-    "navigatorItemIdsWithCombination.mainModelOnly",
-    "navigatorItemIdsWithCombination.navigatorItemId"
+    "navigatorItemIdsWithCombination"
    ],
    "missingParameters": [],
    "pullRequests": [],

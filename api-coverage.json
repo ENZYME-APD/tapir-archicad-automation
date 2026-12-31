@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-31 00:42 UTC",
+ "generatedAt": "2026-12-31 00:57 UTC",
  "versions": [
   25,
   26,
@@ -6695,10 +6695,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4655,
-     "title": "Extract shared API schemas for annotations, sections, views and publishing"
-    },
-    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     }
@@ -6915,12 +6911,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4655,
-     "title": "Extract shared API schemas for annotations, sections, views and publishing"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 4230,
