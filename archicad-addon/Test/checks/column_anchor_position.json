@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements returns a column's anchorPosition, the point CreateColumns and ModifyColumns place it by, so sending it back as origin does not move the column (#3008)",
-  "minTapir": "3.1.1",
+  "minTapir": "3.2.1",
   "steps": [
     {
       "id": "columns with other anchors than the center, turned and round",
