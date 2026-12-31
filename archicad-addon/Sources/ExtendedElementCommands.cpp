@@ -36461,13 +36461,29 @@ static GSErrCode ChangeRailingSubelementThroughMemo (const API_Guid& railingGuid
 // with the mask of the change). Archicad 26 refuses every such change with APIERR_BADPARS, whatever field
 // is given (#4565; Archicad 28 and 30 take them), so then the node or segment is written through the
 // railing's memo instead. The result is read back by ModifyRailings either way.
+// Archicad 26 GER also answers the memo write without an error and keeps none of the node's values
+// (#4674: visiblePostNum and every rail end model of the node read back as before). The write then counts
+// as refused, with the error of the first write: ModifyRailings names it, and does not try to put back the
+// unchanged node with a write Archicad 26 refuses as well.
 static GSErrCode ChangeRailingSubelement (const API_Guid& railingGuid, API_Element& subelement, const API_Element& mask)
 {
+    API_Element before = {};
+    before.header.guid = subelement.header.guid;
+    const bool hasBefore = ACAPI_Element_Get (&before) == NoError;
     const GSErrCode err = ACAPI_Element_Change (&subelement, &mask, nullptr, 0, true);
     if (err != APIERR_BADPARS) {
         return err;
     }
-    return ChangeRailingSubelementThroughMemo (railingGuid, subelement) == NoError ? NoError : err;
+    if (ChangeRailingSubelementThroughMemo (railingGuid, subelement) != NoError) {
+        return err;
+    }
+    API_Element after = {};
+    after.header.guid = subelement.header.guid;
+    if (hasBefore && ACAPI_Element_Get (&after) == NoError &&
+        !CompareGivenFields (before, subelement, mask).IsEmpty () && CompareGivenFields (before, after, mask).IsEmpty ()) {
+        return err;
+    }
+    return NoError;
 }
 
 // Changes one segment of a railing as a subelement, the way the DevKit's Element_Test

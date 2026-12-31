@@ -1,0 +1,192 @@
+{
+  "title": "ModifyRailings sets each setting of one railing node on its own (post offset, visible post count, each rail end and rail connection model), then all at once, and GetDetailsOfElements reads each back (#4674)",
+  "minTapir": "3.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing for the settings one at a time",
+      "command": "CreateRailings",
+      "params": { "railingsData": [ { "coordinates": [ { "x": 690.0, "y": 610.0 }, { "x": 694.0, "y": 610.0 }, { "x": 694.0, "y": 613.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 } ] },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "postOffset alone",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1, "postOffset": 0.1 } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "postOffset alone accepted" } ]
+    },
+    {
+      "id": "read postOffset back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].details.nodes[1].postOffset", "approx": 0.1, "name": "node 1 postOffset" } ]
+    },
+    {
+      "id": "visiblePostNum alone",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1, "visiblePostNum": 2 } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "visiblePostNum alone accepted" } ]
+    },
+    {
+      "id": "read visiblePostNum back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": 2, "name": "node 1 visiblePostNum" } ]
+    },
+    {
+      "id": "railEnd alone",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
+        "railEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" } } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "railEnd alone accepted" } ]
+    },
+    {
+      "id": "read railEnd back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "Curve", "name": "node 1 railEnd endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": 0.071, "name": "node 1 railEnd firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius", "approx": 0.043, "name": "node 1 railEnd arcRadius" }
+      ]
+    },
+    {
+      "id": "toprailEnd alone",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
+        "toprailEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" } } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "toprailEnd alone accepted" } ]
+    },
+    {
+      "id": "read toprailEnd back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.endType", "eq": "Curve", "name": "node 1 toprailEnd endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": 0.017, "name": "node 1 toprailEnd filletRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.secondExtrusionLength", "approx": 0.093, "name": "node 1 toprailEnd secondExtrusionLength" }
+      ]
+    },
+    {
+      "id": "handrailEnds alone",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
+        "handrailEnds": [ { "index": 0, "settings": { "endType": "FullReturn", "baseConnection": "Horizontal", "firstExtrusionOffset": 0.021, "firstExtrusionLength": 0.083, "filletRadius": 0.011, "fixtureConnection": "HorizontalLeft", "arcAngleMode": "SetToVertical", "arcAngle": 0.4, "arcRadius": 0.057, "secondExtrusionLength": 0.067, "thirdExtrusionLength": 0.041, "secondExtrusionMode": "CustomLength" } } ] } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "handrailEnds alone accepted" } ]
+    },
+    {
+      "id": "read handrailEnds back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "FullReturn", "name": "node 1 handrail end 0 endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].firstExtrusionOffset", "approx": 0.021, "name": "node 1 handrail end 0 firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].thirdExtrusionLength", "approx": 0.041, "name": "node 1 handrail end 0 thirdExtrusionLength" }
+      ]
+    },
+    {
+      "id": "railConnection alone",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
+        "railConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 } } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "railConnection alone accepted" } ]
+    },
+    {
+      "id": "read railConnection back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.connectionType", "eq": "GooseneckRailConnection", "name": "node 1 railConnection connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": 0.031, "name": "node 1 railConnection gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.verticalBottomFillet", "approx": 0.037, "name": "node 1 railConnection verticalBottomFillet" }
+      ]
+    },
+    {
+      "id": "handrailConnections alone",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
+        "handrailConnections": [ { "index": 1, "settings": { "connectionType": "DirectRailConnection", "baseConnection": "Horizontal", "railEndOffset": 0.019, "railEndFillet": 0.011, "firstExtrusionLength": 0.077, "secondExtrusionLength": 0.061, "horizontalFillet": 0.019, "gooseneckFillet": 0.043, "gooseneckOffset": 0.047, "verticalBottomFillet": 0.053 } } ] } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "handrailConnections alone accepted" } ]
+    },
+    {
+      "id": "read handrailConnections back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "DirectRailConnection", "name": "node 1 handrail connection 1 connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].railEndOffset", "approx": 0.019, "name": "node 1 handrail connection 1 railEndOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].firstExtrusionLength", "approx": 0.077, "name": "node 1 handrail connection 1 firstExtrusionLength" }
+      ]
+    },
+    {
+      "id": "toprailConnection alone",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
+        "toprailConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 } } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "toprailConnection alone accepted" } ]
+    },
+    {
+      "id": "read toprailConnection back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "GooseneckRailConnection", "name": "node 1 toprailConnection connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": 0.023, "name": "node 1 toprailConnection horizontalFillet" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.gooseneckFillet", "approx": 0.029, "name": "node 1 toprailConnection gooseneckFillet" }
+      ]
+    },
+    {
+      "id": "a second railing for all settings at once",
+      "command": "CreateRailings",
+      "params": { "railingsData": [ { "coordinates": [ { "x": 700.0, "y": 610.0 }, { "x": 704.0, "y": 610.0 }, { "x": 704.0, "y": 613.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 } ] },
+      "save": { "r2": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "second railing created" } ]
+    },
+    {
+      "id": "all settings at once (the reported case)",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r2}" }, "nodes": [ { "index": 1,
+        "visiblePostNum": 2,
+        "railEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" },
+        "handrailEnds": [ { "index": 0, "settings": { "endType": "FullReturn", "baseConnection": "Horizontal", "firstExtrusionOffset": 0.021, "firstExtrusionLength": 0.083, "filletRadius": 0.011, "fixtureConnection": "HorizontalLeft", "arcAngleMode": "SetToVertical", "arcAngle": 0.4, "arcRadius": 0.057, "secondExtrusionLength": 0.067, "thirdExtrusionLength": 0.041, "secondExtrusionMode": "CustomLength" } } ],
+        "toprailEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" },
+        "railConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 },
+        "handrailConnections": [ { "index": 1, "settings": { "connectionType": "DirectRailConnection", "baseConnection": "Horizontal", "railEndOffset": 0.019, "railEndFillet": 0.011, "firstExtrusionLength": 0.077, "secondExtrusionLength": 0.061, "horizontalFillet": 0.019, "gooseneckFillet": 0.043, "gooseneckOffset": 0.047, "verticalBottomFillet": 0.053 } } ],
+        "toprailConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 } } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "all settings at once accepted" } ]
+    },
+    {
+      "id": "read all settings back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": 2, "name": "all at once: visiblePostNum" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "Curve", "name": "all at once: railEnd endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": 0.071, "name": "all at once: railEnd firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "FullReturn", "name": "all at once: handrail end 0 endType" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": 0.017, "name": "all at once: toprailEnd filletRadius" },
+        { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": 0.031, "name": "all at once: railConnection gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "DirectRailConnection", "name": "all at once: handrail connection 1 connectionType" },
+        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": 0.023, "name": "all at once: toprailConnection horizontalFillet" }
+      ]
+    }
+  ]
+}
