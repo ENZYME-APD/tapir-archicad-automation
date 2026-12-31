@@ -22,7 +22,8 @@
   "CreateWindows and CreateDoors with a favoriteName give the window or door the favorite's marker also where the Window or Door tool is set to No Marker, as in the German template.",
   "GetDetailsOfElements reports a window placed with the Window tool as Generic, not as a Corner Window, also for the German library's default window.",
   "CopyLibraryParts no longer makes Archicad ask to save a project when library parts are only copied out of it into another folder.",
-  "RebuildCurrentDatabase now rebuilds the current view in Archicad 25 and 26 too, instead of answering that it needs Archicad 27."
+  "RebuildCurrentDatabase now rebuilds the current view in Archicad 25 and 26 too, instead of answering that it needs Archicad 27.",
+  "SetLibraryPartScripts, SetLibraryPartParameters and the other commands that change a part of the embedded library now keep the change when the project is saved and opened again."
  ],
  "newScripts": [],
  "newCommands": []
