@@ -42,7 +42,9 @@ COLUMNS = [
 # ISO 216 A and B sizes in mm (short side, long side), to name the paper size of a layout
 PAPER_SIZES = [
     ("A0", 841, 1189), ("A1", 594, 841), ("A2", 420, 594), ("A3", 297, 420), ("A4", 210, 297), ("A5", 148, 210),
+    ("A6", 105, 148),
     ("B0", 1000, 1414), ("B1", 707, 1000), ("B2", 500, 707), ("B3", 353, 500), ("B4", 250, 353),
+    ("B5", 176, 250), ("B6", 125, 176),
 ]
 
 
@@ -142,17 +144,39 @@ class SheetIndex:
             except ArchicadError as e:
                 self.warnings.append(f"No descriptions of the revision changes: {e}")
 
+        pending = self._read_pending_changes([layout for layout in layouts if "databaseId" in layout])
         for layout in layouts:
             if "databaseId" not in layout:
                 continue
             revision = current.get(layout["databaseId"].get("guid"))
-            if revision:
+            changes = pending.get(layout["databaseId"].get("guid"))
+            if changes and (not revision or revision.get("status") != "Actual"):
+                layout["status"] = "Actual"
+                layout["changes"] = "; ".join(" ".join(part for part in (change.get("id", ""), change.get("description", ""))
+                                                       if part) for change in changes)
+            elif revision:
                 layout["revision"] = revision.get("finalId") or revision.get("id", "")
                 layout["status"] = revision.get("status", "")
                 change_ids = [change.get("id", "") for change in revision.get("changes", [])]
                 layout["changes"] = "; ".join(
                     " ".join(part for part in (change_id, descriptions.get(change_id, "")) if part)
                     for change_id in change_ids if change_id)
+
+    def _read_pending_changes(self, layouts: list[dict]) -> dict[str, list[dict]]:
+        """ The changes of each layout that are not issued yet, by database: Archicad lists no document
+        revision for them before the layout is issued. """
+        pending: dict[str, list[dict]] = {}
+        try:
+            for chunk in batched(layouts):
+                answers = run_tapir("GetCurrentRevisionChangesOfLayouts", {
+                    "layoutDatabaseIds": [{"databaseId": layout["databaseId"]} for layout in chunk]
+                }).get("currentRevisionChangesOfLayouts", [])
+                for layout, answer in zip(chunk, answers):
+                    pending[layout["databaseId"]["guid"]] = [
+                        change for change in answer.get("revisionChanges", []) if not change.get("isIssued")]
+        except ArchicadError as e:
+            self.warnings.append(f"No changes that are not issued yet: {e}")
+        return pending
 
     def rows(self) -> list[list[str]]:
         return [[layout.get(key, "") for key, *_ in COLUMNS] for layout in self.layouts]

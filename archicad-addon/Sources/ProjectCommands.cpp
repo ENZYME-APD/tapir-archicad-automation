@@ -4,7 +4,9 @@
 #include "Location.hpp"
 #include "FileSystem.hpp"
 #include "File.hpp"
+#include "DGModule.hpp"
 #include "NativeImage.hpp"
+#include "NativeContext.hpp"
 #include "MemoryOChannel32.hpp"
 #include "Base64Converter.hpp"
 #include "HashSet.hpp"
@@ -313,22 +315,7 @@ GS::Optional<GS::UniString> GetAutoTextKeysCommand::GetRawResponseSchema () cons
             "autoTextKeys": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The autotext's name, as shown in the Insert Autotext dialog of Archicad."
-                        },
-                        "key": {
-                            "type": "string",
-                            "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>', e.g. '<PROJECTNAME>' or '<PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548>'."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "key"
-                    ]
+                    "$ref": "#/AutoTextKey"
                 }
             }
         },
@@ -517,7 +504,7 @@ GS::ObjectState GetAutoTextNameCommand::Execute (const GS::ObjectState& paramete
 }
 
 GetAllAutoTextKeysCommand::GetAllAutoTextKeysCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -534,22 +521,7 @@ GS::Optional<GS::UniString> GetAllAutoTextKeysCommand::GetRawResponseSchema () c
             "autoTexts": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "key": {
-                            "type": "string",
-                            "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>'."
-                        },
-                        "value": {
-                            "type": "string",
-                            "description": "The autotext's current value, as Archicad resolves it without a context."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "key",
-                        "value"
-                    ]
+                    "$ref": "#/AutoText"
                 }
             }
         },
@@ -2420,7 +2392,7 @@ static GSErrCode RefreshStoryInfo (API_StoryInfo& storyInfo)
 static GSErrCode CountElementsOnStory (const short storyIndex, GS::USize& count);
 
 SetStoriesCommand::SetStoriesCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -2465,27 +2437,7 @@ GS::Optional<GS::UniString> SetStoriesCommand::GetRawResponseSchema () const
                 "type": "array",
                 "description": "Only on a successful dry run: the existing stories a real run would delete, from the bottom up. Empty when it would delete none.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of the story."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the story."
-                        },
-                        "elementCount": {
-                            "type": "integer",
-                            "description": "The number of elements whose home story is the story (in the floor plan database): Archicad deletes them together with it."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "name",
-                        "elementCount"
-                    ]
+                    "$ref": "#/WouldDeleteStory"
                 }
             },
             "wouldInsertStoryCount": {
@@ -3878,7 +3830,7 @@ GS::Optional<GS::UniString> OpenProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. In Archicad 30 on Windows this showed no dialog; other versions and macOS are not tested, and Archicad may show its dialog for the archive's library parts there, which someone has to answer."
+                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. While it opens, Archicad's dialogs are closed with their default button, as with SetDialogAutoClose, so nobody has to answer them. Tested in Archicad 30 on Windows."
             }
         },
         "additionalProperties": false,
@@ -3919,16 +3871,24 @@ GS::ObjectState OpenProjectCommand::Execute (const GS::ObjectState& parameters, 
     }
 
     openPars.libGiven = false;
-    // For an archive useStoredLib true brings up the dialog that asks for the library folder
-    // (APIdefs_Automate.h). With false Archicad 30 on Windows opened archives without any dialog
-    // and used the library parts inside the archive.
-    openPars.useStoredLib = openPars.fileTypeID != APIFType_A_PlanFile;
+    openPars.useStoredLib = true;
 #ifndef ServerMainVers_2900
     openPars.enableSaveAlert = false;
 #endif
     openPars.file = &projectLocation;
 
+    // Archicad can ask in a dialog what to do with the library parts of an archive, which nobody answers
+    // when a script runs. In Archicad 30 on Windows it does so with useStoredLib false, or with libGiven
+    // and an archiveLib, but not with useStoredLib true. Should it ask all the same, the auto close answers
+    // with the default: read the library parts from the archive.
+    const bool turnAutoCloseOn = openPars.fileTypeID == APIFType_A_PlanFile && !DGIsAutoCloseEnabled ();
+    if (turnAutoCloseOn) {
+        DGEnableAutoClose ();
+    }
     const GSErrCode err = ACAPI_ProjectOperation_Open (&openPars);
+    if (turnAutoCloseOn) {
+        DGDisableAutoClose ();
+    }
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to open the given project");
     }
@@ -4572,14 +4532,13 @@ struct ImageSize {
     double LongerSide () const { return std::max (width, height); }
 };
 
-static bool GetImageFileSize (const IO::Location& location, ImageSize& size)
+static bool ReadImageFile (const IO::Location& location, GS::Array<char>& bytes)
 {
     IO::File file (location, IO::File::OnNotFound::Fail);
     if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError) {
         return false;
     }
     UInt64 length = 0;
-    GS::Array<char> bytes;
     USize read = 0;
     bool ok = file.GetDataLength (&length) == NoError && length > 0 && length <= 0x7FFFFFFF;
     if (ok) {
@@ -4587,16 +4546,58 @@ static bool GetImageFileSize (const IO::Location& location, ImageSize& size)
         ok = file.ReadBin (bytes.GetContent (), static_cast<USize> (length), &read) == NoError && read == static_cast<USize> (length);
     }
     file.Close ();
+    return ok;
+}
 
+static bool GetImageFileSize (const IO::Location& location, ImageSize& size)
+{
+    GS::Array<char> bytes;
     PictureFileFormat format = PictureFileFormat::Unknown;
     UInt32 width = 0;
     UInt32 height = 0;
-    if (!ok || !GetPictureFileInfo (reinterpret_cast<const unsigned char*> (bytes.GetContent ()), length, format, width, height) || width == 0 || height == 0) {
+    if (!ReadImageFile (location, bytes) ||
+        !GetPictureFileInfo (reinterpret_cast<const unsigned char*> (bytes.GetContent ()), bytes.GetSize (), format, width, height) || width == 0 || height == 0) {
         return false;
     }
     size.width = width;
     size.height = height;
     return true;
+}
+
+// Cuts a png or jpg file to width x height pixels from its top left corner. Archicad encodes no other
+// format, so false for those, and for a file that cannot be read or written.
+static bool TrimImageFile (const IO::Location& location, API_FTypeID fileTypeID, UInt32 width, UInt32 height)
+{
+    if (fileTypeID != APIFType_PNGFile && fileTypeID != APIFType_JPEGFile) {
+        return false;
+    }
+    const NewDisplay::NativeImage::Encoding encoding = fileTypeID == APIFType_PNGFile ? NewDisplay::NativeImage::Encoding::PNG : NewDisplay::NativeImage::Encoding::JPEG;
+    GS::Array<char> bytes;
+    if (!ReadImageFile (location, bytes)) {
+        return false;
+    }
+    const char* const content = bytes.GetContent ();
+    const NewDisplay::NativeImage image (content, bytes.GetSize (), encoding);
+    if (image.GetWidth () < width || image.GetHeight () < height) {
+        return false;
+    }
+
+    NewDisplay::NativeImage trimmed (width, height, 32, nullptr);
+    NewDisplay::NativeContext context = trimmed.GetContext ();
+    context.DrawImage (image, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, false);
+    trimmed.ReleaseContext (context);
+
+    GS::MemoryOChannel32 encoded (GS::MemoryOChannel32::BMAllocation);
+    if (!trimmed.Encode (encoded, encoding)) {
+        return false;
+    }
+    IO::File file (location, IO::File::OnNotFound::Create);
+    if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
+        return false;
+    }
+    const bool written = file.WriteBin (encoded.GetDestination (), static_cast<USize> (encoded.GetDataSize ())) == NoError;
+    file.Close ();
+    return written;
 }
 
 static GSErrCode SaveWindowPicture (const IO::Location& location, API_FTypeID fileTypeID, API_SavePars_Picture savePars)
@@ -4804,7 +4805,7 @@ static GS::Optional<GS::ObjectState> Save3DWindowInSize (const IO::Location& loc
     GS::Optional<GS::ObjectState> error;
     const ImageSize expected = { static_cast<double> (requested.width), static_cast<double> (requested.height) };
     ImageSize windowSize = expected;
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 3; ++i) {
         err = resize (static_cast<short> (windowSize.width), static_cast<short> (windowSize.height));
         if (err != NoError) {
             error = CreateErrorResponse (err, "Failed to give the 3D window the size of the image.");
@@ -4820,9 +4821,22 @@ static GS::Optional<GS::ObjectState> Save3DWindowInSize (const IO::Location& loc
         if (!error.HasValue () || !GetImageFileSize (location, written)) {
             break;
         }
-        // On a Retina Mac the image has more pixels than the window has points.
-        windowSize.width = std::max (1.0, std::round (windowSize.width * expected.width / written.width));
-        windowSize.height = std::max (1.0, std::round (windowSize.height * expected.height / written.height));
+        if (i == 0) {
+            // On a Retina Mac and on a scaled Windows screen the image has more pixels than the window has points.
+            windowSize.width = std::max (1.0, std::round (windowSize.width * expected.width / written.width));
+            windowSize.height = std::max (1.0, std::round (windowSize.height * expected.height / written.height));
+        } else if (written.width >= expected.width && written.height >= expected.height) {
+            // At 150% a window of 1067 points gives 1601 pixels and one of 1066 gives 1599, so no window
+            // gives 1600 (#4402): the pixels over at the right and at the bottom are cut off.
+            if (written.width - expected.width <= 4.0 && written.height - expected.height <= 4.0 &&
+                TrimImageFile (location, fileTypeID, static_cast<UInt32> (requested.width), static_cast<UInt32> (requested.height))) {
+                error = CheckWrittenImageSize (location, requested, expected);
+            }
+            break;
+        } else {
+            windowSize.width += written.width < expected.width ? 1.0 : 0.0;
+            windowSize.height += written.height < expected.height ? 1.0 : 0.0;
+        }
     }
 
     err = resize (original.hSize, original.vSize);
@@ -5875,29 +5889,7 @@ GS::Optional<GS::UniString> GetCalculationUnitsCommand::GetRawResponseSchema () 
         "type": "object",
         "properties": {
             "length": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/LengthType"
-                    },
-                    "accuracy": {
-                        "$ref": "#/AccuracyType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for length values."
-                    },
-                    "roundInch": {
-                        "type": "integer",
-                        "description": "Fractional inches."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "unit",
-                    "accuracy",
-                    "decimals"
-                ]
+                "$ref": "#/LengthFormat"
             },
             "area": {
                 "$ref": "#/CalculationUnitAreaFormat"
@@ -7977,9 +7969,7 @@ GS::Optional<GS::UniString> IFCFileOperationCommand::GetInputParametersSchema ()
         "type": "object",
         "properties": {
             "method": {
-                "type": "string",
-                "description": "The file operation method to use.",
-                "enum": ["save", "merge", "open"]
+                "$ref": "#/IFCOperation"
             },
             "ifcFilePath": {
                 "type": "string",
@@ -7990,9 +7980,8 @@ GS::Optional<GS::UniString> IFCFileOperationCommand::GetInputParametersSchema ()
                 "description": "Optional, true by default. Only for the save method: false refuses to save when a file already exists at ifcFilePath, and writes nothing."
             },
             "fileType": {
-                "type": "string",
-                "description": "The type of the IFC file. The default is 'ifc'.",
-                "enum": ["ifc", "ifcxml", "ifczip", "ifcxmlzip"]
+                "$ref": "#/IFCFileType",
+                "description": "The default is 'ifc'."
             },
             "translatorName": {
                 "type": "string",
@@ -8194,9 +8183,8 @@ GS::Optional<GS::UniString> PrintViewCommand::GetInputParametersSchema () const
                 "description": "Print scale. The default is 100."
             },
             "printArea": {
-                "type": "string",
-                "description": "The area to print. The default is 'currentView'.",
-                "enum": ["currentView", "entireDrawing", "marquee"]
+                "$ref": "#/PrintArea",
+                "description": "The default is 'currentView'."
             }
         },
         "additionalProperties": false,
@@ -8466,30 +8454,7 @@ GS::Optional<GS::UniString> CreateHotlinkNodesCommand::GetInputParametersSchema 
                 "type": "array",
                 "description": "The hotlink module nodes to create. A node that already points at the same source file (compared case-insensitively) is returned as it is, with existing: true, and the name and story settings asked for are ignored. On Archicad 25 a node that has not been placed yet cannot be found, so a repeated request there creates a second node.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "sourceLocation": {
-                            "type": "string",
-                            "description": "Absolute path of the module source file (.mod or .pln)."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
-                        },
-                        "storyRangeType": {
-                            "type": "string",
-                            "description": "Optional. Which stories of the source are placed: all of them, or the single reference story. Ignored when a node for the same file already exists.",
-                            "enum": ["AllStories", "SingleStory"]
-                        },
-                        "refFloorIndex": {
-                            "type": "integer",
-                            "description": "Optional index of the reference story in the source file. Defaults to 0. Ignored when a node for the same file already exists."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "sourceLocation"
-                    ]
+                    "$ref": "#/HotlinkNode"
                 }
             }
         },

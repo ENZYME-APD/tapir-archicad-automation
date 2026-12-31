@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 13,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,
@@ -22,149 +22,23 @@
  },
  "commands": [
   {
-   "name": "CreateZones",
+   "name": "CreateAssociativeDimensions",
    "group": "Element Commands",
-   "version": "1.1.8",
-   "description": "Creates Zone elements based on the given parameters. Takes the same zone settings as ModifyZones (name, number, category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), home story link (linkToSettings), contour line, cover fill, 3D surface, polygon display and area reduction), applied by the same helpers; the polygon or reference point, and the layer (layerIndex), are only set here. An item whose area would overlap an existing Zone on the same story fails with an error naming that Zone instead of opening Archicad's modal overlap warning, unless its allowOverlap is true.",
+   "version": "1.4.0",
+   "description": "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element, and can carry its own dimension text (content and customText, as GetDimensionData returns them), e.g. a prefix before the measured value of a level mark. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine, witnessExtensionLine or a witness point's text fails with the settings named and is deleted again.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "zonesData": {
+     "dimensionsData": {
       "type": "array",
-      "description": "Array of data to create Zones.",
       "items": {
-       "type": "object",
-       "description": "The parameters of the new Zone.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-        },
-        "floorIndex": {
-         "type": "number",
-         "description": "Optional story index of the new zone. An automatic zone (geometry.referencePosition) is found around its reference point on this story, which is made active in the floor plan while the zone is created; the previously active story is restored afterwards."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
-        },
-        "name": {
-         "type": "string",
-         "description": "Name of the zone."
-        },
-        "numberStr": {
-         "type": "string",
-         "description": "Zone number."
-        },
-        "categoryAttributeId": {
-         "$ref": "#/AttributeId",
-         "description": "The identifier of the zone category attribute."
-        },
-        "stampPosition": {
-         "$ref": "#/Coordinate2D",
-         "description": "Position of the origin of the zone stamp."
-        },
-        "stampAngle": {
-         "type": "number",
-         "description": "Optional zone stamp rotation angle in radians."
-        },
-        "fixedStampAngle": {
-         "type": "boolean",
-         "description": "If true, the zone stamp angle remains fixed when the element is rotated."
-        },
-        "contourLine": {
-         "$ref": "#/ZoneContourLine",
-         "description": "Optional contour line of the zone. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
-        },
-        "coverFill": {
-         "$ref": "#/ZoneCoverFill",
-         "description": "Optional cover fill of the zone. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
-        },
-        "surface": {
-         "$ref": "#/ZoneSurface",
-         "description": "Optional 3D surface of the zone (the Model panel). Fields that are left out keep the value of the favorite or of the Zone tool defaults."
-        },
-        "polygonDisplay": {
-         "$ref": "#/ZonePolygonDisplay",
-         "description": "Optional zone polygon display: Gross uses the reference line of the bounding walls, Net their inner edges. Only has an effect for a zone whose boundary is the reference line of the walls. When omitted, the value of the favorite or of the Zone tool defaults is kept."
-        },
-        "stampPen": {
-         "$ref": "#/ZoneStampPen",
-         "description": "Optional pen of the zone stamp. Fields that are left out keep the value of the favorite or of the Zone tool defaults."
-        },
-        "reducePercent": {
-         "$ref": "#/ZoneReducePercent",
-         "description": "Optional percentage the calculated area of the zone is reduced by; 0 means no reduction. When omitted, the value of the favorite or of the Zone tool defaults is kept."
-        },
-        "allowOverlap": {
-         "type": "boolean",
-         "description": "Optional, defaults to false. Archicad answers a new zone whose area overlaps an existing zone on the same story with a modal warning dialog that blocks the API until it is dismissed, so by default such an item fails with an error naming the overlapping zone and no element is created for it. Set it to true to skip this check and create the zone anyway; the dialog may then appear. Zones that only touch (a shared edge or corner) do not overlap; curved edges are checked by their chords, and an automatic zone counts as overlapping when its referencePosition lies inside an existing zone."
-        },
-        "height": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "Optional height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height); when omitted, the height and top link of the favorite or of the Zone tool defaults are kept. Do not combine with relativeTopStory."
-        },
-        "bottomOffset": {
-         "type": "number",
-         "description": "Optional base level of the zone relative to its home story level."
-        },
-        "topOffset": {
-         "type": "number",
-         "description": "Optional offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero."
-        },
-        "relativeTopStory": {
-         "type": "number",
-         "description": "Optional top link: non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not combine with height."
-        },
-        "floorThickness": {
-         "type": "number",
-         "minimum": 0.0,
-         "description": "Optional thickness of the floor finish (subfloor thickness) of the zone."
-        },
-        "roomLSize": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "Optional letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
-        },
-        "linkToSettings": {
-         "$ref": "#/LinkToSettings",
-         "description": "Optional link of the zone to its home story. With newCreationMode true, homeStoryDifference (a number of stories) selects the home story relative to the story active in the floor plan, and floorIndex is not used for it; otherwise Archicad fills homeStoryDifference from the home story."
-        },
-        "geometry": {
-         "$ref": "#/ZoneCreationGeometry"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name",
-        "numberStr",
-        "geometry"
-       ]
+       "$ref": "#/AssociativeDimensionCreationData"
       }
      }
     },
     "additionalProperties": false,
     "required": [
-     "zonesData"
+     "dimensionsData"
     ]
    },
    "outputSchema": {
@@ -180,123 +54,34 @@
     ]
    },
    "grasshopperComponents": [
-    "CreateZonesComponent",
-    "ZonesComponent"
+    "CreateAssociativeDimensionsComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/CreateZones.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateZones.py",
-    "description": "Creates a 6 m x 5 m zone named Office from its outline with CreateZones, with its contour line drawn. A zone that would overlap an existing zone on the same story fails with an error instead (unless allowOverlap is true). Give 'geometry': {'referencePosition': {'x': ..., 'y': ...}} instead to create an automatic zone in the room around that point. contourLine and coverFill take the same keys in ModifyZones; fields left out keep the Zone tool defaults.",
-    "code": "\"\"\"Creates a 6 m x 5 m zone named Office from its outline with CreateZones, with its contour line drawn.\n\nA zone that would overlap an existing zone on the same story fails with an error instead (unless\nallowOverlap is true). Give 'geometry': {'referencePosition': {'x': ..., 'y': ...}} instead to\ncreate an automatic zone in the room around that point. contourLine and coverFill take the same\nkeys in ModifyZones; fields left out keep the Zone tool defaults.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateZones', {'zonesData': [{\n    'name': 'Office',\n    'numberStr': '001',\n    'contourLine': {'use': True, 'pen': 3},\n    'geometry': {\n        'polygonCoordinates': [\n            {'x': 100.0, 'y': 0.0},\n            {'x': 106.0, 'y': 0.0},\n            {'x': 106.0, 'y': 5.0},\n            {'x': 100.0, 'y': 5.0}\n        ]\n    }\n}]}))\n"
+    "path": "archicad-addon/Examples/Element/CreateAssociativeDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAssociativeDimensions.py",
+    "description": "Creates a wall and a slab and dimensions them with CreateAssociativeDimensions. The wall dimension follows the wall: inIndex 1 and 2 are the end points of the wall's reference line. A witness point given only by a coordinate is static. direction is the direction of the dimension line. The slab dimension refers to the slab's vertices by vertexIndex, their 0-based position in the slab's polygonOutline: the command looks up the inIndex and vertex ID Archicad needs. With line true, vertexIndex is the edge that starts at that vertex.",
+    "code": "\"\"\"Creates a wall and a slab and dimensions them with CreateAssociativeDimensions.\n\nThe wall dimension follows the wall: inIndex 1 and 2 are the end points of the wall's reference line. A\nwitness point given only by a coordinate is static. direction is the direction of the dimension line.\n\nThe slab dimension refers to the slab's vertices by vertexIndex, their 0-based position in the slab's\npolygonOutline: the command looks up the inIndex and vertex ID Archicad needs. With line true,\nvertexIndex is the edge that starts at that vertex.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\nslab = aclib.RunTapirCommand ('CreateSlabs', {'slabsData': [{\n    'level': 0.0,\n    'thickness': 0.2,\n    'polygonCoordinates': [\n        {'x': 0.0, 'y': 2.0},\n        {'x': 4.0, 'y': 2.0},\n        {'x': 4.0, 'y': 5.0},\n        {'x': 0.0, 'y': 5.0}\n    ]\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAssociativeDimensions', {'dimensionsData': [\n    {\n        'referencePoint': {'x': 0.0, 'y': -1.0},\n        'direction': {'x': 1.0, 'y': 0.0},\n        'witnessPoints': [\n            {'elementId': wall['elementId'], 'inIndex': 1},\n            {'elementId': wall['elementId'], 'inIndex': 2},\n            {'coordinate': {'x': 8.0, 'y': 0.0}}\n        ]\n    },\n    {\n        'referencePoint': {'x': 0.0, 'y': 6.0},\n        'direction': {'x': 1.0, 'y': 0.0},\n        'witnessPoints': [\n            {'elementId': slab['elementId'], 'vertexIndex': 3},\n            {'elementId': slab['elementId'], 'vertexIndex': 2}\n        ]\n    }\n]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateZones"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAssociativeDimensions"
   },
   {
-   "name": "CreatePolylines",
+   "name": "CreateAssociativeDimensionsOnSection",
    "group": "Element Commands",
-   "version": "1.1.5",
-   "description": "Creates Polyline elements based on the given parameters.",
+   "version": "1.4.0",
+   "description": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. The SlabTopFace, SlabBottomFace and SlabOuterFaces presets dimension only the top, bottom or both outer faces of slabs, and slab face points at the same level are kept once on an Elevation dimension (mergeCoincidentPoints), so no level mark is drawn twice. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at their edges instead.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "polylinesData": {
+     "dimensionsData": {
       "type": "array",
-      "description": "Array of data to create Polylines. The settings left out come from the Polyline tool defaults, or from the favorite given by favoriteName.",
       "items": {
-       "type": "object",
-       "description": "The parameters of the new Polyline.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new polyline. Polylines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no polyline. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-        },
-        "floorInd": {
-         "type": "number",
-         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "description": "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
-        },
-        "linePenIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Pen index of the polyline contour. Optional parameter."
-        },
-        "lineTypeIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Line type attribute index of the polyline contour. Optional parameter, ignored when lineTypeId is given."
-        },
-        "lineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional line type attribute of the polyline contour, as CreateLineElements and SetDetailsOfElements take it and GetDetailsOfElements returns it. Takes precedence over lineTypeIndex."
-        },
-        "roomSeparator": {
-         "type": "boolean",
-         "description": "Is this a zone boundary line? Optional parameter."
-        },
-        "lineCategory": {
-         "$ref": "#/LineCategory",
-         "description": "Optional Line Category of the polyline."
-        },
-        "drawSegmentMode": {
-         "$ref": "#/PolylineDrawSegmentMode"
-        },
-        "startArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-        },
-        "endArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-        },
-        "linkedArrowAttributes": {
-         "$ref": "#/LinkedArrowAttributes",
-         "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
-        },
-        "penWeightMm": {
-         "type": "number",
-         "description": "Optional pen weight override in mm, greater than 0; -1 uses the weight of the pen. The new polyline is read back, and a pen weight Archicad did not keep fails the item (the polyline is not made): Archicad keeps no pen weight override written through the API."
-        },
-        "coordinates": {
-         "type": "array",
-         "description": "The 2D coordinates of the polyline. Two consecutive points must not be the same point: such a polyline is refused with an error naming them (RegularizePolylines removes them).",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 2
-        },
-        "arcs": {
-         "type": "array",
-         "description": "The arcs of the polyline.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "coordinates"
-       ]
+       "$ref": "#/AssociativeDimensionOnSectionCreationData"
       }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
      }
     },
     "additionalProperties": false,
     "required": [
-     "polylinesData"
+     "dimensionsData"
     ]
    },
    "outputSchema": {
@@ -312,98 +97,78 @@
     ]
    },
    "grasshopperComponents": [
-    "CreatePolylinesComponent",
-    "PolylinesComponent"
+    "CreateAssociativeDimensionsOnSectionComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/CreatePolylines.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreatePolylines.py",
-    "description": "Creates a polyline of two straight segments and one arc segment with CreatePolylines. arcAngle is in radians; arcs refer to the indices of the coordinates. drawSegmentMode Continuous runs the line type's dashes over the whole polyline instead of restarting them on every segment (SegmentBySegment).",
-    "code": "\"\"\"Creates a polyline of two straight segments and one arc segment with CreatePolylines.\n\narcAngle is in radians; arcs refer to the indices of the coordinates.\ndrawSegmentMode Continuous runs the line type's dashes over the whole polyline\ninstead of restarting them on every segment (SegmentBySegment).\n\"\"\"\nimport aclib\nimport math\n\naclib.PrintJson (aclib.RunTapirCommand ('CreatePolylines', {'polylinesData': [{\n    'coordinates': [\n        {'x': 0.0, 'y': 0.0},\n        {'x': 3.0, 'y': 3.0},\n        {'x': 6.0, 'y': 0.0},\n        {'x': 9.0, 'y': 0.0}\n    ],\n    'arcs': [{'begIndex': 2, 'endIndex': 3, 'arcAngle': math.pi / 2}],\n    'drawSegmentMode': 'Continuous'\n}]}))\n"
+    "path": "archicad-addon/Examples/Element/CreateAssociativeDimensionsOnSection.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAssociativeDimensionsOnSection.py",
+    "description": "Dimensions the composite faces of the first wall in the current section with CreateAssociativeDimensionsOnSection. Run it with a section window as the current window that shows at least one Wall. The dimension is placed in that section.",
+    "code": "\"\"\"Dimensions the composite faces of the first wall in the current section with CreateAssociativeDimensionsOnSection.\n\nRun it with a section window as the current window that shows at least one Wall. The dimension is\nplaced in that section.\n\"\"\"\nimport aclib\n\nsectionElements = aclib.RunTapirCommand ('GetSectionElements', {})['sectionElements']\nwalls = [s for s in sectionElements if s.get ('ownerElementType') == 'Wall']\nif not walls:\n    raise SystemExit ('No wall in the current section window.')\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateAssociativeDimensionsOnSection', {'dimensionsData': [{\n    'sectionElementId': walls[0]['sectionElementId'],\n    'referencePoint': {'x': 0.0, 'y': 0.0},\n    'preset': 'WallCompositeFaces'\n}]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreatePolylines"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAssociativeDimensionsOnSection"
   },
   {
-   "name": "ModifyPolylines",
+   "name": "CreateWallThicknessDimensions",
    "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Changes existing Polyline elements with the keys CreatePolylines takes and GetDetailsOfElements returns: the pen, the line type, zone boundary (roomSeparator), the dash mode (drawSegmentMode), the arrowheads at both ends, and the polygon (coordinates with its arcs, replaced as a whole; the polyline keeps its GUID). Only the given settings are changed. With databaseId the polylines are looked for in that database, e.g. a worksheet, a detail or a layout. The polyline is read back, so a value Archicad did not keep is reported as a failure.",
+   "version": "1.4.0",
+   "description": "Creates associative wall thickness dimensions for the given walls.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "polylinesWithDetails": {
+     "dimensionsData": {
       "type": "array",
-      "description": "The Polylines to change, each with the settings to change. Only the given settings are changed; the keys are those CreatePolylines takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs. The pen weight override (penWeightMm of CreatePolylines) is not taken: Archicad did not keep a pen weight changed on an existing polyline.",
       "items": {
-       "type": "object",
-       "properties": {
-        "elementId": {
-         "$ref": "#/ElementId"
-        },
-        "linePenIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Pen index of the polyline contour. Optional parameter."
-        },
-        "lineTypeIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Line type attribute index of the polyline contour. Optional parameter, ignored when lineTypeId is given."
-        },
-        "lineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional line type attribute of the polyline contour, as CreateLineElements and SetDetailsOfElements take it and GetDetailsOfElements returns it. Takes precedence over lineTypeIndex."
-        },
-        "roomSeparator": {
-         "type": "boolean",
-         "description": "Is this a zone boundary line? Optional parameter."
-        },
-        "lineCategory": {
-         "$ref": "#/LineCategory",
-         "description": "Optional Line Category of the polyline."
-        },
-        "drawSegmentMode": {
-         "$ref": "#/PolylineDrawSegmentMode"
-        },
-        "startArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional new arrowhead at the start. Given, it is shown unless its visible is false; the type, size and pen left out are kept."
-        },
-        "endArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional new arrowhead at the end. Given, it is shown unless its visible is false; the type, size and pen left out are kept."
-        },
-        "coordinates": {
-         "type": "array",
-         "description": "The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them; two consecutive points must not be the same point. Optional parameter.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 2
-        },
-        "arcs": {
-         "type": "array",
-         "description": "The arcs of the new polygon, with indices into coordinates (endIndex is begIndex + 1). Only taken with coordinates; without it the new polygon has straight segments only.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId"
-       ]
+       "$ref": "#/WallThicknessDimensionCreationData"
       }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
      }
     },
     "additionalProperties": false,
     "required": [
-     "polylinesWithDetails"
+     "dimensionsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [
+    "CreateWallThicknessDimensionsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateWallThicknessDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateWallThicknessDimensions.py",
+    "description": "Creates a wall and dimensions its thickness with CreateWallThicknessDimensions. The dimension line runs across the wall (direction) through referencePoint.",
+    "code": "\"\"\"Creates a wall and dimensions its thickness with CreateWallThicknessDimensions.\n\nThe dimension line runs across the wall (direction) through referencePoint.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0,\n    'thickness': 0.3\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateWallThicknessDimensions', {'dimensionsData': [{\n    'wallId': wall['elementId'],\n    'referencePoint': {'x': 3.0, 'y': -1.0},\n    'direction': {'x': 0.0, 'y': 1.0}\n}]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWallThicknessDimensions"
+  },
+  {
+   "name": "ModifyAssociativeDimensions",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position, the reset to the automatic text position and a leader line of that text alone (useLeaderLine, leaderLine), as a text dragged away by hand gets; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dimensionsWithDetails": {
+      "type": "array",
+      "description": "The linear dimensions to change (the Dimension tool's elements, also those placed in sections), each with the settings to change. Only the given settings are changed.",
+      "items": {
+       "$ref": "#/AssociativeDimensionModificationData"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "dimensionsWithDetails"
     ]
    },
    "outputSchema": {
@@ -419,107 +184,30 @@
     ]
    },
    "grasshopperComponents": [
-    "ModifyPolylinesComponent"
+    "ModifyAssociativeDimensionsComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/ModifyPolylines.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyPolylines.py",
-    "description": "Creates a polyline, then changes its pen, dash mode, end arrowhead and points with ModifyPolylines. The settings have the keys CreatePolylines takes and GetDetailsOfElements returns; only the given ones are changed. coordinates replaces all the points of the polyline (arcs only come with it); the polyline keeps its GUID.",
-    "code": "\"\"\"Creates a polyline, then changes its pen, dash mode, end arrowhead and points with ModifyPolylines.\n\nThe settings have the keys CreatePolylines takes and GetDetailsOfElements returns; only the given\nones are changed. coordinates replaces all the points of the polyline (arcs only come with it);\nthe polyline keeps its GUID.\n\"\"\"\nimport math\nimport aclib\n\npolyline = aclib.RunTapirCommand ('CreatePolylines', {'polylinesData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 3.0, 'y': 3.0}, {'x': 6.0, 'y': 0.0}]\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyPolylines', {'polylinesWithDetails': [{\n    'elementId': polyline['elementId'],\n    'linePenIndex': 3,\n    'drawSegmentMode': 'Continuous',\n    'endArrow': {'type': 'FullArrow30', 'size': 3.0},\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 3.0, 'y': 3.0}, {'x': 6.0, 'y': 0.0}, {'x': 9.0, 'y': 0.0}],\n    'arcs': [{'begIndex': 2, 'endIndex': 3, 'arcAngle': math.pi / 2}]\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [polyline]}))\n"
+    "path": "archicad-addon/Examples/Element/ModifyAssociativeDimensions.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAssociativeDimensions.py",
+    "description": "Creates a linear dimension, then changes its pens, marker, texts and witness lines with ModifyAssociativeDimensions. The keys are the ones the dimension creation commands take, and GetDetailsOfElements returns them, so the settings read from one dimension can be written to others. The text settings (height, pen, frame and textStyle: font, bold/italic/underline, width factor), the text box (textBox: background, frame pen, alignment and leader line style) and the witness line settings are applied to every witness point; witnessPointTexts changes the text of single witness points (here the second one gets a custom text, which GetDimensionData reads back), and witnessPointCoordinates moves single static witness points (here the second one, 0.5 m further up) while the others stay. In a custom text, {MeasuredValue} stands for the measured value (Archicad 26 and later), so \"approx. {MeasuredValue}\" adds a prefix to it. Run it with a floor plan window active.",
+    "code": "\"\"\"Creates a linear dimension, then changes its pens, marker, texts and witness lines with ModifyAssociativeDimensions.\n\nThe keys are the ones the dimension creation commands take, and GetDetailsOfElements returns them,\nso the settings read from one dimension can be written to others. The text settings (height, pen,\nframe and textStyle: font, bold/italic/underline, width factor), the text box (textBox: background,\nframe pen, alignment and leader line style) and the witness line settings are applied to every witness\npoint; witnessPointTexts changes the text of single witness points (here the second one gets a\ncustom text, which GetDimensionData reads back), and witnessPointCoordinates moves single static\nwitness points (here the second one, 0.5 m further up) while the others stay. In a custom text, {MeasuredValue} stands for the\nmeasured value (Archicad 26 and later), so \"approx. {MeasuredValue}\" adds a prefix to it. Run it\nwith a floor plan window active.\n\"\"\"\nimport aclib\n\ndimension = aclib.RunTapirCommand ('CreateAssociativeDimensions', {'dimensionsData': [{\n    'referencePoint': {'x': 0.0, 'y': -1.0},\n    'direction': {'x': 1.0, 'y': 0.0},\n    'witnessPoints': [{'coordinate': {'x': 0.0, 'y': 0.0}}, {'coordinate': {'x': 3.0, 'y': 0.0}}]\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyAssociativeDimensions', {'dimensionsWithDetails': [{\n    'elementId': dimension['elementId'],\n    'linePen': 3,\n    'marker': {'type': 'FullArrow30', 'pen': 3},\n    'textPlacement': {'method': 'Flexible', 'placeBelowLine': True, 'pushNeighbors': False},\n    'textHeight': 3.5,\n    'textPen': 5,\n    'textFrame': True,\n    'textBox': {'framePen': 2, 'opaque': True, 'backgroundPen': 1},\n    'textStyle': {'fontName': 'Arial', 'bold': True, 'italic': False, 'widthFactor': 0.9},\n    'defaultWitnessForm': 'Fix',\n    'defaultWitnessVal': 0.5,\n    'witnessPointTexts': [{'index': 1, 'customText': 'Gap'}],\n    'witnessPointCoordinates': [{'index': 1, 'coordinate': {'x': 3.0, 'y': 0.5}}]\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [dimension]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyPolylines"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyAssociativeDimensions"
   },
   {
-   "name": "CreateLineElements",
+   "name": "GetDimensionData",
    "group": "Element Commands",
-   "version": "1.5.6",
-   "description": "Creates Line elements based on the given parameters.",
+   "version": "1.5.0",
+   "description": "Gets the data of existing dimension chains: the line pen, the marker type, pen and size, the text placement method and the default witness line, and per witness point the coordinates, measured value, witness line, the text height, pen, frame, font and style, and the text content (measured value or custom text), superscript and whether the text was moved by hand.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "linesData": {
-      "type": "array",
-      "description": "Array of data to create Lines.",
-      "items": {
-       "type": "object",
-       "description": "The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new line. Lines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no line. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-        },
-        "floorInd": {
-         "type": "number",
-         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
-        },
-        "begCoordinate": {
-         "$ref": "#/Coordinate2D"
-        },
-        "endCoordinate": {
-         "$ref": "#/Coordinate2D"
-        },
-        "startArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-        },
-        "endArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-        },
-        "linkedArrowAttributes": {
-         "$ref": "#/LinkedArrowAttributes",
-         "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
-        },
-        "roomSeparator": {
-         "type": "boolean",
-         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
-        },
-        "linePenIndex": {
-         "type": "integer",
-         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
-        },
-        "lineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
-        },
-        "lineCategory": {
-         "$ref": "#/LineCategory",
-         "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "begCoordinate",
-        "endCoordinate"
-       ]
-      }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "linesData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
      "elements": {
-      "$ref": "#/ElementIdsOrErrors"
+      "type": "array",
+      "description": "The identifier of the dimension elements.",
+      "items": {
+       "$ref": "#/ElementIdArrayItem"
+      }
      }
     },
     "additionalProperties": false,
@@ -527,138 +215,42 @@
      "elements"
     ]
    },
-   "grasshopperComponents": [
-    "CreateLineElementsComponent",
-    "LinesComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateLineElements.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateLineElements.py",
-    "description": "Creates a 6 m long cut line with a filled arrowhead at its end with CreateLineElements. The pen, line type, Line Category, layer and arrowheads come from the Line tool defaults unless given. The lineCategory is Drafting, Cut or SkinSeparator, as in the Line tool's settings. An arrowhead given is shown unless its 'visible' is False; its size is in mm. Before Archicad 29 both ends share one arrowhead type, size and pen.",
-    "code": "\"\"\"Creates a 6 m long cut line with a filled arrowhead at its end with CreateLineElements.\n\nThe pen, line type, Line Category, layer and arrowheads come from the Line tool defaults\nunless given. The lineCategory is Drafting, Cut or SkinSeparator, as in the Line tool's\nsettings. An arrowhead given is shown unless its 'visible' is False; its size is in mm.\nBefore Archicad 29 both ends share one arrowhead type, size and pen.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateLineElements', {'linesData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'lineCategory': 'Cut',\n    'startArrow': {'visible': False},\n    'endArrow': {'type': 'FullArrow30', 'size': 3.0}\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLineElements"
-  },
-  {
-   "name": "CreateArcs",
-   "group": "Element Commands",
-   "version": "1.5.6",
-   "description": "Creates Arc elements based on the given parameters.",
-   "inputSchema": {
+   "outputSchema": {
     "type": "object",
     "properties": {
-     "arcsData": {
+     "dimensionsData": {
       "type": "array",
-      "description": "Array of data to create Arcs.",
       "items": {
-       "type": "object",
-       "description": "The parameters of the new Arc.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new arc. Arcs have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no arc. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-        },
-        "floorInd": {
-         "type": "number",
-         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
-        },
-        "origin": {
-         "$ref": "#/Coordinate2D"
-        },
-        "radius": {
-         "type": "number",
-         "description": "Radius of the arc; an arc of radius 0 or less is refused."
-        },
-        "begAngle": {
-         "type": "number",
-         "description": "Beginning angle of the arc in radians."
-        },
-        "endAngle": {
-         "type": "number",
-         "description": "End angle of the arc in radians. An end angle equal to begAngle, or a whole turn (2*pi, or a multiple of it) away from it, would make an arc of zero length and is refused; use CreateCircles for a whole circle."
-        },
-        "angle": {
-         "type": "number",
-         "description": "Optional angle of the ellipse's 'a' axis in radians. Defaults to 0.0."
-        },
-        "ratio": {
-         "type": "number",
-         "minimum": 0,
-         "not": {
-          "enum": [
-           0
-          ]
-         },
-         "description": "Optional 'a/b' ratio of the ellipse, as GetDetailsOfElements returns it. Defaults to 1.0, a circular arc."
-        },
-        "reflected": {
-         "type": "boolean",
-         "description": "Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept."
-        },
-        "startArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-        },
-        "endArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-        },
-        "linkedArrowAttributes": {
-         "$ref": "#/LinkedArrowAttributes",
-         "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
-        },
-        "roomSeparator": {
-         "type": "boolean",
-         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
-        },
-        "linePenIndex": {
-         "type": "integer",
-         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
-        },
-        "lineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
-        },
-        "lineCategory": {
-         "$ref": "#/LineCategory",
-         "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "origin",
-        "radius",
-        "begAngle",
-        "endAngle"
-       ]
+       "$ref": "#/DimensionDataOrError"
       }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
      }
     },
     "additionalProperties": false,
     "required": [
-     "arcsData"
+     "dimensionsData"
     ]
    },
-   "outputSchema": {
+   "grasshopperComponents": [
+    "GetDimensionDataComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetDimensionData.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetDimensionData.py",
+    "description": "Prints the pens, markers and witness points of every linear dimension with GetDimensionData. Needs at least one Dimension. The witness point fields are the ones CreateAssociativeDimensions takes, so a dimension placed by hand can be read to rebuild it.",
+    "code": "\"\"\"Prints the pens, markers and witness points of every linear dimension with GetDimensionData.\n\nNeeds at least one Dimension. The witness point fields are the ones CreateAssociativeDimensions takes,\nso a dimension placed by hand can be read to rebuild it.\n\"\"\"\nimport aclib\n\ndimensions = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Dimension'})['elements']\nif not dimensions:\n    raise SystemExit ('No dimension in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDimensionData', {'elements': dimensions}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetDimensionData"
+  },
+  {
+   "name": "GetOpeningTransformations",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Gets the placement of Opening elements, Windows, Doors and Skylights without changing them: a global-to-local transformation matrix, its inverse, and the origin and axes in world coordinates derived from the inverse. For Windows, Doors and Skylights the local-to-global matrix is the one Archicad returns, and mirrored ones give a left-handed matrix (isMirrored). For Opening elements it is built from the opening geometry (Archicad 29 and later): origin at the anchor point, the X and Y axes of the opening and Z = X × Y, which points against the extrusion direction. Needs Archicad 27 or later.",
+   "inputSchema": {
     "type": "object",
     "properties": {
      "elements": {
-      "$ref": "#/ElementIdsOrErrors"
+      "$ref": "#/Elements"
      }
     },
     "additionalProperties": false,
@@ -666,782 +258,50 @@
      "elements"
     ]
    },
-   "grasshopperComponents": [
-    "ArcsComponent",
-    "CreateArcsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateArcs.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateArcs.py",
-    "description": "Creates a half elliptic arc with a 2 m radius and an a/b ratio of 2 with CreateArcs. Angles are in radians, counterclockwise from the X axis. Leave out ratio (or give 1.0) for a circular arc; angle turns the ellipse's 'a' axis. lineCategory puts it in the Cut line category (Drafting, Cut or SkinSeparator, as in the Arc settings).",
-    "code": "\"\"\"Creates a half elliptic arc with a 2 m radius and an a/b ratio of 2 with CreateArcs.\n\nAngles are in radians, counterclockwise from the X axis. Leave out ratio (or give\n1.0) for a circular arc; angle turns the ellipse's 'a' axis. lineCategory puts\nit in the Cut line category (Drafting, Cut or SkinSeparator, as in the Arc settings).\n\"\"\"\nimport aclib\nimport math\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateArcs', {'arcsData': [{\n    'origin': {'x': 0.0, 'y': 0.0},\n    'radius': 2.0,\n    'begAngle': 0.0,\n    'endAngle': math.pi,\n    'ratio': 2.0,\n    'lineCategory': 'Cut'\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateArcs"
-  },
-  {
-   "name": "CreateCircles",
-   "group": "Element Commands",
-   "version": "1.5.6",
-   "description": "Creates Circle elements based on the given parameters.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "circlesData": {
-      "type": "array",
-      "description": "Array of data to create Circles.",
-      "items": {
-       "type": "object",
-       "description": "The parameters of the new Circle.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new circle. Circles have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no circle. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-        },
-        "floorInd": {
-         "type": "number",
-         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
-        },
-        "origin": {
-         "$ref": "#/Coordinate2D"
-        },
-        "radius": {
-         "type": "number",
-         "description": "Radius of the circle; a circle of radius 0 or less is refused."
-        },
-        "roomSeparator": {
-         "type": "boolean",
-         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
-        },
-        "linePenIndex": {
-         "type": "integer",
-         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
-        },
-        "lineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
-        },
-        "lineCategory": {
-         "$ref": "#/LineCategory",
-         "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "origin",
-        "radius"
-       ]
-      }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "circlesData"
-    ]
-   },
    "outputSchema": {
     "type": "object",
     "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "CirclesComponent",
-    "CreateCirclesComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateCircles.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateCircles.py",
-    "description": "Creates a circle with a 2 m radius with CreateCircles.",
-    "code": "\"\"\"Creates a circle with a 2 m radius with CreateCircles.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateCircles', {'circlesData': [{\n    'origin': {'x': 0.0, 'y': 0.0},\n    'radius': 2.0\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCircles"
-  },
-  {
-   "name": "CreateHotspots",
-   "group": "Element Commands",
-   "version": "1.5.6",
-   "description": "Creates Hotspot elements based on the given parameters.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "hotspotsData": {
+     "openingTransformations": {
       "type": "array",
-      "description": "Array of data to create Hotspots.",
+      "description": "The transformation of each given Opening, or an error, in the order of the input elements.",
       "items": {
        "type": "object",
-       "description": "The parameters of the new Hotspot.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
+       "oneOf": [
+        {
+         "$ref": "#/OpeningTransformation"
         },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new hotspot. Hotspots have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no hotspot. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-        },
-        "floorInd": {
-         "type": "number",
-         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
-        },
-        "position": {
-         "$ref": "#/Coordinate2D"
-        },
-        "height": {
-         "type": "number"
-        },
-        "penIndex": {
-         "type": "integer",
-         "description": "Optional pen index. By default the current pen is used."
+        {
+         "$ref": "#/ErrorItem"
         }
-       },
-       "additionalProperties": false,
-       "required": [
-        "position"
        ]
       }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
      }
     },
     "additionalProperties": false,
     "required": [
-     "hotspotsData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
+     "openingTransformations"
     ]
    },
    "grasshopperComponents": [
-    "CreateHotspotsComponent",
-    "HotspotsComponent"
+    "GetOpeningTransformationsComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/CreateHotspots.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateHotspots.py",
-    "description": "Creates two hotspots with CreateHotspots, the second at 1.5 m height.",
-    "code": "\"\"\"Creates two hotspots with CreateHotspots, the second at 1.5 m height.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateHotspots', {'hotspotsData': [\n    {'position': {'x': 0.0, 'y': 0.0}},\n    {'position': {'x': 2.0, 'y': 0.0}, 'height': 1.5}\n]}))\n"
+    "path": "archicad-addon/Examples/Element/GetOpeningTransformations.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetOpeningTransformations.py",
+    "description": "Prints the placement (transformation matrices, origin and axes) of every window with GetOpeningTransformations. Needs at least one Window; Doors, Skylights and Openings work the same way (Openings from Archicad 29). Requires Archicad 27 or later.",
+    "code": "\"\"\"Prints the placement (transformation matrices, origin and axes) of every window with GetOpeningTransformations.\n\nNeeds at least one Window; Doors, Skylights and Openings work the same way (Openings from Archicad 29).\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nwindows = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Window'})['elements']\nif not windows:\n    raise SystemExit ('No window in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetOpeningTransformations', {'elements': windows}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateHotspots"
-  },
-  {
-   "name": "CreatePictures",
-   "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Creates Picture elements from PNG, JPEG, GIF, TIFF or BMP images, given as a file path or as base64 text, at an exact size in model units: give the width, the height or both (one of them keeps the image's proportions). The image is placed by its anchor point at position, and can be rotated, mirrored and drawn with transparent white pixels. With databaseId the pictures are placed in that database, e.g. a worksheet, a detail or a layout, instead of the current one. GetDetailsOfElements reads the settings of a placed picture.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "picturesData": {
-      "type": "array",
-      "description": "Array of data to create Pictures.",
-      "items": {
-       "type": "object",
-       "description": "The parameters of the new Picture. Give the image either as a file (path) or as its bytes (imageData), not both.",
-       "properties": {
-        "path": {
-         "type": "string",
-         "description": "The full path of a PNG, JPEG, GIF, TIFF or BMP image file. The image is copied into the project: the picture does not change when the file changes or is deleted later."
-        },
-        "imageData": {
-         "type": "string",
-         "description": "The PNG, JPEG, GIF, TIFF or BMP image file as base64 text, instead of path."
-        },
-        "name": {
-         "type": "string",
-         "description": "Optional name of the picture. By default the file name of path, or empty for imageData."
-        },
-        "position": {
-         "$ref": "#/Coordinate2D",
-         "description": "Where the anchor point of the picture is placed, in model units (on a layout in layout units)."
-        },
-        "anchorPoint": {
-         "$ref": "#/PictureAnchorPoint",
-         "description": "The point of the picture's box that is placed at position and that the picture is rotated around. BottomLeft by default."
-        },
-        "width": {
-         "type": "number",
-         "minimum": 0,
-         "not": {
-          "enum": [
-           0
-          ]
-         },
-         "description": "The width of the picture in model units. When only height is given, the width keeps the proportions of the image."
-        },
-        "height": {
-         "type": "number",
-         "minimum": 0,
-         "not": {
-          "enum": [
-           0
-          ]
-         },
-         "description": "The height of the picture in model units. When only width is given, the height keeps the proportions of the image."
-        },
-        "angle": {
-         "type": "number",
-         "description": "The rotation angle of the picture in radians, around its anchor point. 0 by default."
-        },
-        "mirrored": {
-         "type": "boolean",
-         "description": "Mirror the picture to its local vertical axis. false by default."
-        },
-        "transparent": {
-         "type": "boolean",
-         "description": "Draw the white pixels of the picture transparent. false by default."
-        },
-        "floorInd": {
-         "type": "number",
-         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "position"
-       ]
-      }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database to create the pictures in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the pictures are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "picturesData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "CreatePicturesComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreatePictures.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreatePictures.py",
-    "description": "Places a picture 4 m wide with CreatePictures (the height keeps the image's proportions) and reads its settings back with GetDetailsOfElements. A scanned plan is placed the same way from its file: {'path': 'C:/Scans/site_plan.png', ...}.",
-    "code": "\"\"\"Places a picture 4 m wide with CreatePictures (the height keeps the image's proportions) and reads its settings back with GetDetailsOfElements.\n\nA scanned plan is placed the same way from its file: {'path': 'C:/Scans/site_plan.png', ...}.\n\"\"\"\nimport aclib\n\n# A 4x2 pixel BMP image as base64 text, so the example runs without an image file.\nimage = 'Qk1OAAAAAAAAADYAAAAoAAAABAAAAAIAAAABABgAAAAAABgAAAATCwAAEwsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'\n\nresult = aclib.RunTapirCommand ('CreatePictures', {'picturesData': [\n    {'imageData': image, 'name': 'Site plan', 'position': {'x': 0.0, 'y': 0.0}, 'anchorPoint': 'BottomLeft', 'width': 4.0}\n]})\naclib.PrintJson (result)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [\n    {'elementId': element['elementId']} for element in result['elements'] if 'elementId' in element\n]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreatePictures"
-  },
-  {
-   "name": "CreateHatches",
-   "group": "Element Commands",
-   "version": "1.5.6",
-   "description": "Creates Hatch elements based on the given parameters. A hatch can have holes, in the same format SetDetailsOfElements accepts for hatches, and takes its fill orientation, fill category (drafting, cut or cover), contour pen and line type, background (a pen, transparent or the window background) and the percentage it subtracts from the zone area in the same call.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "hatchesData": {
-      "type": "array",
-      "description": "Array of data to create Hatches. The settings left out come from the Fill tool defaults, or from the favorite given by favoriteName.",
-      "items": {
-       "type": "object",
-       "description": "The parameters of the new Hatch.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
-        },
-        "floorInd": {
-         "type": "number",
-         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
-        },
-        "coordinates": {
-         "type": "array",
-         "description": "The 2D coordinates of the hatch outline. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 3
-        },
-        "arcs": {
-         "type": "array",
-         "description": "The arcs of the hatch outline.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        },
-        "holes": {
-         "$ref": "#/Holes2D",
-         "description": "Optional holes of the hatch, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline). The same format SetDetailsOfElements accepts and GetDetailsOfElements returns for hatches."
-        },
-        "contourPenIndex": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255,
-         "description": "Optional pen index for the contour; 0 switches the contour off."
-        },
-        "contourPenWeight": {
-         "type": "number",
-         "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
-        },
-        "contourLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional line type of the contour."
-        },
-        "fillPenIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too."
-        },
-        "fillBackgroundPenIndex": {
-         "type": "integer",
-         "minimum": -1,
-         "maximum": 255,
-         "description": "Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too."
-        },
-        "foregroundColor": {
-         "$ref": "#/ColorRGB",
-         "description": "Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables."
-        },
-        "backgroundColor": {
-         "$ref": "#/ColorRGB",
-         "description": "Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given."
-        },
-        "fillId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written."
-        },
-        "buildingMaterialId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch."
-        },
-        "roomSpecial": {
-         "type": "integer",
-         "minimum": -128,
-         "maximum": 100,
-         "description": "The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off."
-        },
-        "showArea": {
-         "type": "boolean",
-         "description": "Optional: show the area text of the hatch."
-        },
-        "areaTextPen": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
-        },
-        "areaTextSize": {
-         "type": "number",
-         "exclusiveMinimum": 0,
-         "description": "Optional height of the area text's characters, in millimeters on paper."
-        },
-        "areaTextLeaderLine": {
-         "type": "boolean",
-         "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
-        },
-        "fillOrientation": {
-         "$ref": "#/HatchOrientation",
-         "description": "Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills."
-        },
-        "fillCategory": {
-         "$ref": "#/HatchFillCategory",
-         "description": "Optional fill category: Drafting, Cut or Cover."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "coordinates"
-       ]
-      }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "hatchesData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "CreateHatchesComponent",
-    "FillsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateHatches.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateHatches.py",
-    "description": "Creates a 4 m x 4 m hatch with a 1 m x 1 m hole and a red foreground with CreateHatches. Don't repeat the first point at the end of the outline. Colors are RGB values between 0 and 1. The fill pattern is rotated by 45 degrees in the same call, the hatch is a cut fill, and its background is transparent (background pen 0; -1 is the window background color).",
-    "code": "\"\"\"Creates a 4 m x 4 m hatch with a 1 m x 1 m hole and a red foreground with CreateHatches.\n\nDon't repeat the first point at the end of the outline. Colors are RGB values between 0 and 1.\nThe fill pattern is rotated by 45 degrees in the same call, the hatch is a cut fill, and its\nbackground is transparent (background pen 0; -1 is the window background color).\n\"\"\"\nimport math\n\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateHatches', {'hatchesData': [{\n    'coordinates': [\n        {'x': 0.0, 'y': 0.0},\n        {'x': 4.0, 'y': 0.0},\n        {'x': 4.0, 'y': 4.0},\n        {'x': 0.0, 'y': 4.0}\n    ],\n    'holes': [{\n        'polygonOutline': [\n            {'x': 1.0, 'y': 1.0},\n            {'x': 2.0, 'y': 1.0},\n            {'x': 2.0, 'y': 2.0},\n            {'x': 1.0, 'y': 2.0}\n        ]\n    }],\n    'foregroundColor': {'red': 1.0, 'green': 0.0, 'blue': 0.0},\n    'fillBackgroundPenIndex': 0,\n    'fillCategory': 'Cut',\n    'fillOrientation': {\n        'type': 'Rotated',\n        'matrix00': math.cos (math.pi / 4), 'matrix10': math.sin (math.pi / 4),\n        'matrix01': -math.sin (math.pi / 4), 'matrix11': math.cos (math.pi / 4)\n    }\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateHatches"
-  },
-  {
-   "name": "ModifyHatches",
-   "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Changes existing Hatch (Fill) elements with the keys CreateHatches takes and GetDetailsOfElements returns: the contour pen and line type, the fill pen and background pen or their RGB colors, the fill or building material, the fill category, the fill orientation, the area text and the percentage subtracted from the zone area, and the polygon (coordinates with its arcs and holes, replaced as a whole; the hatch keeps its GUID). Only the given settings are changed. With databaseId the hatches are looked for in that database, e.g. a worksheet, a detail or a layout. The hatch is read back, so a value Archicad did not keep is reported as a failure.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "hatchesWithDetails": {
-      "type": "array",
-      "description": "The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
-      "items": {
-       "type": "object",
-       "properties": {
-        "elementId": {
-         "$ref": "#/ElementId"
-        },
-        "coordinates": {
-         "type": "array",
-         "description": "The new outline of the hatch, replacing the whole polygon, as CreateHatches takes it. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored. Optional parameter.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 3
-        },
-        "arcs": {
-         "type": "array",
-         "description": "The arcs of the new outline, with indices into coordinates. Only taken with coordinates; without it the new outline has straight edges only.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        },
-        "holes": {
-         "$ref": "#/Holes2D",
-         "description": "The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes."
-        },
-        "areaTextLeaderPoints": {
-         "type": "object",
-         "description": "The points of the leader line of the area text (note.begC, midC and endC of the Archicad API), as GetElementFields reads them. Written on their own, first, with every write path of the API, and read back: Archicad keeps none of them, so the item fails, naming them, and the hatch is put back as it was (see the limits page).",
-         "properties": {
-          "begin": {
-           "$ref": "#/Coordinate2D"
-          },
-          "middle": {
-           "$ref": "#/Coordinate2D"
-          },
-          "end": {
-           "$ref": "#/Coordinate2D"
-          }
-         },
-         "additionalProperties": false
-        },
-        "areaTextContent": {
-         "type": "string",
-         "description": "The text of the area text (note.content), at most 63 bytes. Written and read back as areaTextLeaderPoints: Archicad keeps none (it writes the area itself)."
-        },
-        "areaTextLayerId": {
-         "$ref": "#/AttributeId",
-         "description": "The layer of the area text (note.noteLayer). Written and read back as areaTextLeaderPoints: Archicad keeps none."
-        },
-        "contourPenIndex": {
-         "type": "integer",
-         "minimum": 0,
-         "maximum": 255,
-         "description": "Optional pen index for the contour; 0 switches the contour off."
-        },
-        "contourPenWeight": {
-         "type": "number",
-         "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
-        },
-        "contourLineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional line type of the contour."
-        },
-        "fillPenIndex": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too."
-        },
-        "fillBackgroundPenIndex": {
-         "type": "integer",
-         "minimum": -1,
-         "maximum": 255,
-         "description": "Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too."
-        },
-        "foregroundColor": {
-         "$ref": "#/ColorRGB",
-         "description": "Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables."
-        },
-        "backgroundColor": {
-         "$ref": "#/ColorRGB",
-         "description": "Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given."
-        },
-        "fillId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written."
-        },
-        "buildingMaterialId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch. The zero id (00000000-0000-0000-0000-000000000000), which GetDetailsOfElements gives for a hatch without a building material, means no building material: a fill hatch stays as it is, and a building material hatch needs a fillId with it to become a fill hatch."
-        },
-        "roomSpecial": {
-         "type": "integer",
-         "minimum": -128,
-         "maximum": 100,
-         "description": "The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off."
-        },
-        "showArea": {
-         "type": "boolean",
-         "description": "Optional: show the area text of the hatch."
-        },
-        "areaTextPen": {
-         "type": "integer",
-         "minimum": 1,
-         "maximum": 255,
-         "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
-        },
-        "areaTextSize": {
-         "type": "number",
-         "exclusiveMinimum": 0,
-         "description": "Optional height of the area text's characters, in millimeters on paper."
-        },
-        "areaTextLeaderLine": {
-         "type": "boolean",
-         "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
-        },
-        "fillOrientation": {
-         "$ref": "#/HatchOrientation",
-         "description": "Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills."
-        },
-        "fillCategory": {
-         "$ref": "#/HatchFillCategory",
-         "description": "Optional fill category: Drafting, Cut or Cover."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId"
-       ]
-      }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "hatchesWithDetails"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "ModifyHatchesComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/ModifyHatches.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyHatches.py",
-    "description": "Creates a 4 m x 4 m hatch, then gives it a hole, a red background and a cut fill category with ModifyHatches. The settings have the keys CreateHatches takes and GetDetailsOfElements returns; only the given ones are changed. coordinates replaces the whole polygon (arcs and holes only come with it); the hatch keeps its GUID. Colors are RGB values between 0 and 1.",
-    "code": "\"\"\"Creates a 4 m x 4 m hatch, then gives it a hole, a red background and a cut fill category with ModifyHatches.\n\nThe settings have the keys CreateHatches takes and GetDetailsOfElements returns; only the given\nones are changed. coordinates replaces the whole polygon (arcs and holes only come with it); the\nhatch keeps its GUID. Colors are RGB values between 0 and 1.\n\"\"\"\nimport aclib\n\nsquare = [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}, {'x': 4.0, 'y': 4.0}, {'x': 0.0, 'y': 4.0}]\nhatch = aclib.RunTapirCommand ('CreateHatches', {'hatchesData': [{'coordinates': square}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyHatches', {'hatchesWithDetails': [{\n    'elementId': hatch['elementId'],\n    'coordinates': square,\n    'holes': [{'polygonOutline': [{'x': 1.0, 'y': 1.0}, {'x': 2.0, 'y': 1.0}, {'x': 2.0, 'y': 2.0}, {'x': 1.0, 'y': 2.0}]}],\n    'backgroundColor': {'red': 1.0, 'green': 0.0, 'blue': 0.0},\n    'contourPenIndex': 3,\n    'fillCategory': 'Cut',\n    'showArea': True\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [hatch]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyHatches"
-  },
-  {
-   "name": "CreateSplines",
-   "group": "Element Commands",
-   "version": "1.5.6",
-   "description": "Creates Spline elements based on the given parameters.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "splinesData": {
-      "type": "array",
-      "description": "Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).",
-      "items": {
-       "type": "object",
-       "description": "The parameters of the new Spline.",
-       "properties": {
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them."
-        },
-        "id": {
-         "type": "string",
-         "description": "Optional Element ID of the new spline. Splines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no spline. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id)."
-        },
-        "floorInd": {
-         "type": "number",
-         "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
-        },
-        "drawIndex": {
-         "$ref": "#/NewElementDrawIndex"
-        },
-        "layerIndex": {
-         "type": "integer",
-         "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
-        },
-        "coordinates": {
-         "type": "array",
-         "description": "The 2D coordinates of the spline points. Do not repeat the first point at the end even for a closed spline.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 3
-        },
-        "closed": {
-         "type": "boolean",
-         "description": "Is this a closed curve? Optional, defaults to false."
-        },
-        "startArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-        },
-        "endArrow": {
-         "$ref": "#/LineArrowhead",
-         "description": "Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept."
-        },
-        "linkedArrowAttributes": {
-         "$ref": "#/LinkedArrowAttributes",
-         "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked."
-        },
-        "roomSeparator": {
-         "type": "boolean",
-         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
-        },
-        "linePenIndex": {
-         "type": "integer",
-         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
-        },
-        "lineTypeId": {
-         "$ref": "#/AttributeId",
-         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
-        },
-        "lineCategory": {
-         "$ref": "#/LineCategory",
-         "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "coordinates"
-       ]
-      }
-     },
-     "databaseId": {
-      "$ref": "#/DatabaseId",
-      "description": "Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "splinesData"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/ElementIdsOrErrors"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "grasshopperComponents": [
-    "CreateSplinesComponent",
-    "SplinesComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/CreateSplines.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateSplines.py",
-    "description": "Creates an open and a closed spline through the given points with CreateSplines. Archicad smooths the curve through the points itself.",
-    "code": "\"\"\"Creates an open and a closed spline through the given points with CreateSplines.\n\nArchicad smooths the curve through the points itself.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateSplines', {'splinesData': [\n    {\n        'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 2.0, 'y': 3.0}, {'x': 4.0, 'y': 0.0}]\n    },\n    {\n        'coordinates': [{'x': 6.0, 'y': 0.0}, {'x': 8.0, 'y': 2.0}, {'x': 10.0, 'y': 0.0}, {'x': 8.0, 'y': -2.0}],\n        'closed': True\n    }\n]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateSplines"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningTransformations"
   }
  ],
  "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
   "ElementIdArrayItem": {
    "type": "object",
    "properties": {
@@ -1505,45 +365,6 @@
    "format": "uuid",
    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
   },
-  "LinkToSettings": {
-   "type": "object",
-   "description": "Mode of linking an element to its home story.",
-   "properties": {
-    "homeStoryDifference": {
-     "type": "integer",
-     "description": "Difference of the home story from the current story."
-    },
-    "newCreationMode": {
-     "type": "boolean",
-     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
-    }
-   },
-   "additionalProperties": false
-  },
-  "PolyArc": {
-   "type": "object",
-   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
-   "properties": {
-    "begIndex": {
-     "type": "integer",
-     "description": "Node index of one end point of the arc."
-    },
-    "endIndex": {
-     "type": "integer",
-     "description": "Node index of the other end point of the arc."
-    },
-    "arcAngle": {
-     "type": "number",
-     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "begIndex",
-    "endIndex",
-    "arcAngle"
-   ]
-  },
   "Coordinate2D": {
    "type": "object",
    "description": "2D coordinate.",
@@ -1563,34 +384,27 @@
     "y"
    ]
   },
-  "ColorRGB": {
+  "Coordinate3D": {
    "type": "object",
-   "description": "RGB color.",
+   "description": "3D coordinate.",
    "properties": {
-    "red": {
+    "x": {
      "type": "number",
-     "description": "Red value between 0.0 and 1.0",
-     "minimum": 0,
-     "maximum": 1
+     "description": "X value of the coordinate."
     },
-    "green": {
+    "y": {
      "type": "number",
-     "description": "Green value between 0.0 and 1.0",
-     "minimum": 0,
-     "maximum": 1
+     "description": "Y value of the coordinate."
     },
-    "blue": {
+    "z": {
      "type": "number",
-     "description": "Blue value between 0.0 and 1.0",
-     "minimum": 0,
-     "maximum": 1
+     "description": "Z value of the coordinate. 0 when left out."
     }
    },
    "additionalProperties": false,
    "required": [
-    "red",
-    "green",
-    "blue"
+    "x",
+    "y"
    ]
   },
   "Error": {
@@ -1679,105 +493,1096 @@
     "$ref": "#/ExecutionResult"
    }
   },
-  "DatabaseId": {
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "LabelLeaderLineAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "Middle",
+    "Top",
+    "Bottom",
+    "Underlined"
+   ],
+   "description": "How the leader line connects to the label text."
+  },
+  "AssociativeWitnessPoint": {
    "type": "object",
-   "description": "The identifier of a database",
+   "description": "A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate (or coordinate3D) for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).",
    "properties": {
-    "guid": {
-     "$ref": "#/Guid"
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "coordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "Without elementId: the position of a static (non-associative) witness point; the other fields are ignored for a static point. With elementId: the location of the associative point on the referenced element (written to its base location), e.g. where the dimension line crosses a long or oblique wall face; without it Archicad chooses the point, e.g. the middle of a wall edge. Archicad does not keep it on wall faces (line true): it moves the point to the middle of the face (reported in Archicad 30, #2505). Whether it is kept on other kinds of base is not verified."
+    },
+    "coordinate3D": {
+     "$ref": "#/Coordinate3D",
+     "description": "Instead of coordinate, only for a static point (without elementId): its position in 3D, written to the point's 3D location (API_Base loc3D, which GetDimensionData returns as coordinate3D) and its x and y to its plan position. A level mark placed by hand in a 3D Document stores the 3D point it measures this way (#3551). Not together with coordinate. When Archicad does not keep it, the command reports an error instead of creating the dimension, naming what Archicad stored: on the floor plan Archicad stores z 0 for a static point whatever z is given (seen in Archicad 26, 29 and 30), so only z 0 is kept there."
+    },
+    "line": {
+     "type": "boolean",
+     "description": "True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh, Fill or Polyline) give coordinate too, a point on that edge, or vertexIndex, which puts the point in the middle of a straight edge: without either Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004, #633)."
+    },
+    "inIndex": {
+     "type": "integer",
+     "description": "Subindex of the element's node (API_Base inIndex). On a library part element (an Object, a Lamp, a grid element of the Grid Tool) the index of its hotspot: the inIndex GetSnapPointsOfElements gives for the snap point, so the dimension follows the element when it moves (#4201). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, also with line true."
+    },
+    "special": {
+     "type": "integer"
+    },
+    "nodeType": {
+     "type": "integer",
+     "description": "Kind of the point on a section element, the sectionElementId of GetSectionElements (API_Base node_typ). On the section element of a Mesh it is 700 for every point, with nodeStatus and nodeId. The way to find the value of another point is to place the dimension by hand and read it with GetDimensionData."
+    },
+    "nodeStatus": {
+     "type": "integer",
+     "description": "Which point of its kind it is on a section element (API_Base node_status). With nodeType 700 (a Mesh): 64 for a point of the outline or of a hole, whose nodeId is its vertexId in GetPolygonVertexIdsOfElements of the mesh; 128 for a point of a level line (sublines in GetDetailsOfElements), whose nodeId counts the points of all level lines from 1, in the order of sublines."
+    },
+    "nodeId": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Polygon vertex ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, as GetPolygonVertexIdsOfElements returns it, also with line true, where inIndex is the start point of the edge (the DevKit documents node_id as the polygon vertex id, not the edgeId, #633). It is the ID Archicad keeps for the vertex, not its position in the polygon: on an edited slab it can be any number. With a nodeId that is not the vertexId of the point at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004)."
+    },
+    "vertexIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Instead of inIndex and nodeId: the 0-based position of a vertex in a contour of the element's polygon (contourIndex, the outline by default), for a Slab, Roof, Mesh, Fill or Polyline. It counts the vertices in the order of polygonOutline in GetDetailsOfElements, starting at 0 with its first point, as GetPolygonVertexIdsOfElements lists the points of the contour; the closing point that repeats the first vertex is not counted. The command looks up the inIndex and the vertex ID (nodeId) itself; a polygon without vertex IDs (a Polyline, for example) gets nodeId 0. Not on a Zone: the Archicad API gives no vertex IDs for a zone's polygon and Archicad 30 did not attach a zone point by its inIndex alone, so vertexIndex on a Zone is an error (https://archicad-api.com/limits/). With line true it is the edge from this vertex to the next one, which the command refers to by the vertexId of this vertex; without a coordinate the point is put in the middle of a straight edge (an arc edge needs coordinate). A vertexIndex out of range, or on an element without a polygon, is an error. Not together with inIndex or nodeId (#633)."
+    },
+    "contourIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The contour vertexIndex counts in: 0 (the default) for the outline, 1 and up for the holes in the order of holes in GetDetailsOfElements, as the contours of GetPolygonVertexIdsOfElements. Only with vertexIndex."
+    },
+    "content": {
+     "$ref": "#/DimensionWitnessTextContent",
+     "description": "Optional: what the dimension text of this witness point shows, the measured value or its custom text, as GetDimensionData returns it. Without it the point shows the measured value, or its customText when one is given."
+    },
+    "customText": {
+     "type": "string",
+     "description": "Optional custom text of this witness point's dimension text (API note contentUStr), e.g. \"F.St. {MeasuredValue}\" for a level mark with a prefix, as GetDimensionData returns it. Write {MeasuredValue} where the measured value goes (Archicad 26 and later; Archicad 25 refuses it); other Autotext keys are written as GetDimensionData returns them. Without content the witness point shows the custom text. When Archicad does not keep the text, the command reports an error instead of creating the dimension (#4225): Archicad 28 keeps no custom text given with content MeasuredValue."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CoordinateWitnessPoint": {
+   "type": "object",
+   "properties": {
+    "coordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "coordinate3D": {
+     "$ref": "#/Coordinate3D"
+    },
+    "dimensionPosition": {
+     "$ref": "#/Coordinate2D"
+    },
+    "dimensionValue": {
+     "type": "number"
+    },
+    "witnessForm": {
+     "$ref": "#/DimensionWitnessFormOrUnknown"
+    },
+    "witnessVal": {
+     "type": "number"
+    },
+    "baseElementId": {
+     "$ref": "#/ElementId"
+    },
+    "line": {
+     "type": "boolean",
+     "description": "True when the witness point lies on an edge of the base element rather than at a node (API_Base line)."
+    },
+    "inIndex": {
+     "type": "integer",
+     "description": "Subindex of the base element's node (API_Neig inIndex)."
+    },
+    "special": {
+     "type": "integer",
+     "description": "Non-zero for special references such as a wall plane, a beam, window or door hole, or a mesh ridge (API_Base special)."
+    },
+    "nodeType": {
+     "type": "integer",
+     "description": "Reserved by Archicad for section dimensions (API_Base node_typ)."
+    },
+    "nodeStatus": {
+     "type": "integer",
+     "description": "Reserved by Archicad for section dimensions (API_Base node_status)."
+    },
+    "nodeId": {
+     "type": "number",
+     "description": "Polygon vertex id of the base element, from its memo's vertexIDs, for elements with a polygon."
+    },
+    "textHeight": {
+     "type": "number",
+     "description": "Character height of the dimension text in mm, as the creation commands take it."
+    },
+    "textPen": {
+     "type": "integer",
+     "description": "Pen index of the dimension text."
+    },
+    "textFrame": {
+     "type": "boolean",
+     "description": "Whether the dimension text has a frame."
+    },
+    "textStyle": {
+     "$ref": "#/DimensionTextStyle",
+     "description": "The font and style of the dimension text."
+    },
+    "content": {
+     "$ref": "#/DimensionWitnessTextContent",
+     "description": "Uses the same content values as ModifyAssociativeDimensions.witnessPointTexts."
+    },
+    "customText": {
+     "type": "string",
+     "description": "The custom text of the witness point (API note contentUStr), with {MeasuredValue} where the measured value autotext is (Archicad 26 and later). Kept, but not shown, while content is MeasuredValue."
+    },
+    "superscript": {
+     "type": "boolean",
+     "description": "Whether the text is superscript (API note effectBits, APIEffect_SuperScript)."
+    },
+    "textPositionFixed": {
+     "type": "boolean",
+     "description": "Whether the text was moved by hand from its automatic position (API note fixPos); ModifyAssociativeDimensions' resetTextPosition sets it back to false, its textPosition to true."
+    },
+    "textPosition": {
+     "$ref": "#/Coordinate2D",
+     "description": "Where the text is (API note pos, its left bottom as Archicad keeps it), in the coordinates of the witness points; ModifyAssociativeDimensions' witnessPointTexts[].textPosition takes the same coordinates. Compare them across dimensions to find texts that overlap."
+    },
+    "useLeaderLine": {
+     "type": "boolean",
+     "description": "Whether this witness point's text has a leader line of its own (API note useLeaderLine), as a text dragged away by hand gets. ModifyAssociativeDimensions' witnessPointTexts[].useLeaderLine sets it."
+    },
+    "leaderLine": {
+     "$ref": "#/DimensionTextLeaderLine",
+     "description": "The points of the text's leader line; only for a text with a leader line (useLeaderLine)."
+    },
+    "anchorAtTextEnd": {
+     "type": "boolean",
+     "description": "Whether this witness point's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), so the text runs from the leader's end to the left and stays upright. ModifyAssociativeDimensions' witnessPointTexts[].anchorAtTextEnd sets it."
+    }
+   }
+  },
+  "AssociativeDimensionCreationData": {
+   "type": "object",
+   "properties": {
+    "favoriteName": {
+     "type": "string",
+     "description": "Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were."
+    },
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+    },
+    "textHeight": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
+    },
+    "textPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName)."
+    },
+    "textFrame": {
+     "type": "boolean",
+     "description": "Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting."
+    },
+    "textStyle": {
+     "$ref": "#/DimensionTextStyle",
+     "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
+    },
+    "appearance": {
+     "$ref": "#/DimensionAppearance",
+     "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+    },
+    "elevationOrigin": {
+     "$ref": "#/DimensionOrigin",
+     "description": "Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it."
+    },
+    "elevationMarker": {
+     "$ref": "#/DimensionElevationMarker",
+     "description": "Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+    },
+    "linePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Optional pen of the dimension and witness lines."
+    },
+    "marker": {
+     "$ref": "#/DimensionMarker",
+     "description": "Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+    },
+    "textPlacement": {
+     "$ref": "#/DimensionTextPlacement",
+     "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
+    },
+    "defaultWitnessForm": {
+     "$ref": "#/DimensionWitnessForm",
+     "description": "Optional. Applied to every witness point, as in the Dimension Settings."
+    },
+    "defaultWitnessVal": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point."
+    },
+    "staticDimension": {
+     "type": "boolean",
+     "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
+    },
+    "onlyDimensionText": {
+     "type": "boolean",
+     "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "openingHeightsInChain": {
+     "type": "boolean",
+     "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "openingHeightsNominal": {
+     "type": "boolean",
+     "description": "Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "layeredElementDimensions": {
+     "$ref": "#/LayeredElementDimensions",
+     "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
+    },
+    "textBox": {
+     "$ref": "#/DimensionNote",
+     "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+    },
+    "textFillOrder": {
+     "$ref": "#/DimensionTextFillOrder"
+    },
+    "clipDimensionLine": {
+     "type": "boolean",
+     "description": "Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it."
+    },
+    "clipWitnessLine": {
+     "type": "boolean",
+     "description": "Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it."
+    },
+    "witnessExtensionLine": {
+     "$ref": "#/DimensionWitnessExtensionLine",
+     "description": "Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it."
+    },
+    "referencePoint": {
+     "$ref": "#/Coordinate2D"
+    },
+    "direction": {
+     "$ref": "#/Coordinate2D"
+    },
+    "floorIndex": {
+     "type": "number"
+    },
+    "witnessPoints": {
+     "type": "array",
+     "items": {
+      "$ref": "#/AssociativeWitnessPoint"
+     },
+     "minItems": 1,
+     "description": "The witness points: at least 2, or 1 for an Elevation dimension (appearance Elevation), a single level mark as Archicad places one by hand (#3551)."
     }
    },
    "additionalProperties": false,
    "required": [
-    "guid"
+    "referencePoint",
+    "direction",
+    "witnessPoints"
    ]
   },
-  "Hole2D": {
+  "AssociativeDimensionOnSectionCreationData": {
    "type": "object",
-   "description": "A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.",
    "properties": {
-    "polygonOutline": {
-     "type": "array",
-     "description": "The 2D coordinates of the edge of the hole.",
-     "items": {
-      "$ref": "#/Coordinate2D"
-     },
-     "minItems": 3
+    "favoriteName": {
+     "type": "string",
+     "description": "Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were."
     },
-    "polygonCoordinates": {
-     "type": "array",
-     "description": "Legacy alias of polygonOutline.",
-     "items": {
-      "$ref": "#/Coordinate2D"
-     },
-     "minItems": 3
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
     },
-    "polygonArcs": {
+    "textHeight": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
+    },
+    "textPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName)."
+    },
+    "textFrame": {
+     "type": "boolean",
+     "description": "Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting."
+    },
+    "textStyle": {
+     "$ref": "#/DimensionTextStyle",
+     "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
+    },
+    "appearance": {
+     "$ref": "#/DimensionAppearance",
+     "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+    },
+    "elevationOrigin": {
+     "$ref": "#/DimensionOrigin",
+     "description": "Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it."
+    },
+    "elevationMarker": {
+     "$ref": "#/DimensionElevationMarker",
+     "description": "Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+    },
+    "linePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Optional pen of the dimension and witness lines."
+    },
+    "marker": {
+     "$ref": "#/DimensionMarker",
+     "description": "Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+    },
+    "textPlacement": {
+     "$ref": "#/DimensionTextPlacement",
+     "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
+    },
+    "defaultWitnessForm": {
+     "$ref": "#/DimensionWitnessForm",
+     "description": "Optional. Applied to every witness point, as in the Dimension Settings."
+    },
+    "defaultWitnessVal": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point."
+    },
+    "staticDimension": {
+     "type": "boolean",
+     "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
+    },
+    "onlyDimensionText": {
+     "type": "boolean",
+     "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "openingHeightsInChain": {
+     "type": "boolean",
+     "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "openingHeightsNominal": {
+     "type": "boolean",
+     "description": "Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "layeredElementDimensions": {
+     "$ref": "#/LayeredElementDimensions",
+     "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
+    },
+    "textBox": {
+     "$ref": "#/DimensionNote",
+     "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+    },
+    "textFillOrder": {
+     "$ref": "#/DimensionTextFillOrder"
+    },
+    "clipDimensionLine": {
+     "type": "boolean",
+     "description": "Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it."
+    },
+    "clipWitnessLine": {
+     "type": "boolean",
+     "description": "Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it."
+    },
+    "witnessExtensionLine": {
+     "$ref": "#/DimensionWitnessExtensionLine",
+     "description": "Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it."
+    },
+    "sectionElementId": {
+     "$ref": "#/ElementId",
+     "description": "The identifier of a single section element. Only one of sectionElementId and sectionElementIds can be given."
+    },
+    "sectionElementIds": {
      "type": "array",
-     "description": "Polygon outline arcs of the hole.",
      "items": {
-      "$ref": "#/PolyArc"
-     }
+      "$ref": "#/ElementId"
+     },
+     "minItems": 1,
+     "description": "A list of section elements whose preset points are merged into one continuous dimension chain. Only one of sectionElementId and sectionElementIds can be given."
+    },
+    "referencePoint": {
+     "$ref": "#/Coordinate2D"
+    },
+    "preset": {
+     "type": "string",
+     "enum": [
+      "WallCompositeFaces",
+      "WallSkinBorders",
+      "SlabCompositeFaces",
+      "SlabTopFace",
+      "SlabBottomFace",
+      "SlabOuterFaces",
+      "SlabSkinBorders",
+      "BeamOrColumnRefLineEndPoints",
+      "BeamOrColumnBoundingBoxCorners",
+      "DoorWindowWallHoleCorners",
+      "DoorWindowModelHotspots",
+      "OpeningEdges"
+     ],
+     "description": "SlabTopFace, SlabBottomFace and SlabOuterFaces use, of the points of SlabCompositeFaces, only the one on the top face, on the bottom face or both of each slab, e.g. to mark only the finished floor level with an Elevation dimension. They stay associative. A dimension that is not an Elevation dimension needs at least two points, so SlabTopFace and SlabBottomFace on a single slab need appearance Elevation. OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+    },
+    "mergeCoincidentPoints": {
+     "type": "boolean",
+     "description": "Optional. When true, of the slab top and bottom face points (the Slab presets except SlabSkinBorders) that lie at the same level within 1 mm only the first is sent, worked out from the slabs before the dimension is created. It applies to an Elevation dimension and to one with a vertical direction. An Elevation dimension otherwise draws one level mark on top of another, e.g. for the top of a slab and the bottom of the slab on it. Default: true for an Elevation dimension, false otherwise."
+    },
+    "direction": {
+     "$ref": "#/Coordinate2D"
+    },
+    "skinBorderIndices": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 1
+    },
+    "beginPlane": {
+     "type": "boolean"
+    },
+    "totalSizePlane": {
+     "type": "boolean"
+    },
+    "placeOnTop": {
+     "type": "boolean"
     }
    },
    "additionalProperties": false,
-   "oneOf": [
-    {
-     "required": [
-      "polygonOutline"
-     ]
-    },
-    {
-     "required": [
-      "polygonCoordinates"
-     ]
-    }
+   "required": [
+    "referencePoint",
+    "preset"
    ]
   },
-  "Holes2D": {
-   "type": "array",
-   "description": "A list of 2D holes in an element defined by closed polylines",
-   "items": {
-    "$ref": "#/Hole2D"
-   }
-  },
-  "NewElementDrawIndex": {
-   "type": "integer",
-   "minimum": 1,
-   "maximum": 14,
-   "description": "Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got."
-  },
-  "PolylineDrawSegmentMode": {
-   "type": "string",
-   "description": "How the dashes of the polyline's line type are drawn: SegmentBySegment restarts the pattern on every segment, Continuous runs it over the whole polyline.",
-   "enum": [
-    "SegmentBySegment",
-    "Continuous"
-   ]
-  },
-  "LineCategory": {
-   "type": "string",
-   "description": "The Line Category of a Line, Polyline, Arc, Circle or Spline (API determination). Drafting (the default, APILine_DetOrigin): not affected by the Line Weight and Section Fill settings of the Model View Options. Cut (APILine_DetContourLine): drawn bold when 'Bold Cut Line' is chosen in the Line Weight menu. SkinSeparator (APILine_DetInnerLine): separates the skins of composite structures, hidden or shown with the Cut Fill type of the Model View Options.",
-   "enum": [
-    "Drafting",
-    "Cut",
-    "SkinSeparator"
-   ]
-  },
-  "LinkedArrowAttributes": {
-   "type": "boolean",
-   "description": "Are the size and pen of the start and end arrowheads linked (Archicad 29 and later; \"Links the start and end arrows sizes and pens\")? Read from Archicad 29 on, not returned before. Writing true links them: a size or pen given for one end only applies to both ends, two ends given different ones are refused, and without a size or pen given the end takes the start's. Writing false unlinks them. When it is not given, ends given a different size or pen are unlinked. Before Archicad 29 both ends always share one size and pen: true is accepted and changes nothing, false is refused."
-  },
-  "LineArrowhead": {
+  "WallThicknessDimensionCreationData": {
    "type": "object",
-   "description": "An arrowhead at one end of a Line, Polyline, Arc or Spline. Archicad 29 and later keep a separate type, size and pen for each end (ends given a different size or pen are unlinked, unless linkedArrowAttributes is given; see LinkedArrowAttributes). Before Archicad 29 both ends share one type, size and pen: a value given for one end applies to both, two ends given different values are refused, and both ends read back the same type, size and pen.",
    "properties": {
-    "visible": {
-     "type": "boolean",
-     "description": "Is the arrowhead shown? When the object is given without it, the arrowhead is shown."
+    "favoriteName": {
+     "type": "string",
+     "description": "Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were."
     },
+    "layerIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+    },
+    "textHeight": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
+    },
+    "textPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName)."
+    },
+    "textFrame": {
+     "type": "boolean",
+     "description": "Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting."
+    },
+    "textStyle": {
+     "$ref": "#/DimensionTextStyle",
+     "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
+    },
+    "appearance": {
+     "$ref": "#/DimensionAppearance",
+     "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+    },
+    "elevationOrigin": {
+     "$ref": "#/DimensionOrigin",
+     "description": "Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it."
+    },
+    "elevationMarker": {
+     "$ref": "#/DimensionElevationMarker",
+     "description": "Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+    },
+    "linePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Optional pen of the dimension and witness lines."
+    },
+    "marker": {
+     "$ref": "#/DimensionMarker",
+     "description": "Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+    },
+    "textPlacement": {
+     "$ref": "#/DimensionTextPlacement",
+     "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
+    },
+    "defaultWitnessForm": {
+     "$ref": "#/DimensionWitnessForm",
+     "description": "Optional. Applied to every witness point, as in the Dimension Settings."
+    },
+    "defaultWitnessVal": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point."
+    },
+    "staticDimension": {
+     "type": "boolean",
+     "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
+    },
+    "onlyDimensionText": {
+     "type": "boolean",
+     "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "openingHeightsInChain": {
+     "type": "boolean",
+     "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "openingHeightsNominal": {
+     "type": "boolean",
+     "description": "Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "layeredElementDimensions": {
+     "$ref": "#/LayeredElementDimensions",
+     "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
+    },
+    "textBox": {
+     "$ref": "#/DimensionNote",
+     "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+    },
+    "textFillOrder": {
+     "$ref": "#/DimensionTextFillOrder"
+    },
+    "clipDimensionLine": {
+     "type": "boolean",
+     "description": "Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it."
+    },
+    "clipWitnessLine": {
+     "type": "boolean",
+     "description": "Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it."
+    },
+    "witnessExtensionLine": {
+     "$ref": "#/DimensionWitnessExtensionLine",
+     "description": "Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it."
+    },
+    "wallId": {
+     "$ref": "#/ElementId"
+    },
+    "referencePoint": {
+     "$ref": "#/Coordinate2D"
+    },
+    "direction": {
+     "$ref": "#/Coordinate2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "wallId",
+    "referencePoint",
+    "direction"
+   ]
+  },
+  "DimensionTextLeaderLine": {
+   "type": "object",
+   "description": "The leader line of one dimension text, in the coordinates GetDimensionData returns the witness points in (API note begC, midC, endC). The text is placed at its end.",
+   "properties": {
+    "begin": {
+     "$ref": "#/Coordinate2D",
+     "description": "Where the leader line starts (API note begC)."
+    },
+    "middle": {
+     "$ref": "#/Coordinate2D",
+     "description": "The leader line's middle point (API note midC), where it bends. When written, optional: halfway between begin and end, a straight leader line."
+    },
+    "end": {
+     "$ref": "#/Coordinate2D",
+     "description": "Where the leader line ends, at the text (API note endC)."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begin",
+    "end"
+   ]
+  },
+  "OpeningTransformation": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "globalToLocal": {
+     "type": "array",
+     "description": "The global-to-local matrix (API_Tranmat), the inverse of localToGlobal: the 12 values of a 3x4 matrix, row by row, so x' = m[0]*x + m[1]*y + m[2]*z + m[3], y' = m[4]*x + ... + m[7], z' = m[8]*x + ... + m[11].",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "localToGlobal": {
+     "type": "array",
+     "description": "The local-to-global matrix, in the same layout: the matrix ACAPI_Element_GetOpeningTransformation returns for a Window, Door or Skylight, or the one built from the geometry of an Opening element.",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "origin": {
+     "$ref": "#/Coordinate3D",
+     "description": "The origin of the opening's local coordinate system in world coordinates, from localToGlobal. For an Opening element this is its anchor point."
+    },
+    "xAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The local X axis in world coordinates, from localToGlobal."
+    },
+    "yAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The local Y axis in world coordinates, from localToGlobal."
+    },
+    "zAxis": {
+     "$ref": "#/Coordinate3D",
+     "description": "The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction. For a Skylight it is not the normal of the roof surface: Archicad 30 returned the same axis, with no lean, for skylights on every sloping plane of a hip roof (#4069); the plane a skylight sits on shows in azimuthAngle and anchorLevel of GetDetailsOfElements."
+    },
+    "determinant": {
+     "type": "number",
+     "description": "The determinant of the 3x3 part of localToGlobal: 1, or -1 for a mirrored Window, Door or Skylight."
+    },
+    "isMirrored": {
+     "type": "boolean",
+     "description": "True when the matrix is left-handed (negative determinant), which Archicad returns for a mirrored opening."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "globalToLocal",
+    "localToGlobal",
+    "origin",
+    "xAxis",
+    "yAxis",
+    "zAxis",
+    "determinant",
+    "isMirrored"
+   ],
+   "description": "The transformation returned for one opening."
+  },
+  "DimensionOrigin": {
+   "type": "string",
+   "description": "The origin a level dimension measures from.",
+   "enum": [
+    "ProjectZero",
+    "ReferenceLevel1",
+    "ReferenceLevel2",
+    "StoredOrigin",
+    "Altitude"
+   ]
+  },
+  "LayeredElementDimensions": {
+   "type": "object",
+   "description": "The automatic dimensioning of layered (composite) elements, from the Dimension Details panel of the Dimension Settings (API compAutoThick).",
+   "properties": {
+    "total": {
+     "type": "boolean",
+     "description": "Dimension the total thickness."
+    },
+    "core": {
+     "type": "boolean",
+     "description": "Dimension the core."
+    },
+    "referenceLine": {
+     "type": "boolean",
+     "description": "Dimension the reference line."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionWitnessPointText": {
+   "type": "object",
+   "description": "The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine and anchorAtTextEnd for a text with a leader line and textPosition for a text moved by hand without one).",
+   "properties": {
+    "index": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The witness point whose text is changed, counted from 0 in the order GetDimensionData returns them."
+    },
+    "content": {
+     "$ref": "#/DimensionWitnessTextContent"
+    },
+    "customText": {
+     "type": "string",
+     "description": "Optional custom text of the witness point (API note contentUStr). Write {MeasuredValue} where the measured value goes, e.g. \"{MeasuredValue} ok\" (Archicad 26 and later; Archicad 25 refuses it). A line break is \\r (Archicad shows \\n on one line). Without content the witness point shows the custom text. GetDetailsOfElements reads it only while content is CustomText; GetDimensionData also reads the custom text a witness point keeps while it shows the measured value."
+    },
+    "superscript": {
+     "type": "boolean",
+     "description": "Optional: show the text superscript (API note effectBits, APIEffect_SuperScript)."
+    },
+    "resetTextPosition": {
+     "type": "boolean",
+     "description": "Optional: true puts a text that was moved by hand back to its automatic position (API note fixPos false); false changes nothing. Cannot be given with textPosition. Only written: GetDetailsOfElements leaves out textPosition for a text at its automatic position instead."
+    },
+    "textPosition": {
+     "$ref": "#/Coordinate2D",
+     "description": "Optional: moves the text there and fixes it, as dragging it by hand does (API note pos, fixPos true). In the coordinates GetDimensionData returns the witness points and the textPosition of each text in, so a text can be moved relative to where it is. For a text with a leader line it moves the leader's end (API note endC), where the text is placed, and a leader line turned on by useLeaderLine runs from where the text was to there. Cannot be given with leaderLine. GetDetailsOfElements reads it only for a text that was moved by hand (fixed) and has no leader line, so the texts read can be sent back without fixing the automatic ones."
+    },
+    "useLeaderLine": {
+     "type": "boolean",
+     "description": "Optional: whether this witness point's text has a leader line of its own (API note useLeaderLine), as Archicad gives a text dragged away by hand; the text is fixed (API note fixPos). Turning it on needs textPosition (the leader runs from where the text was to there) or leaderLine. A dimension's textBox.useLeaderLine is the default of every text instead. GetDetailsOfElements reads it for every witness point."
+    },
+    "leaderLine": {
+     "$ref": "#/DimensionTextLeaderLine",
+     "description": "Optional: the points of this text's leader line (API note begC, midC, endC); the text is placed at its end. Only for a text with a leader line: give useLeaderLine true with it unless the text has one. GetDetailsOfElements reads it for a text with a leader line."
+    },
+    "anchorAtTextEnd": {
+     "type": "boolean",
+     "description": "Optional: whether this text's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), as the anchor of a text dragged by hand; with true the text runs from the leader's end to the left and stays upright when the leader's end is left of its middle. Archicad keeps it only on a text with a leader line (#3852): on one without, the command answers that it was not applied and puts the dimension back. A dimension's textBox.anchorAtTextEnd is the default of every text instead. GetDetailsOfElements reads it for a text with a leader line."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ]
+  },
+  "AssociativeDimensionModificationData": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "witnessPointTexts": {
+     "type": "array",
+     "minItems": 1,
+     "description": "Optional texts of single witness points, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, and the text's position (moved and fixed, or reset to the automatic position). Only the given fields of the given witness points are changed. GetDetailsOfElements reads them back for every witness point with the same keys (witnessPointTexts), so the list read can be sent back; GetDimensionData reads them too.",
+     "items": {
+      "$ref": "#/DimensionWitnessPointText"
+     }
+    },
+    "witnessPointCoordinates": {
+     "type": "array",
+     "minItems": 1,
+     "description": "Optional new positions of single static witness points (the ones not attached to an element, without baseElementId in GetDimensionData), e.g. to move the static ridge point of an elevation dimension down while the other points of the chain stay. The other witness points, the dimension line and its direction are not changed. A witness point attached to an element cannot be moved (its position comes from the element) and fails the item. Archicad may reorder the witness points along the dimension line afterwards; read them back with GetDimensionData.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "index": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "The index of the witness point, in the order GetDimensionData returns them."
+       },
+       "coordinate": {
+        "$ref": "#/Coordinate2D",
+        "description": "The new position of the witness point, in the same coordinates as the witness point's coordinate in GetDimensionData (in a section or elevation, the coordinates of that view)."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "index",
+       "coordinate"
+      ]
+     }
+    },
+    "textHeight": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName)."
+    },
+    "textPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName)."
+    },
+    "textFrame": {
+     "type": "boolean",
+     "description": "Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting."
+    },
+    "textStyle": {
+     "$ref": "#/DimensionTextStyle",
+     "description": "Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed."
+    },
+    "appearance": {
+     "$ref": "#/DimensionAppearance",
+     "description": "Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section."
+    },
+    "elevationOrigin": {
+     "$ref": "#/DimensionOrigin",
+     "description": "Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it."
+    },
+    "elevationMarker": {
+     "$ref": "#/DimensionElevationMarker",
+     "description": "Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+    },
+    "linePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Optional pen of the dimension and witness lines."
+    },
+    "marker": {
+     "$ref": "#/DimensionMarker",
+     "description": "Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+    },
+    "textPlacement": {
+     "$ref": "#/DimensionTextPlacement",
+     "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
+    },
+    "defaultWitnessForm": {
+     "$ref": "#/DimensionWitnessForm",
+     "description": "Optional. Applied to every witness point, as in the Dimension Settings."
+    },
+    "defaultWitnessVal": {
+     "type": "number",
+     "minimum": 0,
+     "description": "Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point."
+    },
+    "staticDimension": {
+     "type": "boolean",
+     "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
+    },
+    "onlyDimensionText": {
+     "type": "boolean",
+     "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "openingHeightsInChain": {
+     "type": "boolean",
+     "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "openingHeightsNominal": {
+     "type": "boolean",
+     "description": "Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+    },
+    "layeredElementDimensions": {
+     "$ref": "#/LayeredElementDimensions",
+     "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
+    },
+    "textBox": {
+     "$ref": "#/DimensionNote",
+     "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+    },
+    "textFillOrder": {
+     "$ref": "#/DimensionTextFillOrder"
+    },
+    "clipDimensionLine": {
+     "type": "boolean",
+     "description": "Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it."
+    },
+    "clipWitnessLine": {
+     "type": "boolean",
+     "description": "Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it."
+    },
+    "witnessExtensionLine": {
+     "$ref": "#/DimensionWitnessExtensionLine",
+     "description": "Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "DimensionTextStyle": {
+   "type": "object",
+   "description": "The font and style of the texts of a linear dimension, as in the Dimension Settings' text panel (API_NoteType noteFont, faceBits, widthFactor, spacingFactor). Taken as textStyle by CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions and ModifyAssociativeDimensions, where only the fields given are changed, and returned by GetDetailsOfElements and, per witness point, by GetDimensionData.",
+   "properties": {
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index, as GetFontsByName reports it. On input it must be the index of a loaded font; fontName wins when both are given."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it, e.g. 'Arial'. On input resolved to the font's index like a Text style's fontName, taking precedence over fontIndex, and failing when no loaded font has the name; on read-back the name of the font fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "widthFactor": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Width scale of the characters (1 is 100 %)."
+    },
+    "spacingFactor": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "Spacing scale between the characters (1 is 100 %)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionAppearance": {
+   "type": "string",
+   "enum": [
+    "Linear",
+    "Cumulative",
+    "Baseline",
+    "Elevation"
+   ],
+   "description": "The dimension type, as in the Dimension Settings."
+  },
+  "DimensionWitnessForm": {
+   "type": "string",
+   "enum": [
+    "None",
+    "Small",
+    "Large",
+    "Fix"
+   ],
+   "description": "The witness line form of a dimension."
+  },
+  "DimensionWitnessFormOrUnknown": {
+   "type": "string",
+   "description": "The witness line form, including Unknown for an unrecognized value.",
+   "enum": [
+    "None",
+    "Small",
+    "Large",
+    "Fix",
+    "Unknown"
+   ]
+  },
+  "DimensionMarkerType": {
+   "type": "string",
+   "description": "The marker type, named after API_MarkerID.",
+   "enum": [
+    "CrossLine",
+    "EmptyCircle",
+    "SlashLine60",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "CrossCircle",
+    "OpenArrow90",
+    "ClosedArrow90",
+    "FullArrow90",
+    "FullCircle",
+    "PepitaCircle",
+    "BandArrow",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine75"
+   ]
+  },
+  "DimensionWitnessTextContent": {
+   "type": "string",
+   "enum": [
+    "MeasuredValue",
+    "CustomText"
+   ],
+   "description": "Whether dimension text shows the measured value or custom text (API note contentType)."
+  },
+  "DimensionElevationArrowAngle": {
+   "type": "integer",
+   "enum": [
+    30,
+    45,
+    60
+   ],
+   "description": "The angle of the half arrow in degrees (API ed_arrowAng 0, 1, 2)."
+  },
+  "DimensionTextPlacementMethod": {
+   "type": "string",
+   "enum": [
+    "Classic",
+    "Flexible",
+    "Centered",
+    "Off",
+    "Unknown"
+   ],
+   "description": "Classic (the API's API_Legacy, the placement of Archicad 18 and before), Flexible, Centered, or Off (every text in the middle of its segment, without collision detection). Unknown is only returned, for a value this version of Tapir does not know."
+  },
+  "DimensionNoteAnchorRow": {
+   "type": "string",
+   "enum": [
+    "First",
+    "Last"
+   ],
+   "description": "Whether a multiline text is anchored at its first or its last row (API rowAnchor 0 or 1)."
+  },
+  "DimensionLeaderShape": {
+   "type": "string",
+   "enum": [
+    "Segmented",
+    "Splinear"
+   ],
+   "description": "The shape of the leader line: straight segments or a spline (API leaderShape; the square root shape is for labels only)."
+  },
+  "DimensionElevationCircleFill": {
+   "type": "string",
+   "enum": [
+    "Empty",
+    "NorthwestBlack",
+    "NortheastBlack",
+    "Unknown"
+   ],
+   "description": "The fill of a circle style marker: empty, or the northwest or northeast quarter black (API ed_circleLevelDimensionFill). Unknown is only returned, for a value this version of Tapir does not know."
+  },
+  "DimensionTextFillOrder": {
+   "type": "string",
+   "enum": [
+    "UnderDimensionLine",
+    "AboveDimensionLine"
+   ],
+   "description": "Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it."
+  },
+  "DimensionMarker": {
+   "type": "object",
+   "description": "The marker at the witness points of a linear dimension, or at the ends of the arc of an angle dimension, or at the end of the line of a radial dimension (API_MarkerData). CreateAssociativeDimensions, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.",
+   "properties": {
     "type": {
-     "$ref": "#/LineArrowheadType"
+     "$ref": "#/DimensionMarkerType"
+    },
+    "pen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the marker."
     },
     "size": {
      "type": "number",
@@ -1787,21 +1592,271 @@
        0
       ]
      },
-     "description": "The arrowhead size in mm. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
+     "description": "The marker size, the API's markerData.markerSize, which the DevKit calls the size in millimeters at the drawing scale. Compare it with the marker size of the Dimension Settings before relying on it: on Archicad 29 a linear dimension whose dialog showed 1.0 read 2.5 here."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionTextPlacement": {
+   "type": "object",
+   "description": "The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled, advanced). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all four.",
+   "properties": {
+    "method": {
+     "$ref": "#/DimensionTextPlacementMethod"
+    },
+    "placeBelowLine": {
+     "type": "boolean",
+     "description": "Flexible method: a text that does not fit may be placed below the dimension line (API placeUnderEnabled)."
+    },
+    "pushNeighbors": {
+     "type": "boolean",
+     "description": "Flexible method: a text may push its neighbouring texts aside (API pushNeighborEnabled)."
+    },
+    "advanced": {
+     "type": "boolean",
+     "description": "Centered method: use the advanced logic (API advanced). Give it with method Centered: Archicad 29 did not keep it on a linear dimension with the Flexible method (#3422)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionNote": {
+   "type": "object",
+   "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields (layerId too), and GetDetailsOfElements returns only these five for them. Whether the text has a leader line is useLeaderLine; the points of the leader line are not part of it. The DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",
+   "properties": {
+    "textAngle": {
+     "type": "number",
+     "description": "The rotation angle of the text in radians (API noteAngle)."
+    },
+    "opaque": {
+     "type": "boolean",
+     "description": "Whether the text has a background fill (API opaque)."
+    },
+    "frame": {
+     "type": "boolean",
+     "description": "Whether the text has a frame (API frame)."
+    },
+    "backgroundPen": {
+     "type": "integer",
+     "minimum": -1,
+     "maximum": 255,
+     "description": "The pen of the background fill, used while opaque is true (API backgroundPen)."
+    },
+    "framePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the frame, used while frame is true (API framePen). GetDetailsOfElements leaves it out when Archicad stores 0 (a frame pen never set, as on a level dimension's second text), so the text box read can be written back as it is."
+    },
+    "layerId": {
+     "$ref": "#/AttributeId",
+     "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. The commands that take a textBox write it and read it back: where Archicad keeps the text on the dimension's layer, the item fails naming textBox.layerId and the dimension is put back (a new one is deleted)."
+    },
+    "justification": {
+     "$ref": "#/Justification",
+     "description": "The alignment of a multiline text (API just)."
+    },
+    "anchorRow": {
+     "$ref": "#/DimensionNoteAnchorRow"
+    },
+    "anchorPoint": {
+     "$ref": "#/LabelLeaderLineAnchorPoint",
+     "description": "Where the leader line is attached to the text (API anchorPoint)."
+    },
+    "useLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not. anchorAtTextEnd takes effect only on a text with a leader line (#3852)."
+    },
+    "anchorAtTextEnd": {
+     "type": "boolean",
+     "description": "Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd). Archicad keeps it only on a text with a leader line (useLeaderLine)."
+    },
+    "leaderPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the leader line (API leaderPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
+    },
+    "leaderLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the leader line (API leaderLineType). On input it must be an existing line type."
+    },
+    "leaderShape": {
+     "$ref": "#/DimensionLeaderShape"
+    },
+    "arrowType": {
+     "$ref": "#/LabelArrowType",
+     "description": "The arrowhead at the beginning of the leader line (API arrowData.arrowType)."
+    },
+    "arrowVisible": {
+     "type": "boolean",
+     "description": "Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line)."
+    },
+    "arrowPen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the arrowhead (API arrowData.arrowPen). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
+    },
+    "arrowSize": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The size of the arrowhead in millimeters (API arrowData.arrowSize). GetDetailsOfElements leaves it out when Archicad stores 0 (never set)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionElevationMarker": {
+   "type": "object",
+   "description": "The marker an Elevation dimension (appearance Elevation, e.g. a height chain in a section) draws at its witness points, set under Elevation dimension in the Dimension Settings (API ed_dimForm, ed_arrowAng, ed_arrowFill, ed_arrowUp, ed_needPlus, ed_circleLevelDimensionFill). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all six, for the other dimension types too.",
+   "properties": {
+    "form": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The marker form as Archicad stores it (API ed_dimForm; the DevKit does not list the values, the commands take 0 to 19, as for the Level Dimension tool's dimForm): read it back with GetDetailsOfElements from an Elevation dimension that has the wanted marker."
+    },
+    "arrowAngle": {
+     "$ref": "#/DimensionElevationArrowAngle"
+    },
+    "arrowFilled": {
+     "type": "boolean",
+     "description": "Whether the arrow is filled (API ed_arrowFill)."
+    },
+    "arrowUp": {
+     "type": "boolean",
+     "description": "Whether the arrow points up (API ed_arrowUp; false: down)."
+    },
+    "plusSign": {
+     "type": "boolean",
+     "description": "Whether positive values get a \"+\" sign (API ed_needPlus)."
+    },
+    "circleFill": {
+     "$ref": "#/DimensionElevationCircleFill"
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionWitnessExtensionLine": {
+   "type": "object",
+   "description": "The witness extension line of a linear dimension, from Archicad 30 (API_DimensionType defWitnessOverrideExtension, defWitnessExtensionLinePen, defWitnessExtensionLineType, defWitnessExtensionGap, defWitnessExtensionGapSize; every witness point keeps its own copy). The linear dimension commands take any of its fields as witnessExtensionLine and write it to every witness point; GetDetailsOfElements always returns all five.",
+   "properties": {
+    "overridePenAndLineType": {
+     "type": "boolean",
+     "description": "Whether the witness extension line is drawn with the pen and line type below instead of those of the witness line (API defWitnessOverrideExtension)."
     },
     "pen": {
      "type": "integer",
      "minimum": 1,
      "maximum": 255,
-     "description": "The pen index of the arrowhead. GetDetailsOfElements leaves it out when Archicad stores 0, as for a line drawn without arrowheads, so the arrowhead read can be written back as it is."
+     "description": "The pen of the witness extension line (API defWitnessExtensionLinePen)."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the witness extension line (API defWitnessExtensionLineType). On input it must be an existing line type."
+    },
+    "gap": {
+     "type": "boolean",
+     "description": "Whether there is a gap between the marker line and the witness extension line (API defWitnessExtensionGap)."
+    },
+    "gapSize": {
+     "type": "number",
+     "minimum": 0,
+     "description": "The size of that gap, as Archicad stores it (API defWitnessExtensionGapSize; the DevKit names no unit): read it back with GetDetailsOfElements from a dimension that has the wanted gap."
     }
    },
-   "additionalProperties": false,
-   "required": []
+   "additionalProperties": false
   },
-  "LineArrowheadType": {
+  "DimensionData": {
+   "type": "object",
+   "description": "Dimension element data including witness points and geometry.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "direction": {
+     "$ref": "#/Coordinate2D"
+    },
+    "dimensionLinePosition": {
+     "$ref": "#/Coordinate2D"
+    },
+    "appearance": {
+     "$ref": "#/DimensionAppearance",
+     "description": "The dimension type, as in the Dimension Settings."
+    },
+    "elevationOrigin": {
+     "$ref": "#/DimensionOrigin",
+     "description": "The level an Elevation dimension measures from (kept for the other types too)."
+    },
+    "elevationMarker": {
+     "$ref": "#/DimensionElevationMarker",
+     "description": "The marker of an Elevation dimension, always with all of its fields (kept for the other types too)."
+    },
+    "witnessPoints": {
+     "type": "array",
+     "description": "The witness points of the dimension. Besides the geometry each item carries the base element reference as CreateAssociativeDimensions takes it (API_Base: baseElementId, line, inIndex, special, nodeType, nodeStatus, nodeId): read a dimension placed by hand to learn the values an element type needs.",
+     "items": {
+      "$ref": "#/CoordinateWitnessPoint"
+     }
+    },
+    "linePen": {
+     "type": "integer",
+     "description": "The pen of the dimension and witness lines."
+    },
+    "marker": {
+     "$ref": "#/DimensionMarker",
+     "description": "The marker at the witness points, always with its type, pen and size."
+    },
+    "textPlacement": {
+     "$ref": "#/DimensionTextPlacement",
+     "description": "The text placement method of the dimension texts, always with all of its fields."
+    },
+    "defaultWitnessForm": {
+     "$ref": "#/DimensionWitnessFormOrUnknown",
+     "description": "The dimension's default witness form; each witness point can have its own witnessForm."
+    },
+    "defaultWitnessVal": {
+     "type": "number",
+     "description": "The value that goes with defaultWitnessForm, in meters. For Fix it is the length of the witness lines (the custom witness line length of the Dimension Settings). Each witness point has its own witnessVal."
+    },
+    "staticDimension": {
+     "type": "boolean",
+     "description": "The Static dimension checkbox of the Dimension Settings (API defStaticDim)."
+    },
+    "onlyDimensionText": {
+     "type": "boolean",
+     "description": "Whether only the dimension texts are shown, without the dimension and witness lines (API onlyDimensionText)."
+    },
+    "openingHeightsInChain": {
+     "type": "boolean",
+     "description": "Whether the opening heights are shown in the dimension chain (Dimension Details panel, API detailedHoleDim)."
+    },
+    "openingHeightsNominal": {
+     "type": "boolean",
+     "description": "Whether the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize)."
+    },
+    "layeredElementDimensions": {
+     "$ref": "#/LayeredElementDimensions"
+    }
+   }
+  },
+  "DimensionDataOrError": {
+   "type": "object",
+   "oneOf": [
+    {
+     "$ref": "#/DimensionData"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "LabelArrowType": {
    "type": "string",
-   "description": "The arrowhead type: circles, slash lines, open, closed (outline) and full (filled) arrows of 15, 30, 45, 60 or 90 degrees, the pepita circle, BandArrow (the double line) and the half arrows (harpoons; Ccw: barb up, Cw: barb down).",
+   "description": "Arrow head shape for a Label's leader line.",
    "enum": [
     "EmptyCircle",
     "CrossCircle",
@@ -1835,241 +1890,6 @@
     "HalfArrowCw60",
     "SlashLine75"
    ]
-  },
-  "PictureAnchorPoint": {
-   "type": "string",
-   "description": "The anchor point of the picture on a 3x3 grid of its box (API_PictureType::anchorPoint).",
-   "enum": [
-    "TopLeft",
-    "TopCenter",
-    "TopRight",
-    "MiddleLeft",
-    "Center",
-    "MiddleRight",
-    "BottomLeft",
-    "BottomCenter",
-    "BottomRight"
-   ]
-  },
-  "AutomaticZoneGeometry": {
-   "type": "object",
-   "description": "Automatic zone placement.",
-   "properties": {
-    "referencePosition": {
-     "$ref": "#/Coordinate2D",
-     "description": "Reference point to automatically find zone."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "referencePosition"
-   ]
-  },
-  "ManualZoneGeometry": {
-   "type": "object",
-   "description": "Manual zone placement.",
-   "properties": {
-    "polygonCoordinates": {
-     "type": "array",
-     "description": "The 2D coordinates of the edge of the zone.",
-     "items": {
-      "$ref": "#/Coordinate2D"
-     },
-     "minItems": 3
-    },
-    "polygonArcs": {
-     "type": "array",
-     "description": "Polygon outline arcs of the zone.",
-     "items": {
-      "$ref": "#/PolyArc"
-     }
-    },
-    "holes": {
-     "$ref": "#/Holes2D"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "polygonCoordinates"
-   ]
-  },
-  "ZoneCreationGeometry": {
-   "description": "Defines the geometry of a zone. Used as input for creating zones.",
-   "type": "object",
-   "oneOf": [
-    {
-     "$ref": "#/AutomaticZoneGeometry"
-    },
-    {
-     "$ref": "#/ManualZoneGeometry"
-    }
-   ]
-  },
-  "ZoneContourLine": {
-   "type": "object",
-   "description": "The contour line of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
-   "properties": {
-    "use": {
-     "type": "boolean",
-     "description": "Whether the contour line is drawn."
-    },
-    "pen": {
-     "type": "integer",
-     "description": "The pen index of the contour line.",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "lineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "The line type attribute of the contour line."
-    }
-   },
-   "additionalProperties": false,
-   "required": []
-  },
-  "ZoneCoverFill": {
-   "type": "object",
-   "description": "The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed. ModifyZones and SetDetailsOfElements read the zone back: a useLocalOrigo, locOrigo or fillAngle that Archicad did not keep makes the item fail and is named in it, and the zone is put back as it was (#3409).",
-   "properties": {
-    "use": {
-     "type": "boolean",
-     "description": "Whether the cover fill is drawn."
-    },
-    "fillId": {
-     "$ref": "#/AttributeId",
-     "description": "The fill attribute of the cover fill."
-    },
-    "foregroundPen": {
-     "type": "integer",
-     "description": "The pen index of the fill pattern.",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "backgroundPen": {
-     "type": "integer",
-     "description": "The pen index of the fill background. 0 is a transparent background; -1 also occurs in projects and is accepted, so a value read with GetDetailsOfElements can always be written back.",
-     "minimum": -1,
-     "maximum": 255
-    },
-    "use3DHatching": {
-     "type": "boolean",
-     "description": "\"Use the fill of the surface\": true draws the cover fill with the vectorial 3D hatch of the zone's top surface instead of fillId."
-    },
-    "useLocalOrigo": {
-     "type": "boolean",
-     "description": "The orientation of the cover fill. true: the fill is linked to the zone (rotated), starting at locOrigo in the direction of fillAngle. false: the fill is linked to the project origin and is not rotated."
-    },
-    "locOrigo": {
-     "$ref": "#/Coordinate2D",
-     "description": "The origin of the cover fill when useLocalOrigo is true."
-    },
-    "fillAngle": {
-     "type": "number",
-     "description": "The angle of the cover fill when useLocalOrigo is true, in radians."
-    }
-   },
-   "additionalProperties": false,
-   "required": []
-  },
-  "ZoneSurface": {
-   "type": "object",
-   "description": "The 3D surface of a zone (the Model panel of the Zone Settings dialog). GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
-   "properties": {
-    "surfaceId": {
-     "$ref": "#/AttributeId",
-     "description": "The surface attribute of the zone's 3D body: of all its sides when useOnAllSides is true, otherwise of the sides that do not inherit a surface from a bounding element."
-    },
-    "useOnAllSides": {
-     "type": "boolean",
-     "description": "true: surfaceId is used on all sides of the zone. false: the sides inherit the surfaces of the bounding walls and trimming elements."
-    }
-   },
-   "additionalProperties": false,
-   "required": []
-  },
-  "ZonePolygonDisplay": {
-   "type": "string",
-   "description": "The zone polygon display of the Zone settings: Gross uses the reference line of the bounding walls, Net their inner edges. Archicad only uses it for a zone whose boundary is the reference line of the walls (boundaryMethod ReferenceLine in GetDetailsOfElements); for other zones it is stored but has no effect.",
-   "enum": [
-    "Gross",
-    "Net"
-   ]
-  },
-  "ZoneStampPen": {
-   "type": "object",
-   "description": "The pen of the zone stamp. GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
-   "properties": {
-    "uniform": {
-     "type": "boolean",
-     "description": "Uniform stamp pen: true draws the whole stamp with pen, false uses the pens defined in the zone stamp (category) library part."
-    },
-    "pen": {
-     "type": "integer",
-     "description": "The pen index of the zone stamp. Only used when uniform is true.",
-     "minimum": 1,
-     "maximum": 255
-    }
-   },
-   "additionalProperties": false,
-   "required": []
-  },
-  "ZoneReducePercent": {
-   "type": "number",
-   "description": "Reduces the calculated area of the zone by this percentage (\"reduce area by %\" of the Zone settings). 0 means no reduction.",
-   "minimum": 0.0,
-   "maximum": 100.0
-  },
-  "HatchFillCategory": {
-   "type": "string",
-   "description": "The fill category of a hatch (Fill Category of the Hatch Settings), which decides which Display Options settings the fill follows: Drafting fills, Cut fills or Cover fills.",
-   "enum": [
-    "Drafting",
-    "Cut",
-    "Cover"
-   ]
-  },
-  "HatchOrientationType": {
-   "type": "string",
-   "enum": [
-    "Global",
-    "Rotated",
-    "Distorted",
-    "Centered"
-   ]
-  },
-  "HatchOrientation": {
-   "type": "object",
-   "description": "Orientation and distortion parameters of a fill. When modifying an element, omitted properties keep their current values.",
-   "properties": {
-    "type": {
-     "$ref": "#/HatchOrientationType"
-    },
-    "origin": {
-     "$ref": "#/Coordinate2D",
-     "description": "The origin of the fill relative to the project origin."
-    },
-    "matrix00": {
-     "type": "number",
-     "description": "X component of the primary distortion (direction) vector."
-    },
-    "matrix10": {
-     "type": "number",
-     "description": "Y component of the primary distortion (direction) vector."
-    },
-    "matrix01": {
-     "type": "number",
-     "description": "X component of the secondary distortion vector."
-    },
-    "matrix11": {
-     "type": "number",
-     "description": "Y component of the secondary distortion vector."
-    },
-    "innerRadius": {
-     "type": "number",
-     "description": "Radius for circular fill distortion, used when type is Centered."
-    }
-   },
-   "additionalProperties": false
   }
  }
 }

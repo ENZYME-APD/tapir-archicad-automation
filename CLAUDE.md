@@ -798,7 +798,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the same between runs), only pushes to `main` save it (when more than 5 files were compiled
   again), its `prune_caches` job (no checkout, `actions: write`) then deletes every older copy of
   each cache, so the 10 GB of cache hold one copy per name and the Intel caches are not evicted
-  first, and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
+  first, and the release still builds with Xcode from scratch, its Mac jobs always on Intel
+  (`macos-15-intel`). `build_mac` builds on Apple silicon
   (`macos-latest`; AC25 always on Intel), except while GitHub is short of Apple-silicon runners:
   when a Mac job of the repository has waited more than 5 minutes for one, the `devkits` job sends
   the run's Mac jobs to Intel (`macos-15-intel`, the same universal add-on), with a cache of their
@@ -1211,6 +1212,18 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `TRY_AGAIN_NOTICE=false` turns it off.
 - `schema_refinement.yml` — manually validate a reviewed draft against current main,
   then mark ready and merge: `gh workflow run schema_refinement.yml --ref main -f pr=123 -f merge=true`.
+  The check-only mode reports stale Grasshopper `InputOptions.json` without pushing.
+  With `merge=true`, the action can refresh that file on a same-repository `schema/` draft.
+  It generates from the proposed merge, includes current main in the refreshed commit,
+  and requires all three builds to pass on that exact head before merging.
+  If main brings workflow changes, the push uses STEWARD_MERGE_TOKEN and waits
+  for automatic PR builds. Without that secret, update the draft from main first.
+  Otherwise GITHUB_TOKEN pushes the change and the action dispatches the builds.
+  The queue allows a failed generate_docs job to reach validation only when the
+  job log confirms the stale table assertion was the sole test failure and other
+  checks passed. Missing logs or unrelated failures block dispatch.
+  Forks and other branches must regenerate the resource themselves. Keep dependent
+  drafts out of the queue until they target main.
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
   add `--merge` to run sequentially. Use one queue at a time; see `--help` for options.
   Results appear in PR comments and the `schema-report` download.

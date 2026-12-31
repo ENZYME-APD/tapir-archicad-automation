@@ -1,0 +1,231 @@
+{
+  "title": "SetDetailsOfElements sets the anchorPoint of a clipped Drawing, and ChangeDrawingLink keeps the position, clip frame and anchor of the old Drawing (#2970)",
+  "minTapir": "3.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "Layout Book before: the Layout Map root holds the Layout Book item, which holds the subsets",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {"navigatorMapId": "LayoutBook"},
+      "save": {"bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid", "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"},
+      "expect": [
+        {"path": "navigatorItemTree.children[0].navigatorItem.type", "eq": "BookItem", "name": "the Layout Book item"}
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": {"subsetsData": [{"name": "Tapir check drawing anchor"}]},
+      "save": {"subset": "navigatorItems[0].navigatorItemId.guid"}
+    },
+    {
+      "id": "subset second in the Layout Book",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": {"navigatorItemIdToMove": {"guid": "${subset}"}, "parentNavigatorItemId": {"guid": "${bookRoot}"}, "previousNavigatorItemId": {"guid": "${bookFirst}"}},
+      "expect": [
+        {"path": "success", "eq": true}
+      ]
+    },
+    {
+      "id": "source worksheets",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {"worksheetsData": [{"name": "Tapir check anchor one", "referenceId": "TCDA1"}, {"name": "Tapir check anchor two", "referenceId": "TCDA2"}]},
+      "save": {"ws1Db": "databases[0].databaseId.guid", "ws1": "databases[0].navigatorItemId.guid", "ws2Db": "databases[1].databaseId.guid", "ws2": "databases[1].navigatorItemId.guid"}
+    },
+    {
+      "id": "content in worksheet one",
+      "command": "CreatePolylines",
+      "params": {"databaseId": {"guid": "${ws1Db}"}, "polylinesData": [{"layerIndex": 1, "lineTypeIndex": 1, "linePenIndex": 1, "coordinates": [{"x": 0, "y": 0}, {"x": 10, "y": 0}, {"x": 10, "y": 8}, {"x": 0, "y": 8}, {"x": 0, "y": 0}]}]},
+      "expect": [
+        {"path": "elements[0].error", "exists": false, "name": "no error item (its message, if any)"},
+        {"path": "elements[0].elementId.guid", "exists": true}
+      ]
+    },
+    {
+      "id": "content in worksheet two",
+      "command": "CreatePolylines",
+      "params": {"databaseId": {"guid": "${ws2Db}"}, "polylinesData": [{"layerIndex": 1, "lineTypeIndex": 1, "linePenIndex": 1, "coordinates": [{"x": 0, "y": 0}, {"x": 16, "y": 0}, {"x": 16, "y": 12}, {"x": 0, "y": 12}, {"x": 0, "y": 0}]}]},
+      "expect": [
+        {"path": "elements[0].error", "exists": false, "name": "no error item (its message, if any)"},
+        {"path": "elements[0].elementId.guid", "exists": true}
+      ]
+    },
+    {
+      "id": "layout in the subset",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {"layoutsData": [{"layoutName": "Tapir check drawing anchor layout", "masterLayoutName": "Tapir check drawing anchor master", "parentNavigatorItemId": {"guid": "${subset}"}, "paperWidth": 420, "paperHeight": 297}]},
+      "save": {"layoutDb": "databases[0].databaseId.guid"}
+    },
+    {
+      "id": "the layout in the Layout Book",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": {"navigatorMapId": "LayoutBook"},
+      "save": {"layout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"},
+      "expect": [
+        {"path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid", "eq": "${subset}", "name": "the moved subset"},
+        {"path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name", "contains": "Tapir check drawing anchor layout"}
+      ]
+    },
+    {
+      "id": "master of the layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {"layoutDatabaseIds": [{"databaseId": {"guid": "${layoutDb}"}}]},
+      "save": {"master": "layoutSettings[0].masterNavigatorItemId.guid"}
+    },
+    {
+      "id": "two clipped Drawings of worksheet one",
+      "command": "CreateDrawings",
+      "params": {"drawingsData": [{"navigatorItemId": {"guid": "${ws1}"}, "layoutDatabaseId": {"guid": "${layoutDb}"}, "position": {"x": 0.1, "y": 0.08}, "scale": 1, "angle": 0, "clipPolygon": [{"x": 0.11, "y": 0.09}, {"x": 0.17, "y": 0.09}, {"x": 0.17, "y": 0.14}, {"x": 0.11, "y": 0.14}]}, {"navigatorItemId": {"guid": "${ws1}"}, "layoutDatabaseId": {"guid": "${layoutDb}"}, "position": {"x": 0.1, "y": 0.08}, "scale": 1, "angle": 0, "clipPolygon": [{"x": 0.11, "y": 0.09}, {"x": 0.17, "y": 0.09}, {"x": 0.17, "y": 0.14}, {"x": 0.11, "y": 0.14}]}]},
+      "save": {"dSet": "elements[0].elementId.guid", "dPlain": "elements[1].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true},
+        {"path": "elements[1].elementId.guid", "exists": true}
+      ]
+    },
+    {
+      "id": "open the layout, whose elements GetDetailsOfElements reads in full",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"databaseId": {"guid": "${layoutDb}"}},
+      "expect": [
+        {"path": "success", "eq": true}
+      ]
+    },
+    {
+      "id": "where the first Drawing is",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${dSet}"}}]},
+      "save": {"sx": "detailsOfElements[0].details.pos.x", "sy": "detailsOfElements[0].details.pos.y", "sxMin": "detailsOfElements[0].details.bounds.xMin", "syMin": "detailsOfElements[0].details.bounds.yMin", "sxMax": "detailsOfElements[0].details.bounds.xMax", "syMax": "detailsOfElements[0].details.bounds.yMax"},
+      "expect": [
+        {"path": "detailsOfElements[0].details.isCutWithFrame", "eq": true, "name": "clipped"}
+      ]
+    },
+    {
+      "id": "[anchorPoint alone on a clipped Drawing (reported)]",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {"elementsWithDetails": [{"elementId": {"guid": "${dSet}"}, "details": {"typeSpecificDetails": {"anchorPoint": "Center"}}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true}
+      ]
+    },
+    {
+      "id": "the clipped Drawing has the anchor and is where it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${dSet}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.anchorPoint", "eq": "Center", "name": "anchor kept"},
+        {"path": "detailsOfElements[0].details.useOwnOriginAsAnchor", "eq": false, "name": "not placed by its own origin"},
+        {"path": "detailsOfElements[0].details.pos.x", "approx": "${sx}", "tol": 1e-05, "name": "pos x kept"},
+        {"path": "detailsOfElements[0].details.pos.y", "approx": "${sy}", "tol": 1e-05, "name": "pos y kept"},
+        {"path": "detailsOfElements[0].details.bounds.xMin", "approx": "${sxMin}", "tol": 1e-05, "name": "clip frame xMin kept"},
+        {"path": "detailsOfElements[0].details.bounds.yMin", "approx": "${syMin}", "tol": 1e-05, "name": "clip frame yMin kept"},
+        {"path": "detailsOfElements[0].details.bounds.xMax", "approx": "${sxMax}", "tol": 1e-05, "name": "clip frame xMax kept"},
+        {"path": "detailsOfElements[0].details.bounds.yMax", "approx": "${syMax}", "tol": 1e-05, "name": "clip frame yMax kept"}
+      ]
+    },
+    {
+      "id": "floor plan in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan"},
+      "expect": [
+        {"path": "success", "eq": true}
+      ]
+    },
+    {
+      "id": "anchorPoint from the floor plan",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {"elementsWithDetails": [{"elementId": {"guid": "${dSet}"}, "details": {"typeSpecificDetails": {"anchorPoint": "TopRight"}}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true}
+      ]
+    },
+    {
+      "id": "open the layout again",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"databaseId": {"guid": "${layoutDb}"}},
+      "expect": [
+        {"path": "success", "eq": true}
+      ]
+    },
+    {
+      "id": "both Drawings before the relink",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${dSet}"}}, {"elementId": {"guid": "${dPlain}"}}]},
+      "save": {"sx": "detailsOfElements[0].details.pos.x", "sy": "detailsOfElements[0].details.pos.y", "sxMin": "detailsOfElements[0].details.bounds.xMin", "syMin": "detailsOfElements[0].details.bounds.yMin", "sxMax": "detailsOfElements[0].details.bounds.xMax", "syMax": "detailsOfElements[0].details.bounds.yMax", "px": "detailsOfElements[1].details.pos.x", "py": "detailsOfElements[1].details.pos.y", "pxMin": "detailsOfElements[1].details.bounds.xMin", "pyMin": "detailsOfElements[1].details.bounds.yMin", "pxMax": "detailsOfElements[1].details.bounds.xMax", "pyMax": "detailsOfElements[1].details.bounds.yMax", "pAnchor": "detailsOfElements[1].details.anchorPoint", "pOwn": "detailsOfElements[1].details.useOwnOriginAsAnchor"},
+      "expect": [
+        {"path": "detailsOfElements[0].details.anchorPoint", "eq": "TopRight", "name": "anchor set from the floor plan"}
+      ]
+    },
+    {
+      "id": "[relink both to worksheet two, which is larger (reported)]",
+      "command": "ChangeDrawingLink",
+      "params": {"drawingsWithNewLinks": [{"elementId": {"guid": "${dSet}"}, "navigatorItemId": {"guid": "${ws2}"}, "layoutDatabaseId": {"guid": "${layoutDb}"}}, {"elementId": {"guid": "${dPlain}"}, "navigatorItemId": {"guid": "${ws2}"}, "layoutDatabaseId": {"guid": "${layoutDb}"}}]},
+      "save": {"nSet": "elements[0].elementId.guid", "nPlain": "elements[1].elementId.guid"},
+      "expect": [
+        {"path": "elements", "len": 2},
+        {"path": "elements[0].error", "exists": false, "name": "not refused"},
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "id of the new Drawing"},
+        {"path": "elements[1].error", "exists": false, "name": "not refused"},
+        {"path": "elements[1].elementId.guid", "exists": true, "name": "id of the new Drawing"}
+      ]
+    },
+    {
+      "id": "open the layout after the relink",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"databaseId": {"guid": "${layoutDb}"}},
+      "expect": [
+        {"path": "success", "eq": true}
+      ]
+    },
+    {
+      "id": "the relinked Drawings are placed like the old ones",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${nSet}"}}, {"elementId": {"guid": "${nPlain}"}}, {"elementId": {"guid": "${dSet}"}}, {"elementId": {"guid": "${dPlain}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.anchorPoint", "eq": "TopRight", "name": "the anchor that was set is kept"},
+        {"path": "detailsOfElements[0].details.useOwnOriginAsAnchor", "eq": false, "name": "not placed by its own origin"},
+        {"path": "detailsOfElements[0].details.isCutWithFrame", "eq": true, "name": "still clipped"},
+        {"path": "detailsOfElements[0].details.pos.x", "approx": "${sx}", "tol": 1e-05, "name": "pos x kept"},
+        {"path": "detailsOfElements[0].details.pos.y", "approx": "${sy}", "tol": 1e-05, "name": "pos y kept"},
+        {"path": "detailsOfElements[0].details.bounds.xMin", "approx": "${sxMin}", "tol": 1e-05, "name": "clip frame xMin kept"},
+        {"path": "detailsOfElements[0].details.bounds.yMin", "approx": "${syMin}", "tol": 1e-05, "name": "clip frame yMin kept"},
+        {"path": "detailsOfElements[0].details.bounds.xMax", "approx": "${sxMax}", "tol": 1e-05, "name": "clip frame xMax kept"},
+        {"path": "detailsOfElements[0].details.bounds.yMax", "approx": "${syMax}", "tol": 1e-05, "name": "clip frame yMax kept"},
+        {"path": "detailsOfElements[1].details.anchorPoint", "eq": "${pAnchor}", "name": "an anchor that was not set is as it was"},
+        {"path": "detailsOfElements[1].details.useOwnOriginAsAnchor", "eq": "${pOwn}"},
+        {"path": "detailsOfElements[1].details.pos.x", "approx": "${px}", "tol": 1e-05, "name": "pos x kept"},
+        {"path": "detailsOfElements[1].details.pos.y", "approx": "${py}", "tol": 1e-05, "name": "pos y kept"},
+        {"path": "detailsOfElements[1].details.bounds.xMin", "approx": "${pxMin}", "tol": 1e-05, "name": "clip frame xMin kept"},
+        {"path": "detailsOfElements[1].details.bounds.yMin", "approx": "${pyMin}", "tol": 1e-05, "name": "clip frame yMin kept"},
+        {"path": "detailsOfElements[1].details.bounds.xMax", "approx": "${pxMax}", "tol": 1e-05, "name": "clip frame xMax kept"},
+        {"path": "detailsOfElements[1].details.bounds.yMax", "approx": "${pyMax}", "tol": 1e-05, "name": "clip frame yMax kept"},
+        {"path": "detailsOfElements[2].error", "exists": true, "name": "the old Drawing is gone"},
+        {"path": "detailsOfElements[3].error", "exists": true, "name": "the old untouched Drawing is gone"}
+      ]
+    }
+  ],
+  "teardown": [
+    {"command": "ChangeWindow", "params": {"windowType": "FloorPlan"}},
+    {"command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${layout}"}}]}},
+    {"command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${master}"}}]}},
+    {"command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${ws1}"}}]}},
+    {"command": "DeleteNavigatorItems", "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "${ws2}"}}]}}
+  ]
+}

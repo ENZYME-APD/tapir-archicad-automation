@@ -19,6 +19,7 @@ Parameters:
 Returns:
 
 - `propertyIds` (PropertyIdOrErrorArray, required)
+- `warnings` (array of string): What Archicad did not keep of a property that was created, prefixed with the index of its definition: isEditable false of an expression-based property that still reads editable. Left out when there is nothing to say.
 
 Grasshopper: `CreatePropertyDefinitionsComponent`, `ElementMetadata`
 
@@ -690,10 +691,10 @@ object
 - `name` (string, required)
 - `description` (string, required)
 - `type` (PropertyDataType, required)
-- `isEditable` (boolean, required): Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable.
+- `isEditable` (boolean, required): Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable. An expression-based property is created all the same, as Archicad calculates its value, and a warning says that it still reads editable.
 - `defaultValue` (PropertyDefaultValue): The default value of the new property. Optional; when omitted, the default value is Undefined.
 - `possibleEnumValues` (PossibleEnumValues)
-- `availability` (array of ClassificationItemIdArrayItem, required): The identifiers of classification items the new property is available for.
+- `availability` (array of ClassificationItemIdArrayItem, required): The identifiers of classification items the new property is available for: an element has the property only when it is classified as one of them. With an empty list the property is created, but no element has it, so its value cannot be set on any element.
 - `group` (object, required): The property group defined by name or id. If both fields exists the id will be used.
   - `propertyGroupId` (PropertyGroupId)
   - `name` (string)

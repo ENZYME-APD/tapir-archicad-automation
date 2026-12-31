@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 7,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,
@@ -21,6 +21,133 @@
   "commandNamespace": "TapirCommand"
  },
  "commands": [
+  {
+   "name": "SetLinkedPropertyObjectsOfElements",
+   "group": "Element Commands",
+   "version": "1.8.0",
+   "description": "Sets how property objects (the library parts of the old listing system) are linked to the given elements, or to the element defaults of the given element types: whether the property objects matching their criteria are linked, and which one is assigned individually (0 removes the individual assignment). A link that is not given stays unchanged. All changes are made in one undoable step.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithLinkedPropertyObjects": {
+      "type": "array",
+      "description": "The property object links to set, each for an element or for the element defaults of an element type. A link that is not given stays unchanged.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/LinkedPropertyObjectsByElement"
+        },
+        {
+         "$ref": "#/LinkedPropertyObjectsByToolDefault"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithLinkedPropertyObjects"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "SetLinkedPropertyObjectsOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetLinkedPropertyObjectsOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetLinkedPropertyObjectsOfElements.py",
+    "description": "Switches the link by criteria of property objects on or off for a wall with SetLinkedPropertyObjectsOfElements, reads it back, then restores it. Needs at least one editable Wall.",
+    "code": "\"\"\"Switches the link by criteria of property objects on or off for a wall with SetLinkedPropertyObjectsOfElements, reads it back, then restores it.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\ndef GetLinkByCriteria ():\n    linked = aclib.RunTapirCommand ('GetLinkedPropertyObjectsOfElements', {'elements': walls})\n    return linked['linkedPropertyObjectsOfElements'][0]['linkByCriteria']\n\noriginal = GetLinkByCriteria ()\n\naclib.PrintJson (aclib.RunTapirCommand ('SetLinkedPropertyObjectsOfElements', {\n    'elementsWithLinkedPropertyObjects': [{'elementId': wallId, 'linkByCriteria': not original}]\n}))\nprint ('Link by criteria: {} -> {}'.format (original, GetLinkByCriteria ()))\n\naclib.RunTapirCommand ('SetLinkedPropertyObjectsOfElements', {\n    'elementsWithLinkedPropertyObjects': [{'elementId': wallId, 'linkByCriteria': original}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetLinkedPropertyObjectsOfElements"
+  },
+  {
+   "name": "UpdateZones",
+   "group": "Element Commands",
+   "version": "1.5.4",
+   "description": "Updates Zones (recalculates their geometry, updates their Zone Stamps and the connected elements): the selected Zones, every Zone when nothing is selected, or the Zones given in zones. Archicad runs the update right after the command has returned, on the Zones selected at that moment, so the new geometry can only be read with a later command.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "keepStampPosition": {
+      "type": "boolean",
+      "description": "Keep the position of the Zone Stamps. The default is true."
+     },
+     "undoTopTrim": {
+      "type": "boolean",
+      "description": "Undo the trimming of the top of the Zones. The default is false."
+     },
+     "undoBottomTrim": {
+      "type": "boolean",
+      "description": "Undo the trimming of the bottom of the Zones. The default is false."
+     },
+     "zones": {
+      "$ref": "#/Elements",
+      "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and may leave them selected when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected; as a call with the list may leave its Zones selected, give the Zones to update in zones (all of them from GetElementsByType) rather than rely on the selection being empty."
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "UpdateZonesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/UpdateZones.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/UpdateZones.py",
+    "description": "Updates the first zone of the project (geometry, Zone Stamp and connected elements) with UpdateZones. Changes the zone, as Design > Update Zones does. Archicad updates it right after the command has returned; it may leave the zone selected.",
+    "code": "\"\"\"Updates the first zone of the project (geometry, Zone Stamp and connected elements) with UpdateZones.\n\nChanges the zone, as Design > Update Zones does. Archicad updates it right after the command has returned; it may leave the zone selected.\n\"\"\"\nimport aclib\n\nzones = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Zone'})['elements'][:1]\nif not zones:\n    raise SystemExit ('No zone in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('UpdateZones', {\n    'zones': zones,\n    'keepStampPosition': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#UpdateZones"
+  },
+  {
+   "name": "SetZoneLabelingSettings",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Turns the automatic labeling of Zones on or off and selects the Label Favorite it places. Only the given settings are changed. Available from Archicad 28.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "automaticLabeling": {
+      "type": "boolean",
+      "description": "Turns the automatic labeling of Zones (placing a Label on each new Zone) on or off."
+     },
+     "favoriteName": {
+      "type": "string",
+      "description": "The name of the Label Favorite that is placed on each new Zone by the automatic labeling."
+     }
+    },
+    "additionalProperties": false,
+    "minProperties": 1
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "SetZoneLabelingSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetZoneLabelingSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetZoneLabelingSettings.py",
+    "description": "Switches the automatic labeling of zones on or off with SetZoneLabelingSettings, reads it back, then restores it. Requires Archicad 28 or later.",
+    "code": "\"\"\"Switches the automatic labeling of zones on or off with SetZoneLabelingSettings, reads it back, then restores it.\n\nRequires Archicad 28 or later.\n\"\"\"\nimport aclib\n\noriginal = aclib.RunTapirCommand ('GetZoneLabelingSettings', {})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetZoneLabelingSettings', {'automaticLabeling': not original['isAutomaticLabelingOn']}))\naclib.RunTapirCommand ('GetZoneLabelingSettings', {})\n\naclib.RunTapirCommand ('SetZoneLabelingSettings', {'automaticLabeling': original['isAutomaticLabelingOn']})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetZoneLabelingSettings"
+  },
   {
    "name": "GetZoneLabelingSettings",
    "group": "Element Commands",
@@ -94,10 +221,12 @@
          "$ref": "#/ElementId"
         },
         "hasBodyCollision": {
-         "type": "boolean"
+         "type": "boolean",
+         "description": "True when the bodies of the two elements collide."
         },
         "hasClearenceCollision": {
-         "type": "boolean"
+         "type": "boolean",
+         "description": "True when Archicad reports a clearance collision: one element is in the free space required around the other. The name is spelled as in the Archicad API."
         }
        },
        "additionalProperties": false,
@@ -848,13 +977,13 @@
    "name": "ScaleElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Scales elements on the floor plan or in the current 2D view by a factor around a center point with Archicad's Resize edit, in one undo step. Resize scales X and Y by the same ratio, so factorY, if given, must equal factor. Elevations are kept: a beam, whose absolute elevation Resize would scale too, gets its story and level back after the resize. Supported types: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch and Hotspot. An element of another type (library parts such as objects, lamps, doors and windows, stairs, railings, curtain walls, shells, morphs, texts, subelements, dimensions, labels, ...) or one that cannot be edited gets a failed execution result naming the reason, and the other elements are still scaled.",
+   "description": "Scales elements on the floor plan or in the current 2D view by a factor around a center point with Archicad's Resize edit, in one undo step. Resize scales X and Y by the same ratio, so factorY, if given, must equal factor. Elevations are kept: a beam, whose absolute elevation Resize would scale too, gets its story and level back after the resize. Supported types: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch, Hotspot and Morph. A Morph is scaled in 3D by its transformation: by factor in X and Y and by factorZ (default 1) in Z around centerZ (default its bottom), so a morph can be made lower or higher without sending its body; only morphs take a factorZ other than 1. An element of another type (library parts such as objects, lamps, doors and windows, stairs, railings, curtain walls, shells, texts, subelements, dimensions, labels, ...) or one that cannot be edited gets a failed execution result naming the reason, and the other elements are still scaled.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "elements": {
       "$ref": "#/Elements",
-      "description": "The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch or Hotspot, in the current database."
+      "description": "The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch, Hotspot or Morph, in the current database."
      },
      "center": {
       "$ref": "#/Coordinate2D",
@@ -879,6 +1008,20 @@
        ]
       },
       "description": "Optional scale factor in Y. Archicad's Resize scales X and Y by one ratio, so it must be the same as factor (or left out); a different value is refused."
+     },
+     "factorZ": {
+      "type": "number",
+      "minimum": 0,
+      "not": {
+       "enum": [
+        0
+       ]
+      },
+      "description": "Optional scale factor in Z, default 1 (heights kept). Only a Morph is scaled in Z: its vertical distances from centerZ are multiplied by factorZ, so factor 1 with factorZ 0.9 makes a morph 10% lower and keeps its plan. An element of another type gets a failed execution result when factorZ is not 1."
+     },
+     "centerZ": {
+      "type": "number",
+      "description": "Optional height of the fixed point of factorZ, from the project zero. Default: the bottom of each morph's 3D bounding box, so a morph keeps its base and its top moves."
      }
     },
     "additionalProperties": false,
@@ -1155,9 +1298,9 @@
     "properties": {
      "gdlParametersOfElements": {
       "type": "array",
-      "description": "The GDL parameters of elements.",
+      "description": "The GDL parameters of elements, one item for each element of the input, in the same order; an error for an element whose parameters cannot be read.",
       "items": {
-       "$ref": "#/GDLParameterList"
+       "$ref": "#/GDLParameterListOrError"
       }
      },
      "cancelled": {
@@ -1179,166 +1322,6 @@
     "code": "\"\"\"Lists the GDL parameters (name, type, value) of a placed object with GetGDLParametersOfElements.\n\nincludePossibleValues false leaves out the value lists of the Parameter Script, which keeps the\nanswer small; parameterNames (e.g. ['A', 'B']) would return only the named parameters.\nNeeds at least one Object.\n\"\"\"\nimport aclib\n\nobjects = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Object'})['elements'][:1]\nif not objects:\n    raise SystemExit ('No object in the project.')\n\nparameters = aclib.RunTapirCommand ('GetGDLParametersOfElements', {'elements': objects, 'includePossibleValues': False})['gdlParametersOfElements'][0]['parameters']\nfor parameter in parameters:\n    print ('{} ({}): {}'.format (parameter['name'], parameter['type'], parameter['value']))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetGDLParametersOfElements"
-  },
-  {
-   "name": "SetGDLParametersOfElements",
-   "group": "Element Commands",
-   "version": "1.5.7",
-   "description": "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elementsWithGDLParameters": {
-      "type": "array",
-      "description": "The elements with GDL parameters dictionary pairs.",
-      "items": {
-       "type": "object",
-       "properties": {
-        "elementId": {
-         "$ref": "#/ElementId"
-        },
-        "gdlParameters": {
-         "$ref": "#/SetGDLParameterArray"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId",
-        "gdlParameters"
-       ]
-      }
-     },
-     "dryRun": {
-      "$ref": "#/DryRun"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elementsWithGDLParameters"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "dryRun": {
-      "$ref": "#/DryRunFlag"
-     },
-     "executionResults": {
-      "$ref": "#/ChangeExecutionResults",
-      "description": "One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "SetGDLParametersComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetGDLParametersOfElements.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetGDLParametersOfElements.py",
-    "description": "Widens a placed object by 0.1 m through its GDL parameter A with SetGDLParametersOfElements, reads it back, then restores it. Needs at least one editable Object.",
-    "code": "\"\"\"Widens a placed object by 0.1 m through its GDL parameter A with SetGDLParametersOfElements, reads it back, then restores it.\n\nNeeds at least one editable Object.\n\"\"\"\nimport aclib\n\nobjects = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Object', 'filters': ['IsEditable']})['elements'][:1]\nif not objects:\n    raise SystemExit ('No editable object in the project.')\nobjectId = objects[0]['elementId']\n\ndef GetWidth ():\n    parameters = aclib.RunTapirCommand ('GetGDLParametersOfElements', {'elements': objects})['gdlParametersOfElements'][0]['parameters']\n    return next (parameter['value'] for parameter in parameters if parameter['name'] == 'A')\n\noriginalWidth = GetWidth ()\n\naclib.PrintJson (aclib.RunTapirCommand ('SetGDLParametersOfElements', {\n    'elementsWithGDLParameters': [{'elementId': objectId, 'gdlParameters': [{'name': 'A', 'value': originalWidth + 0.1}]}]\n}))\nprint ('A: {:.3f} m -> {:.3f} m'.format (originalWidth, GetWidth ()))\n\naclib.RunTapirCommand ('SetGDLParametersOfElements', {\n    'elementsWithGDLParameters': [{'elementId': objectId, 'gdlParameters': [{'name': 'A', 'value': originalWidth}]}]\n})\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetGDLParametersOfElements"
-  },
-  {
-   "name": "GetMarkerParametersOfElements",
-   "group": "Element Commands",
-   "version": "1.7.1",
-   "description": "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, Skylight and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/Elements"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "markerParametersOfElements": {
-      "type": "array",
-      "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window, a door, a skylight or a change marker, or has no marker (a change marker with only a cloud).",
-      "items": {
-       "type": "object",
-       "oneOf": [
-        {
-         "$ref": "#/MarkerParametersOfElement"
-        },
-        {
-         "$ref": "#/ErrorItem"
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "markerParametersOfElements"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetMarkerParametersComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/GetMarkerParametersOfElements.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetMarkerParametersOfElements.py",
-    "description": "Reads the marker library part and parameters of the first windows, doors and change markers with GetMarkerParametersOfElements. The marker of a window or a door is the stamp next to the opening on the floor plan, the marker of a change marker is its marker head (with the texts typed into it). Needs at least one Window, Door or Change Marker.",
-    "code": "\"\"\"Reads the marker library part and parameters of the first windows, doors and change markers with GetMarkerParametersOfElements.\n\nThe marker of a window or a door is the stamp next to the opening on the floor plan, the marker of a change marker is its marker head (with the texts typed into it).\nNeeds at least one Window, Door or Change Marker.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Window', 'Door', 'ChangeMarker']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements'][:3]\nif not elements:\n    raise SystemExit ('No window, door or change marker in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': elements}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetMarkerParametersOfElements"
-  },
-  {
-   "name": "SetMarkerParametersOfElements",
-   "group": "Element Commands",
-   "version": "1.7.1",
-   "description": "Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are. The marker of a Skylight is read back, and a value Archicad does not keep gives a failed execution result naming it. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elementsWithMarkerParameters": {
-      "type": "array",
-      "description": "The elements with the marker parameters to change.",
-      "items": {
-       "$ref": "#/ElementWithMarkerParameters"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elementsWithMarkerParameters"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "SetMarkerParametersComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetMarkerParametersOfElements.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetMarkerParametersOfElements.py",
-    "description": "Changes one marker parameter of a window or door with SetMarkerParametersOfElements, then restores it. Needs at least one Window or Door whose marker has a String parameter.",
-    "code": "\"\"\"Changes one marker parameter of a window or door with SetMarkerParametersOfElements, then restores it.\n\nNeeds at least one Window or Door whose marker has a String parameter.\n\"\"\"\nimport aclib\n\nopenings = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Window'})['elements']\nopenings += aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Door'})['elements']\nif not openings:\n    raise SystemExit ('No window or door in the project.')\n\nopening = openings[0]\nmarker = aclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': [opening]})['markerParametersOfElements'][0]\nstringParameters = [p for p in marker.get ('parameters', []) if p['type'] == 'String' and 'value' in p and 'dimension1' not in p]\nif not stringParameters:\n    raise SystemExit ('The marker of the first opening has no String parameter.')\n\nparameter = stringParameters[0]\naclib.PrintJson (aclib.RunTapirCommand ('SetMarkerParametersOfElements', {'elementsWithMarkerParameters': [{\n    'elementId': opening['elementId'],\n    'markerParameters': [{'name': parameter['name'], 'value': 'Tapir'}]\n}]}))\naclib.RunTapirCommand ('GetMarkerParametersOfElements', {'elements': [opening]})\n\naclib.PrintJson (aclib.RunTapirCommand ('SetMarkerParametersOfElements', {'elementsWithMarkerParameters': [{\n    'elementId': opening['elementId'],\n    'markerParameters': [{'name': parameter['name'], 'value': parameter['value']}]\n}]}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetMarkerParametersOfElements"
   }
  ],
  "schemaDefinitions": {
@@ -1373,6 +1356,18 @@
     }
    ]
   },
+  "GDLParameterListOrError": {
+   "type": "object",
+   "description": "The GDL parameters of an element, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/GDLParameterList"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
   "ElementIdsOrErrors": {
    "type": "array",
    "description": "A list of element identifiers or errors.",
@@ -1398,13 +1393,6 @@
    "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
    "format": "uuid",
    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-  },
-  "SetGDLParameterArray": {
-   "type": "array",
-   "description": "The list of GDL parameters.",
-   "items": {
-    "$ref": "#/SetGDLParameterDetails"
-   }
   },
   "GDLParameterArray": {
    "type": "array",
@@ -1550,68 +1538,6 @@
     "value",
     "isLocked",
     "flags"
-   ]
-  },
-  "SetGDLParameterByNameDetails": {
-   "type": "object",
-   "description": "Details of a GDL parameter.",
-   "properties": {
-    "name": {
-     "type": "string",
-     "description": "The name of the parameter."
-    },
-    "index1": {
-     "type": "integer",
-     "description": "Optional 1-based first index for changing a single item of an array parameter. Only valid for array parameters and only together with a single (non-list) value."
-    },
-    "index2": {
-     "type": "integer",
-     "description": "Optional 1-based second index for changing a single item of a two-dimensional array parameter. Only valid together with index1. Defaults to 1."
-    },
-    "value": {
-     "description": "The new value of the parameter, in the unit GetGDLParametersOfElements reports it in (Angle parameters in radians). For array parameters provide a list of values for one-dimensional arrays (e.g. [1, 2, 3]) or a list of lists for two-dimensional arrays (e.g. [[11, 12], [21, 22]]); the list must contain exactly as many values as the parameter has items, resizing an array parameter is not supported. A two-dimensional array can also be given as a flat list of all its dimension1 x dimension2 items row by row, the layout GetGDLParametersOfElements returns. Alternatively provide index1 (and optionally index2) together with a single value to change one item of the array. Within one command call whole-array (list) values are applied after all single-value changes."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "name",
-    "value"
-   ]
-  },
-  "SetGDLParameterByIndexDetails": {
-   "type": "object",
-   "description": "Details of a GDL parameter.",
-   "properties": {
-    "index": {
-     "type": "integer",
-     "description": "The index of the parameter."
-    },
-    "index1": {
-     "type": "integer",
-     "description": "Optional 1-based first index for changing a single item of an array parameter. Only valid for array parameters and only together with a single (non-list) value."
-    },
-    "index2": {
-     "type": "integer",
-     "description": "Optional 1-based second index for changing a single item of a two-dimensional array parameter. Only valid together with index1. Defaults to 1."
-    },
-    "value": {
-     "description": "The new value of the parameter, in the unit GetGDLParametersOfElements reports it in (Angle parameters in radians). For array parameters provide a list of values for one-dimensional arrays (e.g. [1, 2, 3]) or a list of lists for two-dimensional arrays (e.g. [[11, 12], [21, 22]]); the list must contain exactly as many values as the parameter has items, resizing an array parameter is not supported. A two-dimensional array can also be given as a flat list of all its dimension1 x dimension2 items row by row, the layout GetGDLParametersOfElements returns. Alternatively provide index1 (and optionally index2) together with a single value to change one item of the array. Within one command call whole-array (list) values are applied after all single-value changes."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "index",
-    "value"
-   ]
-  },
-  "SetGDLParameterDetails": {
-   "oneOf": [
-    {
-     "$ref": "#/SetGDLParameterByNameDetails"
-    },
-    {
-     "$ref": "#/SetGDLParameterByIndexDetails"
-    }
    ]
   },
   "Coordinate2D": {
@@ -1805,60 +1731,127 @@
     "$ref": "#/DeletionExecutionResult"
    }
   },
-  "WouldChange": {
-   "type": "object",
-   "description": "What a real run would change on a target. Each command says what its oldValue and newValue are; either is left out when it cannot be told cheaply.",
-   "properties": {
-    "oldValue": {
-     "description": "The target's value now, before the change."
-    },
-    "newValue": {
-     "description": "The value a real run would write."
-    }
-   },
-   "additionalProperties": false
+  "ElementType": {
+   "type": "string",
+   "description": "The type of an element.",
+   "enum": [
+    "Wall",
+    "Column",
+    "Beam",
+    "Window",
+    "Door",
+    "Object",
+    "Lamp",
+    "Slab",
+    "Roof",
+    "Mesh",
+    "Dimension",
+    "RadialDimension",
+    "LevelDimension",
+    "AngleDimension",
+    "Text",
+    "Label",
+    "Zone",
+    "Hatch",
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Circle",
+    "Spline",
+    "Hotspot",
+    "CutPlane",
+    "Camera",
+    "CamSet",
+    "Group",
+    "SectElem",
+    "Drawing",
+    "Picture",
+    "Detail",
+    "Elevation",
+    "InteriorElevation",
+    "Worksheet",
+    "Hotlink",
+    "CurtainWall",
+    "CurtainWallSegment",
+    "CurtainWallFrame",
+    "CurtainWallPanel",
+    "CurtainWallJunction",
+    "CurtainWallAccessory",
+    "Shell",
+    "Skylight",
+    "Morph",
+    "ChangeMarker",
+    "Stair",
+    "Riser",
+    "Tread",
+    "StairStructure",
+    "Railing",
+    "RailingToprail",
+    "RailingHandrail",
+    "RailingRail",
+    "RailingPost",
+    "RailingInnerPost",
+    "RailingBaluster",
+    "RailingPanel",
+    "RailingSegment",
+    "RailingNode",
+    "RailingBalusterSet",
+    "RailingPattern",
+    "RailingToprailEnd",
+    "RailingHandrailEnd",
+    "RailingRailEnd",
+    "RailingToprailConnection",
+    "RailingHandrailConnection",
+    "RailingRailConnection",
+    "RailingEndFinish",
+    "BeamSegment",
+    "ColumnSegment",
+    "Opening",
+    "Unknown"
+   ]
   },
-  "WouldChangeExecutionResult": {
+  "LinkedPropertyObjectsByElement": {
    "type": "object",
-   "description": "The result of a dry run for a target that passed every check: a real run would change it as wouldChange says.",
    "properties": {
-    "success": {
-     "type": "boolean",
-     "enum": [
-      true
-     ]
+    "elementId": {
+     "$ref": "#/ElementId"
     },
-    "wouldChange": {
-     "$ref": "#/WouldChange"
+    "linkByCriteria": {
+     "type": "boolean",
+     "description": "Link the property objects matching their criteria to the element."
+    },
+    "individualLibraryPartIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the library part of the property object to assign to the element individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
     }
    },
    "additionalProperties": false,
    "required": [
-    "success",
-    "wouldChange"
+    "elementId"
    ]
   },
-  "ChangeExecutionResult": {
+  "LinkedPropertyObjectsByToolDefault": {
    "type": "object",
-   "description": "The result of a change for one target. On a dry run a target that passed every check gets wouldChange instead of being changed.",
-   "oneOf": [
-    {
-     "$ref": "#/SuccessfulExecutionResult"
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType",
+     "description": "Set the links of the element defaults of this type instead of an element."
     },
-    {
-     "$ref": "#/WouldChangeExecutionResult"
+    "linkByCriteria": {
+     "type": "boolean",
+     "description": "Link the property objects matching their criteria to the element defaults."
     },
-    {
-     "$ref": "#/FailedExecutionResult"
+    "individualLibraryPartIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the library part of the property object to assign to the element defaults individually, the same as the index returned by GetAvailableLibraryParts. 0 removes the individually assigned property object."
     }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType"
    ]
-  },
-  "ChangeExecutionResults": {
-   "type": "array",
-   "description": "A list of change results.",
-   "items": {
-    "$ref": "#/ChangeExecutionResult"
-   }
   },
   "CollisionCheckSettings": {
    "type": "object",
@@ -1909,187 +1902,6 @@
    "required": [
     "notCut"
    ]
-  },
-  "LibPartUnId": {
-   "type": "object",
-   "properties": {
-    "guid": {
-     "$ref": "#/Guid"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "guid"
-   ]
-  },
-  "LibPartDetails": {
-   "properties": {
-    "name": {
-     "type": "string"
-    },
-    "parentUnID": {
-     "$ref": "#/LibPartUnId"
-    },
-    "ownUnID": {
-     "$ref": "#/LibPartUnId"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "name",
-    "parentUnID",
-    "ownUnID"
-   ]
-  },
-  "StoredGDLParameter": {
-   "type": "object",
-   "description": "A GDL parameter as it is stored with a marker or a Favorite, read without a parameter interface (so without isLocked and possibleValues).",
-   "properties": {
-    "name": {
-     "type": "string",
-     "description": "The name of the parameter."
-    },
-    "displayName": {
-     "type": "string",
-     "description": "The display name of the parameter."
-    },
-    "index": {
-     "type": "integer",
-     "description": "The index of the parameter."
-    },
-    "type": {
-     "type": "string",
-     "description": "The type of the parameter."
-    },
-    "dimension1": {
-     "type": "integer",
-     "description": "The 1st dimension of array (in case of array value)."
-    },
-    "dimension2": {
-     "type": "integer",
-     "description": "The 2nd dimension of array (in case of array value)."
-    },
-    "value": {
-     "description": "The value of the parameter."
-    },
-    "valueDescription": {
-     "type": "string",
-     "description": "The value description for numeric parameter."
-    },
-    "itemDescriptions": {
-     "type": "array",
-     "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
-     "items": {
-      "type": "string"
-     }
-    },
-    "flags": {
-     "type": "array",
-     "description": "The flags of the parameter.",
-     "items": {
-      "type": "string",
-      "enum": [
-       "Hidden",
-       "HiddenFromScript",
-       "Disabled",
-       "Child",
-       "Unique",
-       "Fixed",
-       "BoldName",
-       "Open"
-      ]
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "name",
-    "displayName",
-    "index",
-    "type",
-    "flags"
-   ]
-  },
-  "MarkerParametersOfElement": {
-   "type": "object",
-   "properties": {
-    "libPart": {
-     "$ref": "#/LibPartDetails",
-     "description": "The library part of the marker. Absent when it could not be read."
-    },
-    "parameters": {
-     "type": "array",
-     "description": "The GDL parameters of the marker.",
-     "items": {
-      "$ref": "#/StoredGDLParameter"
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "parameters"
-   ],
-   "description": "The marker parameters returned for one element."
-  },
-  "ElementWithMarkerParameters": {
-   "type": "object",
-   "properties": {
-    "elementId": {
-     "$ref": "#/ElementId"
-    },
-    "markerParameters": {
-     "type": "array",
-     "description": "The marker parameters to change, each given by name or by index. The other marker parameters and the element's own settings are left as they are.",
-     "items": {
-      "$ref": "#/MarkerParameterUpdate"
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementId",
-    "markerParameters"
-   ],
-   "description": "Marker parameter changes for one element."
-  },
-  "MarkerParameterUpdate": {
-   "oneOf": [
-    {
-     "type": "object",
-     "properties": {
-      "name": {
-       "type": "string",
-       "description": "The name of the marker parameter."
-      },
-      "value": {
-       "description": "The new value of the marker parameter: a number for the numeric types (Integer, Length, Angle, RealNumber, PenColor, LineType, Material, FillPattern, BuildingMaterial, Profile, RGBColor, Intensity), a string for String and Title, true/false for Boolean and 'On'/'Off' for LightSwitch. Array parameters are not supported."
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "name",
-      "value"
-     ]
-    },
-    {
-     "type": "object",
-     "properties": {
-      "index": {
-       "type": "integer",
-       "description": "The index of the marker parameter, as GetMarkerParametersOfElements reports it."
-      },
-      "value": {
-       "description": "The new value of the marker parameter, see the value given with a name."
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "index",
-      "value"
-     ]
-    }
-   ],
-   "description": "A marker parameter update selected by name or index."
   },
   "DatabaseId": {
    "type": "object",

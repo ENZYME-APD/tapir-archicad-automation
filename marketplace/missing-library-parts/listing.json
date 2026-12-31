@@ -9,6 +9,12 @@
     "entry": "MissingLibraryParts.py",
     "versions": [
         {
+            "version": "1.0.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Current story now takes the elements whose home story it is. Before, it went by what the floor plan shows: it also listed, and with Replace changed, objects of another story that are shown on all stories, and left out objects that are hidden on their own story."
+        },
+        {
             "version": "1.0.1",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

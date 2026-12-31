@@ -37,7 +37,7 @@
        "properties": {
         "modelViewOptionId": {
          "$ref": "#/ModelViewOptionId",
-         "description": "The identifier of the model view option combination (see FindModelViewOption)."
+         "description": "The identifier of the model view option combination (see FindModelViewOption), when Archicad gives it one; give the name otherwise."
         },
         "name": {
          "type": "string",
@@ -222,7 +222,7 @@
    "name": "SetViewSettings",
    "group": "Navigator Commands",
    "version": "1.1.4",
-   "description": "Sets the view settings of navigator items",
+   "description": "Sets the view settings of navigator items. Each view is read back: when Archicad did not keep a setting given, its item fails and names the setting with what the view still has; the other settings given are written.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -310,7 +310,7 @@
    "name": "SetActiveGraphicalOverrideCombination",
    "group": "Navigator Commands",
    "version": "1.7.2",
-   "description": "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30.",
+   "description": "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). A layout, and a section, elevation, interior elevation or 3D document that is not set to Auto-rebuild Model, are refused, because Archicad would ask about it in a dialog a JSON command cannot answer. The combination is read back, and the call fails when Archicad did not apply it. To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30.",
    "inputSchema": {
     "type": "object",
     "description": "The graphic override combination to apply, given by id or by name.",
@@ -734,22 +734,7 @@
       "type": "array",
       "description": "Array of Project Map items to clone to the View Map: viewpoints, which give views, or folders, which give clone folders.",
       "items": {
-       "type": "object",
-       "properties": {
-        "navigatorItemId": {
-         "$ref": "#/NavigatorItemId",
-         "description": "Navigator item ID of the Project Map item to clone. A viewpoint (a story, section, 3D view, ...) gives a view. A folder (the stories group, the sections group, ...) gives a clone folder, whose views Archicad keeps in step with the Project Map folder (a new story gets its view)."
-        },
-        "parentNavigatorItemId": {
-         "$ref": "#/NavigatorItemId",
-         "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target. MoveNavigatorItem refuses to move a clone to the root later for the same reason."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "navigatorItemId",
-        "parentNavigatorItemId"
-       ]
+       "$ref": "#/ViewCloneData"
       }
      }
     },
@@ -796,26 +781,7 @@
       "type": "array",
       "description": "Array of views to create as independent (non-clone) items in the View Map.",
       "items": {
-       "type": "object",
-       "properties": {
-        "navigatorItemId": {
-         "$ref": "#/NavigatorItemId",
-         "description": "Source navigator item whose database and settings are copied: a Project Map item, or a View Map view (e.g. a story view). A View Map view is created from its Project Map source (sourceNavigatorItemId in GetNavigatorItemTree), then gets the view's own view settings, name and ID."
-        },
-        "parentNavigatorItemId": {
-         "$ref": "#/NavigatorItemId",
-         "description": "View Map folder to place the new view in. Required - the underlying Archicad API used to create the item leaves it undeletable and unmovable afterwards when it is attached directly to the View Map root, so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target."
-        },
-        "name": {
-         "type": "string",
-         "description": "Name for the new view. Optional; defaults to the source item name."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "navigatorItemId",
-        "parentNavigatorItemId"
-       ]
+       "$ref": "#/ViewCreationData"
       }
      }
     },
@@ -1214,6 +1180,19 @@
    ],
    "description": "The settings returned for a model view option combination."
   },
+  "SupersetGuid": {
+   "type": "object",
+   "description": "The id of another option set that has all of the functionality of this one. When it is given, this set is filled but not shown in the Model View Options dialog.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
   "ModelViewOptionGDLOption": {
    "type": "object",
    "properties": {
@@ -1225,17 +1204,7 @@
      "$ref": "#/ModelViewOptionGDLOptionId"
     },
     "supersetGuid": {
-     "type": "object",
-     "description": "The id of another option set that has all of the functionality of this one. When it is given, this set is filled but not shown in the Model View Options dialog.",
-     "properties": {
-      "guid": {
-       "$ref": "#/Guid"
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "guid"
-     ]
+     "$ref": "#/SupersetGuid"
     },
     "parameters": {
      "type": "array",
@@ -1265,17 +1234,8 @@
      "$ref": "#/ModelViewOptionGDLOptionId"
     },
     "supersetGuid": {
-     "type": "object",
-     "description": "Accepted as GetModelViewOptionDetails returns it, and not used.",
-     "properties": {
-      "guid": {
-       "$ref": "#/Guid"
-      }
-     },
-     "additionalProperties": false,
-     "required": [
-      "guid"
-     ]
+     "$ref": "#/SupersetGuid",
+     "description": "Accepted as GetModelViewOptionDetails returns it, and not used."
     },
     "parameters": {
      "type": "array",
@@ -1851,9 +1811,49 @@
     "guid"
    ]
   },
+  "ViewCloneData": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "Navigator item ID of the Project Map item to clone. A viewpoint (a story, section, 3D view, ...) gives a view. A folder (the stories group, the sections group, ...) gives a clone folder, whose views Archicad keeps in step with the Project Map folder (a new story gets its view)."
+    },
+    "parentNavigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "Navigator item ID of the View Map folder to place the clone in. Required - Archicad's CloneProjectMapItemToViewMap API leaves a clone created directly at the View Map root in a broken state (it cannot be deleted or moved afterwards, by API or by hand), so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target. MoveNavigatorItem refuses to move a clone to the root later for the same reason."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId",
+    "parentNavigatorItemId"
+   ]
+  },
+  "ViewCreationData": {
+   "type": "object",
+   "properties": {
+    "navigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "Source navigator item whose database and settings are copied: a Project Map item, or a View Map view (e.g. a story view). A View Map view is created from its Project Map source (sourceNavigatorItemId in GetNavigatorItemTree), then gets the view's own view settings, name and ID."
+    },
+    "parentNavigatorItemId": {
+     "$ref": "#/NavigatorItemId",
+     "description": "View Map folder to place the new view in. Required - the underlying Archicad API used to create the item leaves it undeletable and unmovable afterwards when it is attached directly to the View Map root, so Tapir refuses to fall back to the root on your behalf. Create a View Map folder (CreateViewMapFolder) first if you don't already have one to target."
+    },
+    "name": {
+     "type": "string",
+     "description": "Name for the new view. Optional; defaults to the source item name."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "navigatorItemId",
+    "parentNavigatorItemId"
+   ]
+  },
   "ViewSettings": {
    "type": "object",
-   "description": "The settings of a navigator view",
+   "description": "The settings of a navigator view. SetViewSettings reads the view back and fails an item when Archicad did not keep a setting given, naming it with what the view still has; the other settings given are written. Archicad answers no error of its own when it ignores an empty name (a custom setting), an unknown graphicOverrideCombination or renovationFilterGuid, or a 3D setting on a view that has none.",
    "properties": {
     "modelViewOptions": {
      "type": "string",
@@ -1900,7 +1900,7 @@
     },
     "saveFlags": {
      "type": "object",
-     "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom.",
+     "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom. Archicad's API changes only zoom: a view that stores one of the other settings keeps storing it, so giving that flag as false fails the item.",
      "properties": {
       "zoom": {
        "type": "boolean",

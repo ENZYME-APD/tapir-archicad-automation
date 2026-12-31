@@ -43,6 +43,13 @@ GS::Optional<GS::UniString> ApplyCurtainWallPatternCells (const GS::Array<GS::Ob
 // slanted or unflipped curtain wall, the coordinates are returned unchanged.
 API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, const API_Coord& coord);
 
+// The curved segments of a curtain wall's reference line in memo, indexed from 0 into its nVertices points
+// as the arcs of CreateCurtainWalls and the referenceLineArcs of GetDetailsOfElements.
+GS::Array<API_PolyArc> GetCurtainWallReferenceLineArcs (const API_CurtainWallType& curtainWall, const API_ElementMemo& memo, Int32 nVertices);
+// Reads the curtain wall back and names the curved segments of wanted it does not have (starting with a
+// space), or nothing when it has them all. Shared by CreateCurtainWalls and RecreateCurtainWalls.
+GS::UniString GetCurtainWallArcsNotKept (const API_Guid& curtainWallGuid, const GS::Array<API_PolyArc>& wanted);
+
 class CreateElementsCommandBase : public CommandBase
 {
 public:
@@ -303,6 +310,7 @@ public:
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
 protected:
     virtual GS::UniString GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& parameters) const override;
+    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class CreateRailingsCommand : public CreateElementsCommandBase
@@ -431,6 +439,8 @@ void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension
 // named in its error messages. GetDimensionNoteNotKept names (each with a leading space, prefixed
 // with path) the fields given in noteOS that got, the note read back, does not have as wanted.
 GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note);
+// The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
+GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note);
 GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS, const GS::UniString& path, API_NoteType& note, API_NoteType* noteMask);
 GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_NoteType& wanted, const API_NoteType& got, const GS::UniString& path);
 // Names (comma separated, prefixed with path) the fields of a dimension note that noteMask marks as

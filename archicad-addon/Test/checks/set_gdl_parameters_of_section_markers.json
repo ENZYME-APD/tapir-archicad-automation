@@ -1,0 +1,1141 @@
+{
+  "title": "SetGDLParametersOfElements changes the markers of sections, elevations and interior elevations and leaves their owner as it was",
+  "minTapir": "3.2.0",
+  "steps": [
+    {
+      "id": "create section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": {
+              "x": 900.0,
+              "y": 900.0
+            },
+            "endCoordinate": {
+              "x": 906.0,
+              "y": 900.0
+            },
+            "depth": 2.0,
+            "name": "TapirCheck marker section",
+            "id": "TC-M0"
+          }
+        ]
+      },
+      "save": {
+        "section": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "markers of the section",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${section}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "sectionMarker": "detailsOfElements[0].middleMarkerElementId.elementId.guid",
+        "sectionHandle": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid",
+        "sectionSize": "detailsOfElements[0].markerSize"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].middleMarkerElementId.elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "section marker: set pen 47 and text style 1",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 47
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "section marker: set pen 47 and text style 1"
+        }
+      ]
+    },
+    {
+      "id": "section marker: read back pen 47 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 47,
+          "name": "AC_TextPen_1 is 47"
+        }
+      ]
+    },
+    {
+      "id": "section marker: read back pen 47 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 1,
+          "name": "AC_TextStyle_1 is 1"
+        }
+      ]
+    },
+    {
+      "id": "section marker: set pen 48 and text style 2",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 48
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "section marker: set pen 48 and text style 2"
+        }
+      ]
+    },
+    {
+      "id": "section marker: read back pen 48 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 48,
+          "name": "AC_TextPen_1 is 48"
+        }
+      ]
+    },
+    {
+      "id": "section marker: read back pen 48 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 2,
+          "name": "AC_TextStyle_1 is 2"
+        }
+      ]
+    },
+    {
+      "id": "section story handle: set pen 47 and text style 1",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${sectionHandle}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 47
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "section story handle: set pen 47 and text style 1"
+        }
+      ]
+    },
+    {
+      "id": "section story handle: read back pen 47 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionHandle}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 47,
+          "name": "AC_TextPen_1 is 47"
+        }
+      ]
+    },
+    {
+      "id": "section story handle: read back pen 47 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionHandle}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 1,
+          "name": "AC_TextStyle_1 is 1"
+        }
+      ]
+    },
+    {
+      "id": "section story handle: set pen 48 and text style 2",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${sectionHandle}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 48
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "section story handle: set pen 48 and text style 2"
+        }
+      ]
+    },
+    {
+      "id": "section story handle: read back pen 48 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionHandle}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 48,
+          "name": "AC_TextPen_1 is 48"
+        }
+      ]
+    },
+    {
+      "id": "section story handle: read back pen 48 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionHandle}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 2,
+          "name": "AC_TextStyle_1 is 2"
+        }
+      ]
+    },
+    {
+      "id": "lock the section marker",
+      "command": "LockElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the locked section marker is refused",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 47
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "element itself is locked",
+          "name": "names the lock"
+        }
+      ]
+    },
+    {
+      "id": "unlock the section marker",
+      "command": "UnlockElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the refused pen was not written",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sectionMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 48,
+          "name": "AC_TextPen_1 is still 48"
+        }
+      ]
+    },
+    {
+      "id": "the section keeps its markers and marker size",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${section}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].middleMarkerElementId.elementId.guid",
+          "eq": "${sectionMarker}"
+        },
+        {
+          "path": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid",
+          "eq": "${sectionHandle}"
+        },
+        {
+          "path": "detailsOfElements[0].markerSize",
+          "eq": "${sectionSize}"
+        }
+      ]
+    },
+    {
+      "id": "create elevation",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          {
+            "startCoordinate": {
+              "x": 900.0,
+              "y": 920.0
+            },
+            "endCoordinate": {
+              "x": 906.0,
+              "y": 920.0
+            },
+            "depth": 2.0,
+            "name": "TapirCheck marker elevation",
+            "id": "TC-M1"
+          }
+        ]
+      },
+      "save": {
+        "elevation": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "markers of the elevation",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevation}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "elevationMarker": "detailsOfElements[0].middleMarkerElementId.elementId.guid",
+        "elevationHandle": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid",
+        "elevationSize": "detailsOfElements[0].markerSize"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].middleMarkerElementId.elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "elevation marker: set pen 47 and text style 1",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${elevationMarker}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 47
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "elevation marker: set pen 47 and text style 1"
+        }
+      ]
+    },
+    {
+      "id": "elevation marker: read back pen 47 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevationMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 47,
+          "name": "AC_TextPen_1 is 47"
+        }
+      ]
+    },
+    {
+      "id": "elevation marker: read back pen 47 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevationMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 1,
+          "name": "AC_TextStyle_1 is 1"
+        }
+      ]
+    },
+    {
+      "id": "elevation marker: set pen 48 and text style 2",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${elevationMarker}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 48
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "elevation marker: set pen 48 and text style 2"
+        }
+      ]
+    },
+    {
+      "id": "elevation marker: read back pen 48 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevationMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 48,
+          "name": "AC_TextPen_1 is 48"
+        }
+      ]
+    },
+    {
+      "id": "elevation marker: read back pen 48 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevationMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 2,
+          "name": "AC_TextStyle_1 is 2"
+        }
+      ]
+    },
+    {
+      "id": "elevation story handle: set pen 47 and text style 1",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${elevationHandle}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 47
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "elevation story handle: set pen 47 and text style 1"
+        }
+      ]
+    },
+    {
+      "id": "elevation story handle: read back pen 47 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevationHandle}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 47,
+          "name": "AC_TextPen_1 is 47"
+        }
+      ]
+    },
+    {
+      "id": "elevation story handle: read back pen 47 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevationHandle}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 1,
+          "name": "AC_TextStyle_1 is 1"
+        }
+      ]
+    },
+    {
+      "id": "elevation story handle: set pen 48 and text style 2",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${elevationHandle}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 48
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "elevation story handle: set pen 48 and text style 2"
+        }
+      ]
+    },
+    {
+      "id": "elevation story handle: read back pen 48 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevationHandle}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 48,
+          "name": "AC_TextPen_1 is 48"
+        }
+      ]
+    },
+    {
+      "id": "elevation story handle: read back pen 48 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevationHandle}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 2,
+          "name": "AC_TextStyle_1 is 2"
+        }
+      ]
+    },
+    {
+      "id": "the elevation keeps its markers and marker size",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${elevation}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].middleMarkerElementId.elementId.guid",
+          "eq": "${elevationMarker}"
+        },
+        {
+          "path": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid",
+          "eq": "${elevationHandle}"
+        },
+        {
+          "path": "detailsOfElements[0].markerSize",
+          "eq": "${elevationSize}"
+        }
+      ]
+    },
+    {
+      "id": "create interior elevation",
+      "command": "CreateInteriorElevations",
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [
+              {
+                "x": 900.0,
+                "y": 940.0
+              },
+              {
+                "x": 906.0,
+                "y": 940.0
+              }
+            ],
+            "depth": 1.0,
+            "name": "TapirCheck marker IE",
+            "id": "TC-MI"
+          }
+        ]
+      },
+      "save": {
+        "ie": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "marker of the interior elevation",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ie}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "ieMarker": "detailsOfElements[0].details.commonMarkerGuid",
+        "ieSize": "detailsOfElements[0].details.commonMarkerSize"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.commonMarkerGuid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "interior elevation marker: set pen 47 and text style 1",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${ieMarker}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 47
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "interior elevation marker: set pen 47 and text style 1"
+        }
+      ]
+    },
+    {
+      "id": "interior elevation marker: read back pen 47 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ieMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 47,
+          "name": "AC_TextPen_1 is 47"
+        }
+      ]
+    },
+    {
+      "id": "interior elevation marker: read back pen 47 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ieMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 1,
+          "name": "AC_TextStyle_1 is 1"
+        }
+      ]
+    },
+    {
+      "id": "interior elevation marker: set pen 48 and text style 2",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": {
+              "guid": "${ieMarker}"
+            },
+            "gdlParameters": [
+              {
+                "name": "AC_TextPen_1",
+                "value": 48
+              },
+              {
+                "name": "AC_TextStyle_1",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "interior elevation marker: set pen 48 and text style 2"
+        }
+      ]
+    },
+    {
+      "id": "interior elevation marker: read back pen 48 (AC_TextPen_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ieMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextPen_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 48,
+          "name": "AC_TextPen_1 is 48"
+        }
+      ]
+    },
+    {
+      "id": "interior elevation marker: read back pen 48 (AC_TextStyle_1)",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ieMarker}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "AC_TextStyle_1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": 2,
+          "name": "AC_TextStyle_1 is 2"
+        }
+      ]
+    },
+    {
+      "id": "the interior elevation keeps its marker and marker size",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ie}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.commonMarkerGuid",
+          "eq": "${ieMarker}"
+        },
+        {
+          "path": "detailsOfElements[0].details.commonMarkerSize",
+          "eq": "${ieSize}"
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 # Tapir commands: Script UI Commands
 
-The 13 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 14 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Script UI Commands
 
@@ -277,6 +277,34 @@ Returns:
 Grasshopper: `PickAttributeFolderComponent`
 
 Example: [archicad-addon/Examples/ScriptUI/PickAttributeFolder.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/PickAttributeFolder.py): Lets the user pick a layer folder with PickAttributeFolder and waits for the user (Archicad 26 and later). A small dialog shows Archicad's attribute folder picker; the response is the chosen folder as its path from the root folder (an empty path is the root folder), or cancelled. The folder can be the targetFolder of MoveAttributesAndFolders.
+
+### ShowQuickPick
+
+Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail. Typing filters the list in the add-on (every word typed must be in the label or the detail), Up and Down move the selection, Enter or a double click chooses and Esc cancels. The command waits for the user and returns the id of the item chosen (ids with multiSelect), the text typed when allowCustomText is on and no item is chosen, or cancelled. With the dialog auto close on, it answers at once with the item selected when the dialog opens: the first one value and selectedIds leave in the list.
+
+Group: Script UI Commands. Added in Tapir 3.2.0. Docs: https://archicad-api.com/archicad-addon/#ShowQuickPick
+
+Parameters:
+
+- `items` (array of object, required): The items to choose from, listed in this order.
+  - `id` (string, required): What the answer gives for this item, e.g. the guid of a view or the name of an option. Unique among the items.
+  - `label` (string, required): The text listed for the item.
+  - `detail` (string): A second, grey column after the label, e.g. the kind of item. The filter searches it too.
+- `title` (string): The title of the dialog. Quick Pick by default.
+- `placeholder` (string): The text above the search field, e.g. what to choose. Type to filter: by default.
+- `value` (string): The text the search field starts with, which filters the list at once.
+- `selectedIds` (array of string): The ids of the items selected when the dialog opens. Without multiSelect the first of them the filter lists is selected; without any, the first item listed is.
+- `multiSelect` (boolean): Lets the user choose several items (Ctrl, Command on a Mac, or Shift click); the answer gives their ids. False by default.
+- `allowCustomText` (boolean): Lets the user choose the text typed in the search field when no item is chosen, e.g. when the filter lists none; the answer gives the text. False by default.
+
+Returns:
+
+- `cancelled` (boolean, required): True when the user closed the dialog with Cancel or Esc; then nothing else is returned.
+- `id` (string): Without multiSelect, the id of the item chosen.
+- `ids` (array of string): With multiSelect, the ids of the items chosen, in the order of the items given, also those the filter hid when the user pressed OK.
+- `text` (string): With allowCustomText, the text typed in the search field when the user chose no item.
+
+Example: [archicad-addon/Examples/ScriptUI/ShowQuickPick.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/ShowQuickPick.py): Asks the user to choose one of a few options with ShowQuickPick and waits for the answer. Tapir shows a search field over the list: typing filters it (by the label and the detail), Up and Down move, Enter chooses and Esc cancels. The response is the id of the item chosen, or cancelled. With 'multiSelect': True it gives the ids of several items, and with 'allowCustomText': True the text typed when no item is chosen.
 
 ## Shared schema definitions
 

@@ -68,6 +68,10 @@
         '在楼梯的反射天花平面图显示中显示编号或 UP/DOWN 文本',
     'Set them in the stair settings in Archicad. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> answers an error that names the setting Archicad kept and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair; the break line and the floor plan display are written.':
         '请在 Archicad 的楼梯设置中设置。<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> 会返回一个错误，指出 Archicad 保留的设置，并将楼梯恢复原样；折断线和平面图显示会被写入。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> 会拒绝这样的新楼梯。',
+    'Read or change the GDL parameters of the symbols of a placed stair (grid, break mark, walking line, numbering, UP/DOWN text, description)':
+        '读取或更改已放置楼梯的符号(网格、折断标记、行走线、编号、UP/DOWN 文本、说明)的 GDL 参数',
+    'Change them in the stair settings in Archicad. For new stairs, set them in the Stair tool defaults with <a href="../archicad-addon/#SetStairSymbolParametersOfDefaults">SetStairSymbolParametersOfDefaults</a> before <a href="../archicad-addon/#CreateStairs">CreateStairs</a>; <a href="../archicad-addon/#GetStairSymbolParametersOfDefaults">GetStairSymbolParametersOfDefaults</a> reads those defaults.':
+        '请在 Archicad 的楼梯设置中更改。对于新楼梯，请在 <a href="../archicad-addon/#CreateStairs">CreateStairs</a> 之前用 <a href="../archicad-addon/#SetStairSymbolParametersOfDefaults">SetStairSymbolParametersOfDefaults</a> 在楼梯工具的默认设置中设置；<a href="../archicad-addon/#GetStairSymbolParametersOfDefaults">GetStairSymbolParametersOfDefaults</a> 读取这些默认设置。',
     'Turn off the finishes of a stair (finishVisible false)': '关闭楼梯的饰面（finishVisible false）',
     'Hide the treads and risers of each part with visible false in treads and risers of <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the stair keeps finishVisible true. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> with finishVisible false answers an error and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair.':
         '用 <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> 的 treads 和 risers 中的 visible false 隐藏每个部分的踏板和踢板；楼梯保持 finishVisible true。带 finishVisible false 的 <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> 会返回错误并将楼梯恢复原样。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> 会拒绝这样的新楼梯。',
@@ -201,6 +205,10 @@
         '设置尺寸标注文字的图层、默认文字、引线点或三维位置，或其测量值',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         '尺寸标注的文字位于尺寸标注的图层上：将尺寸标注移到另一个图层（SetDetailsOfElements 的 layerIndex）。用尺寸标注命令写入测量点自己的文字，在 Archicad 有引线的地方（线性和角度标注）写入引线。<a href="../archicad-addon/#SetElementFields">SetElementFields</a> 返回一个指名这些字段的错误，尺寸标注保持原样。',
+    'Hide the arrowhead of the leader line of a dimension text or a label in Archicad 29':
+        '在 Archicad 29 中隐藏尺寸标注文字或标签的引线箭头',
+    'Switch the arrowhead off in the settings dialog in Archicad, or make it small with <code>arrowSize</code> of <a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> or <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. Both fail an item that gives <code>arrowVisible</code> <code>false</code> and Archicad does not keep it, naming it.':
+        '在 Archicad 的设置对话框中关闭箭头，或用 <a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> 或 <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> 的 <code>arrowSize</code> 将其缩小。如果 Archicad 未保留 <code>arrowVisible</code> <code>false</code>，两者都会使该项失败并指出它。',
     'Set the GDL parameters of a railing\'s posts, for example after changing their library part':
         '设置栏杆立柱的 GDL 参数，例如在更换其库部件之后',
     'Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.':
@@ -223,6 +231,10 @@
         '更改已放置的梁、柱、网面或区域的主楼层链接创建模式（linkToSettings.newCreationMode）',
     'It is an instruction for creating an element. Set the home story with <code>linkToSettings.homeStoryDifference</code> in <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>, <a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>, <a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a> or <a href="../archicad-addon/#ModifyZones">ModifyZones</a>, which Archicad keeps. These commands fail an item that gives <code>newCreationMode</code>, naming it, and put the element back.':
         '它是创建元素时的指令。请用 <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>、<a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>、<a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a> 或 <a href="../archicad-addon/#ModifyZones">ModifyZones</a> 的 <code>linkToSettings.homeStoryDifference</code> 设置主楼层，Archicad 会保留它。这些命令会使给出 <code>newCreationMode</code> 的项失败并指出它，并将元素恢复原样。',
+    'Always show the reference axis of a beam on the floor plan, whatever the Model View Options say':
+        '无论 Model View Options 如何设置，始终在平面图上显示梁的参考轴',
+    'Show the axis through the Model View Options, and hide it on single beams with <code>showReferenceAxis</code> <code>HideAlways</code> of <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>. <code>ShowAlways</code> fails, naming the setting.':
+        '通过 Model View Options 显示参考轴，并用 <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> 的 <code>showReferenceAxis</code> <code>HideAlways</code> 在个别梁上隐藏它。<code>ShowAlways</code> 会失败并指出该设置。',
     'Set the junction order (sequence) of a beam': '设置梁的连接顺序（sequence）',
     'Archicad numbers it itself. <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> fails an item that gives <code>junctionSequence</code>, naming it, and puts the beam back; set the junction priority of the beams\' building materials instead.':
         'Archicad 会自行编号。<a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> 会使给出 <code>junctionSequence</code> 的项失败并指出它，并将梁恢复原样；请改为设置建筑材料的相交优先级。',

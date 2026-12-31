@@ -88,13 +88,7 @@ Group: Attribute Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `layers` (array of object, required): The layers to change. Only the given fields of a layer are changed; every other setting of it is kept.
-  - `attributeId` (AttributeId, required): Identifier of the existing Layer to change.
-  - `name` (string): New name. It must not be empty, and no other Layer may have it.
-  - `isHidden` (boolean): Hide/Show.
-  - `isLocked` (boolean): Lock/Unlock.
-  - `isWireframe` (boolean): Force the model to wireframe.
-  - `intersectionGroupNr` (integer): Intersection group. Elements on layers having the same group will be intersected.
+- `layers` (array of LayerModificationData, required): The layers to change. Only the given fields of a layer are changed; every other setting of it is kept.
 
 Returns:
 
@@ -733,6 +727,16 @@ object: A surface attribute.
 
 SurfaceAttribute or ErrorItem: A surface attribute or an error.
 
+### LayerModificationData
+
+object: An existing layer and the settings to change.
+- `attributeId` (AttributeId, required): Identifier of the existing Layer to change.
+- `name` (string): New name. It must not be empty, and no other Layer may have it.
+- `isHidden` (boolean): Hide/Show.
+- `isLocked` (boolean): Lock/Unlock.
+- `isWireframe` (boolean): Force the model to wireframe.
+- `intersectionGroupNr` (integer): Intersection group. Elements on layers having the same group will be intersected.
+
 ### LayerAttribute
 
 object: A layer attribute.
@@ -810,7 +814,7 @@ object: RGB color.
 ### Texture
 
 object: Texture parameters
-- `name` (string, required): The filename of the texture in the library (without extension).
+- `name` (string, required): The filename of the texture in the library (without extension). An overwritten Surface takes the picture of this name, and an empty name removes its texture. A flag given as false is switched off, a flag left out is kept.
 - `rotationAngle` (number): Rotation angle in radians.
 - `xSize` (number): X size of the picture in model space, by default 1.
 - `ySize` (number): Y size of the picture in model space, by default 1.

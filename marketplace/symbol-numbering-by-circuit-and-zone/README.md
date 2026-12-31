@@ -13,7 +13,8 @@ with the number at each symbol.
      parameter and property names* reads them again, for example after you change *Symbols in*.
    - *Archicad electrical devices (Archicad 30)*: the devices of Archicad's electrical tools.
      Their board is the panel and their circuit the circuit they are connected to.
-2. Choose *Symbols in*: *Selection*, *Current story* or *Whole project*.
+2. Choose *Symbols in*: *Selection*, *Current story* or *Whole project*. The current story has the
+   symbols that stand on it, not those of other stories that its floor plan also shows.
 3. Set the *Pattern*, *Start at*, *Digits* and, for GDL symbols, the *Order*.
 4. Choose *Write to*: the *Element ID* or a *GDL parameter*. Tick *Place a label with the number*
    to put a label on each symbol.
@@ -37,8 +38,8 @@ Anything else in the pattern is kept as it is. The script warns when new Element
 
 ### The order
 
-- GDL symbols, *By position*: in rows from top to bottom on the floor plan, each row from left to
-  right. A symbol joins a row when it is at most the *Row tolerance* below the row's top symbol.
+- GDL symbols, *By position*: story by story from the lowest, in rows from top to bottom on the
+  floor plan, each row from left to right. A symbol joins a row when it is at most the *Row tolerance* below the row's top symbol.
 - GDL symbols, *By current ID*: in the order of their current Element ID (C2 before C10).
 - Electrical devices: always in circuit order, the order Archicad lists the devices of each
   circuit in.
@@ -70,8 +71,15 @@ running the script again places new ones, so delete the old labels first. It wri
 
 - GDL symbols are Objects and Lamps. Library objects have no standard circuit parameter: pick the
   one your library uses, or a property.
-- `{zone}` uses the zone's polygon on the symbol's story. A symbol on a zone's boundary may fall on
-  either side. Curved zone edges are followed closely, not exactly.
+- `{zone}` uses the zone's polygon on the symbol's story. A symbol on the edge of a zone, as a socket
+  on the wall, is in that zone; on an edge two zones share it may get either one. Curved zone edges
+  are followed closely, not exactly.
+- Archicad 30 does not let an add-on change the Element ID of an electrical device: such a number is
+  shown as not written, and its label is not placed. Write the numbers of electrical devices to a
+  GDL parameter instead.
+- Run it with the floor plan or the 3D window in front, unless you number a selection. With a
+  worksheet, a section or a layout in front Archicad does not list the project's elements, and the
+  script says so.
 - Writing to a GDL parameter needs a text (string) parameter; a number parameter is reported as not
   written.
 - Works in Archicad 25 to 30 with Tapir 1.8.0 or later. Electrical devices need Archicad 30; in older
