@@ -98,6 +98,10 @@
     'Maintainer since {month}.': 'Maintainer seit {month}.',
     'GitHub profile': 'GitHub-Profil',
     'Their pull requests': 'Ihre Pull Requests',
+    'Support on GitHub Sponsors': 'Auf GitHub Sponsors unterstützen',
+    'Support the people behind Tapir': 'Unterstützen Sie die Menschen hinter Tapir',
+    'Tapir is free and open source. These contributors and script authors take support on GitHub Sponsors: it goes to them directly, not to the project.':
+        'Tapir ist kostenlos und Open Source. Diese Mitwirkenden und Skriptautoren nehmen Unterstützung über GitHub Sponsors an. Das Geld geht direkt an sie, nicht an das Projekt.',
     'shipped in {count} release': 'in {count} Version ausgeliefert',
     'shipped in {count} releases': 'in {count} Versionen ausgeliefert',
     'Added {count} Archicad automation command, covering {areas}.': 'Hat {count} Befehl zur Archicad-Automatisierung beigetragen, für {areas}.',

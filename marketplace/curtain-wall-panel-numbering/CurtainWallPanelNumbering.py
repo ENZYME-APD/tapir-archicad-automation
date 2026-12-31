@@ -444,7 +444,13 @@ class PanelNumbering:
         outside_mode = OUTSIDE[self.outside.get()]
 
         with self.window.busy("Reading the curtain walls..."):
-            walls = get_elements(scope, ["CurtainWall"])
+            # the filter of the current story goes by what the floor plan shows, not by the home story, so read all
+            walls = get_elements("project" if scope == "story" else scope, ["CurtainWall"])
+            wall_details = get_details_of_elements(walls, ["id", "floorIndex", "details"])
+            if scope == "story":
+                current = run_tapir("GetStories").get("actStory")
+                kept = [i for i, d in enumerate(wall_details) if d.get("floorIndex") == current]
+                walls, wall_details = [walls[i] for i in kept], [wall_details[i] for i in kept]
             if not walls:
                 self._update_preview()
                 where = {"selection": "selected", "story": "on the current story", "project": "in the project"}[scope]
@@ -452,7 +458,6 @@ class PanelNumbering:
                                        + ("Select curtain walls in Archicad first." if scope == "selection" else ""),
                                        "warning")
                 return
-            wall_details = get_details_of_elements(walls, ["id", "details"])
             subelements = []
             for chunk in batched(walls):
                 subelements += run_tapir("GetSubelementsOfHierarchicalElements", {"elements": chunk}).get("subelements", [])

@@ -9,6 +9,12 @@
     "entry": "CurtainWallPanelNumbering.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "3.0.0",
+            "changelog": "Current story now takes only the curtain walls whose home story it is: before, a curtain wall of the story below that reaches up to the current story was numbered with them."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "3.0.0",

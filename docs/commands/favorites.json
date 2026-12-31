@@ -41,14 +41,7 @@
     "RenameFavoriteFolder",
     "DeleteFavoriteFolder",
     "GetFavoriteSettings",
-    "CreateFavorite",
-    "ChangeFavorite",
-    "ApplyFavoriteToToolDefault",
-    "MoveFavoriteFolder",
-    "GetFavoriteContents",
-    "DeleteFavoritesWithManager",
-    "MoveFavorites",
-    "GetFavoriteDefaults"
+    "CreateFavorite"
    ]
   },
   {
@@ -56,6 +49,13 @@
    "json": "https://archicad-api.com/commands/favorites-2.json",
    "markdown": "https://archicad-api.com/commands/favorites-2.md",
    "commands": [
+    "ChangeFavorite",
+    "ApplyFavoriteToToolDefault",
+    "MoveFavoriteFolder",
+    "GetFavoriteContents",
+    "DeleteFavoritesWithManager",
+    "MoveFavorites",
+    "GetFavoriteDefaults",
     "SearchFavorites"
    ]
   }
@@ -184,7 +184,7 @@
    "name": "GetFavoriteSettings",
    "group": "Favorites Commands",
    "version": "1.7.3",
-   "description": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, and the sub-elements.",
+   "description": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, the sub-elements, the text settings of Label and Text favorites, and the line pen, marker and text placement of Dimension favorites (labelSettings, textSettings, dimensionSettings, with the keys GetDetailsOfElements uses; the text height, pen and font of a Dimension favorite cannot be read through the Archicad API).",
    "part": 1
   },
   {
@@ -199,49 +199,49 @@
    "group": "Favorites Commands",
    "version": "1.8.0",
    "description": "Gives an existing Favorite the settings of another Favorite or of the current Opening tool default.",
-   "part": 1
+   "part": 2
   },
   {
    "name": "ApplyFavoriteToToolDefault",
    "group": "Favorites Commands",
    "version": "1.8.0",
    "description": "Makes the settings of the given Favorite the settings of its tool, and returns the element type of that tool.",
-   "part": 1
+   "part": 2
   },
   {
    "name": "MoveFavoriteFolder",
    "group": "Favorites Commands",
    "version": "1.8.0",
    "description": "Moves a folder of the Favorites palette, with its Favorites and subfolders, into another folder.",
-   "part": 1
+   "part": 2
   },
   {
    "name": "GetFavoriteContents",
    "group": "Favorites Commands",
    "version": "2.0.0",
    "description": "Returns the Favorites of a folder of the Favorites palette and of its subfolders (every Favorite when no folder is given), each with its folder path, classifications, element category values and property values, read through the Favorite manager.",
-   "part": 1
+   "part": 2
   },
   {
    "name": "DeleteFavoritesWithManager",
    "group": "Favorites Commands",
    "version": "2.0.0",
    "description": "Deletes the given Favorites through the Favorite manager, each found by name, optionally only in the given folder.",
-   "part": 1
+   "part": 2
   },
   {
    "name": "MoveFavorites",
    "group": "Favorites Commands",
    "version": "1.8.0",
    "description": "Moves Favorites given by their names into a folder of the Favorites palette given by its path.",
-   "part": 1
+   "part": 2
   },
   {
    "name": "GetFavoriteDefaults",
    "group": "Favorites Commands",
    "version": "2.0.0",
    "description": "Reads the element default stored in each given Favorite through the Favorite manager, without applying it or placing an element: the element type, the layer, the element ID, the folder, the library part and GDL parameters, the marker of every element type that has one, and the sub-elements with each of their kinds (Curtain Wall frames and panels, Stair treads and risers, Railing posts and rails, markers ...).",
-   "part": 1
+   "part": 2
   },
   {
    "name": "SearchFavorites",

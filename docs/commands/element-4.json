@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 4,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,

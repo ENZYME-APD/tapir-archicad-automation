@@ -19,7 +19,8 @@ calculates for each skin, for a bill of quantities.
 
 ## Settings
 
-- *Elements*: *Whole project*.
+- *Elements*: *Whole project*. *Current story* counts the elements whose home story is the current
+  one.
 - *Group by element type as well*: off. *Only elements on visible layers*: on.
 
 ## What it changes
@@ -30,6 +31,9 @@ default name is `Material take-off <date> <time>.xlsx`.
 ## Limits
 
 - Walls, Columns, Beams, Slabs, Roofs and Shells are counted. Morphs and Zones are not.
+- Elements that meet are counted with the parts Archicad takes out of them: the volume of a wall
+  is without its openings and without the beam that cuts through it.
+- Columns have no projected area, only their veneer has one: Archicad reports 0 for the core.
 - Volumes are in m³ and areas in m², whatever the project's units.
 - Archicad reports no projected areas when the legacy intersection and surface calculation is on
   in the Project Preferences; the script then says so.

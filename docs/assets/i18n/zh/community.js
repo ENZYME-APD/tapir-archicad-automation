@@ -98,6 +98,10 @@
     'Maintainer since {month}.': '自 {month} 起担任维护者。',
     'GitHub profile': 'GitHub 主页',
     'Their pull requests': '其 pull request',
+    'Support on GitHub Sponsors': '在 GitHub Sponsors 上支持',
+    'Support the people behind Tapir': '支持 Tapir 背后的人',
+    'Tapir is free and open source. These contributors and script authors take support on GitHub Sponsors: it goes to them directly, not to the project.':
+        'Tapir 免费且开源。以下贡献者和脚本作者在 GitHub Sponsors 上接受支持：款项直接给他们本人，而不是给项目。',
     'shipped in {count} release': '已随 {count} 个版本发布',
     'shipped in {count} releases': '已随 {count} 个版本发布',
     'Added {count} Archicad automation command, covering {areas}.': '添加了 {count} 个 Archicad 自动化命令，涵盖{areas}。',

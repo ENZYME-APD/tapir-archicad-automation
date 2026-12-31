@@ -1,0 +1,157 @@
+{
+  "title": "GetDetailsOfElements reads the marked distant area line of Sections and Elevations, the distant area line and linked edge of each Interior Elevation segment, and the variation of a Window (#4613)",
+  "minTapir": "3.2.0",
+  "requiresEmpty": [ "Wall", "Window", "InteriorElevation" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "section with depth 2",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": { "x": 1410.0, "y": 1410.0 },
+            "endCoordinate": { "x": 1410.0, "y": 1418.0 },
+            "depth": 2.0,
+            "name": "TapirCheck distant area section",
+            "id": "TDA1",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "section": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "elevation with depth 2",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          {
+            "startCoordinate": { "x": 1430.0, "y": 1410.0 },
+            "endCoordinate": { "x": 1438.0, "y": 1410.0 },
+            "depth": 2.0,
+            "name": "TapirCheck distant area elevation",
+            "id": "TDA2",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "elevation": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "the section and the elevation give their distant area line next to the main and depth lines",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } }, { "elementId": { "guid": "${elevation}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CutPlane" },
+        { "path": "detailsOfElements[0].details.mainCoordinates", "len": 2, "name": "section line read" },
+        { "path": "detailsOfElements[0].details.distantAreaCoordinates", "exists": true, "name": "section's distant area line read" },
+        { "path": "detailsOfElements[1].details.mainCoordinates", "len": 2, "name": "elevation line read" },
+        { "path": "detailsOfElements[1].details.distantAreaCoordinates", "exists": true, "name": "elevation's distant area line read" }
+      ]
+    },
+    {
+      "id": "interior elevation of two segments, depth 2",
+      "command": "CreateInteriorElevations",
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [ { "x": 1450.0, "y": 1410.0 }, { "x": 1456.0, "y": 1410.0 }, { "x": 1456.0, "y": 1414.0 } ],
+            "depth": 2.0,
+            "name": "TapirCheck distant area IE",
+            "id": "TDA-IE",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "ie": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "interior elevation created" }
+      ]
+    },
+    {
+      "id": "each segment gives its distant area line and the edge it is linked to",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": {
+        "e0sx": "detailsOfElements[0].details.segments[0].polygonEdge.startCoordinate.x",
+        "e0sy": "detailsOfElements[0].details.segments[0].polygonEdge.startCoordinate.y",
+        "e0ex": "detailsOfElements[0].details.segments[0].polygonEdge.endCoordinate.x",
+        "e0ey": "detailsOfElements[0].details.segments[0].polygonEdge.endCoordinate.y",
+        "e1sx": "detailsOfElements[0].details.segments[1].polygonEdge.startCoordinate.x",
+        "e1sy": "detailsOfElements[0].details.segments[1].polygonEdge.startCoordinate.y",
+        "e1ex": "detailsOfElements[0].details.segments[1].polygonEdge.endCoordinate.x",
+        "e1ey": "detailsOfElements[0].details.segments[1].polygonEdge.endCoordinate.y"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments", "len": 2, "name": "one segment per gap between the nodes" },
+        { "path": "detailsOfElements[0].details.segments[0].distantAreaCoordinates", "exists": true, "name": "first segment's distant area line read" },
+        { "path": "detailsOfElements[0].details.segments[1].distantAreaCoordinates", "exists": true, "name": "second segment's distant area line read" },
+        { "path": "detailsOfElements[0].details.segments[0].polygonEdge.startCoordinate.x", "exists": true, "name": "first segment's edge read" },
+        { "path": "detailsOfElements[0].details.segments[1].polygonEdge.startCoordinate.x", "exists": true, "name": "second segment's edge read" },
+        { "expr": "${e0ey} - ${e0sy}", "approx": 0.0, "tol": 0.001, "name": "first segment's edge runs along the first node pair (along x)" },
+        { "expr": "(${e0ex} - ${e0sx}) * (${e0ex} - ${e0sx})", "approx": 36.0, "tol": 0.01, "name": "first segment's edge is 6 m long, as the first node pair" },
+        { "expr": "${e1ex} - ${e1sx}", "approx": 0.0, "tol": 0.001, "name": "second segment's edge runs along the second node pair (along y)" },
+        { "expr": "(${e1ey} - ${e1sy}) * (${e1ey} - ${e1sy})", "approx": 16.0, "tol": 0.01, "name": "second segment's edge is 4 m long, as the second node pair" }
+      ]
+    },
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1470.0, "y": 1410.0 },
+            "endCoordinate": { "x": 1479.0, "y": 1410.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "window in the wall",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 1.5, "sillHeight": 0.9, "width": 1.0, "height": 1.2 }
+        ]
+      },
+      "save": { "window": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "window created" }
+      ]
+    },
+    {
+      "id": "a window placed with CreateWindows is of the Generic variation",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${window}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Window" },
+        { "path": "detailsOfElements[0].details.variation", "eq": "Generic", "name": "the variation of a plain window" }
+      ]
+    }
+  ]
+}

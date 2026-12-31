@@ -24,8 +24,8 @@
 
 namespace {
 
-constexpr short DefaultWidth = 418;   // ID_PALETTE's in the resources
-constexpr short MinWidth = 248;       // the script list still shows a short name
+constexpr short DefaultWidth = 446;   // ID_PALETTE's in the resources
+constexpr short MinWidth = 276;       // the script list still shows a short name
 constexpr short MaxWidth = 1000;
 
 #if defined (WINDOWS)
@@ -278,10 +278,10 @@ void TapirPalette::PanelMoved (const DG::PanelMoveEvent&)
 // Archicad docks a palette again, or lets it float, in the size its resource has, whatever Resize gave it: a palette
 // the user had made wider then lost its right half, the Run button and the grip with it, until Archicad was started
 // again. A narrower one got an empty end. The width the user chose stays saved, also where it does not fit.
-void TapirPalette::FitToFrame ()
+bool TapirPalette::FitToFrame ()
 {
     if (!HasInstance () || !instance->IsVisible () || instance->changingWidth) {
-        return;
+        return true;
     }
     TapirPalette& palette = *instance;
     // The width the user chose, or what fits in Archicad's window where the palette is now.
@@ -301,6 +301,12 @@ void TapirPalette::FitToFrame ()
         palette.Resize (static_cast<short> (-spare), 0);
         palette.changingWidth = false;
     }
+#if defined (WINDOWS)
+    const DockedGrip fitted (palette.GetId (), palette.resizeHandleItem);
+    return !fitted.isDocked || fitted.MissingMargin () <= 0.0;
+#else
+    return true;
+#endif
 }
 
 void TapirPalette::PanelIdle (const DG::PanelIdleEvent&)
@@ -334,7 +340,7 @@ void TapirPalette::SetPaletteWidth (short width)
     for (DG::Item* item : { static_cast<DG::Item*> (&scriptSelectionPopUp), static_cast<DG::Item*> (&progressTextItem) }) {
         item->SetWidth (static_cast<short> (item->GetWidth () + gained));
     }
-    DG::Item* const moved[] = { &runScriptButton, &progressStopItem, &favouriteButton, &editButton, &scriptManagerButton, &resizeHandleItem };
+    DG::Item* const moved[] = { &runScriptButton, &progressStopItem, &favouriteButton, &editButton, &scriptManagerButton, &moreButton, &resizeHandleItem };
     for (DG::Item* item : moved) {
         item->Move (gained, 0);
     }

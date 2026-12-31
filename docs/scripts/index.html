@@ -177,6 +177,7 @@
                             <li><a href="?s=escape-travel-distances">Escape Travel Distances</a> <span>Finds the shortest walking route from the farthest point of every room to the nearest exit, draws it with its length and flags rooms over your limit.</span></li>
                             <li><a href="?s=evacuation-simulation">Evacuation Simulation (JuPedSim)</a> <span>Simulates every person of a story walking to the nearest exit with JuPedSim: evacuation time, flow per door and a map of where crowds form.</span></li>
                             <li><a href="?s=label-finder">Label Finder</a> <span>Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.</span></li>
+                            <li><a href="?s=railing-auto-fix">Railing Auto-Fix</a> <span>Checks railings against code limits (rail heights, baluster gaps, post spacing) and solves the failing settings with the least change and material.</span></li>
                             <li><a href="?s=structural-scheme-check">Structural Scheme Check</a> <span>Scheme-stage column loads from Voronoi tributary areas down to the foundation, and each story's centres of mass and rigidity with the EC8 plan check.</span></li>
                             <li><a href="?s=wall-clearance">Wall Clearance</a> <span>Finds doors, windows and objects too close to a wall, column or curtain wall and moves them just enough to keep the margin.</span></li>
                             <li><a href="?s=wheelchair-turning-circle">Wheelchair Turning Circle</a> <span>Checks whether a free wheelchair turning circle fits in accessible WCs and bathrooms, between fixtures and door swings, and draws the largest one.</span></li>
@@ -209,6 +210,7 @@
                     <div>
                         <h3 data-i18n>Zones and areas</h3>
                         <ul>
+                            <li><a href="?s=daylight-factor-heatmap">Daylight Factor Heatmap</a> <span>Computes the Daylight Factor of the selected zones, draws a heatmap in each and exports to Excel or CSV. Uses Radiance, which installs with the script.</span></li>
                             <li><a href="?s=room-acoustics">Room Acoustics (RT60, C50, D50)</a> <span>Reverberation time by Sabine, Eyring and a pyroomacoustics simulation, and C50 and D50, per room from the surfaces around each zone.</span></li>
                             <li><a href="?s=room-heat-load">Room Heat Load (EN 12831-1)</a> <span>Works out the design heat load of every heated room from the zones and the elements around them, asking only for what the model cannot tell.</span></li>
                             <li><a href="?s=visibility-graph-analysis">Visibility Graph Analysis</a> <span>Space syntax VGA of a story: connectivity, visual integration, mean depth and clustering per point, drawn as a colour map and listed per zone.</span></li>
@@ -224,6 +226,8 @@
                             <li><a href="?s=door-window-numbering-by-zone">Door and Window Numbering by Zone</a> <span>Gives every door and window an ID built from its zone, such as 1.04-D1, numbered clockwise within each zone, in the Element ID or a property.</span></li>
                             <li><a href="?s=door-window-numbering-by-zone-and-position">Door and Window Numbering by Zone and Position</a> <span>Numbers doors and windows from the zone they open into, separately or together, filtered by Position and layers; repeats get a letter.</span></li>
                             <li><a href="?s=symbol-numbering-by-circuit-and-zone">Electrical and Plumbing Symbol Numbering</a> <span>Numbers electrical and plumbing symbols by board, circuit and zone, such as DB1.3-04, writes the numbers to the Element ID or a parameter and can label them.</span></li>
+                            <li><a href="?s=hydraulic-balancing">Hydraulic Balancing</a> <span>Flow temperature, radiator flows, valve presettings and pump head of an existing heating system, from the room heat loads and the radiators in the model.</span></li>
+                            <li><a href="?s=pen-mapping">Pen Mapping</a> <span>Replaces one pen number with another in objects, doors, windows, model and 2D elements, and optionally in building materials and composites.</span></li>
                             <li><a href="?s=pen-standard">Pen Standard</a> <span>Sets the pens of the model to one standard (cut lines, fills, view lines) by rules per element type, with a preview before anything changes.</span></li>
                         </ul>
                     </div>
@@ -423,7 +427,7 @@
                         <dt>Tapir</dt><dd data-i18n><span id="detail-tapir"></span> or later</dd>
                         <dt data-i18n>Effect</dt><dd id="detail-effect"></dd>
                         <dt data-i18n>Category</dt><dd id="detail-category"></dd>
-                        <dt data-i18n>Author</dt><dd id="detail-author"></dd>
+                        <dt data-i18n>Author</dt><dd><span id="detail-author"></span><a id="detail-sponsor" hidden data-i18n>Support on GitHub Sponsors</a></dd>
                         <dt data-i18n>Licence</dt><dd id="detail-license"></dd>
                         <dt class="detail-sha" hidden>SHA-256</dt><dd class="detail-sha" hidden><code id="detail-sha"></code></dd>
                     </dl>

@@ -36,7 +36,6 @@ MEMORY_WAIT = 10  # seconds between two looks at the free memory
 IN_USE = ".in-use-"  # an add-on file a running Archicad still has loaded, renamed out of the way
 BUSY_FILE_SECONDS = 30  # how long the add-on file may be in use before a start gives up
 QUIT_SECONDS = 60  # an Archicad between two tests that has not quit after this is closed by force
-RECOVERY_SECONDS = 120  # an Archicad writes its AutoSave folder's marker this soon after its start
 
 
 def possible(ac: dict) -> bool:
@@ -379,10 +378,8 @@ class OwnArchicad(r.Installation):
         moved = []
         keep = r.host.state_dir() / "autosave-of-tests"
         for folder in r.autosave_folders(self.ac):
-            marker = folder / "Archicad.TMP"
             try:
-                written = (marker if marker.exists() else folder).stat().st_mtime
-                if any(0 <= written - begun <= RECOVERY_SECONDS for begun in self.group.ended):
+                if r.autosave_of(folder, self.group.ended):
                     keep.mkdir(parents=True, exist_ok=True)
                     moved.append(folder.rename(keep / f"{time.strftime('%Y%m%d-%H%M%S')}-{folder.name}"))
             except OSError:

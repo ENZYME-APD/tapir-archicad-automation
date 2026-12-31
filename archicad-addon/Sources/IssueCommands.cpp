@@ -290,49 +290,7 @@ GS::Optional<GS::UniString> GetIssuesCommand::GetRawResponseSchema () const
                 "type": "array",
                 "description": "A list of existing issues.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "issueId": {
-                            "$ref": "#/IssueId"
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Issue name"
-                        },
-                        "parentIssueId": {
-                            "$ref": "#/IssueId"
-                        },
-                        "creaTime": {
-                            "type": "integer",
-                            "description": "Issue creation time"
-                        },
-                        "modiTime": {
-                            "type": "integer",
-                            "description": "Issue modification time"
-                        },
-                        "tagText": {
-                            "type": "string",
-                            "description": "Issue tag text - labels"
-                        },
-                        "tagTextElementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "isTagTextElemVisible": {
-                            "type": "boolean",
-                            "description": "The visibility of the attached tag text element"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "issueId",
-                        "name",
-                        "parentIssueId",
-                        "creaTime",
-                        "modiTime",
-                        "tagText",
-                        "tagTextElementId",
-                        "isTagTextElemVisible"
-                    ]
+                    "$ref": "#/Issue"
                 }
             }
         },
@@ -493,36 +451,7 @@ GS::Optional<GS::UniString> GetCommentsFromIssueCommand::GetRawResponseSchema ()
                 "type": "array",
                 "description": "A list of existing comments.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "guid": {
-                            "$ref": "#/Guid",
-                            "description": "Comment identifier"
-                        },
-                        "author": {
-                            "type": "string",
-                            "description": "Comment author"
-                        },
-                        "text": {
-                            "type": "string",
-                            "description": "Comment text"
-                        },
-                        "status": {
-                            "$ref": "#/IssueCommentStatus"
-                        },
-                        "creaTime": {
-                            "type": "integer",
-                            "description": "Comment creation time"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "guid",
-                        "author",
-                        "text",
-                        "status",
-                        "creaTime"
-                    ]
+                    "$ref": "#/Comment"
                 }
             }
         },

@@ -434,6 +434,15 @@ GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_El
 // sizeof the type struct of a Line, PolyLine, Arc, Circle or Spline (0 for other element types).
 size_t LineFamilyTypeSize (const API_Elem_Head& head);
 
+// The Bezier handles of a Spline's points (#/SplineBezierHandle: direction, previousLength,
+// nextLength; API_SplineDir dirAng, lenPrev, lenNext), one per point of its coords memo.
+// SetSplineBezierDirs allocates memo.bezierDirs from them (false when out of memory).
+// GetSplineBezierHandlesNotKept reads the spline's memo back and names, with both values, each
+// handle that differs from the given ones (directions compared modulo a full turn); empty when
+// Archicad kept them all.
+bool          SetSplineBezierDirs (const GS::Array<GS::ObjectState>& handles, API_ElementMemo& memo);
+GS::UniString GetSplineBezierHandlesNotKept (const API_Guid& splineGuid, const GS::Array<GS::ObjectState>& handles);
+
 struct Story {
     Story (short _index, double _level)
         : index (_index)
@@ -450,6 +459,11 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// Maps an arc given by begIndex/endIndex, 0-based into a closed contour of nVertices points, onto the
+// edge it lies on, returned forward (i -> i+1, the closing edge ending at index nVertices); outReversed
+// is true when it was given backwards, and its arcAngle must then be negated. False when the arc is not
+// on an edge of the contour. Used by CreateProfiles, the fill commands and SetOpeningDetails.
+bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed);
 // The main GUID of the built-in railing component subtype with the international name subtypeName
 // ("Railing Rail Component", "Railing Post Component", "Railing End Component"), the same in every
 // language's library while its name is not. Null when subtypeName is none of these or Archicad gives none.
@@ -466,6 +480,8 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+// The four-character code of an element variation ('CRWD' is "CRWD"); empty for APIVarId_Generic.
+GS::UniString ToolVariationToString (API_ElemVariationID variationID);
 // The same name for an element of type typeID (GetElemTypeId of its header, or the type read from the
 // element), except that an MEP element (API_ExternalElemID with an MEP class ID, Archicad 28 or later)
 // gets its MEP type as GetMEPElements names it ("RigidSegment", "Terminal", ...) instead of "Unknown"
@@ -671,8 +687,8 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
 
 // The kind of the current window ("section", "3D document", ...) when it is a viewpoint that is not
-// set to Auto-rebuild Model: changing its renovation filter makes Archicad open a modal warning that a
-// JSON command cannot answer (#3107). Nothing otherwise. Defined in NavigatorCommands.cpp.
+// set to Auto-rebuild Model: changing its renovation filter (#3107) or its graphic override combination
+// (#4038) makes Archicad open a modal warning that a JSON command cannot answer. Nothing otherwise. Defined in NavigatorCommands.cpp.
 GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ();
 
 // The names of every Favorite of the project. From Archicad 29 the Favorite manager lists them all, also

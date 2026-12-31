@@ -1,0 +1,211 @@
+{
+  "title": "ChangeLibraryPartOfElements changes the zone stamp of a Zone, and its parameters stay readable; it never answers success while the zone keeps its stamp (#4610)",
+  "minTapir": "3.2.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a zone with the stamp of the Zone tool defaults",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck stamp change zone",
+            "numberStr": "S4610",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [
+                { "x": 4610.0, "y": 4610.0 },
+                { "x": 4614.0, "y": 4610.0 },
+                { "x": 4614.0, "y": 4613.0 },
+                { "x": 4610.0, "y": 4613.0 }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "z": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "zone created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the zone's own stamp",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "fields": [ "libInd" ] },
+      "save": { "firstStampIndex": "elementFields[0].fields.libInd" },
+      "expect": [
+        { "path": "elementFields[0].fields.libInd", "gt": 0, "name": "the zone has a stamp" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the zone stamp subtype that stamp belongs to, as parent of the own stamps",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "index": "${firstStampIndex}" } ] },
+      "save": { "stampSubtype": "libraryParts[0].parentUnId", "stampUnId": "libraryParts[0].unId" },
+      "expect": [
+        { "path": "libraryParts[0].typeId", "eq": "Room", "name": "the zone's stamp is a zone stamp part" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "two own zone stamps with a real parameter tapirP (1.5 in A, 3.5 in B)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Zone Stamp 4610 A",
+            "parentId": "${stampSubtype}",
+            "type": "Room",
+            "path": "TapirCheckZoneStamp4610/Tapir Check Zone Stamp 4610 A.gsm",
+            "script2D": "RECT2 0, 0, 1, 0.5",
+            "parameters": [
+              { "name": "tapirP", "type": "RealNumber", "value": 1.5, "description": "Tapir P" }
+            ]
+          },
+          {
+            "name": "Tapir Check Zone Stamp 4610 B",
+            "parentId": "${stampSubtype}",
+            "type": "Room",
+            "path": "TapirCheckZoneStamp4610/Tapir Check Zone Stamp 4610 B.gsm",
+            "script2D": "RECT2 0, 0, 1, 1",
+            "parameters": [
+              { "name": "tapirP", "type": "RealNumber", "value": 3.5, "description": "Tapir P" }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts[0].path", "exists": true, "name": "stamp A created" },
+        { "path": "libraryParts[1].path", "exists": true, "name": "stamp B created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new stamps can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "success", "eq": true, "name": "libraries reloaded" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the indices after the reload: the zone's stamp, A and B",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "unId": "${stampUnId}" },
+          { "name": "Tapir Check Zone Stamp 4610 A" },
+          { "name": "Tapir Check Zone Stamp 4610 B" }
+        ]
+      },
+      "save": { "oldIndex": "libraryParts[0].index", "indexA": "libraryParts[1].index", "indexB": "libraryParts[2].index" },
+      "expect": [
+        { "path": "libraryParts[1].typeId", "eq": "Room", "name": "A is a zone stamp" },
+        { "path": "libraryParts[2].typeId", "eq": "Room", "name": "B is a zone stamp" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "case 1: the zone's stamp to own stamp A, without keeping parameters",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${z}" }, "libraryPart": { "name": "Tapir Check Zone Stamp 4610 A" }, "keepParameters": false, "keepSize": false }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the change to A succeeds" }
+      ]
+    },
+    {
+      "id": "case 1: read back the stamp",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "fields": [ "libInd" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.libInd", "eq": "${indexA}", "name": "the zone has stamp A" }
+      ]
+    },
+    {
+      "id": "case 1: read back the parameters",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "parameterNames": [ "tapirP" ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].name", "eq": "tapirP", "name": "the parameters of A can be read" },
+        { "path": "gdlParametersOfElements[0].parameters[0].value", "approx": 1.5, "tol": 1e-6, "name": "tapirP is A's 1.5" }
+      ]
+    },
+    {
+      "id": "case 2: stamp A to own stamp B, keeping the parameters",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${z}" }, "libraryPart": { "name": "Tapir Check Zone Stamp 4610 B" }, "keepParameters": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the change to B succeeds" }
+      ]
+    },
+    {
+      "id": "case 2: read back the stamp",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "fields": [ "libInd" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.libInd", "eq": "${indexB}", "name": "the zone has stamp B" }
+      ]
+    },
+    {
+      "id": "case 2: read back the parameters",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "parameterNames": [ "tapirP" ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].name", "eq": "tapirP", "name": "the parameters of B can be read" },
+        { "path": "gdlParametersOfElements[0].parameters[0].value", "approx": 1.5, "tol": 1e-6, "name": "tapirP kept at 1.5, not B's 3.5" }
+      ]
+    },
+    {
+      "id": "case 3 (as reported): back to the zone's first stamp of the library, keeping the parameters",
+      "command": "ChangeLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithLibraryPart": [
+          { "elementId": { "guid": "${z}" }, "libraryPart": { "index": "${oldIndex}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the change to the library's stamp succeeds" }
+      ]
+    },
+    {
+      "id": "case 3: read back the stamp",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "fields": [ "libInd" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.libInd", "eq": "${oldIndex}", "name": "the zone has its first stamp again" }
+      ]
+    },
+    {
+      "id": "case 3: read back the parameters",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters", "exists": true, "name": "the parameters of the library's stamp can be read" }
+      ]
+    }
+  ]
+}

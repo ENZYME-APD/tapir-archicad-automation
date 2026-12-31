@@ -101,7 +101,7 @@ Group: Property Commands. Added in Tapir 1.0.6. Docs: https://archicad-api.com/a
 
 Parameters:
 
-- `elementPropertyValues` (ElementPropertyValues, required): A single real value accepts '.' or ',' as the decimal separator, so the value strings GetPropertyValuesOfElements returns can be written back: when both appear the last one is the decimal separator, a separator that appears more than once groups thousands, and a single separator is the decimal one. Unitless real and integer lists accept semicolon-separated numbers; an empty string sets an empty list. Invalid items reject the entire property write.
+- `elementPropertyValues` (ElementPropertyValues, required): A single real value accepts '.' or ',' as the decimal separator, so the value strings GetPropertyValuesOfElements returns can be written back: when both appear the last one is the decimal separator, a separator that appears more than once groups thousands, and a single separator is the decimal one. Unitless real and integer lists accept semicolon-separated numbers; an empty string sets an empty list. Invalid items reject the entire property write. When a property is given more than once for the same element, the values are written in the order they are given, so the last one that can be written is kept.
 - `dryRun` (DryRun)
 
 Returns:
@@ -218,7 +218,7 @@ Group: Property Commands. Added in Tapir 1.1.8. Docs: https://archicad-api.com/a
 
 Parameters:
 
-- `attributePropertyValues` (AttributePropertyValues, required)
+- `attributePropertyValues` (AttributePropertyValues, required): When a property is given more than once for the same attribute, the values are written in the order they are given, so the last one that can be written is kept.
 
 Returns:
 
@@ -353,7 +353,7 @@ Parameters:
 
 Returns:
 
-- `propertyGroupIds` (array of PropertyGroupIdArrayItem, required): The identifiers of the created property groups.
+- `propertyGroupIds` (array of PropertyGroupIdOrError, required): The identifiers of the created property groups, one item for each group of the input, in the same order; an error for a group that was not created.
 
 Grasshopper: `CreatePropertyGroupsComponent`, `ElementMetadata`
 
@@ -391,6 +391,10 @@ array of ElementIdArrayItem: A list of elements.
 
 object
 - `elementId` (ElementId, required)
+
+### PropertyGroupIdOrError
+
+PropertyGroupIdArrayItem or ErrorItem: The identifier of a property group, or an error.
 
 ### ComponentId
 

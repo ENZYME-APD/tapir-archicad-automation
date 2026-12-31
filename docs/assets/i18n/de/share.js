@@ -46,6 +46,8 @@
         'Jedes geteilte Skript ist kostenlos und quelloffen. Wenn Sie keine andere Open-Source-Lizenz wählen, wird Ihres unter der <a class="inline" href="https://opensource.org/license/mit">MIT-Lizenz</a> veröffentlicht: Alle dürfen es nutzen, ändern und weitergeben, solange Ihr Name und die Lizenz dabei bleiben. Es kommt ohne Gewährleistung. Sie bleiben sein Autor, und seine Seite nennt Sie.',
     'Only share a script you wrote, or one whose author agreed to share it.':
         'Teilen Sie nur ein Skript, das Sie selbst geschrieben haben, oder eines, dessen Autor dem Teilen zugestimmt hat.',
+    'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
+        'Das Skript wird so, wie Sie es geschickt haben, in einem öffentlichen GitHub-Issue veröffentlicht, das jeder lesen kann, bevor es angepasst wird. Entfernen Sie vorher alles Vertrauliche: Kunden-, Projekt- und Büronamen, Marken, interne Pfade und Kürzel.',
 
     // What the AI changes
     'What the AI changes': 'Was die KI ändert',
@@ -63,8 +65,8 @@
     'deleting or overwriting files, and writing anywhere but the project\'s folder and <code>Documents/Tapir</code>;':
         'das Löschen oder Überschreiben von Dateien und das Schreiben an andere Orte als den Projektordner und <code>Documents/Tapir</code>;',
     'passwords, tokens and keys;': 'Passwörter, Tokens und Schlüssel;',
-    'user names, <code>C:\\Users\\…</code> paths, and project, client and office names, in the code and its comments.':
-        'Benutzernamen, <code>C:\\Users\\…</code>-Pfade sowie Projekt-, Kunden- und Büronamen, im Code und in seinen Kommentaren.',
+    'user names, <code>C:\\Users\\…</code> paths, internal codes, and project, client, office and company names, trademarks and logos, in the code and its comments; the pull request says what kind of thing was removed, never the text itself.':
+        'Benutzernamen, <code>C:\\Users\\…</code>-Pfade, interne Kürzel sowie Projekt-, Kunden-, Büro- und Firmennamen, Marken und Logos, im Code und in seinen Kommentaren; der Pull Request nennt, welche Art von Angabe entfernt wurde, nie den Text selbst.',
     'Made to fit other offices': 'Passend gemacht für andere Büros',
     'Settings instead of your names': 'Einstellungen statt Ihrer Namen',
     'Property names, layers, stories, paths and classification codes you typed in become settings at the top of the script, or fields of its window.':
