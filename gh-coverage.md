@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 800 every parameter has an input, 🟡
 | Script UI Commands | 92 % | 13 | 12 |  |  |  | 1 |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-30 23:46 UTC.
+Updated 2026-12-31 00:42 UTC.
 
 | | Status |
 |---|---|
@@ -125,7 +125,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetNoteAutotexts` 🟢 2/2 parameters – `GetNoteAutotextsComponent`
 - ✅ `GetNoteAutoTextKeywords` 🟢 1/1 parameters – `GetNoteAutoTextKeywordsComponent`
 - ✅ `GetHotlinks` 🟠 0/1 parameters – `GetHotLinksComponent`<br><sub>no input: `sourceLocation`</sub>
-- ✅ `CreateHotlinkNodes` 🟢 5/5 parameters – `CreateHotlinkNodesComponent`
+- ✅ `CreateHotlinkNodes` 🟢 1/1 parameters – `CreateHotlinkNodesComponent`
 - ✅ `CreateHotlinkInstances` 🟢 1/1 parameters – `CreateHotlinkInstancesComponent`
 - ✅ `ChangeHotlinkInstances` 🟢 1/1 parameters – `ChangeHotlinkInstancesComponent`
 - ✅ `UpdateHotlinks` 🟢 1/1 parameters – `UpdateHotlinksComponent`
@@ -451,7 +451,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetComponentsOfElements` 🟢 1/1 parameters – `GetComponentsOfElementsComponent`
 - ✅ `GetPropertyDefinitionsOfElementComponents` 🟢 2/2 parameters – `GetPropertyDefinitionsOfElementComponentsComponent`
 - ✅ `GetPropertyValuesOfElementComponents` 🟢 2/2 parameters – `GetPropertyValuesOfElementComponentsComponent`
-- ✅ `SetPropertyValuesOfElementDefaults` 🟢 4/4 parameters – `SetPropertyValuesOfElementDefaultsComponent`
+- ✅ `SetPropertyValuesOfElementDefaults` 🟢 1/1 parameters – `SetPropertyValuesOfElementDefaultsComponent`
 - ✅ `GetPropertyValuesOfAttributes` 🟢 3/3 parameters – `GetPropertyValuesOfAttributesComponent`
 - ✅ `SetPropertyValuesOfAttributes` 🟢 1/1 parameters – `SetPropertyValuesOfAttributesComponent`
 - ✅ `SetBuiltInPropertyValuesOfAttributes` 🟢 1/1 parameters – `SetBuiltInPropertyValuesOfAttributesComponent`
@@ -804,11 +804,11 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateDesignOptionSets` 🟢 1/1 parameters – `CreateDesignOptionSetsComponent`
 - ✅ `CreateDesignOptions` 🟢 1/1 parameters – `CreateDesignOptionsComponent`
 - ✅ `CreateDesignOptionCombinations` 🟢 1/1 parameters – `CreateDesignOptionCombinationsComponent`
-- ✅ `SetActiveDesignOptionsInCombinations` 🟢 3/3 parameters – `SetActiveDesignOptionsInCombinationsComponent`
+- ✅ `SetActiveDesignOptionsInCombinations` 🟢 1/1 parameters – `SetActiveDesignOptionsInCombinationsComponent`
 - ✅ `ActivateDesignOptionsInCombinations` 🟢 1/1 parameters – `ActivateDesignOptionsInCombinationsComponent`
 - ✅ `DeactivateDesignOptionsInCombinations` 🟢 1/1 parameters – `DeactivateDesignOptionsInCombinationsComponent`
-- ✅ `MoveElementsToDesignOptions` 🟢 3/3 parameters – `MoveElementsToDesignOptionsComponent`
-- ✅ `MoveDesignOptionsToAnotherSet` 🟢 3/3 parameters – `MoveDesignOptionsToAnotherSetComponent`
+- ✅ `MoveElementsToDesignOptions` 🟢 1/1 parameters – `MoveElementsToDesignOptionsComponent`
+- ✅ `MoveDesignOptionsToAnotherSet` 🟢 1/1 parameters – `MoveDesignOptionsToAnotherSetComponent`
 - ✅ `RenameDesignOptions` 🟢 1/1 parameters – `RenameDesignOptionsComponent`
 - ✅ `RenameDesignOptionSets` 🟢 1/1 parameters – `RenameDesignOptionSetsComponent`
 - ✅ `RenameDesignOptionCombinations` 🟢 1/1 parameters – `RenameDesignOptionCombinationsComponent`

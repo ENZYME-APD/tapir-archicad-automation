@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30 23:46 UTC",
+ "generatedAt": "2026-12-31 00:42 UTC",
  "counts": {
   "done": 840,
   "open": 11,
@@ -1535,13 +1535,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [
-    "hotlinkNodes",
-    "hotlinkNodes.name",
-    "hotlinkNodes.refFloorIndex",
-    "hotlinkNodes.sourceLocation",
-    "hotlinkNodes.storyRangeType"
+    "hotlinkNodes"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -9170,12 +9166,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementDefaultPropertyValues",
-    "elementDefaultPropertyValues.elementType",
-    "elementDefaultPropertyValues.propertyId",
-    "elementDefaultPropertyValues.propertyValue"
+    "elementDefaultPropertyValues"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16476,11 +16469,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "activeDesignOptionsInCombinations",
-    "activeDesignOptionsInCombinations.activeDesignOptions",
-    "activeDesignOptionsInCombinations.designOptionCombinationId"
+    "activeDesignOptionsInCombinations"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16544,11 +16535,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "elementDesignOptionPairs",
-    "elementDesignOptionPairs.designOptionId",
-    "elementDesignOptionPairs.elementId"
+    "elementDesignOptionPairs"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16568,11 +16557,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "designOptionAndSetPairs",
-    "designOptionAndSetPairs.designOptionId",
-    "designOptionAndSetPairs.setName"
+    "designOptionAndSetPairs"
    ],
    "missingParameters": [],
    "pullRequests": [],
