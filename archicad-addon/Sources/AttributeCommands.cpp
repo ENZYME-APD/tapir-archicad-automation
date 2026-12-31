@@ -14,6 +14,7 @@
 #include "UserDataPairs.hpp"
 #include "OnExit.hpp"
 #include <string>
+#include <map>
 #include <set>
 #ifdef ServerMainVers_2700
 #include "ADBAttributeIndex.hpp"
@@ -10426,6 +10427,19 @@ bool RewriteAddPars (API_AddParType** params, const ReindexJob& job)
             continue;
         }
         if (job.used != nullptr) {
+            if (job.references == nullptr) {
+                // Only the indices are wanted (GetUnusedAttributes): the parameter and its cells are not named.
+                if (param.typeMod == API_ParSimple) {
+                    job.used->insert (static_cast<Int32> (param.value.real));
+                } else if (param.value.array != nullptr) {
+                    const double* values = reinterpret_cast<const double*> (*param.value.array);
+                    const Int32 valueCount = param.dim1 * param.dim2;
+                    for (Int32 v = 0; v < valueCount; ++v) {
+                        job.used->insert (static_cast<Int32> (values[v]));
+                    }
+                }
+                continue;
+            }
             const GS::UniString paramName (param.name);
             if (param.typeMod == API_ParSimple) {
                 AddUsedIndex (job, static_cast<Int32> (param.value.real), paramName, true);
@@ -10863,6 +10877,22 @@ bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJ
     return fieldsChanged || memoChanged;
 }
 
+// Segments, frames, panels and stair structures are read and rewritten through their owner's memo (RewriteMemo), so
+// the scan does not visit them on their own: otherwise they would be counted twice.
+bool IsScannedThroughOwner (API_ElemTypeID typeID)
+{
+    switch (typeID) {
+        case API_ColumnSegmentID:
+        case API_BeamSegmentID:
+        case API_CurtainWallFrameID:
+        case API_CurtainWallPanelID:
+        case API_StairStructureID:
+            return true;
+        default:
+            return false;
+    }
+}
+
 void ScanElements (const GS::Array<API_DatabaseInfo>& databases, const ReindexJob& job, bool apply, ReferenceScan& scan)
 {
     for (const API_DatabaseInfo& database : databases) {
@@ -10880,17 +10910,8 @@ void ScanElements (const GS::Array<API_DatabaseInfo>& databases, const ReindexJo
             if (ACAPI_Element_GetHeader (&head) != NoError || GetElemTypeId (head.type) == API_SectElemID) {
                 continue;
             }
-            // Segments, frames, panels and stair structures are rewritten through their owner's memo (RewriteMemo), so
-            // they are not visited on their own: otherwise they would be counted twice.
-            switch (GetElemTypeId (head.type)) {
-                case API_ColumnSegmentID:
-                case API_BeamSegmentID:
-                case API_CurtainWallFrameID:
-                case API_CurtainWallPanelID:
-                case API_StairStructureID:
-                    continue;
-                default:
-                    break;
+            if (IsScannedThroughOwner (GetElemTypeId (head.type))) {
+                continue;
             }
             if (head.hotlinkGuid != APINULLGuid) {
                 bool ok = true;
@@ -12273,8 +12294,8 @@ const UnusedAttributeType UnusedAttributeTypes[] = {
 };
 
 // The layers, composites, profiles and pen tables in use. The reference scanner of ReindexAttributes does not
-// handle these types, so they are collected here from the same places: the elements of every database, the tool
-// defaults and the Favorites, and for pen tables the current pen table.
+// handle these types, so they are collected here from the same places, in the same pass (CollectUsageInProject): the
+// elements of every database, the tool defaults and the Favorites, and for pen tables the current pen table.
 struct StructureUsage {
     std::set<Int32> layers;
     std::set<Int32> composites;
@@ -12360,7 +12381,69 @@ void CollectStructureUsage (const API_Element& element, const API_ElementMemo* m
     }
 }
 
-StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>& databases, GS::Array<GS::UniString>& warnings)
+// The indices in use of the attribute types the reference scanner of ReindexAttributes handles (fills, surfaces,
+// building materials, line types, zone categories): from the fields of an element, a tool default or a Favorite and,
+// when a memo is given, from its memo. The element is read once and handed to the job of every type.
+void CollectScannedUsage (API_Element& element, API_ElementMemo* memo, const GS::Array<ReindexJob>& jobs)
+{
+    const API_ElemTypeID typeID = GetElemTypeId (element.header);
+    API_Element mask = {};   // jobs in collect mode rewrite nothing, so it stays empty
+    for (const ReindexJob& job : jobs) {
+        RewriteElementFields (element, mask, job);
+        if (memo != nullptr && GetMemoMaskToRewrite (typeID, job.type) != 0) {
+            RewriteMemo (element, *memo, job);
+        }
+    }
+}
+
+// The attributes in use by one placed element of the current database, read with one ACAPI_Element_Get and at most
+// one ACAPI_Element_GetMemo, whatever the number of types. The scanner's types are not read from a sub-element that
+// is read through its owner; the structure of a column or beam segment is read from the segment itself.
+void CollectUsageOfPlacedElement (const API_Elem_Head& head, const GS::Array<ReindexJob>& jobs, bool structureNeeded, StructureUsage& usage)
+{
+    const API_ElemTypeID typeID = GetElemTypeId (head.type);
+    usage.layers.insert (GetAttributeIndex (head.layer));
+    const bool readStructure = structureNeeded && MayReferToStructure (typeID);
+    const bool readScannedTypes = !jobs.IsEmpty () && !IsScannedThroughOwner (typeID);
+    if (!readStructure && !readScannedTypes) {
+        return;
+    }
+#ifdef ServerMainVers_2900
+    if (typeID == API_OpeningID) {
+        bool ok = true;
+        for (const ReindexJob& job : jobs) {
+            if (job.type == API_LinetypeID || job.type == API_FilltypeID) {   // the only types an opening holds
+                RewriteOpeningElement (head.guid, job, false, ok);
+            }
+        }
+        return;
+    }
+#endif
+    API_Element element = {};
+    element.header.guid = head.guid;
+    if (ACAPI_Element_Get (&element) != NoError) {
+        return;
+    }
+    if (readStructure) {
+        CollectStructureUsage (element, nullptr, usage);
+    }
+    if (readScannedTypes) {
+        UInt64 memoMask = 0;
+        for (const ReindexJob& job : jobs) {
+            memoMask |= GetMemoMaskToRewrite (typeID, job.type);
+        }
+        API_ElementMemo memo = {};
+        const bool hasMemo = memoMask != 0 && ACAPI_Element_GetMemo (head.guid, &memo, memoMask) == NoError;
+        CollectScannedUsage (element, hasMemo ? &memo : nullptr, jobs);
+        ACAPI_DisposeElemMemoHdls (&memo);
+    }
+}
+
+// Every attribute in use in the project, collected in one pass over the elements of every database, the tool
+// defaults and the Favorites: one job in collect mode per type of the reference scanner, whose used set gets the
+// indices, and the structure usage. Reading the elements is what takes the time in a large project, so they are
+// never read once per type. The attributes and the graphic override rules, few in number, are read per job.
+StructureUsage CollectUsageInProject (const GS::Array<API_DatabaseInfo>& databases, const GS::Array<ReindexJob>& jobs, bool structureNeeded, GS::Array<GS::UniString>& warnings)
 {
     StructureUsage usage;
     for (const API_DatabaseInfo& database : databases) {
@@ -12378,15 +12461,7 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
             if (ACAPI_Element_GetHeader (&head) != NoError || GetElemTypeId (head.type) == API_SectElemID) {
                 continue;
             }
-            usage.layers.insert (GetAttributeIndex (head.layer));
-            if (!MayReferToStructure (GetElemTypeId (head.type))) {
-                continue;
-            }
-            API_Element element = {};
-            element.header.guid = guid;
-            if (ACAPI_Element_Get (&element) == NoError) {
-                CollectStructureUsage (element, nullptr, usage);
-            }
+            CollectUsageOfPlacedElement (head, jobs, structureNeeded, usage);
         }
     }
 
@@ -12396,9 +12471,16 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
         element.header.type = static_cast<API_ElemTypeID> (type);
         if (ACAPI_Element_GetDefaults (&element, &memo) == NoError) {
             CollectStructureUsage (element, &memo, usage);
+            CollectScannedUsage (element, &memo, jobs);
         }
         ACAPI_DisposeElemMemoHdls (&memo);
     }
+#ifdef ServerMainVers_2900
+    for (const ReindexJob& job : jobs) {
+        bool ok = true;
+        RewriteOpeningDefault (job, false, ok);
+    }
+#endif
 
     for (const GS::UniString& name : GetAllFavoriteNames ()) {
         API_Favorite favorite (name);
@@ -12406,12 +12488,21 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
         if (GetFavoriteWithSubElements (favorite) != NoError) {
             continue;
         }
-        CollectStructureUsage (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, usage);
+        API_ElementMemo* memo = favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr;
+        CollectStructureUsage (favorite.element, memo, usage);
+        CollectScannedUsage (favorite.element, memo, jobs);
         if (favorite.subElements.HasValue ()) {
-            for (const API_SubElement& subElement : *favorite.subElements) {
+            for (API_SubElement& subElement : *favorite.subElements) {
                 CollectStructureUsage (subElement.subElem, &subElement.memo, usage);
+                CollectScannedUsage (subElement.subElem, nullptr, jobs);   // its fields only, as ScanFavorites
             }
         }
+    }
+
+    ReferenceScan scan;   // stays empty: nothing is rewritten in collect mode
+    for (const ReindexJob& job : jobs) {
+        ScanAttributes (job, false, scan);
+        ScanOverrideRules (job, false, scan);
     }
 
     API_AttributeIndex currentPenTable = APIInvalidAttributeIndex;
@@ -12419,28 +12510,6 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
         usage.penTables.insert (GetAttributeIndex (currentPenTable));
     }
     return usage;
-}
-
-// The indices in use of one attribute type: from the reference scanner of ReindexAttributes in collect mode
-// (fills, surfaces, building materials, line types, zone categories) or from the structure usage (the others).
-std::set<Int32> GetUsedAttributeIndices (const GS::Array<API_DatabaseInfo>& databases, API_AttrTypeID typeID, const StructureUsage& structureUsage, GS::Array<GS::UniString>& warnings)
-{
-    switch (typeID) {
-        case API_LayerID:     return structureUsage.layers;
-        case API_CompWallID:  return structureUsage.composites;
-        case API_ProfileID:   return structureUsage.profiles;
-        case API_PenTableID:  return structureUsage.penTables;
-        default:              break;
-    }
-    std::set<Int32> used;
-    const ReindexJob job = { typeID, APIInvalidAttributeIndex, APIInvalidAttributeIndex, &used };
-    const ReferenceScan scan = ScanReferences (databases, job, false);
-    for (const GS::UniString& warning : scan.warnings) {
-        if (!warnings.Contains (warning)) {
-            warnings.Push (warning);
-        }
-    }
-    return used;
 }
 
 bool NeedsStructureUsage (API_AttrTypeID typeID)
@@ -12539,19 +12608,36 @@ GS::ObjectState GetUnusedAttributesCommand::Execute (const GS::ObjectState& para
         }
     }
 
+    // All requested types are collected in one pass over the project; usedIndices gets the indices in use per type.
     GS::Array<GS::UniString> warnings;
-    StructureUsage structureUsage;
-    bool structureUsageCollected = false;
+    std::map<API_AttrTypeID, std::set<Int32>> usedIndices;
+    GS::Array<ReindexJob> jobs;
+    bool structureNeeded = false;
+    for (const UnusedAttributeType& type : UnusedAttributeTypes) {
+        if (!allTypes && !requestedTypes.Contains (GS::UniString (type.name))) {
+            continue;
+        }
+        std::set<Int32>& used = usedIndices[type.typeID];
+        if (NeedsStructureUsage (type.typeID)) {
+            structureNeeded = true;
+        } else {
+            jobs.Push ({ type.typeID, APIInvalidAttributeIndex, APIInvalidAttributeIndex, &used });
+        }
+    }
+    const StructureUsage structureUsage = CollectUsageInProject (databases, jobs, structureNeeded, warnings);
+    if (structureNeeded) {
+        usedIndices[API_LayerID] = structureUsage.layers;
+        usedIndices[API_CompWallID] = structureUsage.composites;
+        usedIndices[API_ProfileID] = structureUsage.profiles;
+        usedIndices[API_PenTableID] = structureUsage.penTables;
+    }
+
     const auto& attributeTypes = response.AddList<GS::ObjectState> ("attributeTypes");
     for (const UnusedAttributeType& type : UnusedAttributeTypes) {
         if (!allTypes && !requestedTypes.Contains (GS::UniString (type.name))) {
             continue;
         }
-        if (NeedsStructureUsage (type.typeID) && !structureUsageCollected) {
-            structureUsage = CollectStructureUsageInProject (databases, warnings);
-            structureUsageCollected = true;
-        }
-        const std::set<Int32> used = GetUsedAttributeIndices (databases, type.typeID, structureUsage, warnings);
+        const std::set<Int32>& used = usedIndices[type.typeID];
 
         GS::ObjectState typeResult;
         typeResult.Add ("type", GS::UniString (type.name));
