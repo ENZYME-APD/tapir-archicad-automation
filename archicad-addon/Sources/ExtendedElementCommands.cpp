@@ -31442,23 +31442,7 @@ GS::Optional<GS::UniString> ModifySectionsCommand::GetInputParametersSchema () c
             "sectionsWithDetails": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId", "description": "A Section or an Elevation." },
-                        "name": { "type": "string", "description": "The new name, shown in the Project Map." },
-                        "id": { "type": "string", "description": "The new reference ID, shown in the marker and in the Project Map. A '/' splits it between the start and the end marker." },
-                        "startCoordinate": { "$ref": "#/Coordinate2D", "description": "The new start point (first point) of the section line. On a staggered line the other points stay, so the start can only move along the line of the first segment, which must stay at a right angle to the next one. The depth line keeps its distance from the first segment and stays as wide as the whole line." },
-                        "endCoordinate": { "$ref": "#/Coordinate2D", "description": "The new end point (last point) of the section line, as startCoordinate: on a staggered line it can only move along the line of the last segment. The view looks to the side the depth line was on." },
-                        "mainCoordinates": {
-                            "type": "array",
-                            "description": "Every point of the section line, from start to end, instead of startCoordinate and endCoordinate, as GetDetailsOfElements reads them as mainCoordinates. It must have as many points as the line has (the number of breaks of a staggered line cannot be changed), and each segment must be at a right angle to the one before it.",
-                            "items": { "$ref": "#/Coordinate2D" },
-                            "minItems": 2
-                        },
-                        "depth": { "type": "number", "minimum": 0, "not": {"enum": [0]}, "description": "The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/SectionsWithDetail"
                 }
             }
         },
@@ -35106,32 +35090,7 @@ GS::Optional<GS::UniString> ModifyDetailMarkersCommand::GetInputParametersSchema
             "detailMarkersWithDetails": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId", "description": "A Detail or a Worksheet marker." },
-                        "name": { "type": "string", "description": "The new name of the viewpoint." },
-                        "id": { "type": "string", "description": "The new reference ID, shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker." },
-                        "clipPolygon": {
-                            "type": "array",
-                            "description": "The new boundary of the cut out area, at least 3 points, without repeating the first one.",
-                            "items": { "$ref": "#/Coordinate2D" },
-                            "minItems": 3
-                        },
-                        "polygonArcs": {
-                            "type": "array",
-                            "description": "Optional arcs of the new boundary, with indices into clipPolygon.",
-                            "items": { "$ref": "#/PolyArc" }
-                        },
-                        "penIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the boundary (API_DetailType::pen). Archicad 26, 29 and 30 read the marker symbol's pen as the marker's pen and keep no other through ACAPI_Element_Change or ACAPI_Element_ChangeParameters, so the item fails and everything it changed is put back as it was." },
-                        "lineTypeIndex": { "type": "integer", "minimum": 1, "description": "Attribute index of the new line type of the boundary (API_DetailType::ltypeInd)." },
-                        "angle": { "type": "number", "description": "The new rotation of the marker symbol, in radians (API_DetailType::angle)." },
-                        "isHorizontalMarker": { "type": "boolean", "description": "Whether the marker symbol is always horizontal (API_DetailType::horizontalMarker)." },
-                        "constructionElementsOnly": { "type": "boolean", "description": "Copy construction elements only (API_DetailType::constructionElementsOnly), as GetDetailsOfElements returns it." },
-                        "markerPenIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the marker symbol, the library part placed as the marker (its markerId in GetDetailsOfElements)." },
-                        "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The new Marker Reference of the marker (API_DetailType::linkData), as for a Section: markerType Unlinked makes it an unlinked marker, Linked links an unlinked or a linked marker to a viewpoint or a view, referToDrawing whether it refers to the drawing; a source marker cannot be made again. GetDetailsOfElements reads it back as linkData. Everything is read back: what Archicad does not keep fails the item, and the marker is put back." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/DetailMarkersWithDetail"
                 }
             }
         },

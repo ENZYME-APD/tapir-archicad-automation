@@ -201,6 +201,34 @@
             }
         ]
     },
+    "CustomSchemeItem": {
+        "type": "object",
+        "properties": {
+            "customSchemeKey": {
+                "type": "string"
+            },
+            "customSchemeName": {
+                "type": "string"
+            }
+        },
+        "required": [
+            "customSchemeKey",
+            "customSchemeName"
+        ],
+        "additionalProperties": false
+    },
+    "LayoutDatabaseId": {
+        "type": "object",
+        "properties": {
+            "databaseId": {
+                "$ref": "#/DatabaseId"
+            },
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId"
+            }
+        },
+        "additionalProperties": false
+    },
     "LayoutSettings": {
         "type": "object",
         "description": "The settings of a layout or master layout.",
@@ -1977,6 +2005,42 @@
         "items": {
             "$ref": "#/KeynoteAutoTextTokensOrError"
         }
+    },
+    "AutoText": {
+        "type": "object",
+        "properties": {
+            "key": {
+                "type": "string",
+                "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>'."
+            },
+            "value": {
+                "type": "string",
+                "description": "The autotext's current value, as Archicad resolves it without a context."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "key",
+            "value"
+        ]
+    },
+    "AutoTextKey": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The autotext's name, as shown in the Insert Autotext dialog of Archicad."
+            },
+            "key": {
+                "type": "string",
+                "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>', e.g. '<PROJECTNAME>' or '<PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548>'."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "key"
+        ]
     },
     "AutoTextName": {
         "type": "object",
@@ -9641,17 +9705,20 @@
             "isTwoPointPersp"
         ]
     },
+    "SunPositionOption": {
+        "type": "string",
+        "description": "Angles: the sun is at sunAzimuth and sunAltitude. DateAndTime: Archicad calculates the sun from the project location and the date and time given here.",
+        "enum": [
+            "Angles",
+            "DateAndTime"
+        ]
+    },
     "ProjectionSunSettings": {
         "type": "object",
         "description": "The sun position of a 3D projection, the Sun Position of the 3D Projection Settings dialog (API_SunAngleSettings). Each perspective and axonometry has its own, independent of the project's date and time (SetSunSettings). The 3D shading and shadows of the projection come from it.",
         "properties": {
             "sunPositionOption": {
-                "type": "string",
-                "description": "Angles: the sun is at sunAzimuth and sunAltitude. DateAndTime: Archicad calculates the sun from the project location and the date and time given here.",
-                "enum": [
-                    "Angles",
-                    "DateAndTime"
-                ]
+                "$ref": "#/SunPositionOption"
             },
             "sunAzimuth": {
                 "type": "number",
@@ -12184,6 +12251,120 @@
             "XRef"
         ]
     },
+    "PublisherSet": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "The name of the publisher set."
+            },
+            "rootNavigatorItemId": {
+                "$ref": "#/NavigatorItemId",
+                "description": "The navigator item ID of the root of the publisher set."
+            },
+            "path": {
+                "type": "string",
+                "description": "The saved local or LAN output path, when the set is published to files. When it is also uploaded to a Teamwork file server, this is the temporary local path."
+            },
+            "twFileServerPath": {
+                "type": "string",
+                "description": "The saved output path on the Teamwork file server, when the set is published to files onto a file server."
+            },
+            "host": {
+                "type": "string",
+                "description": "The saved host name, when the set is published to the Internet."
+            },
+            "dirName": {
+                "type": "string",
+                "description": "The saved directory name on the host, when the set is published to the Internet."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "rootNavigatorItemId"
+        ]
+    },
+    "NavigatorItemIdsWithCombinationItem": {
+        "type": "object",
+        "properties": {
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId"
+            },
+            "designOptionCombinationId": {
+                "$ref": "#/DesignOptionCombinationId",
+                "description": "The design option combination the view should show."
+            },
+            "mainModelOnly": {
+                "type": "boolean",
+                "description": "Set it to true to make the view show only the main model, without any design option."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "navigatorItemId"
+        ]
+    },
+    "NavigatorItemIdsWithRotationItem": {
+        "type": "object",
+        "properties": {
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId"
+            },
+            "rotation": {
+                "type": "number",
+                "description": "View rotation angle in radians."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "navigatorItemId",
+            "rotation"
+        ]
+    },
+    "NavigatorItemIdsWithViewSetting": {
+        "type": "object",
+        "properties": {
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId"
+            },
+            "viewSettings": {
+                "$ref": "#/ViewSettings"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "navigatorItemId",
+            "viewSettings"
+        ]
+    },
+    "NavigatorMapId": {
+        "type": "string",
+        "enum": [
+            "PublicViewMap",
+            "ProjectMap",
+            "LayoutBook",
+            "PublisherSets"
+        ],
+        "description": "The navigator map to retrieve."
+    },
+    "PrintArea": {
+        "type": "string",
+        "description": "The area to print.",
+        "enum": [
+            "currentView",
+            "entireDrawing",
+            "marquee"
+        ]
+    },
+    "ViewSettingsAction": {
+        "type": "string",
+        "description": "Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused. Restore does not bring back the zoom or the Partial Structure Display of the window.",
+        "enum": [
+            "Store",
+            "Restore"
+        ]
+    },
     "NavigatorItemType": {
         "type": "string",
         "description": "The type of the navigator item.",
@@ -12234,6 +12415,49 @@
             "Symbol"
         ],
         "description": "Whether this is a textual or a symbol label."
+    },
+    "TextsWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "coordinate": {
+                "$ref": "#/Coordinate3D",
+                "description": "The new placement position. As in CreateTexts, the z value selects the floor when floorIndex is omitted."
+            },
+            "position": {
+                "$ref": "#/Coordinate2D",
+                "description": "The new placement position as GetDetailsOfElements reads it (position), so a text read can be sent back: the same as coordinate without z, so the text stays on its floor (floorIndex still moves it). Ignored when coordinate is given."
+            },
+            "floorIndex": {
+                "type": "integer",
+                "description": "Optional. Moves the text to this floor; when omitted and a coordinate is given, the floor is derived from its z value."
+            },
+            "text": {
+                "type": "string",
+                "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF."
+            },
+            "runs": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/TextRunDetails"
+                },
+                "minItems": 1
+            },
+            "style": {
+                "$ref": "#/TextStyleSettableDetails"
+            },
+            "width": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "Optional box width in mm (paper size, like height). Greater than 0 turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). 0 turns word wrap off: the text is auto-width and grows with its content; on a wrapped text this rebuilds the content, so like a pen change it is refused for content with an autotext run. Given alone it leaves the content and its runs (and any autotext in them) as they are. When the content is rebuilt in the same item, the width is applied after the rebuild. When omitted, the current wrap setting is kept, also through a rebuild of the content. Read back by GetDetailsOfElements with the same key (width, 0 when word wrap is off), and as style.boxWidth with style.nonBreaking false."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
     },
     "TextBoxAnchor": {
         "type": "string",
@@ -12773,6 +12997,24 @@
             "witnessPoints"
         ]
     },
+    "SectionDimensionPreset": {
+        "type": "string",
+        "enum": [
+            "WallCompositeFaces",
+            "WallSkinBorders",
+            "SlabCompositeFaces",
+            "SlabTopFace",
+            "SlabBottomFace",
+            "SlabOuterFaces",
+            "SlabSkinBorders",
+            "BeamOrColumnRefLineEndPoints",
+            "BeamOrColumnBoundingBoxCorners",
+            "DoorWindowWallHoleCorners",
+            "DoorWindowModelHotspots",
+            "OpeningEdges"
+        ],
+        "description": "SlabTopFace, SlabBottomFace and SlabOuterFaces use, of the points of SlabCompositeFaces, only the one on the top face, on the bottom face or both of each slab, e.g. to mark only the finished floor level with an Elevation dimension. They stay associative. A dimension that is not an Elevation dimension needs at least two points, so SlabTopFace and SlabBottomFace on a single slab need appearance Elevation. OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+    },
     "AssociativeDimensionOnSectionCreationData": {
         "type": "object",
         "properties": {
@@ -12899,22 +13141,7 @@
                 "$ref": "#/Coordinate2D"
             },
             "preset": {
-                "type": "string",
-                "enum": [
-                    "WallCompositeFaces",
-                    "WallSkinBorders",
-                    "SlabCompositeFaces",
-                    "SlabTopFace",
-                    "SlabBottomFace",
-                    "SlabOuterFaces",
-                    "SlabSkinBorders",
-                    "BeamOrColumnRefLineEndPoints",
-                    "BeamOrColumnBoundingBoxCorners",
-                    "DoorWindowWallHoleCorners",
-                    "DoorWindowModelHotspots",
-                    "OpeningEdges"
-                ],
-                "description": "SlabTopFace, SlabBottomFace and SlabOuterFaces use, of the points of SlabCompositeFaces, only the one on the top face, on the bottom face or both of each slab, e.g. to mark only the finished floor level with an Elevation dimension. They stay associative. A dimension that is not an Elevation dimension needs at least two points, so SlabTopFace and SlabBottomFace on a single slab need appearance Elevation. OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+                "$ref": "#/SectionDimensionPreset"
             },
             "mergeCoincidentPoints": {
                 "type": "boolean",
@@ -18754,6 +18981,32 @@
         ],
         "description": "Which marker of the element to change. Main: the marker of a Window, Door, Skylight, Detail or Worksheet, the section marker of a Section, Elevation or Interior Elevation segment on the floor plan (its start, middle and end marker all take this library part). StoryHandle: the story handle marker of a Section, Elevation or Interior Elevation segment. Common: the common marker of an Interior Elevation."
     },
+    "ElementsWithMarkerLibraryPartItem": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "libraryPartName": {
+                "type": "string",
+                "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements, GetDetailsOfElements (the libPart of the marker's own id) and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type, a library part of the subtype the marker's present library part is in (Sections, Elevations, Interior Elevations, Details and Worksheets), or a library part derived from one of them. Any other library part is refused."
+            },
+            "marker": {
+                "$ref": "#/LibraryPartMarker",
+                "description": "Defaults to Main."
+            },
+            "segmentIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "For an Interior Elevation with marker Main or StoryHandle, required: the index of the segment whose marker to change, as in the segments of GetDetailsOfElements. Not allowed for any other element or marker."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "libraryPartName"
+        ]
+    },
     "MarkerParametersOfElement": {
         "type": "object",
         "properties": {
@@ -20208,6 +20461,22 @@
         },
         "additionalProperties": false
     },
+    "ElemTypeFilterItem": {
+        "type": "object",
+        "properties": {
+            "elementType": {
+                "$ref": "#/ElementType"
+            },
+            "show": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementType",
+            "show"
+        ]
+    },
     "Document3DFilterAndCutSettings": {
         "type": "object",
         "description": "Which elements and stories the 3D Document shows (API_3DFilterAndCutSettings). The marquee filter is not included.",
@@ -20234,20 +20503,7 @@
                 "type": "array",
                 "description": "Whether each element type is shown. On Set only the listed element types are changed.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementType": {
-                            "$ref": "#/ElementType"
-                        },
-                        "show": {
-                            "type": "boolean"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementType",
-                        "show"
-                    ]
+                    "$ref": "#/ElemTypeFilterItem"
                 }
             }
         },
@@ -20339,6 +20595,84 @@
         },
         "additionalProperties": false
     },
+    "Axonometry": {
+        "type": "object",
+        "description": "Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.",
+        "properties": {
+            "projectionType": {
+                "$ref": "#/AxonometryProjectionType"
+            },
+            "azimuth": {
+                "type": "number",
+                "description": "The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on."
+            },
+            "transformationMatrix": {
+                "type": "array",
+                "description": "The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers), as Get3DProjectionSettings returns it. Its 3x3 part must be invertible.",
+                "items": {
+                    "type": "number"
+                },
+                "minItems": 12,
+                "maxItems": 12
+            },
+            "sun": {
+                "$ref": "#/ProjectionSunSettings",
+                "description": "The sun position of the axonometry. Only the values given change."
+            }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+    },
+    "DocumentAxonometry": {
+        "type": "object",
+        "properties": {
+            "tranmat": {
+                "type": "array",
+                "description": "The 3x4 transformation matrix, row by row.",
+                "items": {
+                    "type": "number"
+                },
+                "minItems": 12,
+                "maxItems": 12
+            }
+        },
+        "additionalProperties": false
+    },
+    "DocumentPerspective": {
+        "type": "object",
+        "properties": {
+            "pos": {
+                "$ref": "#/Coordinate2D",
+                "description": "The position of the camera."
+            },
+            "target": {
+                "$ref": "#/Coordinate2D",
+                "description": "The position of the target."
+            },
+            "isTwoPointPersp": {
+                "type": "boolean"
+            },
+            "cameraZ": {
+                "type": "number"
+            },
+            "targetZ": {
+                "type": "number"
+            },
+            "distance": {
+                "type": "number"
+            },
+            "azimuth": {
+                "type": "number"
+            },
+            "viewCone": {
+                "type": "number"
+            },
+            "rollAngle": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false
+    },
     "Document3DProjectionSetting": {
         "type": "object",
         "description": "The projection of the 3D Document (API_3DProjectionInfo). persp is present when isPersp is true, axono otherwise. Changing isPersp starts the new projection from zero, give persp or axono with it.",
@@ -20355,54 +20689,10 @@
                 "description": "The active Camera Set. Missing when there is none."
             },
             "persp": {
-                "type": "object",
-                "properties": {
-                    "pos": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The position of the camera."
-                    },
-                    "target": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The position of the target."
-                    },
-                    "isTwoPointPersp": {
-                        "type": "boolean"
-                    },
-                    "cameraZ": {
-                        "type": "number"
-                    },
-                    "targetZ": {
-                        "type": "number"
-                    },
-                    "distance": {
-                        "type": "number"
-                    },
-                    "azimuth": {
-                        "type": "number"
-                    },
-                    "viewCone": {
-                        "type": "number"
-                    },
-                    "rollAngle": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/DocumentPerspective"
             },
             "axono": {
-                "type": "object",
-                "properties": {
-                    "tranmat": {
-                        "type": "array",
-                        "description": "The 3x4 transformation matrix, row by row.",
-                        "items": {
-                            "type": "number"
-                        },
-                        "minItems": 12,
-                        "maxItems": 12
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/DocumentAxonometry"
             }
         },
         "additionalProperties": false
@@ -20570,6 +20860,69 @@
             "parentNavigatorItemId"
         ]
     },
+    "SaveFlags": {
+        "type": "object",
+        "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom. Archicad's API changes only zoom: a view that stores one of the other settings keeps storing it, so giving that flag as false fails the item.",
+        "properties": {
+            "zoom": {
+                "type": "boolean",
+                "description": "Whether the zoom box is stored in the view."
+            },
+            "displayOptions": {
+                "type": "boolean",
+                "description": "Whether the model view options are stored in the view (named by modelViewOptions, custom if that is empty)."
+            },
+            "layers": {
+                "type": "boolean",
+                "description": "Whether the layer settings are stored in the view (named by layerCombination, custom if that is empty)."
+            },
+            "drawingScale": {
+                "type": "boolean",
+                "description": "Whether the drawing scale is stored in the view."
+            },
+            "dimensions": {
+                "type": "boolean",
+                "description": "Whether the dimension settings are stored in the view (named by dimensionStyle, custom if that is empty). When false, dimensionStyle is not valid data."
+            },
+            "penSet": {
+                "type": "boolean",
+                "description": "Whether the pen set is stored in the view (named by penSetName, custom if that is empty)."
+            },
+            "structureDisplay": {
+                "type": "boolean",
+                "description": "Whether the structure display mode is stored in the view."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
+    "StructureDisplay": {
+        "type": "string",
+        "description": "The partial structure display mode saved with the view.",
+        "enum": [
+            "EntireStructure",
+            "CoreOnly",
+            "WithoutFinishes",
+            "StructureOnly"
+        ]
+    },
+    "Translation": {
+        "type": "object",
+        "description": "SetViewSettings only: the translation part of the view transformation (indices 3 and 7 of transformationMatrix), so that view coordinates = rotation applied to model coordinates + translation. rotation leaves the translation as it is; without this field the translation is not changed. {x: 0, y: 0} clears it. Like rotation, it is kept only together with a stored zoom and turns saveFlags.zoom on the same way. Never returned by GetViewSettings (read it from transformationMatrix).",
+        "properties": {
+            "x": {
+                "type": "number"
+            },
+            "y": {
+                "type": "number"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "x",
+            "y"
+        ]
+    },
     "ViewSettings": {
         "type": "object",
         "description": "The settings of a navigator view. SetViewSettings reads the view back and fails an item when Archicad did not keep a setting given, naming it with what the view still has; the other settings given are written. Archicad answers no error of its own when it ignores an empty name (a custom setting), an unknown graphicOverrideCombination or renovationFilterGuid, or a 3D setting on a view that has none.",
@@ -20618,40 +20971,7 @@
                 "description": "Stored zoom box. Used only when saveZoom is true. Giving it to SetViewSettings also turns saveFlags.zoom on, unless that flag is given explicitly."
             },
             "saveFlags": {
-                "type": "object",
-                "description": "Which settings the view stores: the \"stored in this view\" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom. Archicad's API changes only zoom: a view that stores one of the other settings keeps storing it, so giving that flag as false fails the item.",
-                "properties": {
-                    "zoom": {
-                        "type": "boolean",
-                        "description": "Whether the zoom box is stored in the view."
-                    },
-                    "displayOptions": {
-                        "type": "boolean",
-                        "description": "Whether the model view options are stored in the view (named by modelViewOptions, custom if that is empty)."
-                    },
-                    "layers": {
-                        "type": "boolean",
-                        "description": "Whether the layer settings are stored in the view (named by layerCombination, custom if that is empty)."
-                    },
-                    "drawingScale": {
-                        "type": "boolean",
-                        "description": "Whether the drawing scale is stored in the view."
-                    },
-                    "dimensions": {
-                        "type": "boolean",
-                        "description": "Whether the dimension settings are stored in the view (named by dimensionStyle, custom if that is empty). When false, dimensionStyle is not valid data."
-                    },
-                    "penSet": {
-                        "type": "boolean",
-                        "description": "Whether the pen set is stored in the view (named by penSetName, custom if that is empty)."
-                    },
-                    "structureDisplay": {
-                        "type": "boolean",
-                        "description": "Whether the structure display mode is stored in the view."
-                    }
-                },
-                "additionalProperties": false,
-                "required": []
+                "$ref": "#/SaveFlags"
             },
             "rotation": {
                 "type": "number",
@@ -20667,19 +20987,10 @@
                 "maxItems": 12
             },
             "translation": {
-                "type": "object",
-                "description": "SetViewSettings only: the translation part of the view transformation (indices 3 and 7 of transformationMatrix), so that view coordinates = rotation applied to model coordinates + translation. rotation leaves the translation as it is; without this field the translation is not changed. {x: 0, y: 0} clears it. Like rotation, it is kept only together with a stored zoom and turns saveFlags.zoom on the same way. Never returned by GetViewSettings (read it from transformationMatrix).",
-                "properties": {
-                    "x": { "type": "number" },
-                    "y": { "type": "number" }
-                },
-                "additionalProperties": false,
-                "required": ["x", "y"]
+                "$ref": "#/Translation"
             },
             "structureDisplay": {
-                "type": "string",
-                "description": "Structure display mode. One of EntireStructure, CoreOnly, WithoutFinishes, StructureOnly.",
-                "enum": ["EntireStructure", "CoreOnly", "WithoutFinishes", "StructureOnly"]
+                "$ref": "#/StructureDisplay"
             },
             "renovationFilterGuid": {
                 "$ref": "#/GuidId",
@@ -24204,6 +24515,107 @@
         },
         "additionalProperties": false
     },
+    "DetailMarkersWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId",
+                "description": "A Detail or a Worksheet marker."
+            },
+            "name": {
+                "type": "string",
+                "description": "The new name of the viewpoint."
+            },
+            "id": {
+                "type": "string",
+                "description": "The new reference ID, shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker."
+            },
+            "clipPolygon": {
+                "type": "array",
+                "description": "The new boundary of the cut out area, at least 3 points, without repeating the first one.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 3
+            },
+            "polygonArcs": {
+                "type": "array",
+                "description": "Optional arcs of the new boundary, with indices into clipPolygon.",
+                "items": {
+                    "$ref": "#/PolyArc"
+                }
+            },
+            "penIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The new pen of the boundary (API_DetailType::pen). Archicad 26, 29 and 30 read the marker symbol's pen as the marker's pen and keep no other through ACAPI_Element_Change or ACAPI_Element_ChangeParameters, so the item fails and everything it changed is put back as it was."
+            },
+            "lineTypeIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Attribute index of the new line type of the boundary (API_DetailType::ltypeInd)."
+            },
+            "angle": {
+                "type": "number",
+                "description": "The new rotation of the marker symbol, in radians (API_DetailType::angle)."
+            },
+            "isHorizontalMarker": {
+                "type": "boolean",
+                "description": "Whether the marker symbol is always horizontal (API_DetailType::horizontalMarker)."
+            },
+            "constructionElementsOnly": {
+                "type": "boolean",
+                "description": "Copy construction elements only (API_DetailType::constructionElementsOnly), as GetDetailsOfElements returns it."
+            },
+            "markerPenIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The new pen of the marker symbol, the library part placed as the marker (its markerId in GetDetailsOfElements)."
+            },
+            "markerReference": {
+                "$ref": "#/SectionMarkerReference",
+                "description": "The new Marker Reference of the marker (API_DetailType::linkData), as for a Section: markerType Unlinked makes it an unlinked marker, Linked links an unlinked or a linked marker to a viewpoint or a view, referToDrawing whether it refers to the drawing; a source marker cannot be made again. GetDetailsOfElements reads it back as linkData. Everything is read back: what Archicad does not keep fails the item, and the marker is put back."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "LinkData": {
+        "type": "object",
+        "description": "The marker link data",
+        "properties": {
+            "referredView": {
+                "$ref": "#/ElementId",
+                "description": "Guid of the referred view. Only if the marker refers to a view."
+            },
+            "referredDrawing": {
+                "$ref": "#/ElementId",
+                "description": "Guid of the referred drawing. Only if the marker refers to a drawing."
+            },
+            "referredPMViewPoint": {
+                "$ref": "#/ElementId",
+                "description": "Guid of the referred view point: that of a source marker, the one a linked marker refers to, or the viewpoint of referredView."
+            },
+            "sourceMarker": {
+                "type": "boolean",
+                "description": "True for a source marker, the one that makes its own detail or worksheet viewpoint (API_MarkerLinkDataType::sourceMarker). ModifyDetailMarkers writes it through markerReference."
+            },
+            "customMarker": {
+                "type": "boolean",
+                "description": "True for an unlinked marker, which refers to nothing; a marker that is neither a source nor an unlinked one is a linked marker (API_MarkerLinkDataType::customMarker). ModifyDetailMarkers writes it through markerReference."
+            },
+            "referToDrawing": {
+                "type": "boolean",
+                "description": "Whether a source or linked marker refers to the drawing placed from the viewpoint rather than to the viewpoint itself (API_MarkerLinkDataType::referToDrawing). ModifyDetailMarkers writes it through markerReference."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    },
     "DetailWorksheetDetails": {
         "type": "object",
         "properties": {
@@ -24255,36 +24667,7 @@
                 }
             },
             "linkData": {
-                "type": "object",
-                "description": "The marker link data",
-                "properties": {
-                    "referredView": {
-                        "$ref": "#/ElementId",
-                        "description": "Guid of the referred view. Only if the marker refers to a view."
-                    },
-                    "referredDrawing": {
-                        "$ref": "#/ElementId",
-                        "description": "Guid of the referred drawing. Only if the marker refers to a drawing."
-                    },
-                    "referredPMViewPoint": {
-                        "$ref": "#/ElementId",
-                        "description": "Guid of the referred view point: that of a source marker, the one a linked marker refers to, or the viewpoint of referredView."
-                    },
-                    "sourceMarker": {
-                        "type": "boolean",
-                        "description": "True for a source marker, the one that makes its own detail or worksheet viewpoint (API_MarkerLinkDataType::sourceMarker). ModifyDetailMarkers writes it through markerReference."
-                    },
-                    "customMarker": {
-                        "type": "boolean",
-                        "description": "True for an unlinked marker, which refers to nothing; a marker that is neither a source nor an unlinked one is a linked marker (API_MarkerLinkDataType::customMarker). ModifyDetailMarkers writes it through markerReference."
-                    },
-                    "referToDrawing": {
-                        "type": "boolean",
-                        "description": "Whether a source or linked marker refers to the drawing placed from the viewpoint rather than to the viewpoint itself (API_MarkerLinkDataType::referToDrawing). ModifyDetailMarkers writes it through markerReference."
-                    }
-                },
-                "additionalProperties": false,
-                "required": []
+                "$ref": "#/LinkData"
             }
         },
         "additionalProperties": false,
@@ -30634,6 +31017,27 @@
         ],
         "description": "What the drawing's content is (API_DrawingLinkInfo::idfTypeID): a drawing (of a view, a viewpoint or a DWG/DXF file), an image or a PDF. Read-only; absent when the link could not be read."
     },
+    "DrawingsWithNewLink": {
+        "type": "object",
+        "description": "An existing Drawing and the navigator item it should be relinked to.",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "navigatorItemId": {
+                "$ref": "#/NavigatorItemId"
+            },
+            "layoutDatabaseId": {
+                "$ref": "#/DatabaseId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "navigatorItemId",
+            "layoutDatabaseId"
+        ]
+    },
     "DrawingDetails": {
         "type": "object",
         "properties": {
@@ -31077,6 +31481,136 @@
             }
         },
         "additionalProperties": false
+    },
+    "LevelDimensionsWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "position": {
+                "$ref": "#/Coordinate2D",
+                "description": "The new location of the marker on the floor plan. An associative level dimension then shows the height of its element at the new position. Optional parameter."
+            },
+            "level": {
+                "type": "number",
+                "description": "New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value. Only for a level dimension without an owner element, or one that is already static: Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed; to show a fixed value on an associative one, give textContent Custom with the value in customText. Cannot be given with parentElementId or with staticLevel false. Optional parameter."
+            },
+            "staticLevel": {
+                "type": "boolean",
+                "description": "The Static checkbox. true fixes the value the dimension shows now, for a level dimension without an owner element (Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed); false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter."
+            },
+            "parentElementId": {
+                "$ref": "#/ElementId",
+                "description": "The new owner element (Mesh, Slab, Roof, Shell, Morph, Beam, Column, Wall, Object, Stair ...), for example after the old one was replaced. The dimension becomes associative and shows the new owner's height at the position, so the position must lie on it (give position too when it does not). Cannot be given with level or with staticLevel true. Optional parameter."
+            },
+            "ownerElementId": {
+                "$ref": "#/ElementId",
+                "description": "The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. staticLevel true with an owner is refused for a level dimension that is not static yet, so the round trip is for associative level dimensions and ones already static. Cannot name another element than a parentElementId given with it. Optional parameter."
+            },
+            "pen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "Pen index of the marker. Optional parameter."
+            },
+            "textHeight": {
+                "type": "number",
+                "minimum": 0,
+                "not": {
+                    "enum": [
+                        0
+                    ]
+                },
+                "description": "Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter."
+            },
+            "textPen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "Pen index of the dimension text, applied to both texts of the marker. Optional parameter."
+            },
+            "dimForm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 19,
+                "description": "Marker type of the Level Dimension tool, 0-19 as Archicad stores it (read it back with GetDetailsOfElements from an existing level dimension or one placed with a favorite). Optional parameter."
+            },
+            "needPlus": {
+                "type": "boolean",
+                "description": "Show a plus sign for positive values. Optional parameter."
+            },
+            "markerSize": {
+                "type": "number",
+                "minimum": 0,
+                "not": {
+                    "enum": [
+                        0
+                    ]
+                },
+                "description": "Size of the marker in millimeters (paper size). Optional parameter."
+            },
+            "angle": {
+                "type": "number",
+                "description": "Rotation angle of the marker in radians. Optional parameter."
+            },
+            "origin": {
+                "$ref": "#/DimensionOrigin",
+                "description": "The origin the level is measured from. Optional parameter."
+            },
+            "fontName": {
+                "type": "string",
+                "description": "Font of the dimension text (Text Style of the Level Dimension settings), applied to both texts of the marker: the name of a Font attribute, as GetDetailsOfElements reports it in fontName, e.g. 'Arial'. The command fails when no loaded font has the name. Takes precedence over fontIndex if both are given. Optional parameter."
+            },
+            "fontIndex": {
+                "type": "integer",
+                "description": "Font of the dimension text given by its Font attribute index, applied to both texts of the marker. Optional parameter."
+            },
+            "bold": {
+                "type": "boolean",
+                "description": "Bold dimension text. Optional parameter, the other styles are kept."
+            },
+            "italic": {
+                "type": "boolean",
+                "description": "Italic dimension text. Optional parameter, the other styles are kept."
+            },
+            "underline": {
+                "type": "boolean",
+                "description": "Underlined dimension text. Optional parameter, the other styles are kept."
+            },
+            "hideWithBaseElem": {
+                "type": "boolean",
+                "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
+            },
+            "textContent": {
+                "$ref": "#/LevelDimensionTextContent",
+                "description": "Optional. Giving customText alone also switches to Custom."
+            },
+            "customText": {
+                "type": "string",
+                "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
+            },
+            "secondTextContent": {
+                "$ref": "#/LevelDimensionTextContent",
+                "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
+            },
+            "secondCustomText": {
+                "type": "string",
+                "description": "The custom content of the second text, own text and Autotext keys as for customText. Sets secondTextContent to 'Custom'; fails together with secondTextContent 'Measured'. Optional parameter."
+            },
+            "textBox": {
+                "$ref": "#/DimensionNote",
+                "description": "The text box of the dimension text: its angle, background and frame (textAngle, opaque, frame, backgroundPen, framePen). Only the fields given change. A level dimension text has no leader line and no multiline alignment, so any other DimensionNote field is refused (#3059). The level dimension is read back, and an item fails, naming the field, when Archicad did not keep one. Optional parameter."
+            },
+            "secondTextBox": {
+                "$ref": "#/DimensionNote",
+                "description": "The text box of the second text, shown by the marker types with two texts, with the fields textBox takes. Optional parameter."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
     },
     "LevelDimensionCreationData": {
         "type": "object",
@@ -31886,6 +32420,25 @@
             "arcPosition"
         ]
     },
+    "WitnessPointCoordinate": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The index of the witness point, in the order GetDimensionData returns them."
+            },
+            "coordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The new position of the witness point, in the same coordinates as the witness point's coordinate in GetDimensionData (in a section or elevation, the coordinates of that view)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "coordinate"
+        ]
+    },
     "AssociativeDimensionModificationData": {
         "type": "object",
         "properties": {
@@ -31905,23 +32458,7 @@
                 "minItems": 1,
                 "description": "Optional new positions of single static witness points (the ones not attached to an element, without baseElementId in GetDimensionData), e.g. to move the static ridge point of an elevation dimension down while the other points of the chain stay. The other witness points, the dimension line and its direction are not changed. A witness point attached to an element cannot be moved (its position comes from the element) and fails the item. Archicad may reorder the witness points along the dimension line afterwards; read them back with GetDimensionData.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "description": "The index of the witness point, in the order GetDimensionData returns them."
-                        },
-                        "coordinate": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new position of the witness point, in the same coordinates as the witness point's coordinate in GetDimensionData (in a section or elevation, the coordinates of that view)."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "coordinate"
-                    ]
+                    "$ref": "#/WitnessPointCoordinate"
                 }
             },
             "textHeight": {
@@ -35030,6 +35567,25 @@
             "segments"
         ]
     },
+    "PolygonEdge": {
+        "type": "object",
+        "description": "The edge of the interior elevation that the segment is linked to (API_SectionSegment::iePolygonEdge).",
+        "properties": {
+            "startCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The first point of the edge."
+            },
+            "endCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The last point of the edge."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "startCoordinate",
+            "endCoordinate"
+        ]
+    },
     "InteriorElevationSegmentDetails": {
         "type": "object",
         "description": "One segment of an Interior Elevation: one viewpoint of the Project Map.",
@@ -35064,23 +35620,7 @@
                 }
             },
             "polygonEdge": {
-                "type": "object",
-                "description": "The edge of the interior elevation that the segment is linked to (API_SectionSegment::iePolygonEdge).",
-                "properties": {
-                    "startCoordinate": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The first point of the edge."
-                    },
-                    "endCoordinate": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The last point of the edge."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "startCoordinate",
-                    "endCoordinate"
-                ]
+                "$ref": "#/PolygonEdge"
             },
             "startCoordinate": {
                 "$ref": "#/Coordinate2D",
@@ -36576,6 +37116,29 @@
             "$ref": "#/StoryParameters"
         }
 
+    },
+    "WouldDeleteStory": {
+        "type": "object",
+        "properties": {
+            "index": {
+                "type": "integer",
+                "description": "The index of the story."
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the story."
+            },
+            "elementCount": {
+                "type": "integer",
+                "description": "The number of elements whose home story is the story (in the floor plan database): Archicad deletes them together with it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "index",
+            "name",
+            "elementCount"
+        ]
     },
     "StorySettings": {
         "type": "object",
@@ -39126,7 +39689,9 @@
             "framed": { "type": "boolean", "description": "Put a frame around the content." },
             "hasLeaderLine": { "type": "boolean", "description": "Whether the Label has a leader line (pointer line)." },
             "anchorPoint": { "$ref": "#/LabelLeaderLineAnchorPoint", "description": "Only applies to text-class labels." },
-            "leaderShape": { "type": "string", "enum": ["Segmented", "Splinear", "SquareRoot"], "description": "Shape of the leader line." },
+            "leaderShape": {
+                "$ref": "#/LeaderShape"
+            },
             "squareRootAngle": { "type": "number", "description": "Angle in radians, used only when leaderShape is 'SquareRoot'. Valid range 1-179 degrees." },
             "arrowType": { "$ref": "#/LabelArrowType" },
             "arrowVisible": { "type": "boolean" },
@@ -39135,6 +39700,63 @@
             "hideWithBaseElem": { "type": "boolean", "description": "Hide the label together with its parent element." }
         },
         "additionalProperties": false
+    },
+    "LabelsWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "text": {
+                "type": "string",
+                "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF."
+            },
+            "runs": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/TextRunDetails"
+                },
+                "minItems": 1
+            },
+            "style": {
+                "$ref": "#/TextStyleSettableDetails"
+            },
+            "symbolStyle": {
+                "$ref": "#/LabelSymbolStyleSettableDetails"
+            },
+            "leaderLine": {
+                "$ref": "#/LabelLeaderLineSettableDetails"
+            },
+            "textWay": {
+                "$ref": "#/LabelTextDirection",
+                "description": "The new text direction, for a Text or a Symbol label. Refused together with symbolStyle.textWay."
+            },
+            "begCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line, given alone (or not moved by the offset of endCoordinate) it re-points the leader line and the text or symbol stays where it is. When Archicad does not put a given coordinate where it was asked for, the label is put back where it was and the item fails with the points Archicad read back."
+            },
+            "midCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The new mid coordinate of the leader line (its break point). Given without endCoordinate, only the break point moves. A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own; an item that gives such a label only midCoordinate fails."
+            },
+            "endCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves, and on a label with a leader line the begin and mid points not given stay where they are. To move the whole label, give all three coordinates moved by the same offset (or use MoveElements); to move only the leader line's break point, give midCoordinate alone. GetDetailsOfElements returns the current ones."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "LeaderShape": {
+        "type": "string",
+        "enum": [
+            "Segmented",
+            "Splinear",
+            "SquareRoot"
+        ],
+        "description": "Shape of the leader line."
     },
     "LabelLeaderLineDetails": {
         "type": "object",
@@ -39146,7 +39768,9 @@
             "framed": { "type": "boolean", "description": "Put a frame around the content." },
             "hasLeaderLine": { "type": "boolean", "description": "Whether the Label has a leader line (pointer line)." },
             "anchorPoint": { "$ref": "#/LabelLeaderLineAnchorPoint", "description": "Only applies to text-class labels." },
-            "leaderShape": { "type": "string", "enum": ["Segmented", "Splinear", "SquareRoot"], "description": "Shape of the leader line." },
+            "leaderShape": {
+                "$ref": "#/LeaderShape"
+            },
             "squareRootAngle": { "type": "number", "description": "Angle in radians, used only when leaderShape is 'SquareRoot'. Valid range 1-179 degrees." },
             "arrowType": { "$ref": "#/LabelArrowType" },
             "arrowVisible": { "type": "boolean" },
@@ -50102,6 +50726,28 @@
         },
         "additionalProperties": false
     },
+    "ReferencedElement": {
+        "type": "object",
+        "description": "Ctrl_ElementRef: the element the item refers to. The drawing of a Wall ends with one such item for each Window and Door in it.",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId"
+            },
+            "type": {
+                "$ref": "#/ElementType"
+            },
+            "drwIndex": {
+                "type": "integer",
+                "description": "The drawing order index of the referenced element."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId",
+            "type",
+            "drwIndex"
+        ]
+    },
     "DrawingPrimitive": {
         "type": "object",
         "properties": {
@@ -50256,26 +50902,7 @@
                 "$ref": "#/DrawingPrimitiveHatchBorder"
             },
             "referencedElement": {
-                "type": "object",
-                "description": "Ctrl_ElementRef: the element the item refers to. The drawing of a Wall ends with one such item for each Window and Door in it.",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "type": {
-                        "$ref": "#/ElementType"
-                    },
-                    "drwIndex": {
-                        "type": "integer",
-                        "description": "The drawing order index of the referenced element."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId",
-                    "type",
-                    "drwIndex"
-                ]
+                "$ref": "#/ReferencedElement"
             }
         },
         "additionalProperties": false,
@@ -51483,6 +52110,31 @@
         "additionalProperties": false,
         "required": [
             "temporaryFolder"
+        ]
+    },
+    "LengthFormat": {
+        "type": "object",
+        "properties": {
+            "unit": {
+                "$ref": "#/LengthType"
+            },
+            "accuracy": {
+                "$ref": "#/AccuracyType"
+            },
+            "decimals": {
+                "type": "integer",
+                "description": "Number of decimals to display for length values."
+            },
+            "roundInch": {
+                "type": "integer",
+                "description": "Fractional inches."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "unit",
+            "accuracy",
+            "decimals"
         ]
     },
     "CalculationRule": {
@@ -53059,8 +53711,12 @@
             "sectionLinePenIndex": { "type": "integer", "description": "Pen index used for cut contours (when useElementPens is false)." },
             "sectionFillPenIndex": { "type": "integer", "description": "Pen index used for cut fills (when useElementPens is false)." },
             "sectionFillBackgroundPenIndex": { "type": "integer", "description": "Background pen index of the cut fills (when useElementPens is false)." },
-            "horizontalRange": { "type": "string", "enum": ["Infinite", "Limited", "ZeroDepth"], "description": "Horizontal range of the segment." },
-            "verticalRange": { "type": "string", "enum": ["Infinite", "Limited", "FitToZoneRange"], "description": "Vertical range of the segment. FitToZoneRange is for interior elevations only." },
+            "horizontalRange": {
+                "$ref": "#/HorizontalRange"
+            },
+            "verticalRange": {
+                "$ref": "#/VerticalRange"
+            },
             "verticalRangeStoryBaseNumber": { "type": "integer", "description": "The story vertMin/vertMax are relative to, when relativeToStory is true." },
             "relativeToStory": { "type": "boolean", "description": "Vertical limited range is relative to the home story (true) or absolute to project zero (false)." },
             "verticalRangeMin": { "type": "number", "description": "Vertical limitation - minimum height." },
@@ -53088,7 +53744,9 @@
             "sunAltitude": { "type": "number", "description": "Custom sun altitude relative to the cut plane." },
             "useOneModelPen": { "type": "boolean", "description": "Use one pen for all elements in the Section/Elevation view (Model Effects)." },
             "modelPenIndex": { "type": "integer", "description": "Foreground pen of model uncut surface fill." },
-            "modelUncutSurfaceFillType": { "type": "string", "enum": ["PenColor", "MaterialColorShaded", "MaterialColorNonShaded"], "description": "Method for displaying fills of uncut surfaces (Model Effects), effective if useUncutSurfaceFill is true." },
+            "modelUncutSurfaceFillType": {
+                "$ref": "#/ModelUncutSurfaceFillType"
+            },
             "modelUncutSurfaceFillBackgroundPenIndex": { "type": "integer", "description": "Pencolor for uncut surface fills (Model Effects) if a uniform pencolor is selected." },
             "useUncutSurfaceFill": { "type": "boolean", "description": "Apply fills to uncut surfaces displayed in the Section/Elevation (Model Effects)." },
             "transparent": { "type": "boolean", "description": "Set transparency of the Section/Elevation." },
@@ -53108,7 +53766,9 @@
             "excludeViewBlockingWalls": { "type": "boolean", "description": "Exclude the walls that block the view. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back." },
             "showCutElements": { "type": "boolean", "description": "Show the cut elements. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back." },
             "detectByLimitLinesOnly": { "type": "boolean", "description": "Detect the elements the segment shows by its limit lines only. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back." },
-            "storyHandleAppearance": { "type": "string", "enum": ["None", "DisplayOnly", "All"], "description": "Options for displaying story lines on the Section/Elevation." },
+            "storyHandleAppearance": {
+                "$ref": "#/StoryHandleAppearance"
+            },
             "storyHandleLineTypeId": { "$ref": "#/AttributeId", "description": "Line type attribute of the Story Level lines." },
             "storyHandleLinePenIndex": { "type": "integer", "description": "Pencolor index of the Story Level lines." },
             "storyHandleMarkerPenIndex": { "type": "integer", "description": "Pencolor index of the Story Handle Markers (when not overridden by storyHandleUseSymbolPens)." },
@@ -53124,15 +53784,23 @@
             "storyHandleMarkerUnderline": { "type": "boolean", "description": "The text of the Story Handle Markers is underlined. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
             "storyHandleMarkerTextSize": { "type": "number", "description": "Text size [mm] of the Story Handle Marker." },
             "storyHandleMarkerSize": { "type": "number", "description": "Size [mm] of the Story Handle Marker." },
-            "boundaryDisplayMode": { "type": "string", "enum": ["UncutContours", "NoContours", "OverrideContours"], "description": "Boundary contour display mode." },
+            "boundaryDisplayMode": {
+                "$ref": "#/BoundaryDisplayMode"
+            },
             "boundaryPenIndex": { "type": "integer", "description": "Boundary contour pen index." },
             "boundaryLineTypeId": { "$ref": "#/AttributeId", "description": "Line type attribute of the boundary contour." },
             "isActive": { "type": "boolean", "description": "Whether the segment is turned off or active (API_SectionSegment::active). Archicad keeps no value written through the API: the item fails and the element is put back." },
             "isInDrawingMode": { "type": "boolean", "description": "Whether the section is in drawing mode (API_SectionSegment::drawingModeON). Archicad keeps no value written through the API (intendedPlanConnectivity Drawing makes a static drawing): the item fails and the element is put back." },
-            "showOnStories": { "type": "string", "enum": ["All", "OneStory", "InRange", "PartRange"], "description": "Which stories to show the cut plane on." },
+            "showOnStories": {
+                "$ref": "#/ShowOnStories"
+            },
             "storyToShowOn": { "type": "integer", "description": "Story index to show the cut plane on, if showOnStories is 'OneStory'." },
-            "markerShowType": { "type": "string", "enum": ["MiddleMarker", "WingMarkers"], "description": "Show side (wing) markers or a single middle marker." },
-            "intendedPlanConnectivity": { "type": "string", "enum": ["Online", "Offline", "Drawing"], "description": "Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing)." },
+            "markerShowType": {
+                "$ref": "#/MarkerShowType"
+            },
+            "intendedPlanConnectivity": {
+                "$ref": "#/IntendedPlanConnectivity"
+            },
             "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make source markers and take only referToDrawing here; SetSectionsAndElevationsDetails also makes a marker an unlinked one or links an unlinked or a linked one to a Project Map viewpoint, reads it back and fails the item, putting the element back, when Archicad does not keep the change (a link to a view). A link to a drawing is not taken. Not a setting of an Interior Elevation segment." }
         },
         "additionalProperties": false
@@ -53186,6 +53854,156 @@
         ],
         "description": "Method for displaying fills of uncut surfaces in the distant area."
     },
+    "SectionElement": {
+        "type": "object",
+        "properties": {
+            "sectionElementId": {
+                "$ref": "#/ElementId",
+                "description": "The identifier of the section element itself, accepted by CreateAssociativeDimensionsOnSection as sectionElementId."
+            },
+            "ownerElementId": {
+                "$ref": "#/ElementId",
+                "description": "The identifier of the owner element the section element was generated from - this is what every other listing command returns."
+            },
+            "ownerElementType": {
+                "$ref": "#/ElementType",
+                "description": "The type of the owner element. Only present when the owner's header is readable from the section database."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "sectionElementId",
+            "ownerElementId"
+        ]
+    },
+    "SectionsWithDetail": {
+        "type": "object",
+        "properties": {
+            "elementId": {
+                "$ref": "#/ElementId",
+                "description": "A Section or an Elevation."
+            },
+            "name": {
+                "type": "string",
+                "description": "The new name, shown in the Project Map."
+            },
+            "id": {
+                "type": "string",
+                "description": "The new reference ID, shown in the marker and in the Project Map. A '/' splits it between the start and the end marker."
+            },
+            "startCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The new start point (first point) of the section line. On a staggered line the other points stay, so the start can only move along the line of the first segment, which must stay at a right angle to the next one. The depth line keeps its distance from the first segment and stays as wide as the whole line."
+            },
+            "endCoordinate": {
+                "$ref": "#/Coordinate2D",
+                "description": "The new end point (last point) of the section line, as startCoordinate: on a staggered line it can only move along the line of the last segment. The view looks to the side the depth line was on."
+            },
+            "mainCoordinates": {
+                "type": "array",
+                "description": "Every point of the section line, from start to end, instead of startCoordinate and endCoordinate, as GetDetailsOfElements reads them as mainCoordinates. It must have as many points as the line has (the number of breaks of a staggered line cannot be changed), and each segment must be at a right angle to the one before it.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 2
+            },
+            "depth": {
+                "type": "number",
+                "minimum": 0,
+                "not": {
+                    "enum": [
+                        0
+                    ]
+                },
+                "description": "The new distance of the depth line from the section line, on the side it is on. GetDetailsOfElements reads it back as depth. Only applies when the element's horizontalRange is Limited (SetSectionsAndElevationsDetails); refused otherwise."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elementId"
+        ]
+    },
+    "BoundaryDisplayMode": {
+        "type": "string",
+        "enum": [
+            "UncutContours",
+            "NoContours",
+            "OverrideContours"
+        ],
+        "description": "Boundary contour display mode."
+    },
+    "CurrentPlanConnectivity": {
+        "type": "string",
+        "enum": [
+            "Online",
+            "Offline",
+            "Drawing"
+        ],
+        "description": "Read-only: current plan connectivity state of the open Section/Elevation window."
+    },
+    "HorizontalRange": {
+        "type": "string",
+        "enum": [
+            "Infinite",
+            "Limited",
+            "ZeroDepth"
+        ],
+        "description": "Horizontal range of the segment."
+    },
+    "IntendedPlanConnectivity": {
+        "type": "string",
+        "enum": [
+            "Online",
+            "Offline",
+            "Drawing"
+        ],
+        "description": "Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing)."
+    },
+    "MarkerShowType": {
+        "type": "string",
+        "enum": [
+            "MiddleMarker",
+            "WingMarkers"
+        ],
+        "description": "Show side (wing) markers or a single middle marker."
+    },
+    "ModelUncutSurfaceFillType": {
+        "type": "string",
+        "enum": [
+            "PenColor",
+            "MaterialColorShaded",
+            "MaterialColorNonShaded"
+        ],
+        "description": "Method for displaying fills of uncut surfaces (Model Effects), effective if useUncutSurfaceFill is true."
+    },
+    "ShowOnStories": {
+        "type": "string",
+        "enum": [
+            "All",
+            "OneStory",
+            "InRange",
+            "PartRange"
+        ],
+        "description": "Which stories to show the cut plane on."
+    },
+    "StoryHandleAppearance": {
+        "type": "string",
+        "enum": [
+            "None",
+            "DisplayOnly",
+            "All"
+        ],
+        "description": "Options for displaying story lines on the Section/Elevation."
+    },
+    "VerticalRange": {
+        "type": "string",
+        "enum": [
+            "Infinite",
+            "Limited",
+            "FitToZoneRange"
+        ],
+        "description": "Vertical range of the segment. FitToZoneRange is for interior elevations only."
+    },
     "SectionElevationDetails": {
         "type": "object",
         "description": "Full readable state of a Section or Elevation element: every field of SectionElevationSettableDetails, plus its name and reference ID and read-only/informational fields.",
@@ -53223,22 +54041,10 @@
                 "description": "Background pen index of the cut fills (when useElementPens is false)."
             },
             "horizontalRange": {
-                "type": "string",
-                "enum": [
-                    "Infinite",
-                    "Limited",
-                    "ZeroDepth"
-                ],
-                "description": "Horizontal range of the segment."
+                "$ref": "#/HorizontalRange"
             },
             "verticalRange": {
-                "type": "string",
-                "enum": [
-                    "Infinite",
-                    "Limited",
-                    "FitToZoneRange"
-                ],
-                "description": "Vertical range of the segment. FitToZoneRange is for interior elevations only."
+                "$ref": "#/VerticalRange"
             },
             "verticalRangeStoryBaseNumber": {
                 "type": "integer",
@@ -53349,13 +54155,7 @@
                 "description": "Foreground pen of model uncut surface fill."
             },
             "modelUncutSurfaceFillType": {
-                "type": "string",
-                "enum": [
-                    "PenColor",
-                    "MaterialColorShaded",
-                    "MaterialColorNonShaded"
-                ],
-                "description": "Method for displaying fills of uncut surfaces (Model Effects), effective if useUncutSurfaceFill is true."
+                "$ref": "#/ModelUncutSurfaceFillType"
             },
             "modelUncutSurfaceFillBackgroundPenIndex": {
                 "type": "integer",
@@ -53390,13 +54190,7 @@
                 "description": "Apply fills to uncut surfaces displayed in the distant area."
             },
             "storyHandleAppearance": {
-                "type": "string",
-                "enum": [
-                    "None",
-                    "DisplayOnly",
-                    "All"
-                ],
-                "description": "Options for displaying story lines on the Section/Elevation."
+                "$ref": "#/StoryHandleAppearance"
             },
             "storyHandleLineTypeId": {
                 "$ref": "#/AttributeId",
@@ -53459,13 +54253,7 @@
                 "description": "Size [mm] of the Story Handle Marker."
             },
             "boundaryDisplayMode": {
-                "type": "string",
-                "enum": [
-                    "UncutContours",
-                    "NoContours",
-                    "OverrideContours"
-                ],
-                "description": "Boundary contour display mode."
+                "$ref": "#/BoundaryDisplayMode"
             },
             "boundaryPenIndex": {
                 "type": "integer",
@@ -53476,35 +54264,17 @@
                 "description": "Line type attribute of the boundary contour."
             },
             "showOnStories": {
-                "type": "string",
-                "enum": [
-                    "All",
-                    "OneStory",
-                    "InRange",
-                    "PartRange"
-                ],
-                "description": "Which stories to show the cut plane on."
+                "$ref": "#/ShowOnStories"
             },
             "storyToShowOn": {
                 "type": "integer",
                 "description": "Story index to show the cut plane on, if showOnStories is 'OneStory'."
             },
             "markerShowType": {
-                "type": "string",
-                "enum": [
-                    "MiddleMarker",
-                    "WingMarkers"
-                ],
-                "description": "Show side (wing) markers or a single middle marker."
+                "$ref": "#/MarkerShowType"
             },
             "intendedPlanConnectivity": {
-                "type": "string",
-                "enum": [
-                    "Online",
-                    "Offline",
-                    "Drawing"
-                ],
-                "description": "Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing)."
+                "$ref": "#/IntendedPlanConnectivity"
             },
             "solidOperationsOnZones": {
                 "type": "boolean",
@@ -53543,13 +54313,7 @@
                 "description": "The Marker Reference of the Section/Elevation: what its marker refers to. Not given for an Interior Elevation segment."
             },
             "currentPlanConnectivity": {
-                "type": "string",
-                "enum": [
-                    "Online",
-                    "Offline",
-                    "Drawing"
-                ],
-                "description": "Read-only: current plan connectivity state of the open Section/Elevation window."
+                "$ref": "#/CurrentPlanConnectivity"
             },
             "isWindowOpened": {
                 "type": "boolean",
@@ -54738,6 +55502,45 @@
         ],
         "description": "The renovation status compared by a graphic override criterion."
     },
+    "LayoutParameters": {
+        "type": "object",
+        "properties": {
+            "horizontalSize": {
+                "type": "number"
+            },
+            "verticalSize": {
+                "type": "number"
+            },
+            "leftMargin": {
+                "type": "number"
+            },
+            "topMargin": {
+                "type": "number"
+            },
+            "rightMargin": {
+                "type": "number"
+            },
+            "bottomMargin": {
+                "type": "number"
+            },
+            "customLayoutNumber": {
+                "type": "string",
+                "description": "The layout's own number, used when customLayoutNumbering is true. It only replaces this layout's displayed number: the layout still counts in its subset's numbering, so the sheets after it are renumbered. Use doNotIncludeInNumbering to leave it out."
+            },
+            "customLayoutNumbering": {
+                "type": "boolean",
+                "description": "Use customLayoutNumber instead of the automatic number. Does not leave the layout out of the subset's numbering; see doNotIncludeInNumbering."
+            },
+            "doNotIncludeInNumbering": {
+                "type": "boolean",
+                "description": "Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change."
+            },
+            "displayMasterLayoutBelow": {
+                "type": "boolean"
+            }
+        },
+        "additionalProperties": false
+    },
     "LayoutCreationData": {
         "type": "object",
         "properties": {
@@ -54772,43 +55575,7 @@
                 "description": "Optional paper height in mm, used together with paperWidth. See paperWidth. Wins over layoutParameters.verticalSize."
             },
             "layoutParameters": {
-                "type": "object",
-                "properties": {
-                    "horizontalSize": {
-                        "type": "number"
-                    },
-                    "verticalSize": {
-                        "type": "number"
-                    },
-                    "leftMargin": {
-                        "type": "number"
-                    },
-                    "topMargin": {
-                        "type": "number"
-                    },
-                    "rightMargin": {
-                        "type": "number"
-                    },
-                    "bottomMargin": {
-                        "type": "number"
-                    },
-                    "customLayoutNumber": {
-                        "type": "string",
-                        "description": "The layout's own number, used when customLayoutNumbering is true. It only replaces this layout's displayed number: the layout still counts in its subset's numbering, so the sheets after it are renumbered. Use doNotIncludeInNumbering to leave it out."
-                    },
-                    "customLayoutNumbering": {
-                        "type": "boolean",
-                        "description": "Use customLayoutNumber instead of the automatic number. Does not leave the layout out of the subset's numbering; see doNotIncludeInNumbering."
-                    },
-                    "doNotIncludeInNumbering": {
-                        "type": "boolean",
-                        "description": "Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change."
-                    },
-                    "displayMasterLayoutBelow": {
-                        "type": "boolean"
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/LayoutParameters"
             }
         },
         "additionalProperties": false,
@@ -55066,6 +55833,97 @@
             "targetPosition"
         ]
     },
+    "Camera": {
+        "type": "object",
+        "properties": {
+            "cameraElementId": {
+                "$ref": "#/ElementId"
+            },
+            "isActiveInPath": {
+                "type": "boolean",
+                "description": "True when the camera is active in the path of its Camera Set."
+            },
+            "pen": {
+                "type": "integer",
+                "description": "The pen index of the camera's symbol on the floor plan."
+            },
+            "waitFrames": {
+                "type": "integer",
+                "description": "The number of frames the animation of the path waits at this camera (API_PerspCamPars::waitFrames). CreateCameras and ModifyCameras take the same key."
+            },
+            "bezierLengthPrevious": {
+                "type": "number",
+                "description": "The length of the Bezier direction of the path towards the previous camera, in meters (API_PerspCamPars::lenPrev). It shapes the path when the Camera Set's path is a Bezier curve. Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+            },
+            "bezierLengthNext": {
+                "type": "number",
+                "description": "The length of the Bezier direction of the path towards the next camera, in meters (API_PerspCamPars::lenNext). Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+            },
+            "bezierDirectionAngle": {
+                "type": "number",
+                "description": "The angle of the Bezier direction of the path at this camera, in radians (API_PerspCamPars::dirAng). Archicad computes it from the path. Read only: Archicad does not keep a value written through its API."
+            },
+            "perspective": {
+                "$ref": "#/PerspectiveProjectionParameters",
+                "description": "The perspective of the camera, in the shape Set3DProjectionSettings accepts as its perspective, so passing it there shows the camera's view in the 3D window."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "cameraElementId",
+            "isActiveInPath",
+            "pen",
+            "waitFrames",
+            "bezierLengthPrevious",
+            "bezierLengthNext",
+            "bezierDirectionAngle",
+            "perspective"
+        ]
+    },
+    "CameraSet": {
+        "type": "object",
+        "properties": {
+            "cameraSetElementId": {
+                "$ref": "#/ElementId"
+            },
+            "name": {
+                "type": "string",
+                "description": "The name of the Camera Set, as the navigator shows it."
+            },
+            "isActive": {
+                "type": "boolean",
+                "description": "True for the active Camera Set."
+            },
+            "activeCameraElementId": {
+                "$ref": "#/ElementId",
+                "description": "The current camera of the set. Missing when the set has none."
+            },
+            "showFrom": {
+                "type": "integer",
+                "description": "The index of the first camera of the path the animation shows (API_PersCamSetPars::showFrom). Read only: Archicad does not keep a value written through its API."
+            },
+            "showTo": {
+                "type": "integer",
+                "description": "The index of the last camera of the path the animation shows (API_PersCamSetPars::showTo). Read only: Archicad does not keep a value written through its API."
+            },
+            "cameras": {
+                "type": "array",
+                "description": "The cameras of the set, in the order of the path.",
+                "items": {
+                    "$ref": "#/Camera"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "cameraSetElementId",
+            "name",
+            "isActive",
+            "showFrom",
+            "showTo",
+            "cameras"
+        ]
+    },
     "CameraSetCreationData": {
         "type": "object",
         "properties": {
@@ -55171,6 +56029,15 @@
             "endCoordinate"
         ]
     },
+    "ContentField": {
+        "type": "string",
+        "enum": [
+            "Key",
+            "Title",
+            "Description",
+            "Reference"
+        ]
+    },
     "KeynoteLabelCreationData": {
         "type": "object",
         "properties": {
@@ -55185,13 +56052,7 @@
                 "type": "array",
                 "description": "The keynote fields to include in the label text as autotext. Optional; defaults to all fields.",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "Key",
-                        "Title",
-                        "Description",
-                        "Reference"
-                    ]
+                    "$ref": "#/ContentField"
                 },
                 "minItems": 1
             }

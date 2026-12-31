@@ -1975,15 +1975,7 @@ GS::Optional<GS::UniString> ChangeDrawingLinkCommand::GetInputParametersSchema (
             "drawingsWithNewLinks": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "description": "An existing Drawing and the navigator item it should be relinked to.",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "navigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "layoutDatabaseId": { "$ref": "#/DatabaseId" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId", "navigatorItemId", "layoutDatabaseId"]
+                    "$ref": "#/DrawingsWithNewLink"
                 }
             }
         },
@@ -2205,12 +2197,7 @@ GS::Optional<GS::UniString> GetLayoutSettingsCommand::GetInputParametersSchema (
             "layoutDatabaseIds": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "databaseId":      { "$ref": "#/DatabaseId" },
-                        "navigatorItemId": { "$ref": "#/NavigatorItemId" }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/LayoutDatabaseId"
                 }
             }
         },
@@ -2616,13 +2603,7 @@ GS::Optional<GS::UniString> GetLayoutCustomSchemeCommand::GetRawResponseSchema (
             "customScheme": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "customSchemeKey":  { "type": "string" },
-                        "customSchemeName": { "type": "string" }
-                    },
-                    "required": ["customSchemeKey", "customSchemeName"],
-                    "additionalProperties": false
+                    "$ref": "#/CustomSchemeItem"
                 }
             }
         },

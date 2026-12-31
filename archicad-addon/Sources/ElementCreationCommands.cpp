@@ -5567,36 +5567,7 @@ GS::Optional<GS::UniString> ModifyTextsCommand::GetInputParametersSchema () cons
                 "type": "array",
                 "description": "Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, a run-level style field (pen, font, faces, height, effects), or the justification or spacing, which Archicad reads from the paragraphs, rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run and paragraph; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is. A style field Archicad does not apply (it reads back unchanged, e.g. a text frame field) fails the item, naming the field; a spacing outside -10.0 to -1.0 and a textFrameShape other than Rectangle are refused.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "coordinate": {
-                            "$ref": "#/Coordinate3D",
-                            "description": "The new placement position. As in CreateTexts, the z value selects the floor when floorIndex is omitted."
-                        },
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new placement position as GetDetailsOfElements reads it (position), so a text read can be sent back: the same as coordinate without z, so the text stays on its floor (floorIndex still moves it). Ignored when coordinate is given."
-                        },
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "Optional. Moves the text to this floor; when omitted and a coordinate is given, the floor is derived from its z value."
-                        },
-                        "text": { "type": "string", "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF." },
-                        "runs": {
-                            "type": "array",
-                            "items": { "$ref": "#/TextRunDetails" },
-                            "minItems": 1
-                        },
-                        "style": { "$ref": "#/TextStyleSettableDetails" },
-                        "width": {
-                            "type": "number",
-                            "minimum": 0.0,
-                            "description": "Optional box width in mm (paper size, like height). Greater than 0 turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). 0 turns word wrap off: the text is auto-width and grows with its content; on a wrapped text this rebuilds the content, so like a pen change it is refused for content with an autotext run. Given alone it leaves the content and its runs (and any autotext in them) as they are. When the content is rebuilt in the same item, the width is applied after the rebuild. When omitted, the current wrap setting is kept, also through a rebuild of the content. Read back by GetDetailsOfElements with the same key (width, 0 when word wrap is off), and as style.boxWidth with style.nonBreaking false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/TextsWithDetail"
                 }
             }
         },
@@ -6061,37 +6032,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                 "type": "array",
                 "description": "Array of Label elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The label's class (Text/Symbol) cannot be changed after creation. A change of the text, the runs, or a run-level style field (pen, font, faces, height, effects) rebuilds the content (one paragraph per line), which makes the label's text auto-width (word wrap off), as SetDetailsOfElements does, and on a multi-run label applies that style to every run; the other style fields leave the content as it is.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "text": { "type": "string", "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF." },
-                        "runs": {
-                            "type": "array",
-                            "items": { "$ref": "#/TextRunDetails" },
-                            "minItems": 1
-                        },
-                        "style": { "$ref": "#/TextStyleSettableDetails" },
-                        "symbolStyle": { "$ref": "#/LabelSymbolStyleSettableDetails" },
-                        "leaderLine": { "$ref": "#/LabelLeaderLineSettableDetails" },
-                        "textWay": {
-                            "$ref": "#/LabelTextDirection",
-                            "description": "The new text direction, for a Text or a Symbol label. Refused together with symbolStyle.textWay."
-                        },
-                        "begCoordinate": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line, given alone (or not moved by the offset of endCoordinate) it re-points the leader line and the text or symbol stays where it is. When Archicad does not put a given coordinate where it was asked for, the label is put back where it was and the item fails with the points Archicad read back."
-                        },
-                        "midCoordinate": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new mid coordinate of the leader line (its break point). Given without endCoordinate, only the break point moves. A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own; an item that gives such a label only midCoordinate fails."
-                        },
-                        "endCoordinate": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves, and on a label with a leader line the begin and mid points not given stay where they are. To move the whole label, give all three coordinates moved by the same offset (or use MoveElements); to move only the leader line's break point, give midCoordinate alone. GetDetailsOfElements returns the current ones."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/LabelsWithDetail"
                 }
             }
         },
@@ -10646,98 +10587,6 @@ bool ParseDimensionOriginString (const GS::UniString& origin, API_DimOriginID& r
     return true;
 }
 
-// The settings of a Level Dimension that CreateLevelDimensions and ModifyLevelDimensions both take,
-// written by ApplyLevelDimensionSettings (#2220).
-static const char* LevelDimensionSettingsSchemaProperties = R"(
-                    "pen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the marker. Optional parameter."
-                    },
-                    "textHeight": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter."
-                    },
-                    "textPen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the dimension text, applied to both texts of the marker. Optional parameter."
-                    },
-                    "dimForm": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 19,
-                        "description": "Marker type of the Level Dimension tool, 0-19 as Archicad stores it (read it back with GetDetailsOfElements from an existing level dimension or one placed with a favorite). Optional parameter."
-                    },
-                    "needPlus": {
-                        "type": "boolean",
-                        "description": "Show a plus sign for positive values. Optional parameter."
-                    },
-                    "markerSize": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "Size of the marker in millimeters (paper size). Optional parameter."
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "Rotation angle of the marker in radians. Optional parameter."
-                    },
-                    "origin": {
-                        "$ref": "#/DimensionOrigin",
-                        "description": "The origin the level is measured from. Optional parameter."
-                    },
-                    "fontName": {
-                        "type": "string",
-                        "description": "Font of the dimension text (Text Style of the Level Dimension settings), applied to both texts of the marker: the name of a Font attribute, as GetDetailsOfElements reports it in fontName, e.g. 'Arial'. The command fails when no loaded font has the name. Takes precedence over fontIndex if both are given. Optional parameter."
-                    },
-                    "fontIndex": {
-                        "type": "integer",
-                        "description": "Font of the dimension text given by its Font attribute index, applied to both texts of the marker. Optional parameter."
-                    },
-                    "bold": {
-                        "type": "boolean",
-                        "description": "Bold dimension text. Optional parameter, the other styles are kept."
-                    },
-                    "italic": {
-                        "type": "boolean",
-                        "description": "Italic dimension text. Optional parameter, the other styles are kept."
-                    },
-                    "underline": {
-                        "type": "boolean",
-                        "description": "Underlined dimension text. Optional parameter, the other styles are kept."
-                    },
-                    "hideWithBaseElem": {
-                        "type": "boolean",
-                        "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
-                    },
-                    "textContent": {
-                        "$ref": "#/LevelDimensionTextContent",
-                        "description": "Optional. Giving customText alone also switches to Custom."
-                    },
-                    "customText": {
-                        "type": "string",
-                        "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
-                    },
-                    "secondTextContent": {
-                        "$ref": "#/LevelDimensionTextContent",
-                        "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
-                    },
-                    "secondCustomText": {
-                        "type": "string",
-                        "description": "The custom content of the second text, own text and Autotext keys as for customText. Sets secondTextContent to 'Custom'; fails together with secondTextContent 'Measured'. Optional parameter."
-                    },
-                    "textBox": {
-                        "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: its angle, background and frame (textAngle, opaque, frame, backgroundPen, framePen). Only the fields given change. A level dimension text has no leader line and no multiline alignment, so any other DimensionNote field is refused (#3059). The level dimension is read back, and an item fails, naming the field, when Archicad did not keep one. Optional parameter."
-                    },
-                    "secondTextBox": {
-                        "$ref": "#/DimensionNote",
-                        "description": "The text box of the second text, shown by the marker types with two texts, with the fields textBox takes. Optional parameter."
-                    })";
-
 GS::UniString LevelDimensionContentTypeToString (API_NoteContentType contentType)
 {
     return contentType == API_NoteContent_Custom ? "Custom" : "Measured";
@@ -12156,51 +12005,22 @@ GS::String ModifyLevelDimensionsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyLevelDimensionsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "levelDimensionsWithDetails": {
-            "type": "array",
-            "description": "The Level Dimensions to change, each with the settings to change. Only the given settings are changed.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "position": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The new location of the marker on the floor plan. An associative level dimension then shows the height of its element at the new position. Optional parameter."
-                    },
-                    "level": {
-                        "type": "number",
-                        "description": "New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value. Only for a level dimension without an owner element, or one that is already static: Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed; to show a fixed value on an associative one, give textContent Custom with the value in customText. Cannot be given with parentElementId or with staticLevel false. Optional parameter."
-                    },
-                    "staticLevel": {
-                        "type": "boolean",
-                        "description": "The Static checkbox. true fixes the value the dimension shows now, for a level dimension without an owner element (Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed); false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter."
-                    },
-                    "parentElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The new owner element (Mesh, Slab, Roof, Shell, Morph, Beam, Column, Wall, Object, Stair ...), for example after the old one was replaced. The dimension becomes associative and shows the new owner's height at the position, so the position must lie on it (give position too when it does not). Cannot be given with level or with staticLevel true. Optional parameter."
-                    },
-                    "ownerElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. staticLevel true with an owner is refused for a level dimension that is not static yet, so the round trip is for associative level dimensions and ones already static. Cannot name another element than a parentElementId given with it. Optional parameter."
-                    },)") + LevelDimensionSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "levelDimensionsWithDetails": {
+                "type": "array",
+                "description": "The Level Dimensions to change, each with the settings to change. Only the given settings are changed.",
+                "items": {
+                    "$ref": "#/LevelDimensionsWithDetail"
+                }
             }
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "levelDimensionsWithDetails"
-    ]
-})";
+        },
+        "additionalProperties": false,
+        "required": [
+            "levelDimensionsWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyLevelDimensionsCommand::GetRawResponseSchema () const

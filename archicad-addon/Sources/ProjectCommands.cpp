@@ -314,22 +314,7 @@ GS::Optional<GS::UniString> GetAutoTextKeysCommand::GetRawResponseSchema () cons
             "autoTextKeys": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The autotext's name, as shown in the Insert Autotext dialog of Archicad."
-                        },
-                        "key": {
-                            "type": "string",
-                            "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>', e.g. '<PROJECTNAME>' or '<PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548>'."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "key"
-                    ]
+                    "$ref": "#/AutoTextKey"
                 }
             }
         },
@@ -518,7 +503,7 @@ GS::ObjectState GetAutoTextNameCommand::Execute (const GS::ObjectState& paramete
 }
 
 GetAllAutoTextKeysCommand::GetAllAutoTextKeysCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -535,22 +520,7 @@ GS::Optional<GS::UniString> GetAllAutoTextKeysCommand::GetRawResponseSchema () c
             "autoTexts": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "key": {
-                            "type": "string",
-                            "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>'."
-                        },
-                        "value": {
-                            "type": "string",
-                            "description": "The autotext's current value, as Archicad resolves it without a context."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "key",
-                        "value"
-                    ]
+                    "$ref": "#/AutoText"
                 }
             }
         },
@@ -2421,7 +2391,7 @@ static GSErrCode RefreshStoryInfo (API_StoryInfo& storyInfo)
 static GSErrCode CountElementsOnStory (const short storyIndex, GS::USize& count);
 
 SetStoriesCommand::SetStoriesCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -2466,27 +2436,7 @@ GS::Optional<GS::UniString> SetStoriesCommand::GetRawResponseSchema () const
                 "type": "array",
                 "description": "Only on a successful dry run: the existing stories a real run would delete, from the bottom up. Empty when it would delete none.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of the story."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the story."
-                        },
-                        "elementCount": {
-                            "type": "integer",
-                            "description": "The number of elements whose home story is the story (in the floor plan database): Archicad deletes them together with it."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "name",
-                        "elementCount"
-                    ]
+                    "$ref": "#/WouldDeleteStory"
                 }
             },
             "wouldInsertStoryCount": {
@@ -5884,29 +5834,7 @@ GS::Optional<GS::UniString> GetCalculationUnitsCommand::GetRawResponseSchema () 
         "type": "object",
         "properties": {
             "length": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/LengthType"
-                    },
-                    "accuracy": {
-                        "$ref": "#/AccuracyType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for length values."
-                    },
-                    "roundInch": {
-                        "type": "integer",
-                        "description": "Fractional inches."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "unit",
-                    "accuracy",
-                    "decimals"
-                ]
+                "$ref": "#/LengthFormat"
             },
             "area": {
                 "$ref": "#/CalculationUnitAreaFormat"
@@ -8200,9 +8128,8 @@ GS::Optional<GS::UniString> PrintViewCommand::GetInputParametersSchema () const
                 "description": "Print scale. The default is 100."
             },
             "printArea": {
-                "type": "string",
-                "description": "The area to print. The default is 'currentView'.",
-                "enum": ["currentView", "entireDrawing", "marquee"]
+                "$ref": "#/PrintArea",
+                "description": "The default is 'currentView'."
             }
         },
         "additionalProperties": false,
