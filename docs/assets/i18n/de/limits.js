@@ -239,6 +239,10 @@
         'Einen Geländerknoten zwischen statisch und assoziativ umschalten (<code>isStatic</code>)',
     'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
         'Nichts: Ein Geländer, das <a href="../archicad-addon/#CreateRailings">CreateRailings</a> erstellt, ist statisch; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest <code>isStatic</code> jedes Knotens.',
+    'In Archicad 26, change one node or segment of a placed railing (its post offset, visible post count, rail end and rail connection models, height or offsets)':
+        'In Archicad 26 einen Knoten oder ein Segment eines platzierten Geländers ändern (Pfostenversatz, Anzahl sichtbarer Pfosten, Modelle der Handlaufenden und -verbindungen, Höhe oder Versätze)',
+    'Change it by hand in the settings of the railing in Archicad 26, or use Archicad 28 or later, which keeps it. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> says when Archicad 26 kept nothing and leaves the railing as it was.':
+        'In Archicad 26 von Hand in den Einstellungen des Geländers ändern oder Archicad 28 oder neuer verwenden, das die Werte behält. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> meldet, wenn Archicad 26 nichts behalten hat, und lässt das Geländer unverändert.',
     'Set linkToSettings.newCreationMode of an existing roof or shell':
         'linkToSettings.newCreationMode eines vorhandenen Dachs oder einer Schale setzen',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.':

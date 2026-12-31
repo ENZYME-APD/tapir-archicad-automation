@@ -36461,15 +36461,14 @@ static GSErrCode ChangeRailingSubelementThroughMemo (const API_Guid& railingGuid
 // with the mask of the change). Archicad 26 refuses every such change with APIERR_BADPARS, whatever field
 // is given (#4565; Archicad 28 and 30 take them), so then the node or segment is written through the
 // railing's memo instead. The result is read back by ModifyRailings either way.
-// Archicad 26 GER also answers the memo write without an error and keeps none of the node's values
-// (#4674: visiblePostNum and every rail end model of the node read back as before). The write then counts
-// as refused, with the error of the first write: ModifyRailings names it, and does not try to put back the
-// unchanged node with a write Archicad 26 refuses as well.
-static GSErrCode ChangeRailingSubelement (const API_Guid& railingGuid, API_Element& subelement, const API_Element& mask)
+// Archicad 26 GER also answers the memo write without an error and keeps none of the node's or segment's
+// values (#4674: each node setting written on its own, postOffset, visiblePostNum and every rail end and
+// rail connection model, read back as before). The write then counts as refused, with the error of the
+// first write: ModifyRailings names it (RailingSubelementRefusedText), and does not try to put back the
+// unchanged node with a write Archicad 26 refuses as well. before is the node or segment as it was read
+// before the change (nullptr when it could not be read).
+static GSErrCode ChangeRailingSubelement (const API_Guid& railingGuid, API_Element& subelement, const API_Element& mask, const API_Element* before)
 {
-    API_Element before = {};
-    before.header.guid = subelement.header.guid;
-    const bool hasBefore = ACAPI_Element_Get (&before) == NoError;
     const GSErrCode err = ACAPI_Element_Change (&subelement, &mask, nullptr, 0, true);
     if (err != APIERR_BADPARS) {
         return err;
@@ -36479,11 +36478,23 @@ static GSErrCode ChangeRailingSubelement (const API_Guid& railingGuid, API_Eleme
     }
     API_Element after = {};
     after.header.guid = subelement.header.guid;
-    if (hasBefore && ACAPI_Element_Get (&after) == NoError &&
-        !CompareGivenFields (before, subelement, mask).IsEmpty () && CompareGivenFields (before, after, mask).IsEmpty ()) {
+    if (before != nullptr && ACAPI_Element_Get (&after) == NoError &&
+        !CompareGivenFields (*before, subelement, mask).IsEmpty () && CompareGivenFields (*before, after, mask).IsEmpty ()) {
         return err;
     }
     return NoError;
+}
+
+// What ModifyRailings adds to "Failed to modify node 1 of the railing." when ChangeRailingSubelement answered
+// APIERR_BADPARS: Archicad refused the write of the node or segment itself, and kept none of it when it was
+// written through the railing's memo either (#4674, Archicad 26).
+static GS::UniString RailingSubelementRefusedText (GSErrCode err, const char* what)
+{
+    if (err != APIERR_BADPARS) {
+        return GS::UniString ();
+    }
+    return GS::UniString::Printf (" Archicad kept none of the given values of this %s, neither written to the %s itself nor through"
+        " the railing (#4674): change it in the railing's settings in Archicad.", what, what);
 }
 
 // Changes one segment of a railing as a subelement, the way the DevKit's Element_Test
@@ -36550,8 +36561,8 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
     }
     API_Element original = {};
     original.header = segment.header;
-    ACAPI_Element_Get (&original);
-    err = ChangeRailingSubelement (railingGuid, segment, mask);
+    const bool hasOriginal = ACAPI_Element_Get (&original) == NoError;
+    err = ChangeRailingSubelement (railingGuid, segment, mask, hasOriginal ? &original : nullptr);
     writes.Push ({ original, mask, err != NoError });
     return err;
 }
@@ -36618,8 +36629,8 @@ GSErrCode ChangeRailingNode (const API_Guid& railingGuid, const RailingNodeChang
     ApplyRailingNodeModelsChange (node.railingNode, mask.railingNode, change.models);
     API_Element original = {};
     original.header = node.header;
-    ACAPI_Element_Get (&original);
-    err = ChangeRailingSubelement (railingGuid, node, mask);
+    const bool hasOriginal = ACAPI_Element_Get (&original) == NoError;
+    err = ChangeRailingSubelement (railingGuid, node, mask, hasOriginal ? &original : nullptr);
     writes.Push ({ original, mask, err != NoError });
     return err;
 }
@@ -37266,7 +37277,7 @@ GSErrCode ChangeRailingSegmentModel (const API_Guid& railingGuid, const RailingS
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     const API_Element original = segment;
     ApplyRailingPatternChange (segment.railingSegment, mask.railingSegment, change.patternParts, change.patternDistribution);
-    err = ChangeRailingSubelement (railingGuid, segment, mask);
+    err = ChangeRailingSubelement (railingGuid, segment, mask, &original);
     if (err == NoError) {
         writes.Push ({ original, mask });
     }
@@ -37469,7 +37480,7 @@ GSErrCode ChangeRailingNodePost (const API_Guid& railingGuid, UInt32 nodeIndex, 
     ACAPI_ELEMENT_MASK_SET (mask, API_RailingNodeType, defPost);
     const size_t postInNode = static_cast<size_t> (reinterpret_cast<const char*> (&node.railingNode.defPost) - reinterpret_cast<const char*> (&node));
     CopyRailingModelMask (mask, postInNode, modelMask, 0, sizeof (API_RailingPostType));
-    err = ChangeRailingSubelement (railingGuid, node, mask);
+    err = ChangeRailingSubelement (railingGuid, node, mask, &original);
     if (err == NoError) {
         writes.Push ({ original, mask });
     }
@@ -39254,7 +39265,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     if (change.HasSegmentFields ()) {
                         err = ChangeRailingSegment (element.header.guid, change, writes);
                         if (err != NoError) {
-                            subelementError = GS::UniString::Printf ("Failed to modify segment %u of the railing.", static_cast<unsigned> (change.index));
+                            subelementError = GS::UniString::Printf ("Failed to modify segment %u of the railing.", static_cast<unsigned> (change.index)) + RailingSubelementRefusedText (err, "segment");
                             break;
                         }
                     }
@@ -39313,7 +39324,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     if (change.HasNodeFields ()) {
                         err = ChangeRailingNode (element.header.guid, change, writes);
                         if (err != NoError) {
-                            subelementError = GS::UniString::Printf ("Failed to modify node %u of the railing.", static_cast<unsigned> (change.index));
+                            subelementError = GS::UniString::Printf ("Failed to modify node %u of the railing.", static_cast<unsigned> (change.index)) + RailingSubelementRefusedText (err, "node");
                             break;
                         }
                     }

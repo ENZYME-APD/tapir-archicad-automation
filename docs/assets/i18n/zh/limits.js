@@ -220,6 +220,10 @@
         '在静态和关联之间切换栏杆节点（<code>isStatic</code>）',
     'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
         '无：<a href="../archicad-addon/#CreateRailings">CreateRailings</a> 创建的栏杆是静态的；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取每个节点的 <code>isStatic</code>。',
+    'In Archicad 26, change one node or segment of a placed railing (its post offset, visible post count, rail end and rail connection models, height or offsets)':
+        '在 Archicad 26 中更改已放置栏杆的单个节点或分段（立柱偏移、可见立柱数、扶手端部和扶手连接模型、高度或偏移）',
+    'Change it by hand in the settings of the railing in Archicad 26, or use Archicad 28 or later, which keeps it. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> says when Archicad 26 kept nothing and leaves the railing as it was.':
+        '在 Archicad 26 中手动在栏杆设置里更改，或使用会保留这些值的 Archicad 28 或更高版本。Archicad 26 未保留任何值时，<a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 会说明，并保持栏杆原样。',
     'Set linkToSettings.newCreationMode of an existing roof or shell': '设置现有屋顶或壳体的 linkToSettings.newCreationMode',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.':
         '用 <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> 或 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 的 linkToSettings.homeStoryDifference 设置与所属楼层的链接：newCreationMode 只告诉 Archicad 如何读取正在创建的元素的所属楼层。对于 Archicad 未保留的 newCreationMode，两者都会返回错误，并写入给出的其余设置。',

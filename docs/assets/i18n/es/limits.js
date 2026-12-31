@@ -238,6 +238,10 @@
         'Cambiar un nodo de barandilla entre estático y asociativo (<code>isStatic</code>)',
     'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
         'Nada: una barandilla que crea <a href="../archicad-addon/#CreateRailings">CreateRailings</a> es estática; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lee <code>isStatic</code> de cada nodo.',
+    'In Archicad 26, change one node or segment of a placed railing (its post offset, visible post count, rail end and rail connection models, height or offsets)':
+        'En Archicad 26, cambiar un nodo o un segmento de una barandilla colocada (desfase del poste, número de postes visibles, modelos de extremo y de conexión del pasamanos, altura o desfases)',
+    'Change it by hand in the settings of the railing in Archicad 26, or use Archicad 28 or later, which keeps it. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> says when Archicad 26 kept nothing and leaves the railing as it was.':
+        'Cambiarlo a mano en la configuración de la barandilla en Archicad 26, o usar Archicad 28 o posterior, que lo conserva. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> indica cuándo Archicad 26 no conservó nada y deja la barandilla como estaba.',
     'Set linkToSettings.newCreationMode of an existing roof or shell':
         'Fijar linkToSettings.newCreationMode de una cubierta o lámina existente',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.':

@@ -1,7 +1,13 @@
 {
-  "title": "ModifyRailings sets each setting of one railing node on its own (post offset, visible post count, each rail end and rail connection model), then all at once, and GetDetailsOfElements reads each back (#4674)",
+  "title": "ModifyRailings sets each setting of one railing node on its own (post offset, visible post count, each rail end and rail connection model), then all at once, and GetDetailsOfElements reads each back; Archicad 26 keeps none of them, and ModifyRailings says so and leaves the node as it was (#4674)",
   "minTapir": "3.2.1",
   "steps": [
+    {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
     {
       "id": "a two-segment railing for the settings one at a time",
       "command": "CreateRailings",
@@ -10,32 +16,80 @@
       "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
     },
     {
+      "id": "node 1 of the railing before the changes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": {
+        "b_postOffset": "detailsOfElements[0].details.nodes[1].postOffset",
+        "b_visiblePostNum": "detailsOfElements[0].details.nodes[1].visiblePostNum",
+        "b_re_endType": "detailsOfElements[0].details.nodes[1].railEnd.endType",
+        "b_re_firstExtrusionLength": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength",
+        "b_re_arcRadius": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius",
+        "b_tre_endType": "detailsOfElements[0].details.nodes[1].toprailEnd.endType",
+        "b_tre_filletRadius": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius",
+        "b_tre_secondExtrusionLength": "detailsOfElements[0].details.nodes[1].toprailEnd.secondExtrusionLength",
+        "b_he0_endType": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType",
+        "b_he0_firstExtrusionOffset": "detailsOfElements[0].details.nodes[1].handrailEnds[0].firstExtrusionOffset",
+        "b_he0_thirdExtrusionLength": "detailsOfElements[0].details.nodes[1].handrailEnds[0].thirdExtrusionLength",
+        "b_rc_connectionType": "detailsOfElements[0].details.nodes[1].railConnection.connectionType",
+        "b_rc_gooseneckOffset": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset",
+        "b_rc_verticalBottomFillet": "detailsOfElements[0].details.nodes[1].railConnection.verticalBottomFillet",
+        "b_hc1_connectionType": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType",
+        "b_hc1_railEndOffset": "detailsOfElements[0].details.nodes[1].handrailConnections[1].railEndOffset",
+        "b_hc1_firstExtrusionLength": "detailsOfElements[0].details.nodes[1].handrailConnections[1].firstExtrusionLength",
+        "b_trc_connectionType": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType",
+        "b_trc_horizontalFillet": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet",
+        "b_trc_gooseneckFillet": "detailsOfElements[0].details.nodes[1].toprailConnection.gooseneckFillet"
+      }
+    },
+    {
       "id": "postOffset alone",
       "command": "ModifyRailings",
       "creates": false,
       "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1, "postOffset": 0.1 } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "postOffset alone accepted" } ]
+      "expectAny": [
+        { "name": "postOffset alone accepted; Archicad 26 keeps no change of a node (#4674: 26 GER refused it, 28 GER and 30 INT keep it), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read postOffset back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [ { "path": "detailsOfElements[0].details.nodes[1].postOffset", "approx": 0.1, "name": "node 1 postOffset" } ]
+      "expectAny": [
+        { "name": "node 1 postOffset (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].postOffset", "approx": 0.1 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].postOffset", "approx": "${b_postOffset}" } ]
+        ] }
+      ]
     },
     {
       "id": "visiblePostNum alone",
       "command": "ModifyRailings",
       "creates": false,
       "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1, "visiblePostNum": 2 } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "visiblePostNum alone accepted" } ]
+      "expectAny": [
+        { "name": "visiblePostNum alone accepted; Archicad 26 keeps no change of a node (#4674), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read visiblePostNum back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [ { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": 2, "name": "node 1 visiblePostNum" } ]
+      "expectAny": [
+        { "name": "node 1 visiblePostNum (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": 2 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": "${b_visiblePostNum}" } ]
+        ] }
+      ]
     },
     {
       "id": "railEnd alone",
@@ -43,17 +97,31 @@
       "creates": false,
       "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
         "railEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" } } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "railEnd alone accepted" } ]
+      "expectAny": [
+        { "name": "railEnd alone accepted; Archicad 26 keeps no change of a node (#4674), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read railEnd back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "Curve", "name": "node 1 railEnd endType" },
-        { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": 0.071, "name": "node 1 railEnd firstExtrusionLength" },
-        { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius", "approx": 0.043, "name": "node 1 railEnd arcRadius" }
+      "expectAny": [
+        { "name": "node 1 railEnd endType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "Curve" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "${b_re_endType}" } ]
+        ] },
+        { "name": "node 1 railEnd firstExtrusionLength (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": 0.071 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": "${b_re_firstExtrusionLength}" } ]
+        ] },
+        { "name": "node 1 railEnd arcRadius (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius", "approx": 0.043 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.arcRadius", "approx": "${b_re_arcRadius}" } ]
+        ] }
       ]
     },
     {
@@ -62,17 +130,31 @@
       "creates": false,
       "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
         "toprailEnd": { "endType": "Curve", "baseConnection": "Tangential", "firstExtrusionOffset": 0.013, "firstExtrusionLength": 0.071, "filletRadius": 0.017, "fixtureConnection": "HorizontalRight", "arcAngleMode": "CustomAngle", "arcAngle": 0.6, "arcRadius": 0.043, "secondExtrusionLength": 0.093, "thirdExtrusionLength": 0.029, "secondExtrusionMode": "ToReferenceLine" } } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "toprailEnd alone accepted" } ]
+      "expectAny": [
+        { "name": "toprailEnd alone accepted; Archicad 26 keeps no change of a node (#4674), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read toprailEnd back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.endType", "eq": "Curve", "name": "node 1 toprailEnd endType" },
-        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": 0.017, "name": "node 1 toprailEnd filletRadius" },
-        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.secondExtrusionLength", "approx": 0.093, "name": "node 1 toprailEnd secondExtrusionLength" }
+      "expectAny": [
+        { "name": "node 1 toprailEnd endType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.endType", "eq": "Curve" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.endType", "eq": "${b_tre_endType}" } ]
+        ] },
+        { "name": "node 1 toprailEnd filletRadius (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": 0.017 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": "${b_tre_filletRadius}" } ]
+        ] },
+        { "name": "node 1 toprailEnd secondExtrusionLength (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.secondExtrusionLength", "approx": 0.093 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.secondExtrusionLength", "approx": "${b_tre_secondExtrusionLength}" } ]
+        ] }
       ]
     },
     {
@@ -81,17 +163,31 @@
       "creates": false,
       "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
         "handrailEnds": [ { "index": 0, "settings": { "endType": "FullReturn", "baseConnection": "Horizontal", "firstExtrusionOffset": 0.021, "firstExtrusionLength": 0.083, "filletRadius": 0.011, "fixtureConnection": "HorizontalLeft", "arcAngleMode": "SetToVertical", "arcAngle": 0.4, "arcRadius": 0.057, "secondExtrusionLength": 0.067, "thirdExtrusionLength": 0.041, "secondExtrusionMode": "CustomLength" } } ] } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "handrailEnds alone accepted" } ]
+      "expectAny": [
+        { "name": "handrailEnds alone accepted; Archicad 26 keeps no change of a node (#4674), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read handrailEnds back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "FullReturn", "name": "node 1 handrail end 0 endType" },
-        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].firstExtrusionOffset", "approx": 0.021, "name": "node 1 handrail end 0 firstExtrusionOffset" },
-        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].thirdExtrusionLength", "approx": 0.041, "name": "node 1 handrail end 0 thirdExtrusionLength" }
+      "expectAny": [
+        { "name": "node 1 handrail end 0 endType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "FullReturn" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "${b_he0_endType}" } ]
+        ] },
+        { "name": "node 1 handrail end 0 firstExtrusionOffset (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].firstExtrusionOffset", "approx": 0.021 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].firstExtrusionOffset", "approx": "${b_he0_firstExtrusionOffset}" } ]
+        ] },
+        { "name": "node 1 handrail end 0 thirdExtrusionLength (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].thirdExtrusionLength", "approx": 0.041 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].thirdExtrusionLength", "approx": "${b_he0_thirdExtrusionLength}" } ]
+        ] }
       ]
     },
     {
@@ -100,17 +196,31 @@
       "creates": false,
       "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
         "railConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 } } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "railConnection alone accepted" } ]
+      "expectAny": [
+        { "name": "railConnection alone accepted; Archicad 26 keeps no change of a node (#4674), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read railConnection back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.nodes[1].railConnection.connectionType", "eq": "GooseneckRailConnection", "name": "node 1 railConnection connectionType" },
-        { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": 0.031, "name": "node 1 railConnection gooseneckOffset" },
-        { "path": "detailsOfElements[0].details.nodes[1].railConnection.verticalBottomFillet", "approx": 0.037, "name": "node 1 railConnection verticalBottomFillet" }
+      "expectAny": [
+        { "name": "node 1 railConnection connectionType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railConnection.connectionType", "eq": "GooseneckRailConnection" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railConnection.connectionType", "eq": "${b_rc_connectionType}" } ]
+        ] },
+        { "name": "node 1 railConnection gooseneckOffset (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": 0.031 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": "${b_rc_gooseneckOffset}" } ]
+        ] },
+        { "name": "node 1 railConnection verticalBottomFillet (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railConnection.verticalBottomFillet", "approx": 0.037 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railConnection.verticalBottomFillet", "approx": "${b_rc_verticalBottomFillet}" } ]
+        ] }
       ]
     },
     {
@@ -119,17 +229,31 @@
       "creates": false,
       "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
         "handrailConnections": [ { "index": 1, "settings": { "connectionType": "DirectRailConnection", "baseConnection": "Horizontal", "railEndOffset": 0.019, "railEndFillet": 0.011, "firstExtrusionLength": 0.077, "secondExtrusionLength": 0.061, "horizontalFillet": 0.019, "gooseneckFillet": 0.043, "gooseneckOffset": 0.047, "verticalBottomFillet": 0.053 } } ] } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "handrailConnections alone accepted" } ]
+      "expectAny": [
+        { "name": "handrailConnections alone accepted; Archicad 26 keeps no change of a node (#4674), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read handrailConnections back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "DirectRailConnection", "name": "node 1 handrail connection 1 connectionType" },
-        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].railEndOffset", "approx": 0.019, "name": "node 1 handrail connection 1 railEndOffset" },
-        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].firstExtrusionLength", "approx": 0.077, "name": "node 1 handrail connection 1 firstExtrusionLength" }
+      "expectAny": [
+        { "name": "node 1 handrail connection 1 connectionType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "DirectRailConnection" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "${b_hc1_connectionType}" } ]
+        ] },
+        { "name": "node 1 handrail connection 1 railEndOffset (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].railEndOffset", "approx": 0.019 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].railEndOffset", "approx": "${b_hc1_railEndOffset}" } ]
+        ] },
+        { "name": "node 1 handrail connection 1 firstExtrusionLength (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].firstExtrusionLength", "approx": 0.077 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].firstExtrusionLength", "approx": "${b_hc1_firstExtrusionLength}" } ]
+        ] }
       ]
     },
     {
@@ -138,17 +262,31 @@
       "creates": false,
       "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 1,
         "toprailConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 } } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "toprailConnection alone accepted" } ]
+      "expectAny": [
+        { "name": "toprailConnection alone accepted; Archicad 26 keeps no change of a node (#4674), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read toprailConnection back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "GooseneckRailConnection", "name": "node 1 toprailConnection connectionType" },
-        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": 0.023, "name": "node 1 toprailConnection horizontalFillet" },
-        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.gooseneckFillet", "approx": 0.029, "name": "node 1 toprailConnection gooseneckFillet" }
+      "expectAny": [
+        { "name": "node 1 toprailConnection connectionType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "GooseneckRailConnection" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "${b_trc_connectionType}" } ]
+        ] },
+        { "name": "node 1 toprailConnection horizontalFillet (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": 0.023 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": "${b_trc_horizontalFillet}" } ]
+        ] },
+        { "name": "node 1 toprailConnection gooseneckFillet (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.gooseneckFillet", "approx": 0.029 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.gooseneckFillet", "approx": "${b_trc_gooseneckFillet}" } ]
+        ] }
       ]
     },
     {
@@ -157,6 +295,22 @@
       "params": { "railingsData": [ { "coordinates": [ { "x": 700.0, "y": 610.0 }, { "x": 704.0, "y": 610.0 }, { "x": 704.0, "y": 613.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 } ] },
       "save": { "r2": "elements[0].elementId.guid" },
       "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "second railing created" } ]
+    },
+    {
+      "id": "node 1 of the second railing before the change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r2}" } } ] },
+      "save": {
+        "a_visiblePostNum": "detailsOfElements[0].details.nodes[1].visiblePostNum",
+        "a_re_endType": "detailsOfElements[0].details.nodes[1].railEnd.endType",
+        "a_re_firstExtrusionLength": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength",
+        "a_he0_endType": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType",
+        "a_tre_filletRadius": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius",
+        "a_rc_gooseneckOffset": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset",
+        "a_hc1_connectionType": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType",
+        "a_trc_horizontalFillet": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet"
+      }
     },
     {
       "id": "all settings at once (the reported case)",
@@ -170,22 +324,51 @@
         "railConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 },
         "handrailConnections": [ { "index": 1, "settings": { "connectionType": "DirectRailConnection", "baseConnection": "Horizontal", "railEndOffset": 0.019, "railEndFillet": 0.011, "firstExtrusionLength": 0.077, "secondExtrusionLength": 0.061, "horizontalFillet": 0.019, "gooseneckFillet": 0.043, "gooseneckOffset": 0.047, "verticalBottomFillet": 0.053 } } ],
         "toprailConnection": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "railEndOffset": 0.013, "railEndFillet": 0.017, "firstExtrusionLength": 0.071, "secondExtrusionLength": 0.093, "horizontalFillet": 0.023, "gooseneckFillet": 0.029, "gooseneckOffset": 0.031, "verticalBottomFillet": 0.037 } } ] } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "all settings at once accepted" } ]
+      "expectAny": [
+        { "name": "all settings at once accepted; Archicad 26 keeps no change of a node (#4674), and ModifyRailings says so", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "executionResults[0].success", "eq": true } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node" } ]
+        ] }
+      ]
     },
     {
       "id": "read all settings back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r2}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": 2, "name": "all at once: visiblePostNum" },
-        { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "Curve", "name": "all at once: railEnd endType" },
-        { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": 0.071, "name": "all at once: railEnd firstExtrusionLength" },
-        { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "FullReturn", "name": "all at once: handrail end 0 endType" },
-        { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": 0.017, "name": "all at once: toprailEnd filletRadius" },
-        { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": 0.031, "name": "all at once: railConnection gooseneckOffset" },
-        { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "DirectRailConnection", "name": "all at once: handrail connection 1 connectionType" },
-        { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": 0.023, "name": "all at once: toprailConnection horizontalFillet" }
+      "expectAny": [
+        { "name": "all at once: visiblePostNum (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": 2 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].visiblePostNum", "eq": "${a_visiblePostNum}" } ]
+        ] },
+        { "name": "all at once: railEnd endType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "Curve" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.endType", "eq": "${a_re_endType}" } ]
+        ] },
+        { "name": "all at once: railEnd firstExtrusionLength (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": 0.071 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railEnd.firstExtrusionLength", "approx": "${a_re_firstExtrusionLength}" } ]
+        ] },
+        { "name": "all at once: handrail end 0 endType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "FullReturn" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailEnds[0].endType", "eq": "${a_he0_endType}" } ]
+        ] },
+        { "name": "all at once: toprailEnd filletRadius (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": 0.017 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailEnd.filletRadius", "approx": "${a_tre_filletRadius}" } ]
+        ] },
+        { "name": "all at once: railConnection gooseneckOffset (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": 0.031 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].railConnection.gooseneckOffset", "approx": "${a_rc_gooseneckOffset}" } ]
+        ] },
+        { "name": "all at once: handrail connection 1 connectionType (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "DirectRailConnection" } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].handrailConnections[1].connectionType", "eq": "${a_hc1_connectionType}" } ]
+        ] },
+        { "name": "all at once: toprailConnection horizontalFillet (in Archicad 26 as it was before)", "cases": [
+          [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": 0.023 } ],
+          [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": "${a_trc_horizontalFillet}" } ]
+        ] }
       ]
     }
   ]

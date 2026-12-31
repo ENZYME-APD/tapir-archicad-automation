@@ -235,6 +235,10 @@
         'रेलिंग नोड को स्थिर और संबद्ध के बीच बदलना (<code>isStatic</code>)',
     'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
         'कुछ नहीं: <a href="../archicad-addon/#CreateRailings">CreateRailings</a> से बनी रेलिंग स्थिर होती है; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> हर नोड का <code>isStatic</code> पढ़ता है।',
+    'In Archicad 26, change one node or segment of a placed railing (its post offset, visible post count, rail end and rail connection models, height or offsets)':
+        'Archicad 26 में रखी गई रेलिंग का एक नोड या सेगमेंट बदलना (पोस्ट ऑफ़सेट, दिखने वाले पोस्ट की संख्या, रेल छोर और रेल कनेक्शन मॉडल, ऊँचाई या ऑफ़सेट)',
+    'Change it by hand in the settings of the railing in Archicad 26, or use Archicad 28 or later, which keeps it. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> says when Archicad 26 kept nothing and leaves the railing as it was.':
+        'Archicad 26 में रेलिंग की सेटिंग्स में इसे हाथ से बदलें, या Archicad 28 या बाद का संस्करण इस्तेमाल करें, जो इसे रखता है। <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> बताता है जब Archicad 26 ने कुछ नहीं रखा, और रेलिंग को पहले जैसा छोड़ देता है।',
     'Set linkToSettings.newCreationMode of an existing roof or shell':
         'मौजूदा छत या शेल का linkToSettings.newCreationMode तय करना',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.':

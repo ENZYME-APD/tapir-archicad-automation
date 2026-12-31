@@ -238,6 +238,10 @@
         'Basculer un nœud de garde-corps entre statique et associatif (<code>isStatic</code>)',
     'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
         'Rien : un garde-corps créé par <a href="../archicad-addon/#CreateRailings">CreateRailings</a> est statique ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lit <code>isStatic</code> de chaque nœud.',
+    'In Archicad 26, change one node or segment of a placed railing (its post offset, visible post count, rail end and rail connection models, height or offsets)':
+        'Dans Archicad 26, modifier un nœud ou un segment d’un garde-corps placé (décalage du poteau, nombre de poteaux visibles, modèles d’extrémité et de raccord de lisse, hauteur ou décalages)',
+    'Change it by hand in the settings of the railing in Archicad 26, or use Archicad 28 or later, which keeps it. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> says when Archicad 26 kept nothing and leaves the railing as it was.':
+        'Le modifier à la main dans les paramètres du garde-corps dans Archicad 26, ou utiliser Archicad 28 ou plus récent, qui le conserve. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> signale quand Archicad 26 n’a rien conservé et laisse le garde-corps tel quel.',
     'Set linkToSettings.newCreationMode of an existing roof or shell':
         'Régler linkToSettings.newCreationMode d\'un toit ou d\'une coque existant',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.':
