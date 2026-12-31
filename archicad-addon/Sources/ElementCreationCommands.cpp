@@ -11272,6 +11272,15 @@ GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
     return os;
 }
 
+// The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
+GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note)
+{
+    return GS::ObjectState (
+        "begin", Create2DCoordinateObjectState (note.begC),
+        "middle", Create2DCoordinateObjectState (note.midC),
+        "end", Create2DCoordinateObjectState (note.endC));
+}
+
 static GS::Optional<GS::ObjectState> GetPenOfObjectState (const GS::ObjectState& os, const char* name, const GS::UniString& path, Int32 minimum, short& pen, bool& given)
 {
     Int32 value = 0;
@@ -11521,6 +11530,9 @@ void AddAngleDimensionSettingsDetails (const API_AngleDimensionType& angleDimens
         "pen", static_cast<Int32> (angleDimension.markerData.markerPen),
         "size", angleDimension.markerData.markerSize));
     details.Add ("textBox", CreateDimensionNoteObjectState (angleDimension.note));
+    if (angleDimension.note.useLeaderLine) {
+        details.Add ("leaderLine", CreateDimensionTextLeaderLineObjectState (angleDimension.note));
+    }
 }
 
 // Names (each with a leading space) the settings of parameters, as ApplyAngleDimensionSettings
@@ -11564,7 +11576,14 @@ static GS::UniString GetAngleDimensionSettingsNotKept (const GS::ObjectState& pa
     const GS::ObjectState* textBox = parameters.Get ("textBox");
     if (textBox != nullptr) {
         notKept += GetDimensionNoteNotKept (*textBox, wanted.note, got.note, "textBox");
+        if (textBox->Contains ("anchorAtTextEnd") && got.note.anchorAtTextEnd != wanted.note.anchorAtTextEnd && !got.note.useLeaderLine) {
+            notKept += " (the text has no leader line: give textBox.useLeaderLine true too)";
+        }
     }
+    const auto apart = [tolerance] (const API_Coord& a, const API_Coord& b) {
+        return std::abs (a.x - b.x) > tolerance || std::abs (a.y - b.y) > tolerance;
+    };
+    check ("leaderLine", !got.note.useLeaderLine || apart (got.note.begC, wanted.note.begC) || apart (got.note.midC, wanted.note.midC) || apart (got.note.endC, wanted.note.endC));
     check ("textContent", got.note.contentType != wanted.note.contentType);
     if (parameters.Contains ("customText") && !parameters.Contains ("textContent") && got.note.contentType != wanted.note.contentType) {
         notKept += " customText";
@@ -11734,6 +11753,34 @@ static GS::Optional<GS::ObjectState> ApplyAngleDimensionSettings (const GS::Obje
         auto noteError = ApplyDimensionNote (*textBox, "textBox", angleDimension.note, mask != nullptr ? &mask->angleDimension.note : nullptr);
         if (noteError.HasValue ()) {
             return noteError;
+        }
+    }
+
+    // The points of the text's leader line. They are written together with useLeaderLine and fixPos, as
+    // Archicad 29 kept them that way (#3423) and Archicad 30 kept none on a text without a leader line.
+    const GS::ObjectState* leaderLine = parameters.Get ("leaderLine");
+    if (leaderLine != nullptr) {
+        API_NoteType& note = angleDimension.note;
+        const GS::ObjectState* begin = leaderLine->Get ("begin");
+        const GS::ObjectState* middle = leaderLine->Get ("middle");
+        const GS::ObjectState* end = leaderLine->Get ("end");
+        if (begin == nullptr || end == nullptr) {
+            return CreateErrorResponse (APIERR_BADPARS, "'leaderLine' needs a 'begin' and an 'end'.");
+        }
+        if (!note.useLeaderLine) {
+            return CreateErrorResponse (APIERR_BADPARS, "'leaderLine' is given for a text without a leader line: give 'textBox.useLeaderLine' true too.");
+        }
+        note.begC = Get2DCoordinateFromObjectState (*begin);
+        note.endC = Get2DCoordinateFromObjectState (*end);
+        note.midC = middle != nullptr ? Get2DCoordinateFromObjectState (*middle)
+                                      : API_Coord { (note.begC.x + note.endC.x) / 2.0, (note.begC.y + note.endC.y) / 2.0 };
+        note.fixPos = true;
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.begC);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.midC);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.endC);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.useLeaderLine);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_AngleDimensionType, note.fixPos);
         }
     }
 
@@ -11968,6 +12015,9 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                         add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
                         add ("textContent", hadCustomText || ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, note.contentType), b.note.contentType != a.note.contentType);
                         add ("customText", textGiven || hadCustomText, ReadAngleDimensionCustomText (after.header.guid) != originalText);
+                        const auto apart = [] (const API_Coord& p, const API_Coord& q) { return std::abs (p.x - q.x) > 1e-6 || std::abs (p.y - q.y) > 1e-6; };
+                        add ("leaderLine", b.note.useLeaderLine && ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, note.begC),
+                            apart (b.note.begC, a.note.begC) || apart (b.note.midC, a.note.midC) || apart (b.note.endC, a.note.endC));
                         const GS::UniString note = CompareWrittenDimensionNoteFields (mask.angleDimension.note, b.note, a.note, "textBox");
                         if (!note.IsEmpty ()) {
                             differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;

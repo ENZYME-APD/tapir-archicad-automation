@@ -23733,7 +23733,12 @@
         "type": "object",
         "properties": {
             "origin": {
-                "$ref": "#/Coordinate2D"
+                "$ref": "#/Coordinate2D",
+                "description": "The center of the column's core, whatever coreAnchor is. Not the point ModifyColumns takes as origin: that is anchorPosition."
+            },
+            "anchorPosition": {
+                "$ref": "#/Coordinate2D",
+                "description": "The point of the core named by coreAnchor: what CreateColumns takes as coordinates and ModifyColumns as origin, so it can be sent back without moving the column. Left out for a column with a custom profile, and when coreAnchor is not Center also for one with a veneer, a slant, a flip or several segments, where Tapir does not know the anchor's offset."
             },
             "zCoordinate": {
                 "type": "number"
@@ -31996,6 +32001,10 @@
             "textBox": {
                 "$ref": "#/DimensionNote",
                 "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
+            },
+            "leaderLine": {
+                "$ref": "#/DimensionTextLeaderLine",
+                "description": "The points of the dimension text's leader line, on the floor plan; the text moves to its end. For a text without a leader line give textBox.useLeaderLine true too. The dimension is read back, and points Archicad did not keep fail the item. Optional parameter."
             }
         },
         "additionalProperties": false,
@@ -32081,6 +32090,10 @@
             "textBox": {
                 "$ref": "#/DimensionNote",
                 "description": "The text box of the dimension text, always with all of its fields."
+            },
+            "leaderLine": {
+                "$ref": "#/DimensionTextLeaderLine",
+                "description": "The points of the text's leader line, only for a text with one (textBox.useLeaderLine)."
             }
         },
         "additionalProperties": false,
@@ -32385,6 +32398,10 @@
             "textBox": {
                 "$ref": "#/DimensionNote",
                 "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
+            },
+            "leaderLine": {
+                "$ref": "#/DimensionTextLeaderLine",
+                "description": "The points of the dimension text's leader line, on the floor plan; the text moves to its end. For a text without a leader line give textBox.useLeaderLine true too. The dimension is read back, and points Archicad did not keep fail the item. Optional parameter."
             }
         },
         "additionalProperties": false,
@@ -33101,7 +33118,7 @@
             },
             "useLeaderLine": {
                 "type": "boolean",
-                "description": "Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not. anchorAtTextEnd takes effect only on a text with a leader line (#3852)."
+                "description": "Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not, but the angle dimension commands take them as leaderLine. anchorAtTextEnd takes effect only on a text with a leader line (#3852)."
             },
             "anchorAtTextEnd": {
                 "type": "boolean",
@@ -33126,7 +33143,7 @@
             },
             "arrowVisible": {
                 "type": "boolean",
-                "description": "Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line)."
+                "description": "Whether the leader line has the arrowhead (API arrowData.arrowVisibility from Archicad 29 on, arrowData.begArrow before, as for a label's leader line). Archicad 29 did not hide it on a dimension text (see the limits page): the item then fails naming arrowVisible."
             },
             "arrowPen": {
                 "type": "integer",
@@ -56741,7 +56758,7 @@
             },
             "showReferenceAxis": {
                 "$ref": "#/BeamVisibleLines",
-                "description": "Whether the reference axis of the beam is shown on the floor plan."
+                "description": "Whether the reference axis of the beam is shown on the floor plan: ByMVO or HideAlways, as the Beam Settings dialog offers only Always Hide Reference Axis. Archicad does not keep ShowAlways, and the item then fails naming it."
             },
             "cutContourLinePen": {
                 "type": "integer",
@@ -56889,7 +56906,8 @@
                 "$ref": "#/ElementId"
             },
             "origin": {
-                "$ref": "#/Coordinate2D"
+                "$ref": "#/Coordinate2D",
+                "description": "The new place of the point of the core named by coreAnchor, as anchorPosition of GetDetailsOfElements. The origin GetDetailsOfElements returns is the center of the core, so sending that back moves a column whose coreAnchor is not Center."
             },
             "zCoordinate": {
                 "type": "number",

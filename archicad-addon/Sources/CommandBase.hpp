@@ -278,6 +278,8 @@ GS::Optional<GS::UniString> ApplyShellEdgeTypeAndShapeDirection (const GS::Objec
 // Names the fields of those two marked in mask that differ between wanted and got (empty: none).
 GS::UniString ShellEdgeTypeAndShapeDirectionNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
+// Adds "anchorPosition", the point CreateColumns and ModifyColumns place the column by (#3008).
+void AddColumnAnchorPosition (const API_ColumnType& column, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
 void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);

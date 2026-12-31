@@ -1,0 +1,54 @@
+{
+  "title": "ModifyBeams hides the reference axis of a beam always or leaves it to the Model View Options, and fails naming showReferenceAxis when ShowAlways is asked for, which Archicad does not keep (#3424)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "beam",
+      "command": "CreateBeams",
+      "params": { "beamsData": [ { "begCoordinate": { "x": 920.0, "y": 900.0 }, "endCoordinate": { "x": 926.0, "y": 900.0 }, "zCoordinate": 3.0, "floorIndex": 0 } ] },
+      "save": { "b": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "beam created" } ]
+    },
+    {
+      "id": "the axis left to the Model View Options",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [ { "elementId": { "guid": "${b}" }, "showReferenceAxis": "ByMVO" } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "ByMVO written" } ]
+    },
+    {
+      "id": "[the axis always shown (reported)]",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [ { "elementId": { "guid": "${b}" }, "showReferenceAxis": "ShowAlways" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Archicad does not keep ShowAlways, so no success" },
+        { "path": "executionResults[0].error.message", "contains": "showReferenceAxis was not applied", "name": "the error names the setting" }
+      ]
+    },
+    {
+      "id": "the axis is as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].details.showReferenceAxis", "eq": "ByMVO", "name": "still left to the Model View Options" } ]
+    },
+    {
+      "id": "the contour lines always shown, the axis always hidden",
+      "command": "ModifyBeams",
+      "creates": false,
+      "params": { "beamsWithDetails": [ { "elementId": { "guid": "${b}" }, "showContourLines": "ShowAlways", "showReferenceAxis": "HideAlways" } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "both written" } ]
+    },
+    {
+      "id": "both are kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.showContourLines", "eq": "ShowAlways", "name": "ShowAlways works for the contour lines" },
+        { "path": "detailsOfElements[0].details.showReferenceAxis", "eq": "HideAlways", "name": "HideAlways works for the axis" }
+      ]
+    }
+  ]
+}

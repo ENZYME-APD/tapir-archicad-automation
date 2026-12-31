@@ -861,6 +861,7 @@
           }
         ]
       },
+      "save": { "takeOff": "elements[0].elementId.guid" },
       "expect": [
         {
           "path": "elements[0].elementId.guid",
@@ -904,6 +905,44 @@
           "path": "elements[0].error.message",
           "contains": "take-off",
           "name": "refused, naming the take-off"
+        }
+      ]
+    },
+    {
+      "id": "refused again: the first try deleted neither the route nor the take-off",
+      "command": "RebuildMEPRoutingElements",
+      "creates": false,
+      "params": {
+        "routingElements": [
+          {
+            "routingElementId": {
+              "guid": "${tduct}"
+            },
+            "nodeCoordinates": [
+              {
+                "x": 0.0,
+                "y": -26.0,
+                "z": 3.0
+              },
+              {
+                "x": 6.0,
+                "y": -26.0,
+                "z": 3.0
+              },
+              {
+                "x": 6.0,
+                "y": -23.0,
+                "z": 3.0
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "${takeOff}",
+          "name": "the same take-off still sits on the route"
         }
       ]
     }

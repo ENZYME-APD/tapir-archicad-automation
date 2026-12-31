@@ -2122,15 +2122,6 @@ struct WitnessPointText {
     GS::Optional<bool> anchorAtTextEnd;        // the leader line attached to the text's end (#4410)
 };
 
-// The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
-static GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note)
-{
-    return GS::ObjectState (
-        "begin", Create2DCoordinateObjectState (note.begC),
-        "middle", Create2DCoordinateObjectState (note.midC),
-        "end", Create2DCoordinateObjectState (note.endC));
-}
-
 // Reads the content and customText of a witness point's text (an item of ModifyAssociativeDimensions'
 // witnessPointTexts or of CreateAssociativeDimensions' witnessPoints, #4225) into text. A customText
 // without content makes the witness point show the custom text. Returns the error of an invalid value.
@@ -14727,6 +14718,16 @@ static GS::Optional<GS::UniString> GetStairCutFillPenChecked (const GS::ObjectSt
     return {};
 }
 
+// "not overridden" or "pen 7", for the error that names a pen Archicad did not keep.
+static GS::UniString DescribeStairCutFillPen (const StairCutFillPen& pen)
+{
+#ifdef ServerMainVers_2700
+    return pen.hasValue ? GS::UniString::Printf ("pen %d", static_cast<int> (pen.value)) : GS::UniString ("not overridden");
+#else
+    return pen.overridden ? GS::UniString::Printf ("pen %d", static_cast<int> (GetAttributeIndex (pen.attributeIndex))) : GS::UniString ("not overridden");
+#endif
+}
+
 static bool IsSameStairCutFillPen (const StairCutFillPen& a, const StairCutFillPen& b)
 {
 #ifdef ServerMainVers_2700
@@ -15864,10 +15865,10 @@ static GS::UniString StairMonolithNotApplied (const GS::UniString& prefix, const
         notApplied += " " + prefix + ".bottomMaterial is another surface.";
     }
     if (STAIR_MASKED (m, API_MonolithStairStructData, cutFillPen) && !IsSameStairCutFillPen (got.cutFillPen, want.cutFillPen)) {
-        notApplied += " " + prefix + ".cutFillPen is another pen.";
+        notApplied += " " + prefix + ".cutFillPen reads back " + DescribeStairCutFillPen (got.cutFillPen) + " instead of " + DescribeStairCutFillPen (want.cutFillPen) + ".";
     }
     if (STAIR_MASKED (m, API_MonolithStairStructData, STAIR_MONOLITH_CUT_FILL_BACKGROUND_PEN) && !IsSameStairCutFillPen (got.STAIR_MONOLITH_CUT_FILL_BACKGROUND_PEN, want.STAIR_MONOLITH_CUT_FILL_BACKGROUND_PEN)) {
-        notApplied += " " + prefix + ".cutFillBackgroundPen is another pen.";
+        notApplied += " " + prefix + ".cutFillBackgroundPen reads back " + DescribeStairCutFillPen (got.STAIR_MONOLITH_CUT_FILL_BACKGROUND_PEN) + " instead of " + DescribeStairCutFillPen (want.STAIR_MONOLITH_CUT_FILL_BACKGROUND_PEN) + ".";
     }
     if (STAIR_MASKED (m, API_MonolithStairStructData, uniformDrainings) && got.uniformDrainings != want.uniformDrainings) {
         notApplied += " " + prefix + ".uniformDrainings" + boolName (got.uniformDrainings);

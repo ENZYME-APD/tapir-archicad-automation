@@ -6,6 +6,7 @@
 #include "File.hpp"
 #include "DGModule.hpp"
 #include "NativeImage.hpp"
+#include "NativeContext.hpp"
 #include "MemoryOChannel32.hpp"
 #include "Base64Converter.hpp"
 #include "HashSet.hpp"
@@ -4531,14 +4532,13 @@ struct ImageSize {
     double LongerSide () const { return std::max (width, height); }
 };
 
-static bool GetImageFileSize (const IO::Location& location, ImageSize& size)
+static bool ReadImageFile (const IO::Location& location, GS::Array<char>& bytes)
 {
     IO::File file (location, IO::File::OnNotFound::Fail);
     if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError) {
         return false;
     }
     UInt64 length = 0;
-    GS::Array<char> bytes;
     USize read = 0;
     bool ok = file.GetDataLength (&length) == NoError && length > 0 && length <= 0x7FFFFFFF;
     if (ok) {
@@ -4546,16 +4546,58 @@ static bool GetImageFileSize (const IO::Location& location, ImageSize& size)
         ok = file.ReadBin (bytes.GetContent (), static_cast<USize> (length), &read) == NoError && read == static_cast<USize> (length);
     }
     file.Close ();
+    return ok;
+}
 
+static bool GetImageFileSize (const IO::Location& location, ImageSize& size)
+{
+    GS::Array<char> bytes;
     PictureFileFormat format = PictureFileFormat::Unknown;
     UInt32 width = 0;
     UInt32 height = 0;
-    if (!ok || !GetPictureFileInfo (reinterpret_cast<const unsigned char*> (bytes.GetContent ()), length, format, width, height) || width == 0 || height == 0) {
+    if (!ReadImageFile (location, bytes) ||
+        !GetPictureFileInfo (reinterpret_cast<const unsigned char*> (bytes.GetContent ()), bytes.GetSize (), format, width, height) || width == 0 || height == 0) {
         return false;
     }
     size.width = width;
     size.height = height;
     return true;
+}
+
+// Cuts a png or jpg file to width x height pixels from its top left corner. Archicad encodes no other
+// format, so false for those, and for a file that cannot be read or written.
+static bool TrimImageFile (const IO::Location& location, API_FTypeID fileTypeID, UInt32 width, UInt32 height)
+{
+    if (fileTypeID != APIFType_PNGFile && fileTypeID != APIFType_JPEGFile) {
+        return false;
+    }
+    const NewDisplay::NativeImage::Encoding encoding = fileTypeID == APIFType_PNGFile ? NewDisplay::NativeImage::Encoding::PNG : NewDisplay::NativeImage::Encoding::JPEG;
+    GS::Array<char> bytes;
+    if (!ReadImageFile (location, bytes)) {
+        return false;
+    }
+    const char* const content = bytes.GetContent ();
+    const NewDisplay::NativeImage image (content, bytes.GetSize (), encoding);
+    if (image.GetWidth () < width || image.GetHeight () < height) {
+        return false;
+    }
+
+    NewDisplay::NativeImage trimmed (width, height, 32, nullptr);
+    NewDisplay::NativeContext context = trimmed.GetContext ();
+    context.DrawImage (image, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, false);
+    trimmed.ReleaseContext (context);
+
+    GS::MemoryOChannel32 encoded (GS::MemoryOChannel32::BMAllocation);
+    if (!trimmed.Encode (encoded, encoding)) {
+        return false;
+    }
+    IO::File file (location, IO::File::OnNotFound::Create);
+    if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
+        return false;
+    }
+    const bool written = file.WriteBin (encoded.GetDestination (), static_cast<USize> (encoded.GetDataSize ())) == NoError;
+    file.Close ();
+    return written;
 }
 
 static GSErrCode SaveWindowPicture (const IO::Location& location, API_FTypeID fileTypeID, API_SavePars_Picture savePars)
@@ -4763,7 +4805,7 @@ static GS::Optional<GS::ObjectState> Save3DWindowInSize (const IO::Location& loc
     GS::Optional<GS::ObjectState> error;
     const ImageSize expected = { static_cast<double> (requested.width), static_cast<double> (requested.height) };
     ImageSize windowSize = expected;
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 3; ++i) {
         err = resize (static_cast<short> (windowSize.width), static_cast<short> (windowSize.height));
         if (err != NoError) {
             error = CreateErrorResponse (err, "Failed to give the 3D window the size of the image.");
@@ -4779,9 +4821,22 @@ static GS::Optional<GS::ObjectState> Save3DWindowInSize (const IO::Location& loc
         if (!error.HasValue () || !GetImageFileSize (location, written)) {
             break;
         }
-        // On a Retina Mac the image has more pixels than the window has points.
-        windowSize.width = std::max (1.0, std::round (windowSize.width * expected.width / written.width));
-        windowSize.height = std::max (1.0, std::round (windowSize.height * expected.height / written.height));
+        if (i == 0) {
+            // On a Retina Mac and on a scaled Windows screen the image has more pixels than the window has points.
+            windowSize.width = std::max (1.0, std::round (windowSize.width * expected.width / written.width));
+            windowSize.height = std::max (1.0, std::round (windowSize.height * expected.height / written.height));
+        } else if (written.width >= expected.width && written.height >= expected.height) {
+            // At 150% a window of 1067 points gives 1601 pixels and one of 1066 gives 1599, so no window
+            // gives 1600 (#4402): the pixels over at the right and at the bottom are cut off.
+            if (written.width - expected.width <= 4.0 && written.height - expected.height <= 4.0 &&
+                TrimImageFile (location, fileTypeID, static_cast<UInt32> (requested.width), static_cast<UInt32> (requested.height))) {
+                error = CheckWrittenImageSize (location, requested, expected);
+            }
+            break;
+        } else {
+            windowSize.width += written.width < expected.width ? 1.0 : 0.0;
+            windowSize.height += written.height < expected.height ? 1.0 : 0.0;
+        }
     }
 
     err = resize (original.hSize, original.vSize);

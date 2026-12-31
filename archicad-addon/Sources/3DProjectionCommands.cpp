@@ -1739,7 +1739,7 @@ GS::Optional<GS::UniString> Set3DWindowSettingsCommand::GetInputParametersSchema
     "properties": {
         "hSize": {
             "type": "integer",
-            "description": "The horizontal size of the 3D window in pixels.",
+            "description": "The horizontal size of the 3D window in pixels (points on a scaled screen). On a screen scaled to 150% Archicad 30 made the window a point wider once the command had answered (#4402): read the size with Get3DWindowSettings when it has to be exact, and set it again.",
             "minimum": 1,
             "maximum": 32767
         },

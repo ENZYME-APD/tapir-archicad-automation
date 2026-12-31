@@ -212,6 +212,10 @@
         '寸法のテキストのレイヤー、既定テキスト、引出線の点、3D配置、または測定値を設定する',
     'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
         '寸法のテキストは寸法のレイヤーにあります。寸法を別のレイヤーに移動してください（SetDetailsOfElementsのlayerIndex）。測定点の独自テキストは寸法コマンドで、引出線はArchicadが持つ場所（直線寸法と角度寸法）で書き込みます。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はこれらの各フィールドを名指すエラーを返し、寸法は元のままです。',
+    'Hide the arrowhead of the leader line of a dimension text or a label in Archicad 29':
+        'Archicad 29 で寸法テキストまたはラベルの引出線の矢印を非表示にする',
+    'Switch the arrowhead off in the settings dialog in Archicad, or make it small with <code>arrowSize</code> of <a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> or <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. Both fail an item that gives <code>arrowVisible</code> <code>false</code> and Archicad does not keep it, naming it.':
+        'Archicad の設定ダイアログで矢印をオフにするか、<a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> または <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> の <code>arrowSize</code> で小さくしてください。Archicad が <code>arrowVisible</code> の <code>false</code> を保持しない場合、どちらもその名前を示して項目を失敗させます。',
     'Set the GDL parameters of a railing\'s posts, for example after changing their library part':
         '手すりの支柱の GDL パラメータを設定する（ライブラリパーツを変更した後など）',
     'Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.':
@@ -235,6 +239,10 @@
         '配置済みの梁、柱、メッシュ、ゾーンのホームストーリーリンクの作成モード（linkToSettings.newCreationMode）を変更する',
     'It is an instruction for creating an element. Set the home story with <code>linkToSettings.homeStoryDifference</code> in <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>, <a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>, <a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a> or <a href="../archicad-addon/#ModifyZones">ModifyZones</a>, which Archicad keeps. These commands fail an item that gives <code>newCreationMode</code>, naming it, and put the element back.':
         'これは要素作成時の指示です。ホームストーリーは <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>、<a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>、<a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a>、<a href="../archicad-addon/#ModifyZones">ModifyZones</a> の <code>linkToSettings.homeStoryDifference</code> で設定してください（Archicad はこれを保持します）。これらのコマンドは <code>newCreationMode</code> を指定した項目をその名前を示して失敗させ、要素を元に戻します。',
+    'Always show the reference axis of a beam on the floor plan, whatever the Model View Options say':
+        'Model View Options に関係なく、平面図に梁の基準軸を常に表示する',
+    'Show the axis through the Model View Options, and hide it on single beams with <code>showReferenceAxis</code> <code>HideAlways</code> of <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>. <code>ShowAlways</code> fails, naming the setting.':
+        '軸は Model View Options で表示し、個々の梁では <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> の <code>showReferenceAxis</code> の <code>HideAlways</code> で非表示にしてください。<code>ShowAlways</code> は設定名を示して失敗します。',
     'Set the junction order (sequence) of a beam': '梁の接合順序（sequence）を設定する',
     'Archicad numbers it itself. <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> fails an item that gives <code>junctionSequence</code>, naming it, and puts the beam back; set the junction priority of the beams\' building materials instead.':
         'Archicad が自動で番号を付けます。<a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> は <code>junctionSequence</code> を指定した項目をその名前を示して失敗させ、梁を元に戻します。代わりにビルディングマテリアルの交差優先度を設定してください。',
