@@ -2,6 +2,10 @@
 
 #include "CommandBase.hpp"
 
+// Makes a Drawing clipped by the polygon coords (without a repeated first point): sets isCutWithFrame
+// and poly of drawing and the coords and pends of memo, which the caller frees. False without memory.
+bool FillDrawingClipPolygon (API_DrawingType& drawing, API_ElementMemo& memo, const GS::Array<API_Coord>& coords);
+
 // Sets the anchor of a placed Drawing. ACAPI_Element_Change resets anchorPoint to BottomLeft when it
 // is changed with useOwnOrigoAsAnchor false (confirmed by Graphisoft support), so anchorPoint is
 // written with useOwnOrigoAsAnchor true, and that is set back to false, when asked, by a change of

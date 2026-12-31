@@ -1416,6 +1416,27 @@ static API_Coord DrawingVectorOnLayout (const API_DrawingType& drawing, const AP
     return { drawing.ratio * (c * v.x - s * v.y), drawing.ratio * (s * v.x + c * v.y) };
 }
 
+bool FillDrawingClipPolygon (API_DrawingType& drawing, API_ElementMemo& memo, const GS::Array<API_Coord>& coords)
+{
+    const Int32 nCoords = static_cast<Int32> (coords.GetSize ());
+    drawing.isCutWithFrame = true;
+    drawing.poly.nSubPolys = 1;
+    drawing.poly.nCoords   = nCoords + 1;   // with the closing point
+    drawing.poly.nArcs     = 0;
+    memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    memo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr || memo.pends == nullptr) {
+        return false;
+    }
+    // coords[1..nCoords] are the points, coords[nCoords + 1] repeats the first one, coords[0] is unused.
+    for (Int32 i = 0; i < nCoords; ++i) {
+        (*memo.coords)[i + 1] = coords[i];
+    }
+    (*memo.coords)[nCoords + 1] = (*memo.coords)[1];
+    (*memo.pends)[1] = nCoords + 1;
+    return true;
+}
+
 // The lower left corner of the zoom box a saved view stores ("saveZoom"), in the Drawing's own
 // coordinates: the box is in model meters, so it is multiplied by the view's drawing scale (1:100
 // gives 0.01), as the model is on the Drawing. A clipped Drawing created from such a view is placed
@@ -1552,18 +1573,11 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
         element.drawing.poly.nCoords   = 0;
         element.drawing.poly.nArcs     = 0;
     } else {
-        element.drawing.isCutWithFrame = true;
-        element.drawing.poly.nSubPolys = 1;
-        element.drawing.poly.nCoords   = nClip + 1;
-        element.drawing.poly.nArcs     = 0;
-        memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nClip + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-        memo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-        if (memo.coords != nullptr && memo.pends != nullptr) {
-            for (Int32 i = 0; i < nClip; ++i)
-                (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (clipCoords[i]);
-            (*memo.coords)[nClip + 1] = (*memo.coords)[1];
-            (*memo.pends)[1] = nClip + 1;
-
+        GS::Array<API_Coord> clipPoints;
+        for (const GS::ObjectState& coordState : clipCoords) {
+            clipPoints.Push (Get2DCoordinateFromObjectState (coordState));
+        }
+        if (FillDrawingClipPolygon (element.drawing, memo, clipPoints)) {
             // When a clipped Drawing is created, Archicad keeps the clip polygon where it is
             // given but takes the lower left corner of its bounding box off pos (times ratio,
             // rotated by angle), so the content moved away from the clip and the window could
@@ -2130,27 +2144,15 @@ static GSErrCode WriteDrawingClipPolygon (const API_Guid& guid, const GS::Array<
     if (coords.GetSize () > 1 && IsSameLayoutPoint (coords.GetFirst (), coords.GetLast ())) {
         coords.Pop ();
     }
-    const Int32 nCoords = static_cast<Int32> (coords.GetSize ());
 
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-    memo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-    if (memo.coords == nullptr || memo.pends == nullptr) {
+    if (!FillDrawingClipPolygon (element.drawing, memo, coords)) {
         return APIERR_MEMFULL;
     }
-    for (Int32 i = 0; i < nCoords; ++i) {
-        (*memo.coords)[i + 1] = coords[i];
-    }
-    (*memo.coords)[nCoords + 1] = (*memo.coords)[1];
-    (*memo.pends)[1] = nCoords + 1;
 
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    element.drawing.isCutWithFrame = true;
-    element.drawing.poly.nSubPolys = 1;
-    element.drawing.poly.nCoords   = nCoords + 1;
-    element.drawing.poly.nArcs     = 0;
     ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, isCutWithFrame);
     ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, poly);
     return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);

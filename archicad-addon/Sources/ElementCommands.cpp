@@ -7878,22 +7878,13 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             const API_Coord last  = Get2DCoordinateFromObjectState (clipCoords.GetLast ());
                             if (first.x == last.x && first.y == last.y)
                                 clipCoords.Pop ();
-                            const Int32 nUnique = (Int32) clipCoords.GetSize ();
-                            elem.drawing.isCutWithFrame    = true;
-                            elem.drawing.poly.nSubPolys    = 1;
-                            elem.drawing.poly.nCoords      = nUnique + 1; // +1 for closing vertex
-                            elem.drawing.poly.nArcs        = 0;
+                            GS::Array<API_Coord> clipPoints;
+                            for (const GS::ObjectState& coordState : clipCoords) {
+                                clipPoints.Push (Get2DCoordinateFromObjectState (coordState));
+                            }
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, isCutWithFrame);
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, poly);
-                            // Memo polygon convention: coords[1..nUnique] are the vertices, coords[nUnique+1]
-                            // repeats coords[1], coords[0] is unused.
-                            clipMemo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nUnique + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-                            clipMemo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-                            if (clipMemo.coords != nullptr && clipMemo.pends != nullptr) {
-                                for (Int32 i = 0; i < nUnique; ++i)
-                                    (*clipMemo.coords)[i + 1] = Get2DCoordinateFromObjectState (clipCoords[i]);
-                                (*clipMemo.coords)[nUnique + 1] = (*clipMemo.coords)[1]; // closing vertex
-                                (*clipMemo.pends)[1] = nUnique + 1;
+                            if (FillDrawingClipPolygon (elem.drawing, clipMemo, clipPoints)) {
                                 memoMask = APIMemoMask_Polygon;
                                 hasMemoChanges = true;
                             }
