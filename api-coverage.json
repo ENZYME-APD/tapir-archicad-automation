@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-31 07:17 UTC",
+ "generatedAt": "2026-12-31 20:11 UTC",
  "versions": [
   25,
   26,
@@ -4014,12 +4014,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -4746,10 +4741,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    },
-    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     },
@@ -4873,10 +4864,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -5762,18 +5749,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4669,
-     "title": "GetDetailsOfElements: a column's anchorPosition, as CreateColumns takes it"
-    },
-    {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    },
-    {
-     "number": 4646,
-     "title": "GetUnusedAttributes reads each element once for all types"
-    },
     {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
@@ -6716,10 +6691,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    },
-    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     }
@@ -6972,10 +6943,6 @@
     {
      "number": 4104,
      "title": "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"
-    },
-    {
-     "number": 2970,
-     "title": "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)"
     }
    ]
   },
@@ -7044,12 +7011,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7262,12 +7224,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    },
-    {
-     "number": 4646,
-     "title": "GetUnusedAttributes reads each element once for all types"
+     "number": 4675,
+     "title": "ModifyRailings: a railing node Archicad 26 keeps nothing of counts as refused, and a check of each node setting on its own"
     },
     {
      "number": 4645,
@@ -7586,10 +7544,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    },
-    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     }
@@ -7827,14 +7781,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4669,
-     "title": "GetDetailsOfElements: a column's anchorPosition, as CreateColumns takes it"
-    },
-    {
-     "number": 4646,
-     "title": "GetUnusedAttributes reads each element once for all types"
-    },
     {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
@@ -25214,10 +25160,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    },
-    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     },
@@ -30559,12 +30501,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30957,12 +30894,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31222,12 +31154,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31245,12 +31172,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31322,12 +31244,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -32518,12 +32435,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -33434,12 +33346,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34076,12 +33983,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34682,12 +34584,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35004,12 +34901,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35511,12 +35403,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35579,12 +35466,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35709,12 +35591,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35893,12 +35770,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36362,12 +36234,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36639,12 +36506,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37092,12 +36954,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37342,18 +37199,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4668,
-     "title": "Angle dimensions: place the leader line of the text with leaderLine"
-    },
-    {
-     "number": 4667,
-     "title": "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"
-    },
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    },
-    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     },
@@ -37411,12 +37256,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37451,12 +37291,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38064,12 +37899,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38200,12 +38030,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38355,12 +38180,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38417,12 +38237,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38459,12 +38274,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38615,12 +38425,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38658,12 +38463,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -39604,12 +39404,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -39800,12 +39595,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -39977,12 +39767,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -40893,12 +40678,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -41499,12 +41279,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42139,12 +41914,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42639,12 +42409,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43016,12 +42781,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43148,12 +42908,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43286,12 +43041,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43576,12 +43326,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44181,12 +43926,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44224,12 +43964,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44305,12 +44040,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44346,12 +44076,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44385,12 +44110,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44446,10 +44166,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -44635,12 +44351,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -45372,10 +45083,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    },
-    {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
     }
@@ -45990,10 +45697,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -47176,12 +46879,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47327,12 +47025,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47513,12 +47206,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47668,12 +47356,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48133,12 +47816,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48315,12 +47993,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4664,
-     "title": "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {

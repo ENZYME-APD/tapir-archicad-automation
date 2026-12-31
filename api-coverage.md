@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 70 | 70 |  |  |  |  | 7 | 62 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1446 | 1445 |  |  |  | 1 | 10 | 371 |
 
-Archicad 25–30 DevKits; updated 2026-12-31 07:17 UTC.
+Archicad 25–30 DevKits; updated 2026-12-31 20:11 UTC.
 
 | | Status |
 |---|---|
@@ -127,7 +127,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_CalcSideOffsetToCoreOffset` – Converts the reveal depth offset from wall side to core skin for wall openings. <sub>(was `APIAny_CalcSideOffsetToCoreOffsetID`)</sub>
 - ✅ `ACAPI_Element_CatchChangeDefaults` – Register or unregister your add-on to be notified if the default settings of a given element type is modified. <sub>(was `ACAPI_Notify_CatchChangeDefaults`)</sub>
 - ✅ `ACAPI_Element_CatchNewElement` – Register or unregister your add-on to be notified if the given type of element is created. <sub>(was `ACAPI_Notify_CatchNewElement`)</sub>
-- ✅ `ACAPI_Element_Change` — [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4250](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4250 "Template Alignment 1.2.0 (after #4219): windows/doors still fail with APIERR_NOTINIT, Archicad crashes in the fill reindex"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
+- ✅ `ACAPI_Element_Change` — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4250](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4250 "Template Alignment 1.2.0 (after #4219): windows/doors still fail with APIERR_NOTINIT, Archicad crashes in the fill reindex"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
 - ✅ `ACAPI_Element_ChangeContent` – Change the content of a text or a textual label element. <sub>(was `APIAny_ChangeContentID`)</sub>
 - ✅ `ACAPI_Element_ChangeDefaults` – Changes the default parameters of an element. — [#4642](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4642 "CreateRailings with templateElementId and RecreateRailings lose the railing's pattern: stock glass, wired and timber railings change or fail")
 - ✅ `ACAPI_Element_ChangeDefaultsExt` – Changes the default parameters of the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair default element and its marker(s). This function also allows you to change the default settings of the Curtain Wall and its subelem.
@@ -137,10 +137,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ⛔ `ACAPI_Element_ChangeMore` – Modifies a number of elements in the current database. *(no speed gain over SetDetailsOfElements / the Modify* commands in the #1226 measurement, and one error code for the whole batch instead of per-element results)*
 - ✅ `ACAPI_Element_ChangeMorphEdgeType` <sub>AC29–30</sub> – Modifies a morph element's edge type in the current database.
 - ✅ `ACAPI_Element_ChangeParameters` – Changes the parameters of a number of elements. — [#4230](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4230 "Interior Elevation Numbering segments")
-- ✅ `ACAPI_Element_Create` — [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)"), [#2970](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2970 "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)")
+- ✅ `ACAPI_Element_Create` — [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
 - ✅ `ACAPI_Element_CreateExt` – Places a new Window, Door, Skylight, Section, Elevation, Interior Elevation, ChangeMarker, Detail, or Worksheet element with the specified marker into the current database. — [#4013](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4013 "CreateRailings: ask Archicad only for the railing parts the favorite has (#4012)")
 - ✅ `ACAPI_Element_Decompose` – Enumerates the planes of a Multi-plane Roof.
-- ✅ `ACAPI_Element_Delete` – Deletes a number of elements. — [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement")
+- ✅ `ACAPI_Element_Delete` – Deletes a number of elements.
 - ✅ `ACAPI_Element_DeleteSelected` – Deletes the selected elements.
 - ✅ `ACAPI_Element_DetachObserver` – Detaches the observer from the given element.
 - ➖ `ACAPI_Element_DrawElement` – Shows/draws an existing element. <sub>(was `APIDb_DrawElementID`)</sub> *(draws into the add-on's drawing-data database or own window, only useful inside one add-on call)*
@@ -149,7 +149,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_ElemHasVisibleSkin` – Returns if elem has visible skin depending on Partial Structure Display. <sub>(was `APIAny_ElemHasVisibleSkinID`)</sub>
 - ➖ `ACAPI_Element_ElemTypeToNeigID` <sub>AC26–30</sub> – Returns a neig for the given element type. <sub>(was `ACAPI_Goodies_ElemTypeToNeigID`)</sub> *(neig ids, an internal of interactive input and selection)*
 - ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria. — [#4644](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4644 "FilterElements: check the visibility for a given saved view, not only for the current window")
-- ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"), [#4646](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4646 "GetUnusedAttributes reads each element once for all types"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
+- ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#4675](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4675 "ModifyRailings: a railing node Archicad 26 keeps nothing of counts as refused, and a check of each node setting on its own"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI_Element_GetActualOverrideStyle` – Get actual (merged) visual override style for an element.
 - ✅ `ACAPI_Element_GetClassificationInSystem` – Retrieves a classification of an elem in a given classification system.
 - ✅ `ACAPI_Element_GetClassificationInSystemDefault` – Retrieves a classification of a default elem in a given classification system.
@@ -163,7 +163,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetDefaultsExt` – Retrieves the actual default settings for the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair element with its marker(s). You are also able to obtain the Curtain Wall and its sub-element default settings via this function. — [#4013](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4013 "CreateRailings: ask Archicad only for the railing parts the favorite has (#4012)")
 - ✅ `ACAPI_Element_GetDescriptors` – Returns the descriptors of an element.
 - ✅ `ACAPI_Element_GetElemCreatorToolUnId` – Returns the unique ID of the creator tool of the specified object. <sub>(was `APIAny_GetElemCreatorToolUnIdID`)</sub>
-- ✅ `ACAPI_Element_GetElemList` – Returns an array of guids of the elements of the given type. — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
+- ✅ `ACAPI_Element_GetElemList` – Returns an array of guids of the elements of the given type. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_Element_GetElemTypeName` – Returns the localized name of the built-in element types. <sub>(was `ACAPI_Goodies_GetElemTypeName`, `APIAny_GetElemTypeNameID`)</sub>
 - ✅ `ACAPI_Element_GetElementFromAnywhere` – Returns the element referred by guid irrespectively of the current database. <sub>(was `APIDb_GetElementFromAnywhereID`)</sub>
 - ✅ `ACAPI_Element_GetElementInfoString` – Returns the compound info string of the given element. <sub>(was `APIDb_GetElementInfoStringID`)</sub>
@@ -173,7 +173,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetExtent3D` – Returns the model extent of the current database. <sub>(was `APIDb_GetExtent3DID`)</sub>
 - ✅ `ACAPI_Element_GetHeader` – Returns general information on the given element. — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI_Element_GetHotspots` – Retrieves the hotspots of the given element. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
-- ✅ `ACAPI_Element_GetMemo` — [#4669](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4669 "GetDetailsOfElements: a column's anchorPosition, as CreateColumns takes it"), [#4646](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4646 "GetUnusedAttributes reads each element once for all types"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
+- ✅ `ACAPI_Element_GetMemo` — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_Element_GetMemo_ExternalHierarchical` <sub>AC27–30</sub> – @brief Retrieves all additional information of the sub-elements of an external hierarchical element.
 - ✅ `ACAPI_Element_GetMoreQuantities` – Returns information on the quantities parameters of multiple elements of the same type.
 - ✅ `ACAPI_Element_GetOpeningTransformation` – Returns the position and the normal vector of the given opening. <sub>(was `APIAny_GetOpeningTransformationID`)</sub>
@@ -507,13 +507,13 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ➖ `ACAPI_ActivatePropertyObjectHandler` – Activates or deactivates an add-on's property handler. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ✅ `ACAPI_CallCommand` – Performs an operation without opening an undoable session.
-- ✅ `ACAPI_CallUndoableCommand` – Performs an undoable operation. — [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement")
+- ✅ `ACAPI_CallUndoableCommand` – Performs an undoable operation.
 - ✅ `ACAPI_DisposeAddParHdl` – Frees the memory occupied by a handle to an array of @ref API_AddParType.
 - ✅ `ACAPI_DisposeAttrDefsHdls` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeAttrDefsHdlsExt` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeBeamRelationHdls` – Frees the memory occupied by all allocated beam relation handles.
 - ✅ `ACAPI_DisposeBeamSegmentRelationHdls` – Frees the memory occupied by all the allocated beam segment relation handles.
-- ✅ `ACAPI_DisposeElemMemoHdls` – Frees the memory occupied by all of the allocated memo handles. — [#4669](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4669 "GetDetailsOfElements: a column's anchorPosition, as CreateColumns takes it"), [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"), [#4646](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4646 "GetUnusedAttributes reads each element once for all types"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
+- ✅ `ACAPI_DisposeElemMemoHdls` – Frees the memory occupied by all of the allocated memo handles. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_DisposeParagraphsHdl` – Frees the memory occupied by a handle to an array of @ref API_ParagraphType.
 - ✅ `ACAPI_DisposeRoomRelationHdls` – Frees the memory occupied by all allocated room relation handles.
 - ✅ `ACAPI_DisposeWallRelationHdls` – Frees the memory occupied by all allocated wall relation handles.
@@ -582,12 +582,12 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 ## Database
 
 - ➖ `ACAPI_Database_BuildWindowValidator` – Registers a new window validator for the given guid. <sub>(was `APIDb_BuildWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
-- ✅ `ACAPI_Database_ChangeCurrentDatabase` – Changes the current (active) database. <sub>(was `APIDb_ChangeCurrentDatabaseID`)</sub> — [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_Database_ChangeCurrentDatabase` – Changes the current (active) database. <sub>(was `APIDb_ChangeCurrentDatabaseID`)</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ➖ `ACAPI_Database_CheckWindowValidator` – Cheks the already added list of elements and checksums form the validator (identified by the guid) against the lists from the parameter if there was any changes. <sub>(was `APIDb_CheckWindowValidatorID`)</sub> *(validators of the add-on's own windows (add-on infrastructure))*
 - ✅ `ACAPI_Database_DeleteDatabase` – Deletes an independent detail, worksheet, layout, or master layout database. <sub>(was `APIDb_DeleteDatabaseID`)</sub>
 - ➖ `ACAPI_Database_DoClip` – Clips the elements created during a clipping session. <sub>(was `APIDb_DoClipID`)</sub> *(clipping session for the add-on's own drawing primitive calls, no effect a JSON caller can see)*
 - ✅ `ACAPI_Database_GetContainingDatabase` – Obtains the unique ID of database contains the given element. <sub>(was `APIDb_GetContainingDatabaseID`)</sub>
-- ✅ `ACAPI_Database_GetCurrentDatabase` – Returns the identifier of the current (active) database. <sub>(was `APIDb_GetCurrentDatabaseID`)</sub> — [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI_Database_GetCurrentDatabase` – Returns the identifier of the current (active) database. <sub>(was `APIDb_GetCurrentDatabaseID`)</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ➖ `ACAPI_Database_GetDBUnIdFromGuid` – Returns the old database identifiers from the database GUID. <sub>(was `APIDb_GetDBUnIdFromGuidID`)</sub> *(converts to the old userId/databaseId pair, which no JSON command or official command takes)*
 - ⛔ `ACAPI_Database_GetDatabasesForType` <sub>AC27–30</sub> – Helper function to collect all Archicad databases of the given type. *(returns what the per-type ACAPI_Database_Get*Databases calls of GetDatabases already return)*
 - ⛔ `ACAPI_Database_GetDatabasesForTypes` <sub>AC27–30</sub> – Helper function to collect all Archicad databases of the given types. *(returns what the per-type calls of GetDatabases already return, without each database's type, which the response needs)*
@@ -1378,7 +1378,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 ## C++ MEPAPI
 
-- ✅ `ACAPI::MEP::Accessory::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Accessory::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Accessory::GetDomain` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Accessory::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Accessory::Modify` <sub>AC27–30</sub>
@@ -1400,7 +1400,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::Bend::Modify` <sub>AC27</sub>
 - ➖ `ACAPI::MEP::BendUIManager::ApplyBendDefaultToToolUIData` <sub>AC28</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::BendUIManager::CreateBendDefaultFromToolUIData` <sub>AC28</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Branch::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Branch::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Branch::GetBranchAngle` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Branch::GetBranchLength` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Branch::GetBranchOffset` <sub>AC27–30</sub>
@@ -1414,12 +1414,12 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::Branch::PickUpDefault` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::BranchUIManager::ApplyBranchDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::BranchUIManager::CreateBranchDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::CableCarrierPort::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
-- ✅ `ACAPI::MEP::CableCarrierPortDefault::GetHeight` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::CableCarrierPort::Get` <sub>AC27–30</sub>
+- ✅ `ACAPI::MEP::CableCarrierPortDefault::GetHeight` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierPortDefault::Modifier::SetHeight` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierPortDefault::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetMaximumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::CableCarrierSegmentPreferenceTable::GetMinimumSegmentationLength` <sub>AC29–30</sub>
@@ -1485,7 +1485,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DistributionSystemsGraphTreeNode::GetNextElements` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DistributionSystemsGraphTreeNode::GetPreviousElement` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetBranchAxisAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetBranchAxisDiameter` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::GetBranchAxisDiameterByKey` <sub>AC29–30</sub>
@@ -1538,7 +1538,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctBranchPreferenceTable::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::GetDescriptionByReferenceId` <sub>AC28</sub>
@@ -1575,7 +1575,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modifier::SetWallThicknessByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctCircularSegmentPreferenceTable::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::GetDescriptionByKey` <sub>AC29–30</sub>
@@ -1610,7 +1610,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modifier::SetRadiusByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::DuctElbowPreferenceTable::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetMaximumSegmentationLength` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::GetMinimumSegmentationLength` <sub>AC29–30</sub>
@@ -1628,7 +1628,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modifier::SetValue` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctRectangularSegmentPreferenceTable::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Get` <sub>AC29–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Get` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetAngleByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::GetBeginDiameter` <sub>AC29–30</sub>
@@ -1657,16 +1657,16 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetEndDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::DuctTransitionPreferenceTable::Modify` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::Elbow::Get` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::Get`)</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Elbow::Get` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::Get`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetDomain` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetDomain`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetFactorRadius` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetFactorRadius`)</sub>
-- ✅ `ACAPI::MEP::Elbow::GetHeight` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetHeight`)</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Elbow::GetHeight` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetHeight`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetInsulationThickness` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetInsulationThickness`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetPreferenceTable` <sub>AC28–30</sub> <sub>(was `ACAPI::MEP::Bend::GetPreferenceTable`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetRadius` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetRadius`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetRoutingNodeId` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetRoutingNodeId`)</sub>
 - ✅ `ACAPI::MEP::Elbow::GetShape` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetShape`)</sub>
-- ✅ `ACAPI::MEP::Elbow::GetWidth` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetWidth`)</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Elbow::GetWidth` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::GetWidth`)</sub>
 - ✅ `ACAPI::MEP::Elbow::PickUpDefault` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::Bend::PickUpDefault`)</sub>
 - ✅ `ACAPI::MEP::ElbowDefault::GetFactorRadius` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::BendDefault::GetFactorRadius`)</sub>
 - ✅ `ACAPI::MEP::ElbowDefault::GetPreferenceTable` <sub>AC28–30</sub> <sub>(was `ACAPI::MEP::BendDefault::GetPreferenceTable`)</sub>
@@ -1675,7 +1675,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElbowDefault::Modify` <sub>AC27–30</sub> <sub>(was `ACAPI::MEP::BendDefault::Modify`)</sub>
 - ➖ `ACAPI::MEP::ElbowUIManager::ApplyElbowDefaultToToolUIData` <sub>AC29–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::ElbowUIManager::CreateElbowDefaultFromToolUIData` <sub>AC29–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::ElectricalCircuit::Get` <sub>AC30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::ElectricalCircuit::Get` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::GetChildDeviceIds` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::GetChildPanelIds` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::GetCircuitDescription` <sub>AC30</sub>
@@ -1704,7 +1704,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalCircuit::Modifier::SetVoltage` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::Modifier::SetWiringTypeName` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalCircuit::Modify` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalDevice::Get` <sub>AC30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::ElectricalDevice::Get` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDevice::GetApparentPower` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDevice::GetApparentPowerEnabled` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDevice::GetDemandLoad` <sub>AC30</sub>
@@ -1721,7 +1721,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalDeviceDefault::GetApparentPowerEnabled` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDeviceDefault::GetLoadClassificationName` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalDeviceDefault::Place` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalPanel::Get` <sub>AC30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::ElectricalPanel::Get` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanel::GetCircuitIdStyle` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanel::GetCircuitIds` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanel::GetCircuitNamePrefix` <sub>AC30</sub>
@@ -1749,7 +1749,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalPanelDefault::GetCircuitNamePrefix` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanelDefault::GetPanelName` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalPanelDefault::Place` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElectricalProjectSettings::Get` <sub>AC30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::ElectricalProjectSettings::Get` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::GetLoadClassificationDemandFactor` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::GetLoadClassificationNames` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::GetVoltage` <sub>AC30</sub>
@@ -1764,11 +1764,11 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::RemoveWiringType` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::SetVoltage` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modify` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#4668](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4668 "Angle dimensions: place the leader line of the text with leaderLine"), [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"), [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4113](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4113 "Read a story index written as 1.0 (floorInd, floorIndex, storyIndex) as a whole number"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::ElementBase::Exists` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::ElementBase::GetAnchorPoint` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::ElementBase::GetAnchorPoint` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetBaseRotation` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::ElementBase::GetDirectConnectedMEPElementIds` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::ElementBase::GetDirectConnectedMEPElementIds` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetObjectId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetObjectXSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetObjectYSize` <sub>AC30</sub>
@@ -1803,14 +1803,14 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElementDefault::Modify` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::ElementUIManager::ApplyElementDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::ElementUIManager::CreateElementDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Equipment::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Equipment::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Equipment::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Equipment::Modify` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Equipment::PickUpDefault` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::EquipmentDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::EquipmentUIManager::ApplyEquipmentDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::EquipmentUIManager::CreateEquipmentDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Fitting::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Fitting::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Fitting::GetDomain` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Fitting::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Fitting::Modify` <sub>AC27–30</sub>
@@ -1818,12 +1818,12 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::FittingDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::FittingUIManager::ApplyFittingDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::FittingUIManager::CreateFittingDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::FlexibleSegment::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::FlexibleSegment::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::GetControlPoints` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::GetDomain` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegment::GetHeight` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::FlexibleSegment::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::GetPolyline` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegment::GetWidth` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::FlexibleSegment::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetControlPoints` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetHeight` <sub>AC27–30</sub>
@@ -1831,9 +1831,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::FlexibleSegment::Modifier::SetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::Modify` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegment::PickUpDefault` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetHeight` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetShape` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetWidth` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::FlexibleSegmentDefault::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegmentDefault::Place` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::FlexibleSegmentDefault::PlacePolyline` <sub>AC28–30</sub>
 - ➖ `ACAPI::MEP::FlexibleSegmentUIManager::ApplyFlexibleSegmentDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
@@ -1886,7 +1886,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::IsTerminal` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::IsTransition` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::IsVentilation` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ModifiableElement::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::ModifiableElement::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetAnchorPoint` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetBaseRotation` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modifier::SetObjectId` <sub>AC27–30</sub>
@@ -1897,7 +1897,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ModifiableElementBase::Modify` <sub>AC27–30</sub>
 - ⛔ `ACAPI::MEP::PhysicalSystem::Create` <sub>AC29–30</sub> *(has no id getter for the new system; CreateMEPPhysicalSystems uses SystemGroup::Modifier::Add, which returns the new id directly)*
 - ✅ `ACAPI::MEP::PhysicalSystem::FindSystemIdsFromElementIds` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PhysicalSystem::Get` <sub>AC29–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PhysicalSystem::Get` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PhysicalSystem::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PhysicalSystem::GetRootElementId` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PhysicalSystem::GetSystemCategory` <sub>AC29–30</sub>
@@ -1907,7 +1907,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PhysicalSystem::Modifier::SetSystemCategory` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PhysicalSystem::Modify` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetBranchAxisAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetBranchAxisDiameter` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::GetBranchAxisDiameterByKey` <sub>AC29–30</sub>
@@ -1960,7 +1960,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeBranchPreferenceTable::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetAngle` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::GetDescriptionByKey` <sub>AC29–30</sub>
@@ -1995,7 +1995,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modifier::SetRadiusByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeElbowPreferenceTable::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Exists` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDescription` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDescriptionByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::GetDescriptionByReferenceId` <sub>AC28</sub>
@@ -2032,7 +2032,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modifier::SetWallThicknessByReferenceId` <sub>AC28</sub>
 - ✅ `ACAPI::MEP::PipeSegmentPreferenceTable::Modify` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Get` <sub>AC29–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Get` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetBeginDiameter` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetBeginDiameterByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::GetBeginReferenceId` <sub>AC29–30</sub>
@@ -2061,7 +2061,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetLengthByKey` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::PipeTransitionPreferenceTable::Modify` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::PipingPort::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PipingPort::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PipingPort::GetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PipingPort::GetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipingPort::GetNominalSize` <sub>AC30</sub>
@@ -2082,21 +2082,21 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PipingPortDefault::Modifier::SetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipingPortDefault::Modifier::SetWallThickness` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PipingPortDefault::Modify` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::Port::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Port::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::Exists` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetConnectedMEPElementId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetConnectedPortId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetConnectionStyle` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetDomain` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetElemId` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::PortBase::GetHeight` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PortBase::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetMEPElementId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetMEPSystem` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetName` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetOrientation` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetPosition` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::GetShape` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::PortBase::GetWidth` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PortBase::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::PortBase::IsConnectable` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PortBase::IsConnected` <sub>AC27</sub>
 - ✅ `ACAPI::MEP::PortBase::IsPhysicallyConnectable` <sub>AC28–30</sub>
@@ -2112,7 +2112,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::PortDefaultBase::GetMEPSystem` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::GetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::GetShape` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::PortDefaultBase::GetWidth` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::PortDefaultBase::GetWidth` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetConnectionStyle` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetMEPSystem` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::PortDefaultBase::Modifier::SetShape` <sub>AC28–30</sub>
@@ -2146,20 +2146,20 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub>
 - ➖ `ACAPI::MEP::RegisterCalculationCallback` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
-- ✅ `ACAPI::MEP::RigidSegment::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::RigidSegment::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetDomain` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RigidSegment::GetHeight` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::RigidSegment::GetHeight` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetInsulationThickness` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetLength` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::GetRoutingSegmentId` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RigidSegment::GetWidth` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::RigidSegment::GetWidth` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RigidSegment::PickUpDefault` <sub>AC27–30</sub>
-- ✅ `ACAPI::MEP::RigidSegmentDefault::GetHeight` <sub>AC27–28</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::RigidSegmentDefault::GetHeight` <sub>AC27–28</sub>
 - ✅ `ACAPI::MEP::RigidSegmentDefault::GetShape` <sub>AC27–28</sub>
-- ✅ `ACAPI::MEP::RigidSegmentDefault::GetWidth` <sub>AC27–28</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::RigidSegmentDefault::GetWidth` <sub>AC27–28</sub>
 - ➖ `ACAPI::MEP::RigidSegmentUIManager::ApplyRigidSegmentDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::RigidSegmentUIManager::CreateRigidSegmentDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::RoutingElement::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::RoutingElement::Get` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::RoutingElement::GetBranchPreferenceTableId` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetCutPlanePosition` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetDomain` <sub>AC27–30</sub>
@@ -2169,7 +2169,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingElement::GetMEPSystem` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetOffsetFromHomeStory` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetOnStoryVisibility` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::RoutingElement::GetPolyLine` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::RoutingElement::GetPolyLine` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetRoutingNodeDefaultParameters` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::RoutingElement::GetRoutingNodeIds` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingElement::GetRoutingSegmentDefaultParameters` <sub>AC27–30</sub>
@@ -2209,7 +2209,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingElementDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::RoutingElementUIManager::ApplyRoutingElementDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::RoutingElementUIManager::CreateRoutingElementDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::RoutingNode::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::RoutingNode::Get` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::RoutingNode::GetBendDefaultParameters` <sub>AC27–28</sub>
 - ✅ `ACAPI::MEP::RoutingNode::GetBendIds` <sub>AC27–28</sub>
 - ✅ `ACAPI::MEP::RoutingNode::GetDomain` <sub>AC27–30</sub>
@@ -2242,7 +2242,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::RoutingNodeDefault::Modify` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::RoutingNodeUIManager::ApplyRoutingNodeDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::RoutingNodeUIManager::CreateRoutingNodeDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::RoutingSegment::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
+- ✅ `ACAPI::MEP::RoutingSegment::Get` <sub>AC27–30</sub> — [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::RoutingSegment::GetAnchor` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetBeginNodeId` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::RoutingSegment::GetConnectionStyle` <sub>AC28–30</sub>
@@ -2306,7 +2306,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI::MEP::SystemBrowserCalculationCallbackInterface::CalculationsRequested` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
 - ➖ `ACAPI::MEP::SystemBrowserCalculationCallbackInterface::RegisterCalculatedColumns` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
 - ➖ `ACAPI::MEP::SystemBrowserCalculationCallbackInterface::SubmitCalculations` <sub>AC29–30</sub> *(interfaces an add-on implements or registers, not commands: classes the add-on writes so that Archicad can call it (calculations, model checks, keynotes, imports), not calls a script could make)*
-- ✅ `ACAPI::MEP::SystemGroup::Get` <sub>AC29–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::SystemGroup::Get` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
@@ -2314,7 +2314,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::TakeOff::Get` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::TakeOff::Get` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::TakeOff::GetDomain` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::TakeOff::GetLength` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::TakeOff::Modifier::Inject` <sub>AC28–30</sub>
@@ -2324,7 +2324,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::TakeOffDefault::Place` <sub>AC28–30</sub>
 - ➖ `ACAPI::MEP::TakeOffUIManager::ApplyTakeOffDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::TakeOffUIManager::CreateTakeOffDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Terminal::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Terminal::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Terminal::GetDomain` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Terminal::Modifier::Inject` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Terminal::Modify` <sub>AC27–30</sub>
@@ -2332,7 +2332,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::TerminalDefault::Place` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::TerminalUIManager::ApplyTerminalDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::TerminalUIManager::CreateTerminalDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::Transition::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::Transition::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Transition::GetAngle` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Transition::GetDomain` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::Transition::GetInsulationThickness` <sub>AC27–30</sub>
@@ -2356,7 +2356,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::TransitionDefault::Modify` <sub>AC27–30</sub>
 - ➖ `ACAPI::MEP::TransitionUIManager::ApplyTransitionDefaultToToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
 - ➖ `ACAPI::MEP::TransitionUIManager::CreateTransitionDefaultFromToolUIData` <sub>AC28–30</sub> *(tool settings dialog data (user interface): the data behind the panels of the tool settings dialogs, for add-ons that add a panel of their own)*
-- ✅ `ACAPI::MEP::VentilationPort::Get` <sub>AC27–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::VentilationPort::Get` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::VentilationPort::GetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::VentilationPort::GetFlowDirection` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPort::GetWallThickness` <sub>AC27–30</sub>
@@ -2366,7 +2366,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::VentilationPort::Modify` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetFlowDirection` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::VentilationPortDefault::GetHeight` <sub>AC28–30</sub> — [#4664](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4664 "Fix the checks that fail on a tester's screen, and keep take-offs in Archicad 28")
+- ✅ `ACAPI::MEP::VentilationPortDefault::GetHeight` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::GetWallThickness` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::Modifier::SetFlangeSize` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::VentilationPortDefault::Modifier::SetFlowDirection` <sub>AC28–30</sub>
@@ -2446,7 +2446,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::SetPolygon` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::Transform` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4667](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4667 "ChangeDrawingLink, SetDetailsOfElements: keep a Drawing's anchor and placement"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
+- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI::Element::Opening::GetConnectedOpenings` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetCutElements` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetExtrusionParameters` <sub>AC29–30</sub>
