@@ -21,6 +21,10 @@
     {
      "text": "CreateAngleDimensions and ModifyAngleDimensions place the leader line of an angle dimension's text with leaderLine.",
      "highlight": false
+    },
+    {
+     "text": "GetUnusedAttributes reads the project once instead of up to six times, so listing the unused attributes of a large project takes less time.",
+     "highlight": false
     }
    ],
    "count": 0

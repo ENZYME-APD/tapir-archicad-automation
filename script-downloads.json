@@ -42,7 +42,8 @@
    "2026-12-25": 14,
    "2026-12-26": 5,
    "2026-12-27": 8,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 4
   },
   "0843d9ccf67c3f8bce510a1c398db0e32d78668e/marketplace/zone-area-check/ZoneAreaCheck.py": {
    "2026-11-29": 0,
@@ -74,7 +75,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 8
   },
   "0eebb407541b109a52b11c0cacfdf74f3e1e161b/marketplace/room-heat-load/RoomHeatLoad.py": {
    "2026-11-17": 0,
@@ -118,7 +120,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "11e294293135c831ebc79716007f51a59062bc60/marketplace/flattened-pdf-publisher/FlattenedPdfPublisher.py": {
    "2026-11-29": 0,
@@ -150,7 +153,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 4
   },
   "11e294293135c831ebc79716007f51a59062bc60/marketplace/place-symbols-in-rooms/PlaceSymbolsInRooms.py": {
    "2026-11-29": 0,
@@ -182,7 +186,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 7
   },
   "11e294293135c831ebc79716007f51a59062bc60/marketplace/text-find-replace/TextFindReplace.py": {
    "2026-11-29": 0,
@@ -214,7 +219,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 5
   },
   "1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/cut-and-fill/CutAndFill.py": {
    "2026-11-29": 0,
@@ -246,7 +252,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 7
   },
   "1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/property-value-exporter/PropertyValueExporter.py": {
    "2026-11-29": 0,
@@ -278,7 +285,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 3
+   "2026-12-28": 3,
+   "2026-12-29": 8
   },
   "1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/property-value-importer/PropertyValueImporter.py": {
    "2026-11-29": 0,
@@ -310,7 +318,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 9
   },
   "1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/story-setup/StorySetup.py": {
    "2026-11-29": 0,
@@ -342,7 +351,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 4
   },
   "1489dac6719f4da64ea763fb6cfcdf7b99facfd7/marketplace/wall-clearance/WallClearance.py": {},
   "1645633b2127eb563489f70cca2e7bbe0f05183e/marketplace/structural-scheme-check/StructuralSchemeCheck.py": {
@@ -387,7 +397,8 @@
    "2026-12-25": 10,
    "2026-12-26": 6,
    "2026-12-27": 8,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "16c6b1324fd06588577c8f09db18325fe3e6626e/marketplace/pen-mapping/PenMapping.py": {
    "2026-11-27": 0,
@@ -421,7 +432,8 @@
    "2026-12-25": 0,
    "2026-12-26": 2,
    "2026-12-27": 8,
-   "2026-12-28": 4
+   "2026-12-28": 4,
+   "2026-12-29": 5
   },
   "1798104421e89e86889ff7968afa4efdd34d41ff/marketplace/visibility-graph-analysis/VisibilityGraphAnalysis.py": {
    "2026-11-17": 0,
@@ -465,7 +477,8 @@
    "2026-12-25": 6,
    "2026-12-26": 7,
    "2026-12-27": 3,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "1fad6a7397a8fd24da71805abb397d5ee0d973f8/marketplace/door-window-numbering-by-zone-and-position/DoorandWindowNumberingByZone.py": {
    "2026-11-20": 0,
@@ -506,7 +519,8 @@
    "2026-12-25": 8,
    "2026-12-26": 9,
    "2026-12-27": 4,
-   "2026-12-28": 3
+   "2026-12-28": 3,
+   "2026-12-29": 6
   },
   "20a48e3598c19035c30a52395eb0ba86154ad8a9/marketplace/department-adjacency-check/DepartmentAdjacencyCheck.py": {
    "2026-11-17": 0,
@@ -550,7 +564,8 @@
    "2026-12-25": 6,
    "2026-12-26": 5,
    "2026-12-27": 9,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "26a6bdabb6f84e4b3b34b5c9bd55b08a1a5514b8/marketplace/bulk-view-renamer/BulkViewRenamer.py": {},
   "2917ff739b9823ec96e257163e783a687b46708a/marketplace/zone-area-dashboard/ZoneAreaDashboard.py": {},
@@ -584,7 +599,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 7
+   "2026-12-28": 7,
+   "2026-12-29": 5
   },
   "2af40148556cb30a38ea3ead6dc8dd2e4f766659/marketplace/room-acoustics/RoomAcoustics.py": {
    "2026-11-29": 0,
@@ -616,7 +632,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 3
   },
   "2af40148556cb30a38ea3ead6dc8dd2e4f766659/marketplace/visibility-graph-analysis/VisibilityGraphAnalysis.py": {
    "2026-11-29": 0,
@@ -648,7 +665,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 2
   },
   "2af40148556cb30a38ea3ead6dc8dd2e4f766659/marketplace/wheelchair-turning-circle/WheelchairTurningCircle.py": {
    "2026-11-29": 0,
@@ -680,7 +698,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 14
+   "2026-12-28": 14,
+   "2026-12-29": 8
   },
   "30271967ee88cd8fb7356ed9ddbb3a22f7cb2c04/marketplace/zone-area-check/ZoneAreaCheck.py": {
    "2026-11-07": 0,
@@ -734,7 +753,8 @@
    "2026-12-25": 7,
    "2026-12-26": 5,
    "2026-12-27": 6,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "318c54fda35cc7ad620232e0da144799ddef5e75/marketplace/daylight-factor-heatmap/DaylightFactorHeatmap.py": {
    "2026-11-29": 0,
@@ -766,7 +786,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 4
   },
   "337a77d0734042595f523d63a9cea3d8dadcc9e1/marketplace/drawing-status-report/DrawingStatusReport.py": {},
   "380414ac74cad54084bc1c8d69f2737dc9d5828a/marketplace/property-value-importer/PropertyValueImporter.py": {
@@ -800,7 +821,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 8,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "3c846b4e07605bb213c3d867a7502a3f32b31ee1/marketplace/flattened-pdf-publisher/FlattenedPdfPublisher.py": {
    "2026-11-17": 0,
@@ -844,7 +866,8 @@
    "2026-12-25": 12,
    "2026-12-26": 6,
    "2026-12-27": 6,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "3d1a0ca729aa44653a153a228c1196d9e7df038c/marketplace/room-finishes-from-zones/RoomFinishesFromZones.py": {
    "2026-11-08": 0,
@@ -897,7 +920,8 @@
    "2026-12-25": 12,
    "2026-12-26": 5,
    "2026-12-27": 5,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 5
   },
   "3d1a0ca729aa44653a153a228c1196d9e7df038c/marketplace/zone-area-dashboard/ZoneAreaDashboard.py": {
    "2026-11-08": 0,
@@ -950,7 +974,8 @@
    "2026-12-25": 12,
    "2026-12-26": 4,
    "2026-12-27": 4,
-   "2026-12-28": 1
+   "2026-12-28": 1,
+   "2026-12-29": 2
   },
   "3d1a0ca729aa44653a153a228c1196d9e7df038c/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py": {},
   "3f8cfda5a23f204ca78bf0b447d606e4565fe31a/marketplace/tapir-note/TapirNote.py": {
@@ -1004,7 +1029,8 @@
    "2026-12-25": 5,
    "2026-12-26": 4,
    "2026-12-27": 2,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 4
   },
   "3fceacd6a3472a4ffc9bf3247993d23a42d651ec/marketplace/hatch-to-3d/HatchTo3D.py": {
    "2026-11-08": 0,
@@ -1057,7 +1083,8 @@
    "2026-12-25": 7,
    "2026-12-26": 9,
    "2026-12-27": 2,
-   "2026-12-28": 3
+   "2026-12-28": 3,
+   "2026-12-29": 13
   },
   "452480c15da49ddbe50d7500312eb7fa4cddc951/marketplace/curtain-wall-panel-numbering/CurtainWallPanelNumbering.py": {
    "2026-11-16": 0,
@@ -1102,7 +1129,8 @@
    "2026-12-25": 8,
    "2026-12-26": 4,
    "2026-12-27": 4,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "4d568876fcc30044b00f3bd5d4d180991e372a38/marketplace/relink-drawing-keep-placement/relink_drawing_keep_placement.py": {
    "2026-11-08": 0,
@@ -1155,7 +1183,8 @@
    "2026-12-25": 5,
    "2026-12-26": 5,
    "2026-12-27": 6,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 8
   },
   "52369e9fa632795040fb61e48e11bd46a425ccd6/marketplace/label-finder/label-finder.py": {
    "2026-11-07": 0,
@@ -1209,7 +1238,8 @@
    "2026-12-25": 5,
    "2026-12-26": 8,
    "2026-12-27": 4,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 3
   },
   "547f133576af09bfaecacd99964328cb0f2836b2/marketplace/escape-travel-distances/EscapeTravelDistances.py": {
    "2026-11-29": 0,
@@ -1241,7 +1271,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 7
+   "2026-12-28": 7,
+   "2026-12-29": 5
   },
   "565972c1f9d6bcf23832cd4f767c133023696b9f/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py": {},
   "5b5acb7810d5d3b2a2a34ba99165c2b68b16c707/marketplace/door-window-numbering-by-zone/DoorWindowNumberingByZone.py": {
@@ -1295,7 +1326,8 @@
    "2026-12-25": 12,
    "2026-12-26": 4,
    "2026-12-27": 1,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "5ef2366361e11ee7a0b14ab02fb083c4c8ea8b12/marketplace/building-material-property-audit/BuildingMaterialPropertyAudit.py": {
    "2026-11-29": 0,
@@ -1327,7 +1359,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 8
   },
   "6382fe46c0027c8eb8c5a33f75af546b51d4fe76/marketplace/wall-cladding-auto-place/WallCladdingAutoPlace.py": {
    "2026-11-17": 0,
@@ -1371,7 +1404,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "6c692b40d1a600d4ecab2b50de3e0788fc4b9a5c/marketplace/room-heat-load/RoomHeatLoad.py": {
    "2026-11-18": 0,
@@ -1447,7 +1481,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/building-material-property-audit/BuildingMaterialPropertyAudit.py": {
    "2026-11-08": 0,
@@ -1500,7 +1535,8 @@
    "2026-12-25": 7,
    "2026-12-26": 4,
    "2026-12-27": 4,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/bulk-view-renamer/BulkViewRenamer.py": {},
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/classification-overview/ClassificationOverview.py": {
@@ -1554,7 +1590,8 @@
    "2026-12-25": 7,
    "2026-12-26": 4,
    "2026-12-27": 2,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/copy-settings-to-selection/CopySettingsToSelection.py": {
    "2026-11-08": 0,
@@ -1607,7 +1644,8 @@
    "2026-12-25": 11,
    "2026-12-26": 4,
    "2026-12-27": 4,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/distribution-board-schedule/DistributionBoardSchedule.py": {
    "2026-11-08": 0,
@@ -1660,7 +1698,8 @@
    "2026-12-25": 5,
    "2026-12-26": 4,
    "2026-12-27": 1,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/door-window-numbering-by-zone/DoorWindowNumberingByZone.py": {
    "2026-11-23": 0,
@@ -1698,7 +1737,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/drawing-status-report/DrawingStatusReport.py": {},
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/electrical-plumbing-check/ElectricalPlumbingCheck.py": {
@@ -1753,7 +1793,8 @@
    "2026-12-25": 8,
    "2026-12-26": 5,
    "2026-12-27": 2,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/material-take-off/MaterialTakeOff.py": {
    "2026-11-08": 0,
@@ -1806,7 +1847,8 @@
    "2026-12-25": 5,
    "2026-12-26": 5,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/missing-library-parts/MissingLibraryParts.py": {
    "2026-11-08": 0,
@@ -1859,7 +1901,8 @@
    "2026-12-25": 7,
    "2026-12-26": 6,
    "2026-12-27": 7,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/object-counter/ObjectCounter.py": {
    "2026-11-08": 0,
@@ -1912,7 +1955,8 @@
    "2026-12-25": 7,
    "2026-12-26": 5,
    "2026-12-27": 4,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/place-symbols-in-rooms/PlaceSymbolsInRooms.py": {
    "2026-11-08": 0,
@@ -1965,7 +2009,8 @@
    "2026-12-25": 7,
    "2026-12-26": 5,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/property-value-exporter/PropertyValueExporter.py": {
    "2026-11-08": 0,
@@ -2018,7 +2063,8 @@
    "2026-12-25": 7,
    "2026-12-26": 5,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/property-value-importer/PropertyValueImporter.py": {
    "2026-11-08": 0,
@@ -2071,7 +2117,8 @@
    "2026-12-25": 5,
    "2026-12-26": 5,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/room-finishes-schedule/RoomFinishesSchedule.py": {
    "2026-11-08": 0,
@@ -2124,7 +2171,8 @@
    "2026-12-25": 8,
    "2026-12-26": 5,
    "2026-12-27": 4,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/run-lengths/RunLengths.py": {},
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/sheet-index-export/SheetIndexExport.py": {
@@ -2178,7 +2226,8 @@
    "2026-12-25": 5,
    "2026-12-26": 5,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/story-setup/StorySetup.py": {
    "2026-11-08": 0,
@@ -2231,7 +2280,8 @@
    "2026-12-25": 5,
    "2026-12-26": 5,
    "2026-12-27": 3,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/text-find-replace/TextFindReplace.py": {
    "2026-11-08": 0,
@@ -2284,7 +2334,8 @@
    "2026-12-25": 7,
    "2026-12-26": 5,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/wall-clearance/WallClearance.py": {
    "2026-11-08": 0,
@@ -2337,7 +2388,8 @@
    "2026-12-25": 5,
    "2026-12-26": 7,
    "2026-12-27": 3,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/zone-area-check/ZoneAreaCheck.py": {},
   "7fa4dfe1325f98f95bae8f5d9145bc65598870a3/marketplace/zone-area-dashboard/ZoneAreaDashboard.py": {},
@@ -2384,7 +2436,8 @@
    "2026-12-25": 7,
    "2026-12-26": 6,
    "2026-12-27": 10,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "83a6d7926534b39e91f5b1fdf912536c30310f57/marketplace/room-finishes-from-zones/RoomFinishesFromZones.py": {},
   "85f6ea0976c3f3c1582b972132fb4aeefcb51a13/marketplace/room-finishes-from-zones/RoomFinishesFromZones.py": {},
@@ -2418,7 +2471,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 9
+   "2026-12-28": 9,
+   "2026-12-29": 10
   },
   "88680c8c9efddacdb6defa4d3074b2ac3debb899/marketplace/template-alignment/TemplateAlignment.py": {
    "2026-11-18": 0,
@@ -2461,7 +2515,8 @@
    "2026-12-25": 10,
    "2026-12-26": 8,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "8a9293c185a44c6951b6d1a868697bd468ea55ba/marketplace/header-placement/header_placement.py": {
    "2026-11-20": 0,
@@ -2502,7 +2557,8 @@
    "2026-12-25": 11,
    "2026-12-26": 7,
    "2026-12-27": 7,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 7
   },
   "8d1784a0f46003c957a4b20460aa4b9a299e5d8e/marketplace/pen-standard/PenStandard.py": {
    "2026-11-18": 0,
@@ -2545,7 +2601,8 @@
    "2026-12-25": 10,
    "2026-12-26": 7,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "91d07197bd5f04de3f7096d05eeb0b38066818ef/marketplace/contour-mesh/contour_mesh.py": {
    "2026-11-08": 0,
@@ -2598,7 +2655,8 @@
    "2026-12-25": 3,
    "2026-12-26": 0,
    "2026-12-27": 4,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 3
   },
   "91ee9b104e55f87c1f5b6eafae86b8daf625e3f6/marketplace/symbol-numbering-by-circuit-and-zone/SymbolNumbering.py": {
    "2026-11-08": 0,
@@ -2651,7 +2709,8 @@
    "2026-12-25": 5,
    "2026-12-26": 5,
    "2026-12-27": 2,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "9546837a9858a21ac7e149833c2f90bfcf4f63ad/marketplace/evacuation-simulation/EvacuationSimulation.py": {
    "2026-11-17": 0,
@@ -2695,7 +2754,8 @@
    "2026-12-25": 7,
    "2026-12-26": 6,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "961e1e9491ff685fd6b524549cfae30429b827bb/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py": {},
   "9649cdd27b5e64dd88e7928b95f5beeb1cc7d116/marketplace/template-alignment/TemplateAlignment.py": {
@@ -2740,7 +2800,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "979628f3e8a1d68899be167aac4f828eb7164588/marketplace/symbol-legend/SymbolLegend.py": {
    "2026-11-08": 0,
@@ -2793,7 +2854,8 @@
    "2026-12-25": 7,
    "2026-12-26": 6,
    "2026-12-27": 8,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "994ac98a0cce5c8fe1a42a544d1ea8ec940638d1/marketplace/stories-to-stl/stories_to_stl.py": {
    "2026-11-28": 0,
@@ -2826,7 +2888,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 7,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 2
   },
   "a06d5d43c3c79b6c01ec28c3905e5e1482db9ef0/marketplace/zones-to-walls-and-slabs/ZonesToWallsAndSlabs.py": {
    "2026-11-08": 0,
@@ -2879,7 +2942,8 @@
    "2026-12-25": 7,
    "2026-12-26": 8,
    "2026-12-27": 3,
-   "2026-12-28": 1
+   "2026-12-28": 1,
+   "2026-12-29": 6
   },
   "a1fbc31879c808f418afd1f948ea0594ece82492/marketplace/wall-cladding-auto-place/WallCladdingAutoPlace.py": {
    "2026-11-16": 0,
@@ -2924,7 +2988,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "a23ac516a78675d27321841469b125a92e19c005/marketplace/railing-auto-fix/RailingAutoFix.py": {
    "2026-11-29": 0,
@@ -2956,7 +3021,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 7
+   "2026-12-28": 7,
+   "2026-12-29": 4
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/classification-overview/ClassificationOverview.py": {
    "2026-11-29": 0,
@@ -2988,7 +3054,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 4
+   "2026-12-28": 4,
+   "2026-12-29": 6
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/curtain-wall-panel-numbering/CurtainWallPanelNumbering.py": {
    "2026-11-29": 0,
@@ -3020,7 +3087,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 3
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/distribution-board-schedule/DistributionBoardSchedule.py": {
    "2026-11-29": 0,
@@ -3052,7 +3120,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 3
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/missing-library-parts/MissingLibraryParts.py": {
    "2026-11-29": 0,
@@ -3084,7 +3153,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 13
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/object-counter/ObjectCounter.py": {
    "2026-11-29": 0,
@@ -3116,7 +3186,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 4
+   "2026-12-28": 4,
+   "2026-12-29": 8
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/room-finishes-schedule/RoomFinishesSchedule.py": {
    "2026-11-29": 0,
@@ -3148,7 +3219,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 9
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/run-lengths/RunLengths.py": {
    "2026-11-29": 0,
@@ -3180,7 +3252,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 2
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/sheet-index-export/SheetIndexExport.py": {
    "2026-11-29": 0,
@@ -3212,7 +3285,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 6
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/symbol-legend/SymbolLegend.py": {
    "2026-11-29": 0,
@@ -3244,7 +3318,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 6
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/symbol-numbering-by-circuit-and-zone/SymbolNumbering.py": {
    "2026-11-29": 0,
@@ -3276,7 +3351,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 7
   },
   "a350278af0cc2d085c1f12538ce83617d5da4cb4/marketplace/wall-clearance/WallClearance.py": {
    "2026-11-29": 0,
@@ -3308,7 +3384,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 5
   },
   "a5090a28792c26cb090ba1c98fbd48c4a80d5135/marketplace/drawing-status-report/DrawingStatusReport.py": {},
   "aab98344c0db42fb703f62df0925452f93dc1021/marketplace/zone-area-check/ZoneAreaCheck.py": {},
@@ -3357,7 +3434,8 @@
    "2026-12-25": 8,
    "2026-12-26": 6,
    "2026-12-27": 1,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "aaeed38f8057b4b203a59d24d0aa02068add1dec/marketplace/door-window-numbering-by-zone/DoorWindowNumberingByZone.py": {
    "2026-11-29": 0,
@@ -3389,7 +3467,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 8
   },
   "aaeed38f8057b4b203a59d24d0aa02068add1dec/marketplace/drawing-status-report/DrawingStatusReport.py": {
    "2026-11-29": 0,
@@ -3421,7 +3500,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 7
+   "2026-12-28": 7,
+   "2026-12-29": 5
   },
   "aaeed38f8057b4b203a59d24d0aa02068add1dec/marketplace/missing-library-parts/MissingLibraryParts.py": {},
   "b1f6e476693a72638bc2a5b9cc1486999f74c10b/marketplace/room-finishes-from-zones/RoomFinishesFromZones.py": {},
@@ -3476,7 +3556,8 @@
    "2026-12-25": 9,
    "2026-12-26": 8,
    "2026-12-27": 5,
-   "2026-12-28": 3
+   "2026-12-28": 3,
+   "2026-12-29": 5
   },
   "b96f2a2538d7fba438df20d21b0a89f56aad56f0/marketplace/escape-travel-distances/EscapeTravelDistances.py": {
    "2026-11-28": 0,
@@ -3509,7 +3590,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 12,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "bbf05f58d632af07727c1a92ec2da957ceaf1c10/marketplace/reduce-polyline-points/reduce_polyline_points.py": {
    "2026-11-08": 0,
@@ -3562,7 +3644,8 @@
    "2026-12-25": 7,
    "2026-12-26": 8,
    "2026-12-27": 6,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 3
   },
   "bc63903ce14f842d7d88e33247b169f9e252e9d3/marketplace/run-lengths/RunLengths.py": {
    "2026-11-08": 0,
@@ -3615,7 +3698,8 @@
    "2026-12-25": 5,
    "2026-12-26": 5,
    "2026-12-27": 2,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "bf53a0a2c4e570a6c75a3061c53e2823915aa3e2/marketplace/hydraulic-balancing/HydraulicBalancing.py": {
    "2026-11-29": 0,
@@ -3647,7 +3731,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 6
+   "2026-12-28": 6,
+   "2026-12-29": 4
   },
   "c1f24f2db1f79d3b4292d601dc8be38a879274ee/marketplace/room-heat-load/RoomHeatLoad.py": {
    "2026-11-29": 0,
@@ -3679,9 +3764,41 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 4
   },
-  "c7a93ac8e8cbf26a8ba293527a81e3df62551776/marketplace/wall-cladding-auto-place/WallCladdingAutoPlace.py": {},
+  "c7a93ac8e8cbf26a8ba293527a81e3df62551776/marketplace/wall-cladding-auto-place/WallCladdingAutoPlace.py": {
+   "2026-11-30": 0,
+   "2026-12-01": 0,
+   "2026-12-02": 0,
+   "2026-12-03": 0,
+   "2026-12-04": 0,
+   "2026-12-05": 0,
+   "2026-12-06": 0,
+   "2026-12-07": 0,
+   "2026-12-08": 0,
+   "2026-12-09": 0,
+   "2026-12-10": 0,
+   "2026-12-11": 0,
+   "2026-12-12": 0,
+   "2026-12-13": 0,
+   "2026-12-14": 0,
+   "2026-12-15": 0,
+   "2026-12-16": 0,
+   "2026-12-17": 0,
+   "2026-12-18": 0,
+   "2026-12-19": 0,
+   "2026-12-20": 0,
+   "2026-12-21": 0,
+   "2026-12-22": 0,
+   "2026-12-23": 0,
+   "2026-12-24": 0,
+   "2026-12-25": 0,
+   "2026-12-26": 0,
+   "2026-12-27": 0,
+   "2026-12-28": 0,
+   "2026-12-29": 4
+  },
   "cbc0be887421d108f8ea67422a61b4ea1e321dcd/marketplace/pen-standard/PenStandard.py": {
    "2026-11-29": 0,
    "2026-11-30": 0,
@@ -3712,7 +3829,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 7
+   "2026-12-28": 7,
+   "2026-12-29": 5
   },
   "cc7fdba23b8322ba1e39395db1aa45a6f1eddfea/marketplace/drawing-status-report/DrawingStatusReport.py": {
    "2026-11-08": 0,
@@ -3765,7 +3883,8 @@
    "2026-12-25": 7,
    "2026-12-26": 5,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "d05b67c828df393eddf74f786d4693b78251c1bd/marketplace/template-alignment/TemplateAlignment.py": {
    "2026-11-16": 0,
@@ -3810,7 +3929,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "d0ee06e02588e2f9c8cd57d9de1762422d845afb/marketplace/copy-settings-to-selection/CopySettingsToSelection.py": {
    "2026-11-29": 0,
@@ -3842,7 +3962,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 11
+   "2026-12-28": 11,
+   "2026-12-29": 7
   },
   "d0ee06e02588e2f9c8cd57d9de1762422d845afb/marketplace/department-adjacency-check/DepartmentAdjacencyCheck.py": {
    "2026-11-29": 0,
@@ -3874,7 +3995,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 3
   },
   "d53fa8df42eea2b869682f995a351e097edf0647/marketplace/wheelchair-turning-circle/WheelchairTurningCircle.py": {
    "2026-11-16": 0,
@@ -3919,7 +4041,8 @@
    "2026-12-25": 6,
    "2026-12-26": 7,
    "2026-12-27": 8,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "d71d150dac6b0a48df9468d9d6d1532cb6defcee/marketplace/assign-home-story/AssignHomeStory.py": {
    "2026-11-08": 0,
@@ -3972,7 +4095,8 @@
    "2026-12-25": 12,
    "2026-12-26": 7,
    "2026-12-27": 3,
-   "2026-12-28": 5
+   "2026-12-28": 5,
+   "2026-12-29": 6
   },
   "d722869fd264b0f8ea8ada68a6dda281a27d6da8/marketplace/stories-to-stl/stories_to_stl.py": {
    "2026-11-08": 0,
@@ -4025,7 +4149,8 @@
    "2026-12-25": 3,
    "2026-12-26": 2,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "d7bd75045688121031d56c73110b64cfa157cfcc/marketplace/room-heat-load/RoomHeatLoad.py": {
    "2026-11-20": 0,
@@ -4066,7 +4191,8 @@
    "2026-12-25": 11,
    "2026-12-26": 6,
    "2026-12-27": 5,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "dff70e1115990a8dd658957730027c408795c158/marketplace/cut-and-fill/CutAndFill.py": {
    "2026-11-16": 0,
@@ -4111,7 +4237,8 @@
    "2026-12-25": 8,
    "2026-12-26": 5,
    "2026-12-27": 9,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "e36b03701da68cb327623cb80dae6a4d5d59e169/marketplace/pen-standard/PenStandard.py": {
    "2026-11-18": 0,
@@ -4154,7 +4281,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "e5afbe8c08b52f2c59907439aa80511cb6206d65/marketplace/wall-cladding-auto-place/WallCladdingAutoPlace.py": {
    "2026-11-17": 0,
@@ -4198,7 +4326,8 @@
    "2026-12-25": 9,
    "2026-12-26": 0,
    "2026-12-27": 6,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "e64fcdfaa3c130c459db25d0e4e8490d21c82d92/marketplace/bulk-view-renamer/BulkViewRenamer.py": {},
   "eeeb5f3671bee19f80c6d3cc15c50019d7ac6b84/marketplace/pdf-per-folder/PdfPerFolder.py": {
@@ -4238,7 +4367,8 @@
    "2026-12-25": 7,
    "2026-12-26": 9,
    "2026-12-27": 8,
-   "2026-12-28": 2
+   "2026-12-28": 2,
+   "2026-12-29": 4
   },
   "f2769e34849194bf054b353fe19098927d7a19dc/marketplace/bulk-view-renamer/BulkViewRenamer.py": {
    "2026-11-07": 0,
@@ -4292,7 +4422,8 @@
    "2026-12-25": 8,
    "2026-12-26": 4,
    "2026-12-27": 3,
-   "2026-12-28": 0
+   "2026-12-28": 0,
+   "2026-12-29": 0
   },
   "fc627b2abe7793184148d95f20a957fea7ddeb38/marketplace/bulk-view-renamer/BulkViewRenamer.py": {
    "2026-11-29": 0,
@@ -4324,7 +4455,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 5
   },
   "fc627b2abe7793184148d95f20a957fea7ddeb38/marketplace/structural-scheme-check/StructuralSchemeCheck.py": {
    "2026-11-29": 0,
@@ -4356,7 +4488,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 8
+   "2026-12-28": 8,
+   "2026-12-29": 2
   },
   "fe435722c57c8c951a917b5c62edf5e879c1b560/marketplace/electrical-plumbing-check/ElectricalPlumbingCheck.py": {
    "2026-11-29": 0,
@@ -4388,7 +4521,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 4
+   "2026-12-28": 4,
+   "2026-12-29": 4
   },
   "fe435722c57c8c951a917b5c62edf5e879c1b560/marketplace/material-take-off/MaterialTakeOff.py": {
    "2026-11-29": 0,
@@ -4420,7 +4554,8 @@
    "2026-12-25": 0,
    "2026-12-26": 0,
    "2026-12-27": 0,
-   "2026-12-28": 4
+   "2026-12-28": 4,
+   "2026-12-29": 7
   }
  },
  "version": 1

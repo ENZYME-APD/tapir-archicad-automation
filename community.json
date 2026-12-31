@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-30T10:40:53Z",
+ "generatedAt": "2026-12-31T10:48:26Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,21 +428,21 @@
   }
  ],
  "totals": {
-  "commits": 2047,
-  "discordMessages": 13640,
-  "discordMembers": 783,
+  "commits": 2067,
+  "discordMessages": 13644,
+  "discordMembers": 785,
   "discordMembersChange": {
-   "diff": 72,
+   "diff": 70,
    "days": 30
   },
-  "participants": 684
+  "participants": 687
  },
  "topContributors": [
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 486,
-   "reports": 225,
+   "commits": 487,
+   "reports": 226,
    "tests": 76,
    "since": "2026-10",
    "releases": 11,
@@ -509,9 +509,9 @@
     "addon",
     "website"
    ],
-   "assisted": 75,
+   "assisted": 76,
    "pulls": {
-    "count": 412,
+    "count": 420,
     "largest": [
      {
       "number": 4152,
@@ -533,8 +533,8 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 280,
-   "reports": 316,
+   "commits": 281,
+   "reports": 321,
    "tests": 0,
    "since": "2026-11",
    "releases": 8,
@@ -552,9 +552,9 @@
   {
    "name": "weltmaister",
    "login": "weltmaister",
-   "commits": 100,
+   "commits": 101,
    "reports": 62,
-   "tests": 380,
+   "tests": 388,
    "since": "2026-05",
    "releases": 17,
    "commands": {
@@ -576,9 +576,9 @@
     "addon",
     "tests"
    ],
-   "assisted": 98,
+   "assisted": 96,
    "pulls": {
-    "count": 25,
+    "count": 26,
     "largest": [
      {
       "number": 369,
@@ -700,6 +700,50 @@
    "maintainerSince": "2026-12"
   },
   {
+   "name": "SzamosiMate",
+   "login": "SzamosiMate",
+   "commits": 187,
+   "reports": 7,
+   "tests": 0,
+   "since": "2025-04",
+   "releases": 16,
+   "commands": {
+    "built": {
+     "count": 4,
+     "areas": [
+      "views, layouts and the Navigator",
+      "favorites",
+      "groups"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "website",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 85,
+    "largest": [
+     {
+      "number": 4453,
+      "title": "Name creation and placement records in command input schemas"
+     },
+     {
+      "number": 4454,
+      "title": "Name modification and recreation records and share writable renovation statuses"
+     },
+     {
+      "number": 1557,
+      "title": "Refine API schemas following Tapir 1.7.3"
+     }
+    ]
+   },
+   "role": "maintainer",
+   "maintainerSince": "2026-11"
+  },
+  {
    "name": "Ben Tristem",
    "login": "BenTristem",
    "commits": 144,
@@ -740,50 +784,6 @@
     ]
    },
    "role": "contributor"
-  },
-  {
-   "name": "SzamosiMate",
-   "login": "SzamosiMate",
-   "commits": 169,
-   "reports": 7,
-   "tests": 0,
-   "since": "2025-04",
-   "releases": 16,
-   "commands": {
-    "built": {
-     "count": 4,
-     "areas": [
-      "views, layouts and the Navigator",
-      "favorites",
-      "groups"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "tests",
-    "website",
-    "scripts"
-   ],
-   "pulls": {
-    "count": 77,
-    "largest": [
-     {
-      "number": 4453,
-      "title": "Name creation and placement records in command input schemas"
-     },
-     {
-      "number": 4454,
-      "title": "Name modification and recreation records and share writable renovation statuses"
-     },
-     {
-      "number": 1557,
-      "title": "Refine API schemas following Tapir 1.7.3"
-     }
-    ]
-   },
-   "role": "maintainer",
-   "maintainerSince": "2026-11"
   },
   {
    "name": "Cri5chan",
@@ -1118,19 +1118,19 @@
    ],
    "assisted": 100,
    "pulls": {
-    "count": 4,
+    "count": 5,
     "largest": [
      {
       "number": 4605,
       "title": "Add GetStairSymbolParametersOfDefaults and SetStairSymbolParametersOfDefaults"
      },
      {
-      "number": 4609,
-      "title": "Follow-ups to the reviews of #4604, #4605 and #4606"
+      "number": 4646,
+      "title": "GetUnusedAttributes reads each element once for all types"
      },
      {
-      "number": 4606,
-      "title": "GetElementFields: read the fields of the element header"
+      "number": 4609,
+      "title": "Follow-ups to the reviews of #4604, #4605 and #4606"
      }
     ]
    },
@@ -1960,6 +1960,10 @@
   {
    "date": "2026-12-30",
    "members": 783
+  },
+  {
+   "date": "2026-12-31",
+   "members": 785
   }
  ]
 }
