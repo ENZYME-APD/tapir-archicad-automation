@@ -11272,6 +11272,15 @@ GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
     return os;
 }
 
+// The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
+GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note)
+{
+    return GS::ObjectState (
+        "begin", Create2DCoordinateObjectState (note.begC),
+        "middle", Create2DCoordinateObjectState (note.midC),
+        "end", Create2DCoordinateObjectState (note.endC));
+}
+
 static GS::Optional<GS::ObjectState> GetPenOfObjectState (const GS::ObjectState& os, const char* name, const GS::UniString& path, Int32 minimum, short& pen, bool& given)
 {
     Int32 value = 0;

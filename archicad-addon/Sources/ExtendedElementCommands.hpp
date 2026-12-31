@@ -621,8 +621,6 @@ void AddRadialDimensionDetails (GS::ObjectState& details, const API_Element& ele
 // The Rules and Standards of a stair (API_StairRulesData), with the keys of the StairRules
 // definition: GetDetailsOfElements and SolveStairBaseline return them (#2531, #2526).
 GS::ObjectState CreateStairRulesObjectState (const API_StairRulesData& rules);
-// The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
-GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note);
 
 // The headroom of a stair (API_StairHeadroomData), with the keys of the StairHeadroom definition:
 // GetDetailsOfElements returns it (#2857).

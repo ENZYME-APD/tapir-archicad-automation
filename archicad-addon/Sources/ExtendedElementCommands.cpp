@@ -2122,15 +2122,6 @@ struct WitnessPointText {
     GS::Optional<bool> anchorAtTextEnd;        // the leader line attached to the text's end (#4410)
 };
 
-// The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
-GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note)
-{
-    return GS::ObjectState (
-        "begin", Create2DCoordinateObjectState (note.begC),
-        "middle", Create2DCoordinateObjectState (note.midC),
-        "end", Create2DCoordinateObjectState (note.endC));
-}
-
 // Reads the content and customText of a witness point's text (an item of ModifyAssociativeDimensions'
 // witnessPointTexts or of CreateAssociativeDimensions' witnessPoints, #4225) into text. A customText
 // without content makes the witness point show the custom text. Returns the error of an invalid value.

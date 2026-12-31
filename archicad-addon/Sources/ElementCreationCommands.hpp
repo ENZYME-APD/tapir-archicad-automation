@@ -439,6 +439,8 @@ void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension
 // named in its error messages. GetDimensionNoteNotKept names (each with a leading space, prefixed
 // with path) the fields given in noteOS that got, the note read back, does not have as wanted.
 GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note);
+// The leader line of a dimension text (API note begC, midC, endC), as DimensionTextLeaderLine.
+GS::ObjectState CreateDimensionTextLeaderLineObjectState (const API_NoteType& note);
 GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS, const GS::UniString& path, API_NoteType& note, API_NoteType* noteMask);
 GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_NoteType& wanted, const API_NoteType& got, const GS::UniString& path);
 // Names (comma separated, prefixed with path) the fields of a dimension note that noteMask marks as
