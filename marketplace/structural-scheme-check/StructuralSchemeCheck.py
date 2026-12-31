@@ -44,12 +44,14 @@ import math
 import sys
 import time
 import tkinter as tk
+from functools import partial
 from pathlib import Path
 from tkinter import filedialog, ttk
 
 import numpy as np
 import shapely
 from scipy.spatial import Voronoi
+from shapely import affinity
 from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
@@ -87,6 +89,7 @@ SIDE_STEP = {"si": 0.05, "imp": 2 * 0.0254}
 FOOTING_STEP = {"si": 0.1, "imp": 3 * 0.0254}
 LOAD_BEARING_GUID = "c852bd7d-1198-2802-7e37-e4925b997b8b"  # Structural Function: Load-Bearing, the same in every language
 TRUE_TEXTS = {"true", "yes", "1", "x", "ja", "oui", "si", "sì", "да", "igen", "tak", "ano", "load-bearing", "loadbearing"}
+ARC_STEP = math.radians(2.0)  # curved edges are read as chords of this angle
 TEXT_MM = 2.0
 MARKER_MM = 4.0
 
@@ -220,11 +223,56 @@ def _xy(point: dict) -> tuple[float, float]:
     return float(point["x"]), float(point["y"])
 
 
-def read_ring(coordinates) -> list[tuple[float, float]]:
+def arc_centre(start, end, angle: float) -> tuple[float, float]:
+    """ The centre of an arc segment. Tapir's arc angle is positive when the arc lies on the right-hand side of the
+    straight line from start to end, so it runs counterclockwise round the centre. """
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    offset = 0.5 * math.cos(angle / 2.0) / math.sin(angle / 2.0)
+    return (start[0] + end[0]) / 2.0 - dy * offset, (start[1] + end[1]) / 2.0 + dx * offset
+
+
+def arc_points(start, centre, turn: float) -> list[tuple[float, float]]:
+    """ The points of an arc from start, turned round the centre by an angle, without its two ends. """
+    radius, first = math.dist(start, centre), math.atan2(start[1] - centre[1], start[0] - centre[0])
+    steps = math.ceil(abs(turn) / ARC_STEP)
+    return [(centre[0] + radius * math.cos(first + turn * k / steps), centre[1] + radius * math.sin(first + turn * k / steps))
+            for k in range(1, steps)]
+
+
+def read_ring(coordinates, arcs=None) -> list[tuple[float, float]]:
+    """ A closed outline without its repeated last point, its arcs replaced by short chords. """
     points = [_xy(p) for p in coordinates or []]
     if len(points) > 1 and math.dist(points[0], points[-1]) < EPSILON:
         points.pop()
-    return points
+    angles = {(int(a["begIndex"]) % len(points), int(a["endIndex"]) % len(points)): float(a["arcAngle"])
+              for a in arcs or []} if points else {}
+    result = []
+    for index, start in enumerate(points):
+        following = (index + 1) % len(points)
+        result.append(start)
+        angle = angles.get((index, following)) or 0.0
+        if abs(angle) > EPSILON:
+            result += arc_points(start, arc_centre(start, points[following], angle), angle)
+    return result
+
+
+def follow_wall_arc(ring, centre, first: float, sweep: float) -> list[tuple[float, float]]:
+    """ The outline of a curved wall with its curved sides, of which Archicad's cut fill gives only the ends: a side
+    whose ends are equally far from the centre runs along the wall, counterclockwise from first over sweep. """
+    before = math.pi - sweep / 2.0  # a mitred end lies a little before the start
+    result = []
+    for start, end in zip(ring, ring[1:] + ring[:1]):
+        result.append(start)
+        if abs(math.dist(start, centre) - math.dist(end, centre)) < 0.0001:
+            a, b = ((math.atan2(p[1] - centre[1], p[0] - centre[0]) - first + before) % (2.0 * math.pi) for p in (start, end))
+            result += arc_points(start, centre, b - a)
+    return result
+
+
+def polygon_with_holes(details: dict):
+    """ The outline of a slab or zone, with its holes and curved edges. """
+    return make_polygon(read_ring(details.get("polygonOutline"), details.get("polygonArcs")),
+                        [read_ring(h.get("polygonOutline"), h.get("polygonArcs")) for h in details.get("holes") or []])
 
 
 def polygons_of(geometry) -> list[Polygon]:
@@ -253,8 +301,8 @@ def make_polygon(outline, holes=()):
     return parts[0] if len(parts) == 1 else unary_union(parts)
 
 
-def element_polygons(detail: dict):
-    parts = [make_polygon(read_ring(item.get("coordinates"))) for item in detail.get("floorPlanPolygons") or []]
+def element_polygons(detail: dict, curve=lambda ring: ring):
+    parts = [make_polygon(curve(read_ring(item.get("coordinates")))) for item in detail.get("floorPlanPolygons") or []]
     parts = [p for p in parts if p is not None]
     return unary_union(parts) if parts else None
 
@@ -318,14 +366,18 @@ def wall_axis(body) -> tuple[tuple[float, float], tuple[float, float], float]:
     return start, end, a
 
 
+def section_stiffness(e_modulus: float, height: float, inertia: float, area: float) -> float:
+    """ The lateral stiffness (kN/m) of a wall fixed at its foot and free at its top:
+    1 / (h³ / (3 E I) + 1.2 h / (G A)). E in kN/m². """
+    shear_modulus = e_modulus / (2.0 * (1.0 + POISSON))
+    return 1.0 / (height ** 3 / (3.0 * e_modulus * inertia) + SHEAR_FACTOR * height / (shear_modulus * area))
+
+
 def cantilever_stiffness(e_modulus: float, height: float, length: float, thickness: float) -> float:
-    """ The lateral stiffness (kN/m) of a wall of the length in the direction of the push, fixed at its foot and
-    free at its top: 1 / (h³ / (3 E I) + 1.2 h / (G A)). E in kN/m². """
+    """ The lateral stiffness of a straight wall of the length in the direction of the push. """
     if height <= EPSILON or length <= EPSILON or thickness <= EPSILON:
         return 0.0
-    inertia = thickness * length ** 3 / 12.0
-    shear_modulus = e_modulus / (2.0 * (1.0 + POISSON))
-    return 1.0 / (height ** 3 / (3.0 * e_modulus * inertia) + SHEAR_FACTOR * height / (shear_modulus * thickness * length))
+    return section_stiffness(e_modulus, height, thickness * length ** 3 / 12.0, thickness * length)
 
 
 def fixed_column_stiffness(e_modulus: float, height: float, inertia: float) -> float:
@@ -802,10 +854,21 @@ class StructuralSchemeCheck:
         for element, load_bearing in zip(walls, bearing):
             d = element.get("details") or {}
             floor = int(element.get("floorIndex", 0))
-            body = element_polygons(element)
-            if body is None and "begCoordinate" in d and "endCoordinate" in d:
+            line, curve, angle = None, lambda ring: ring, float(d.get("arcAngle") or 0.0)
+            if "begCoordinate" in d and "endCoordinate" in d:
+                ends = [_xy(d["begCoordinate"]), _xy(d["endCoordinate"])]
+                line = LineString(ends)
+                if abs(angle) > EPSILON and line.length > EPSILON:
+                    centre = arc_centre(*ends, angle)
+                    line = LineString([ends[0], *arc_points(ends[0], centre, angle), ends[1]])
+                    x, y = ends[0] if angle > 0 else ends[1]
+                    curve = partial(follow_wall_arc, centre=centre, first=math.atan2(y - centre[1], x - centre[0]),
+                                    sweep=abs(angle))
+                else:
+                    angle = 0.0
+            body = element_polygons(element, curve)
+            if body is None and line is not None:
                 thickness = max(float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)) or 0.2
-                line = LineString([_xy(d["begCoordinate"]), _xy(d["endCoordinate"])])
                 body = line.buffer(thickness / 2.0, cap_style="flat") if line.length > EPSILON else None
             if body is None or body.area <= EPSILON:
                 continue
@@ -814,29 +877,37 @@ class StructuralSchemeCheck:
             density, material, used = materials.of_element(d, default_density)
             defaults_used += used
             start, end, thickness = wall_axis(body)
+            axis = LineString([start, end])
+            if line is not None and angle:
+                # the arc in the middle of a curved wall: its reference line may be at a face
+                radii = shapely.distance(Point(centre), shapely.points(shapely.get_coordinates(body)))
+                scale = (radii.min() + radii.max()) / 2.0 / math.dist(line.coords[0], centre)
+                axis = affinity.scale(line, scale, scale, origin=centre)
+                start, end = axis.coords[0], axis.coords[-1]
             model["walls"].append({
                 "guid": element["elementId"]["guid"], "id": str(element.get("id") or ""), "floor": floor,
-                "body": body, "start": start, "end": end, "thickness": thickness, "bottom": bottom,
+                "body": body, "start": start, "end": end, "axis": axis, "curved": bool(line is not None and angle),
+                "thickness": thickness, "bottom": bottom,
                 "top": bottom + height, "height": height, "density": density, "material": material,
                 "bearing": load_bearing})
         for element in slabs:
             d = element.get("details") or {}
-            polygon = make_polygon(read_ring(d.get("polygonOutline")),
-                                   [read_ring(h.get("polygonOutline")) for h in d.get("holes") or []])
+            polygon = polygon_with_holes(d)
             if polygon is None:
                 continue
             floor = int(element.get("floorIndex", 0))
             thickness = float(d.get("thickness") or 0.0)
             density, _material, used = materials.of_element(d, default_density)
             defaults_used += used
+            # an older Add-On does not give the distance to the top: the reference plane is taken as the top
+            top = self._level(floor) + float(d.get("level") or 0.0) + float(d.get("offsetFromTop") or 0.0)
             model["slabs"].append({
                 "guid": element["elementId"]["guid"], "id": str(element.get("id") or ""), "floor": floor,
-                "polygon": polygon, "thickness": thickness, "reference": self._level(floor) + float(d.get("level") or 0.0),
+                "polygon": polygon, "thickness": thickness, "top": top,
                 "selfWeight": thickness * density * GRAVITY / 1000.0})
         for element in zones_raw:
             d = element.get("details") or {}
-            polygon = make_polygon(read_ring(d.get("polygonOutline")),
-                                   [read_ring(h.get("polygonOutline")) for h in d.get("holes") or []])
+            polygon = polygon_with_holes(d)
             if polygon is None:
                 continue
             category = categories.get(((d.get("categoryAttributeId") or {}).get("guid") or "").lower(), "")
@@ -857,10 +928,9 @@ class StructuralSchemeCheck:
     @staticmethod
     def _carries(bottom: float, top: float, slab: dict) -> bool:
         """ Whether an element from bottom to top carries the slab: it comes from below the slab's middle and
-        reaches it. The slab's reference plane may be at its top or its bottom, so its middle is taken at the
-        reference plane and it may reach a thickness either way. """
-        reference, thickness = slab["reference"], slab["thickness"]
-        return bottom <= reference - thickness / 2.0 + EPSILON and top >= reference - thickness - HEIGHT_TOLERANCE
+        reaches its underside. """
+        slab_top, thickness = slab["top"], slab["thickness"]
+        return bottom <= slab_top - thickness / 2.0 + EPSILON and top >= slab_top - thickness - HEIGHT_TOLERANCE - EPSILON
 
     def _live_pieces(self, cell, zones: list[dict], default: float) -> float:
         """ The live load (kN) on a region: the zones' loads on their parts, the default elsewhere. """
@@ -891,7 +961,7 @@ class StructuralSchemeCheck:
             for wall in model["walls"]:
                 if not wall["bearing"] or not self._carries(wall["bottom"], wall["top"], slab):
                     continue
-                axis = LineString([wall["start"], wall["end"]])
+                axis = wall["axis"]
                 if not axis.intersects(reach):
                     continue
                 count = max(2, int(math.ceil(axis.length / settings["wallSpacing"])) + 1)
@@ -1063,10 +1133,15 @@ class StructuralSchemeCheck:
                 e_modulus = (table_value(e_table, wall["material"]) or default_e) * 1000.0
                 length = math.dist(wall["start"], wall["end"])
                 angle = math.atan2(wall["end"][1] - wall["start"][1], wall["end"][0] - wall["start"][0])
-                along = cantilever_stiffness(e_modulus, wall["height"], length, wall["thickness"])
-                across = cantilever_stiffness(e_modulus, wall["height"], wall["thickness"], length)
-                kx, ky = rotated(along, across, angle)
                 c = wall["body"].centroid
+                if wall["curved"] and wall["height"] > EPSILON:
+                    # the whole curved section bends as one, along the line between its ends and across it
+                    section = area_moments(affinity.rotate(wall["body"], -angle, origin=c, use_radians=True), (c.x, c.y))
+                    along, across = (section_stiffness(e_modulus, wall["height"], inertia, section[0]) for inertia in section[3:])
+                else:
+                    along = cantilever_stiffness(e_modulus, wall["height"], length, wall["thickness"])
+                    across = cantilever_stiffness(e_modulus, wall["height"], wall["thickness"], length)
+                kx, ky = rotated(along, across, angle)
                 stiff.append((c.x - origin[0], c.y - origin[1], kx, ky))
             if settings["withColumns"]:
                 for column in columns:
@@ -1383,10 +1458,10 @@ class StructuralSchemeCheck:
             if layer_index is None:
                 self.window.set_status(f"The layer {name} cannot be found or created.", "error")
                 return
-            errors = []
+            kept = []
             for chunk in batched(old):
-                errors += item_errors(run_tapir("DeleteElements", {"elements": chunk}).get("executionResults", []))
-            for error in errors[:5]:
+                kept += item_errors(run_tapir("DeleteElements", {"elements": chunk}).get("executionResults", []))
+            for error in kept[:5]:
                 print(f"Not deleted: {error}")
             for item in hatches + polylines:
                 item["layerIndex"] = layer_index
@@ -1402,6 +1477,10 @@ class StructuralSchemeCheck:
             self.window.set_status(f"Drew {made:,} fill(s), {made_lines:,} polyline(s) and {made_texts:,} text(s); "
                                    f"{len(errors)} failed, the first: {errors[0]}. The floor plan must be the current "
                                    "window.", "warning")
+        elif kept:
+            self.window.set_status(f"Drew {made:,} fill(s), {made_lines:,} polyline(s) and {made_texts:,} text(s), but "
+                                   f"{len(kept)} item(s) of the earlier drawing could not be deleted, the first: {kept[0]}.",
+                                   "warning")
         else:
             self.window.set_status(f"Drew {made:,} fill(s), {made_lines:,} polyline(s) and {made_texts:,} text(s) on "
                                    f"the layer {name}.", "ok")

@@ -88,7 +88,9 @@ jobs:
       fail-fast: false
       matrix:
         params: ${{ fromJSON(needs.devkits.outputs.mac) }}
-    runs-on: ${{ matrix.params.acVersion < 26 && 'macos-15-intel' || 'macos-latest' }}
+    # Always Intel, which builds the same universal add-on: on 2026-12-28 the release's jobs
+    # for macos-latest (Apple silicon) waited 14 to 25 minutes for a runner, this one 2.
+    runs-on: macos-15-intel
     steps:
     - name: Checkout repo
       uses: actions/checkout@v6
@@ -379,9 +381,10 @@ jobs:
         token: ${{ secrets.GITHUB_TOKEN }}
 
   build_installer_mac:
-    runs-on: [ macos-latest ]
-    # The installer must run on Intel Macs too, like the add-ons, but
-    # macos-latest is an Apple silicon runner. PyInstaller builds a universal2
+    # Intel, like build_mac above.
+    runs-on: macos-15-intel
+    # The installer must run on Apple silicon and on Intel Macs, like the
+    # add-ons. PyInstaller builds a universal2
     # app only from a universal2 Python, so this installs the official
     # python.org universal2 package, pinned by version and SHA-256 (the
     # SHA-256 python.org lists for the file). Keep these values the same as

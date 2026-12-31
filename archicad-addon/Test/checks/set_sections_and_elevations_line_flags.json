@@ -108,6 +108,29 @@
       ]
     },
     {
+      "id": "segmented with a part hidden, and turned off, which Archicad does not keep: the whole item is refused",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {"elementsWithDetails": [{"elementId": {"guid": "${s1}"}, "details": {"continuous": false, "showLineAtBeginning": false, "showLineAtEnd": false, "isActive": false}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "refused"},
+        {"path": "executionResults[0].error.message", "contains": "isActive", "name": "names isActive"},
+        {"path": "executionResults[0].error.message", "contains": "put back as it was", "name": "put back"}
+      ]
+    },
+    {
+      "id": "the refused item left the line continuous, with all its parts",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s1}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].continuous", "eq": true, "name": "section: continuous"},
+        {"path": "detailsOfElements[0].showLineAtBeginning", "eq": true, "name": "section: showLineAtBeginning"},
+        {"path": "detailsOfElements[0].showLineAtMiddle", "eq": true, "name": "section: showLineAtMiddle"},
+        {"path": "detailsOfElements[0].showLineAtEnd", "eq": true, "name": "section: showLineAtEnd"}
+      ]
+    },
+    {
       "id": "segmented, with a part hidden in the same item",
       "command": "SetSectionsAndElevationsDetails",
       "creates": false,

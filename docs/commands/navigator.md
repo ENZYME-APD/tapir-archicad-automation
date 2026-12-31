@@ -8,7 +8,7 @@ The 92 commands of this group, one line each. Their parameters, results and exam
 
 - **PublishPublisherSet** (since 0.1.0): Performs a publish operation on the currently opened project.
 - **GetPublisherSets** (since 2.0.0): Returns the publisher sets of the project with their saved output: the local or LAN path, the Teamwork file server path, or the Internet host and directory name.
-- **UpdateDrawings** (since 1.1.4): Performs a drawing update on the given elements.
+- **UpdateDrawings** (since 1.1.4): Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true only when all were updated.
 - **GetDrawingContentBoxes** (since 1.7.3): Returns the full content box of the given Drawing elements, independent of their frames, as ACAPI_Drawing_GetFullDrawingContentBox reports it.
 - **GetDatabaseIdFromNavigatorItemId** (since 1.1.4): Gets the ID of the database associated with the supplied navigator item id
 - **GetDatabases** (since 1.7.3): Lists every database of the given types (sections, elevations, interior elevations, details, worksheets, 3D documents, layouts, master layouts) with its database ID, name and reference ID, without walking the navigator trees.
@@ -37,7 +37,7 @@ The 92 commands of this group, one line each. Their parameters, results and exam
 - **GetViewOptions** (since 1.8.0): Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies.
 - **SetViewOptions** (since 1.8.0): Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options.
 - **GetViewSettings** (since 1.1.4): Gets the view settings of navigator items, including a view's own (custom) layer states
-- **SetViewSettings** (since 1.1.4): Sets the view settings of navigator items
+- **SetViewSettings** (since 1.1.4): Sets the view settings of navigator items.
 - **GetActiveGraphicalOverrideCombination** (since 1.7.2): Gets the graphic override combination applied to the current window, with its id and name.
 - **SetActiveGraphicalOverrideCombination** (since 1.7.2): Applies a graphic override combination, given by id or by name, to the current window.
 - **GetRenovationFilters** (since 1.8.0): Gets the renovation filters of the project, and the one the current window uses (Document > Renovation > Renovation Filter).
@@ -92,20 +92,20 @@ The 92 commands of this group, one line each. Their parameters, results and exam
 - **CreateInteriorElevations** (since 1.5.8): Creates Interior Elevation elements on the floor plan.
 - **CreateElevations** (since 2.0.0): Creates Elevation elements on the floor plan.
 - **GetSectionsAndElevationsDetails** (since 2.0.0): Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.
-- **SetSectionsAndElevationsDetails** (since 2.0.0): Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item).
+- **SetSectionsAndElevationsDetails** (since 2.0.0): Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). showLineAtBeginning, showLineAtMiddle and showLineAtEnd can be changed only when the line is segmented: give continuous false before or in the same item, otherwise the item fails.
 - **SetInteriorElevationsDetails** (since 2.0.1): Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails.
 - **MoveNavigatorItem** (since 1.1.7): Moves a navigator item to a new parent in the navigator tree, or to a new position within its current parent.
 - **RenameNavigatorItem** (since 1.1.7): Renames a navigator item or changes its ID.
-- **DeleteNavigatorItems** (since 1.1.7): Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map.
+- **DeleteNavigatorItems** (since 1.1.7): Deletes navigator items from the navigator tree: views and folders of the View Map, layouts, master layouts and subsets of the Layout Book, and independent worksheets and details of the Project Map.
 - **GetNavigatorItemTree** (since 1.1.7): Returns the full navigator item tree for the specified map.
 - **GetSchedules** (since 2.0.0): Returns the Interactive Schedules of the Project Map: navigator item id, name, ID and the folders they are in.
 - **GetNavigatorParentItems** (since 1.7.3): Returns the parent of each given navigator item: the folder, subset or layout book item it is in.
 - **SetMasterLayoutContext** (since 1.8.0): Sets which layout's context the master layout of the current window is drawn in: its autotexts then show the values of the given layout.
 - **GetAddOnViewpointRoots** (since 1.8.0): Returns the roots of the add-on viewpoints: the Project Map items created through the Archicad API by an add-on, as Archicad lists them to Tapir.
-- **GetAddOnViewpointChildren** (since 1.8.0): Returns the direct children of an add-on viewpoint root or group.
 
 ## Part 5: [commands/navigator-5.md](https://archicad-api.com/commands/navigator-5.md) ([JSON](https://archicad-api.com/commands/navigator-5.json))
 
+- **GetAddOnViewpointChildren** (since 1.8.0): Returns the direct children of an add-on viewpoint root or group.
 - **GetAddOnViewpoints** (since 1.8.0): Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).
 - **CreateAddOnViewpoints** (since 1.8.0): Creates add-on viewpoint roots, groups and leaf nodes in the Project Map, with their ID, name, view settings flags (leaf nodes only) and attached data (base64 encoded).
 - **ChangeAddOnViewpoints** (since 1.8.0): Changes the ID, name, view settings flags or attached data (base64 encoded) of the given add-on viewpoint items; only the given fields are changed.

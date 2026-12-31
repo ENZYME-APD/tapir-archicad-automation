@@ -70,10 +70,7 @@ Group: Solid Element Operation Commands. Added in Tapir 1.8.0. Docs: https://arc
 
 Parameters:
 
-- `operations` (array of object, required): The solid operations to run, each on two morphs. The target and the operator morph are replaced by the resulting morph.
-  - `targetId` (ElementId, required): The target morph.
-  - `operatorId` (ElementId, required): The operator morph.
-  - `operation` (SolidOperationType, required)
+- `operations` (array of SolidOperationCreationData, required): The solid operations to run, each on two morphs. The target and the operator morph are replaced by the resulting morph.
 
 Returns:
 
@@ -339,6 +336,13 @@ object
 - `operatorId` (ElementId, required): The element performing the operation.
 - `operation` (SolidOperationType, required)
 - `linkFlags` (SolidLinkFlags)
+
+### SolidOperationCreationData
+
+object
+- `targetId` (ElementId, required): The target morph.
+- `operatorId` (ElementId, required): The operator morph.
+- `operation` (SolidOperationType, required)
 
 ### SolidOperationResult
 

@@ -33,6 +33,9 @@ from utilities.ui import ScriptWindow, make_tree, require_archicad
 SCRIPT_NAME = "Building Material Property Audit"
 NOT_AVAILABLE = "(not available)"
 EMPTY = "(empty)"
+UNDEFINED = "<Undefined>"  # what GetPropertyValuesOfAttributes gives for a property without a value
+# SetPropertyValuesOfAttributes reads measured values in these units, whatever the project's units
+MEASURE_UNITS = {"Length": "m", "Area": "m²", "Volume": "m³", "Angle": "degrees"}
 PREVIEW_LINES = 15
 
 
@@ -88,7 +91,8 @@ class BuildingMaterialPropertyAudit:
         setter = ttk.Frame(body, padding=(0, 8, 0, 0))
         setter.grid(row=3, column=0, sticky="ew")
         setter.columnconfigure(1, weight=1)
-        ttk.Label(setter, text="New value:").grid(row=0, column=0, sticky="w")
+        self.new_value_label = ttk.Label(setter, text="New value:")
+        self.new_value_label.grid(row=0, column=0, sticky="w")
         self.new_value = tk.StringVar()
         ttk.Entry(setter, textvariable=self.new_value).grid(row=0, column=1, sticky="ew", padx=(6, 0))
 
@@ -143,6 +147,8 @@ class BuildingMaterialPropertyAudit:
         if prop is None:
             self.window.set_status("Pick a property first.", "warning")
             return
+        unit = MEASURE_UNITS.get(prop.get("propertyMeasureType", ""))
+        self.new_value_label.configure(text=f"New value (in {unit}):" if unit else "New value:")
         unreadable = 0
         with self.window.busy("Reading the values..."):
             for chunk in batched(self.materials):
@@ -156,7 +162,8 @@ class BuildingMaterialPropertyAudit:
                         unreadable += 1
                     material["available"] = bool(item.get("isAvailable", False))
                     material["editable"] = bool(item.get("isEditable", False))
-                    material["value"] = item.get("propertyValue", {}).get("value", "") if material["available"] else None
+                    value = item.get("propertyValue", {}).get("value", "")
+                    material["value"] = ("" if value == UNDEFINED else value) if material["available"] else None
 
         self._fill_tree()
         available = [m for m in self.materials if m["available"]]
@@ -209,7 +216,9 @@ class BuildingMaterialPropertyAudit:
             lines.append(f"… and {len(targets) - PREVIEW_LINES} more")
         if skipped:
             lines.append(f"\n{skipped} chosen material(s) are skipped: the property is not available or not editable for them.")
-        question = f"Set {self._property_label(prop)} to \"{value}\" for {len(targets)} Building Material(s)?\n\n"
+        unit = MEASURE_UNITS.get(prop.get("propertyMeasureType", ""))
+        in_unit = f" (in {unit})" if unit else ""
+        question = f"Set {self._property_label(prop)} to \"{value}\"{in_unit} for {len(targets)} Building Material(s)?\n\n"
         if not self.window.ask_ok_cancel(SCRIPT_NAME, question + "\n".join(lines)):
             return
 

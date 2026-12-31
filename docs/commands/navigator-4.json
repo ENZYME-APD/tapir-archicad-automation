@@ -32,48 +32,7 @@
      "sectionsData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "startCoordinate": {
-         "$ref": "#/Coordinate2D",
-         "description": "The start point of a straight section line. Give it with endCoordinate, or give mainCoordinates instead."
-        },
-        "endCoordinate": {
-         "$ref": "#/Coordinate2D",
-         "description": "The end point of a straight section line. Give it with startCoordinate, or give mainCoordinates instead."
-        },
-        "mainCoordinates": {
-         "type": "array",
-         "description": "The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 2
-        },
-        "depth": {
-         "type": "number",
-         "description": "The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. A depth only applies with the horizontal range Limited, so a given depth makes the section's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no section is made. Without it the section keeps the horizontal range of the Section tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
-        },
-        "name": {
-         "type": "string",
-         "description": "The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no section is made."
-        },
-        "id": {
-         "type": "string",
-         "description": "The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults (or the next automatic ID), or none with a favoriteName, as a Section favorite carries no ID. A given ID that Archicad does not keep fails the item, and no section is made."
-        },
-        "favoriteName": {
-         "type": "string",
-         "description": "Optional name of a Section favorite to base the new section on, marker included. Its settings are applied first, then the explicitly given fields override them. The Section tool defaults are restored afterwards."
-        },
-        "floorIndex": {
-         "type": "integer"
-        },
-        "details": {
-         "$ref": "#/SectionElevationSettableDetails"
-        }
-       },
-       "additionalProperties": false
+       "$ref": "#/SectionCreationData"
       }
      }
     },
@@ -247,38 +206,7 @@
      "elevationsData": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "startCoordinate": {
-         "$ref": "#/Coordinate2D"
-        },
-        "endCoordinate": {
-         "$ref": "#/Coordinate2D"
-        },
-        "depth": {
-         "type": "number",
-         "description": "The distance of the depth line from the elevation line, on the left of its start to end direction. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
-        },
-        "name": {
-         "type": "string",
-         "description": "The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no elevation is made."
-        },
-        "id": {
-         "type": "string",
-         "description": "The reference ID shown in the elevation marker and in the Project Map. Without it the elevation takes the ID of the Elevation tool defaults. A given ID that Archicad does not keep fails the item, and no elevation is made."
-        },
-        "floorIndex": {
-         "type": "integer"
-        },
-        "details": {
-         "$ref": "#/SectionElevationSettableDetails"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "startCoordinate",
-        "endCoordinate"
-       ]
+       "$ref": "#/ElevationCreationData"
       }
      }
     },
@@ -357,7 +285,7 @@
    "name": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
+   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). showLineAtBeginning, showLineAtMiddle and showLineAtEnd can be changed only when the line is segmented: give continuous false before or in the same item, otherwise the item fails. The name and the reference ID are changed with ModifySections.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -527,16 +455,20 @@
    "name": "DeleteNavigatorItems",
    "group": "Navigator Commands",
    "version": "1.1.7",
-   "description": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map. Layout subsets, View Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed execution result. dryRun reports the result of the checks made before deleting (item not found, layout subset, View Map folder that is not empty) without deleting anything.",
+   "description": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts, master layouts and subsets of the Layout Book, and independent worksheets and details of the Project Map. A layout subset is deleted from Archicad 29 on, and only when it is empty, unless deleteSubsetContents is true: then all the layouts and subsets in it are deleted too. View Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed execution result. When the layout to delete is the one in the front window, the floor plan is opened first. dryRun reports the result of the checks made before deleting (item not found, layout subset that is not empty, View Map folder that is not empty) without deleting anything.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "navigatorItemIds": {
       "$ref": "#/NavigatorItemIds"
      },
-     "dryRun": {
+     "deleteSubsetContents": {
       "type": "boolean",
-      "description": "If true, nothing is deleted: each execution result says what the deletion would do for that item, from the checks made before deleting (corrupt id, item not found, layout subset, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved. Default is false."
+      "description": "If true, a Layout Book subset that is not empty is deleted together with all the layouts and subsets in it. If false, only an empty subset is deleted, and one that is not empty gives a failed result that says how many layouts and subsets it holds. Items of other types ignore it. Default is false."
+     },
+     "dryRun": {
+      "$ref": "#/DryRun",
+      "description": "The checks are the ones made before deleting (corrupt id, item not found, layout subset that is not empty while deleteSubsetContents is false, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved."
      }
     },
     "additionalProperties": false,
@@ -547,8 +479,12 @@
    "outputSchema": {
     "type": "object",
     "properties": {
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     },
      "executionResults": {
-      "$ref": "#/ExecutionResults"
+      "$ref": "#/DeletionExecutionResults",
+      "description": "One result for each input navigator item, in the order of the input. On a dry run an item that passes the checks made before deleting gets wouldDelete."
      }
     },
     "additionalProperties": false,
@@ -771,50 +707,6 @@
     "code": "\"\"\"Lists the roots of the add-on viewpoints (Project Map items made by add-ons) with GetAddOnViewpointRoots.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetAddOnViewpointRoots'))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpointRoots"
-  },
-  {
-   "name": "GetAddOnViewpointChildren",
-   "group": "Navigator Commands",
-   "version": "1.8.0",
-   "description": "Returns the direct children of an add-on viewpoint root or group. Available from Archicad 27.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "viewpointId": {
-      "$ref": "#/AddOnViewpointId",
-      "description": "The add-on viewpoint root or group to list the children of."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "viewpointId"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "viewpointIds": {
-      "type": "array",
-      "items": {
-       "$ref": "#/AddOnViewpointIdArrayItem"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "viewpointIds"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetAddOnViewpointChildrenComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Navigator/GetAddOnViewpointChildren.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpointChildren.py",
-    "description": "Lists the direct children of every add-on viewpoint root with GetAddOnViewpointChildren. Requires Archicad 27 or later.",
-    "code": "\"\"\"Lists the direct children of every add-on viewpoint root with GetAddOnViewpointChildren.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nroots = aclib.RunTapirCommand ('GetAddOnViewpointRoots')['viewpointIds']\nif not roots:\n    raise SystemExit ('No add-on viewpoint in the project.')\n\nfor root in roots:\n    aclib.PrintJson (aclib.RunTapirCommand ('GetAddOnViewpointChildren', {'viewpointId': root['viewpointId']}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpointChildren"
   }
  ],
  "schemaDefinitions": {
@@ -1049,6 +941,62 @@
    "description": "A list of execution results.",
    "items": {
     "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "WouldDeleteExecutionResult": {
+   "type": "object",
+   "description": "The result of a dry run for a target that passed every check: a real run would delete it.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "wouldDelete": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "wouldDelete"
+   ]
+  },
+  "DeletionExecutionResult": {
+   "type": "object",
+   "description": "The result of a deletion for one target. On a dry run a target that passed every check gets wouldDelete instead of being deleted.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/WouldDeleteExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "DeletionExecutionResults": {
+   "type": "array",
+   "description": "A list of deletion results.",
+   "items": {
+    "$ref": "#/DeletionExecutionResult"
    }
   },
   "NavigatorItemType": {
@@ -1293,6 +1241,50 @@
     "guid"
    ]
   },
+  "SectionCreationData": {
+   "type": "object",
+   "properties": {
+    "startCoordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "The start point of a straight section line. Give it with endCoordinate, or give mainCoordinates instead."
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D",
+     "description": "The end point of a straight section line. Give it with startCoordinate, or give mainCoordinates instead."
+    },
+    "mainCoordinates": {
+     "type": "array",
+     "description": "The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 2
+    },
+    "depth": {
+     "type": "number",
+     "description": "The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. A depth only applies with the horizontal range Limited, so a given depth makes the section's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no section is made. Without it the section keeps the horizontal range of the Section tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no section is made."
+    },
+    "id": {
+     "type": "string",
+     "description": "The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults (or the next automatic ID), or none with a favoriteName, as a Section favorite carries no ID. A given ID that Archicad does not keep fails the item, and no section is made."
+    },
+    "favoriteName": {
+     "type": "string",
+     "description": "Optional name of a Section favorite to base the new section on, marker included. Its settings are applied first, then the explicitly given fields override them. The Section tool defaults are restored afterwards."
+    },
+    "floorIndex": {
+     "type": "integer"
+    },
+    "details": {
+     "$ref": "#/SectionElevationSettableDetails"
+    }
+   },
+   "additionalProperties": false
+  },
   "InteriorElevationSegmentSettableDetails": {
    "type": "object",
    "description": "The changes to one segment of an Interior Elevation, for SetInteriorElevationsDetails. Only the fields given are changed.",
@@ -1462,15 +1454,15 @@
     },
     "showLineAtBeginning": {
      "type": "boolean",
-     "description": "Show line at the beginning point."
+     "description": "Show the beginning of the line. It counts only while the line is segmented (continuous false): a continuous line is shown as a whole."
     },
     "showLineAtMiddle": {
      "type": "boolean",
-     "description": "Show line at the middle point."
+     "description": "Show the line at its bends (a straight line has nothing to show there). As showLineAtBeginning, it counts only while the line is segmented."
     },
     "showLineAtEnd": {
      "type": "boolean",
-     "description": "Show line at the end point."
+     "description": "Show the end of the line. As showLineAtBeginning, it counts only while the line is segmented."
     },
     "lineLength": {
      "type": "number",
@@ -1518,7 +1510,7 @@
     },
     "continuous": {
      "type": "boolean",
-     "description": "Continuous line if true, otherwise segmented."
+     "description": "Continuous line if true, otherwise segmented: a segmented line shows only the parts turned on with showLineAtBeginning, showLineAtMiddle and showLineAtEnd."
     },
     "sunAzimuth": {
      "type": "number",
@@ -1590,13 +1582,8 @@
      "description": "Background pen index of the shadow fill in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back."
     },
     "distantAreaUncutSurfaceFillType": {
-     "type": "string",
-     "enum": [
-      "PenColor",
-      "MaterialColorShaded",
-      "MaterialColorNonShaded"
-     ],
-     "description": "Method for displaying fills of uncut surfaces in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back."
+     "$ref": "#/DistantAreaUncutSurfaceFillType",
+     "description": "Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's). The item fails and the element is put back."
     },
     "solidOperationsOnZones": {
      "type": "boolean",
@@ -1746,32 +1733,38 @@
    },
    "additionalProperties": false
   },
+  "SectionMarkerType": {
+   "type": "string",
+   "enum": [
+    "Source",
+    "Linked",
+    "Unlinked"
+   ],
+   "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+  },
+  "SectionMarkerReferringLevel": {
+   "type": "string",
+   "enum": [
+    "NotReferred",
+    "Viewpoint",
+    "View",
+    "Drawing"
+   ],
+   "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
+  },
   "SectionMarkerReference": {
    "type": "object",
    "description": "The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.",
    "properties": {
     "markerType": {
-     "type": "string",
-     "enum": [
-      "Source",
-      "Linked",
-      "Unlinked"
-     ],
-     "description": "Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing."
+     "$ref": "#/SectionMarkerType"
     },
     "referToDrawing": {
      "type": "boolean",
      "description": "The marker shows the reference of the drawing placed from the viewpoint (true) instead of the viewpoint's own (false). Meaningful for a source and a linked marker."
     },
     "referringLevel": {
-     "type": "string",
-     "enum": [
-      "NotReferred",
-      "Viewpoint",
-      "View",
-      "Drawing"
-     ],
-     "description": "What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused."
+     "$ref": "#/SectionMarkerReferringLevel"
     },
     "referredId": {
      "$ref": "#/ElementId",
@@ -1779,6 +1772,15 @@
     }
    },
    "additionalProperties": false
+  },
+  "DistantAreaUncutSurfaceFillType": {
+   "type": "string",
+   "enum": [
+    "PenColor",
+    "MaterialColorShaded",
+    "MaterialColorNonShaded"
+   ],
+   "description": "Method for displaying fills of uncut surfaces in the distant area."
   },
   "SectionElevationDetails": {
    "type": "object",
@@ -1868,15 +1870,15 @@
     },
     "showLineAtBeginning": {
      "type": "boolean",
-     "description": "Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+     "description": "Show line at the beginning point. It counts only while the line is segmented (continuous false)."
     },
     "showLineAtMiddle": {
      "type": "boolean",
-     "description": "Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+     "description": "Show line at the middle point. It counts only while the line is segmented (continuous false)."
     },
     "showLineAtEnd": {
      "type": "boolean",
-     "description": "Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+     "description": "Show line at the end point. It counts only while the line is segmented (continuous false)."
     },
     "lineLength": {
      "type": "number",
@@ -2129,13 +2131,8 @@
      "description": "Fill background pen index for shadow polygons in the distant area. A value of its own is refused (see distantAreaShadowFillId)."
     },
     "distantAreaUncutSurfaceFillType": {
-     "type": "string",
-     "enum": [
-      "PenColor",
-      "MaterialColorShaded",
-      "MaterialColorNonShaded"
-     ],
-     "description": "Method for displaying fills of uncut surfaces in the distant area. It reads back PenColor whatever is written (Archicad 27 and 30), so a write is refused (see distantAreaShadowFillId)."
+     "$ref": "#/DistantAreaUncutSurfaceFillType",
+     "description": "Reads back PenColor regardless of the value written in Archicad 27 and 30. A write is refused (see distantAreaShadowFillId)."
     },
     "markerReference": {
      "$ref": "#/SectionMarkerReference",
@@ -2198,6 +2195,40 @@
     {
      "$ref": "#/ErrorItem"
     }
+   ]
+  },
+  "ElevationCreationData": {
+   "type": "object",
+   "properties": {
+    "startCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "depth": {
+     "type": "number",
+     "description": "The distance of the depth line from the elevation line, on the left of its start to end direction. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
+    },
+    "name": {
+     "type": "string",
+     "description": "The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no elevation is made."
+    },
+    "id": {
+     "type": "string",
+     "description": "The reference ID shown in the elevation marker and in the Project Map. Without it the elevation takes the ID of the Elevation tool defaults. A given ID that Archicad does not keep fails the item, and no elevation is made."
+    },
+    "floorIndex": {
+     "type": "integer"
+    },
+    "details": {
+     "$ref": "#/SectionElevationSettableDetails"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "startCoordinate",
+    "endCoordinate"
    ]
   }
  }

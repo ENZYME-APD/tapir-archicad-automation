@@ -9,6 +9,12 @@
     "entry": "ElectricalPlumbingCheck.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Fixes sanitary objects reported as outside every zone although they stand in one: a WC or basin whose insertion point is on the zone's edge, as it is against the wall, and objects in rooms with curved walls (in a round room, all of them). With a worksheet, section or layout in front the check said that nothing was missing, because Archicad lists no project elements there; it now asks for the floor plan. Objects whose library part is missing were left out without a word; the script now says how many it could not check."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

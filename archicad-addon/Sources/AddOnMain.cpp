@@ -25,6 +25,7 @@
 #include "OnlineChecks.hpp"
 #include "ShareDialog.hpp"
 #include "SettingsDialog.hpp"
+#include "ToolbarReflow.hpp"
 #include "Config.hpp"
 #include "FileSystem.hpp"
 
@@ -385,7 +386,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<ExecuteAppCommandCommand> (
             applicationCommands, "3.0.0",
-            "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it."
+            "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or that opens a dialog (its menu text ends with an ellipsis, or it is Tool Settings, e.g. 'Wall Selection Settings', Check for inverted elements, New Master Layout or Project Preview & Architect Credits in BIMx), is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it."
         );
         err |= RegisterCommand<GetContainingDatabasesCommand> (
             applicationCommands, "1.7.3",
@@ -397,7 +398,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<RebuildCurrentDatabaseCommand> (
             applicationCommands, "1.8.0",
-            "Rebuilds the current database, the one the API works on (see ChangeWindow). Requires Archicad 27 or later."
+            "Rebuilds the current database, the one the API works on (see ChangeWindow)."
         );
         err |= RegisterCommand<DeleteGhostRecordsCommand> (
             applicationCommands, "1.8.0",
@@ -955,7 +956,7 @@ GSErrCode Initialize (void)
             "Gets the number of components of each type (bodies, polygons, polygon edges, edges, vertices, normal vectors, materials and lights) in the 3D model Archicad currently holds. Bodies, materials and lights are counted with ACAPI_ModelAccess_GetNum; the polygons, polygon edges, edges, vertices and normal vectors, which that function refuses to count, are summed over the bodies. A type that cannot be counted gets an error item. Available from Archicad 27."
         );
         err |= RegisterCommand<Get3DModelBodiesOfElementsCommand> (
-            elementCommands, "3.1.1",
+            elementCommands, "3.2.0",
             "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces. Given a list of elements, the output is aligned with it and an element with no body is reported as absent, with the reasons Archicad's element filters give (a hidden layer, the renovation filter, the partial structure display, the 3D window's element filter) or unknown; an element that does not exist gets an error item. An element behind another one still has its bodies. Also gives the number of bodies in the model and of those that belong to no element. Whether a body is cut by a cutaway or section plane cannot be read from the model."
         );
         err |= RegisterCommand<DeleteUserDataOfElementsCommand> (
@@ -980,15 +981,15 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetElementFieldDefinitionsCommand> (
             elementCommands, "2.0.1",
-            "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available."
+            "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The fields of the element header (head.modiStamp, head.renovationFilterGuid ...) are listed too. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available."
         );
         err |= RegisterCommand<GetElementFieldsCommand> (
             elementCommands, "2.0.1",
-            "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return."
+            "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return. The fields of the element header (head.modiStamp, head.renovationFilterGuid, head.lockId ...) are returned only when given by path, so that every field returned without a list can be written back."
         );
         err |= RegisterCommand<SetElementFieldsCommand> (
             elementCommands, "2.0.1",
-            "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment."
+            "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment. Of the element header only head.renovationFilterGuid (the setting Show on Renovation Filter) is written; Archicad keeps it for most element types, but not for stairs, railings, sections and elevations."
         );
         err |= RegisterCommand<GetFieldsOfElementDefaultsCommand> (
             elementCommands, "2.0.1",
@@ -996,7 +997,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetFieldsOfElementDefaultsCommand> (
             elementCommands, "2.0.1",
-            "Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them."
+            "Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them. Of the element header only head.renovationFilterGuid is accepted, and it is read back like the others."
         );
         err |= RegisterCommand<EditHierarchicalElementCommand> (
             elementCommands, "1.8.0",
@@ -1165,10 +1166,12 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetGDLParametersOfElementsCommand> (
             elementCommands, "1.5.7",
-            "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. "
+            "Sets the given GDL parameters of the given elements. An element Archicad does not let the user edit (its layer locked, the element locked, or not reserved by the user in Teamwork) gets a failed execution result naming that reason, whatever the parameter. On a Curtain Wall Frame, A, B, ac_frameWidth and ac_frameDepth mirror the frame's contour, which Archicad derives from the frame's settings, so they are rejected instead of reporting a change that does not take effect; a frame without a library part (an invisible Boundary frame, for example) has no GDL parameters. The parameters are read back after the change, and a written parameter Archicad did not keep (e.g. one it sets from the element's own settings, like AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed execution result naming it: each given value (a whole array too, but not A, B or a single array item) is compared with the value read back. With readBack true, the result of every changed element also lists each given parameter, A, B and single array items included, with the value requested, the value read back, the tolerance of a real value and its outcome (kept, changed or unverifiable), without changing which results succeed. With dryRun true no element is changed and no undo step is created: the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, the response has dryRun set to true, and each element that passes the checks made before changing it gets wouldChange, listing the parameters a real run would change (the given ones and the ones the Parameter Script changes with them) with their old and new values. "
             "The railing components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels ...) have no parameter session in the Archicad API: "
             "their parameters are written to the component itself, no Parameter Script runs (a dry run lists only the given parameters), array parameters are not supported, "
-            "and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it."
+            "and a value Archicad does not keep (one the railing's settings set) gives a failed execution result naming it. "
+            "The markers of Sections, Elevations and Interior Elevations are changed with the marker's own id: middleMarkerElementId (on the floor plan) and storyHandleMarkerElementId of GetSectionsAndElevationsDetails, "
+            "and commonMarkerGuid of an Interior Elevation in GetDetailsOfElements. A parameter Archicad sets from the owner's settings, like the marker and text size of an Interior Elevation, is not kept."
         );
         err |= RegisterCommand<GetMarkerParametersOfElementsCommand> (
             elementCommands, "1.7.1",
@@ -1190,6 +1193,14 @@ GSErrCode Initialize (void)
             elementCommands, "1.8.0",
             "Changes the library part of the given Object, Lamp, Window, Door, Skylight, Zone and symbol Label elements to another library part of the same type (Wall End parts for wall ends), given by name, index or guid, e.g. to replace missing library parts with ones from the loaded libraries. The elements themselves (guid, properties, classifications) are kept. Components of stairs and railings are not supported, even when they are reported as Objects. Optionally keeps the values of the GDL parameters with the same name and type, and the size (A and B)."
         );
+        err |= RegisterCommand<GetStairSymbolParametersOfDefaultsCommand> (
+            elementCommands, "3.2.0",
+            "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog. The Archicad API does not give the symbols of a placed Stair."
+        );
+        err |= RegisterCommand<SetStairSymbolParametersOfDefaultsCommand> (
+            elementCommands, "3.2.0",
+            "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs). Only the given parameters are changed. They are read back: when Archicad does not keep one, the symbol is put back as it was and the failed execution result names the parameter. Placed Stairs do not change."
+        );
         err |= RegisterCommand<GetZoneStampOfDefaultsCommand> (
             elementCommands, "2.0.2",
             "Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its library part index, name and main guid, and whether it is missing from the loaded libraries, together with the Zone Category of the defaults and that category's own zone stamp. A project from a template of an older Archicad can carry a default zone stamp that is not loaded; Archicad then refuses every CreateZones call, which SetZoneStampOfDefaults fixes."
@@ -1208,7 +1219,9 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetMarkerLibraryPartOfElementsCommand> (
             elementCommands, "2.0.0",
-            "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; Archicad adds none to a placed Skylight without a marker, which is an error (create it with markerLibraryPartName of CreateSkylights). An error is also returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file."
+            "Changes which library part the marker of the given Window, Door and Skylight elements uses, and the marker, story handle marker and common marker of Sections, Elevations, Interior Elevations (per segment), Details and Worksheets (marker and segmentIndex), given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the element's type, or of the subtype of the marker's present library part, is accepted. "
+            "The markers of Sections, Elevations, Interior Elevations, Details and Worksheets are read back: when they do not use the new library part, or the element's marker settings (marker size, pens, the common marker of an Interior Elevation) changed with them, the item fails and the element is put back as it was; a marker the element does not show is not added. "
+            "A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; Archicad adds none to a placed Skylight without a marker, which is an error (create it with markerLibraryPartName of CreateSkylights). An error is also returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file."
         );
         err |= RegisterCommand<RunParameterScriptOfElementsCommand> (
             elementCommands, "1.7.3",
@@ -1334,7 +1347,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateCurtainWallsCommand> (
             elementCommands, "1.7.2",
-            "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid."
+            "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern. The frame and panel classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells can assign them to the grid."
         );
         err |= RegisterCommand<CreateAssociativeDimensionsCommand> (
             elementCommands, "1.4.0",
@@ -1346,7 +1359,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateWallThicknessDimensionsCommand> (
             elementCommands, "1.4.0",
-            "Creates associative wall thickness dimensions for the given walls."
+            "Creates associative wall thickness dimensions for the given walls. On a composite wall a dimension measures its core skins by default, or with measure Total the whole wall."
         );
         err |= RegisterCommand<ModifyAssociativeDimensionsCommand> (
             elementCommands, "2.0.0",
@@ -1557,11 +1570,11 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<ModifyCurtainWallPanelsCommand> (
             elementCommands, "2.0.1",
-            "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type). ACAPI_Element_Change does not take a panel on its own, so the change is written through the memo of the owner curtain wall, and read back to check that Archicad applied it."
+            "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type). The change is read back to check that Archicad applied it."
         );
         err |= RegisterCommand<ModifyCurtainWallClassesCommand> (
             elementCommands, "2.2.0",
-            "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the panel type (Generic or LibraryPart) and the library part of a panel class, such as 'Curtain Wall Panel - Door' for a door panel. It also adds panel classes, each a copy of an existing class with a new name and these settings, so door and sliding door panels can be made without a favorite. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall."
+            "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the library part of a panel class, such as 'Curtain Wall Panel - Door' for a door panel, and its panel type (Archicad 30 keeps no Generic class, so that is refused: its plain panel is a library part too). It also adds panel classes, each a copy of an existing class with a new name and these settings, so door and sliding door panels can be made without a favorite. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall."
         );
         err |= RegisterCommand<ModifyStairsCommand> (
             elementCommands, "2.0.0",
@@ -1581,7 +1594,7 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<RecreateCurtainWallsCommand> (
             elementCommands, "2.0.1",
             "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; "
-            "or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept. "
+            "or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept, with its curved segments unless arcs is given. "
             "The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; "
             "it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. "
             "The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad. "
@@ -1703,11 +1716,11 @@ GSErrCode Initialize (void)
             "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does. So it works for every element type, including those the built-in Renovation Status property refuses (a morph answers read-only, a dimension is not supported there), and takes the status by its language-independent name, where SetCategoryValuesOfElements needs the guid of a category value. A door or window in an Existing wall has a status of its own; in a New or Demolished wall it has the status of its wall, which Archicad keeps, and the command reports that as a failed execution result instead of a silent success. An element that is not found gets a failed execution result too; a status that is not one of the three is refused by the schema. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks gets wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue)."
         );
         err |= RegisterCommand<CreateWallEndsCommand> (
-            elementCommands, "3.1.1",
+            elementCommands, "3.2.0",
             "Places wall ends at the beginning or the end of straight walls: with the settings of the Wall End tool, or with the library part and the GDL parameters given. A wall end is as high as its wall, whatever height the tool has, and is on the layer of its wall. Curved and polygonal walls, and an end that has a wall end already, are refused. Wall ends are Window elements: GetConnectedElements lists them for a wall, ChangeLibraryPartOfElements and SetGDLParametersOfElements change them."
         );
         err |= RegisterCommand<SetProfileValuesOfElementsCommand> (
-            elementCommands, "3.1.1",
+            elementCommands, "3.2.0",
             "Sets the values walls, beams and columns give their custom profile: the values of the profile modifiers, and the total, nominal or stretch zone width and height, for one Profile wall or one Profile segment of a beam or column per item. Only that element or segment changes, not the profile attribute or the other elements that use it. A modifier can be reset to the value of the profile. The height of a Profile wall is the height of its profile. Every value is read back: when Archicad does not keep one, such as a width the profile cannot be stretched to, the item is a failed execution result and the element gets its earlier values back. GetProfileValuesOfElements reads the values."
         );
         AddCommandGroup (elementCommands);
@@ -2154,7 +2167,7 @@ GSErrCode Initialize (void)
             "Imports a Classification Manager XML export, with the given policies for systems and items that already exist. Returns the systems and items it created and removed."
         );
         err |= RegisterCommand<MoveClassificationItemsCommand> (
-            classificationCommands, "3.1.1",
+            classificationCommands, "3.2.0",
             "Moves Classification Items within their Classification System: right before or after another item, or to the first or last place in a parent item or on the top level. The items below a moved item go with it. Items keep their guid, id, name and description, and the elements classified with them stay classified. Archicad has no call that moves an item, so the whole system is written again in the new order by an import; it is read back, and if anything but the order is different the whole call is taken back and nothing is moved."
         );
         err |= RegisterCommand<GetClassificationItemVisibilityCommand> (
@@ -2380,19 +2393,19 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetGraphicOverrideRulesByNameCommand> (
             attributeCommands, "1.7.3",
-            "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. Available from Archicad 27."
+            "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. On Archicad 25 and 26 the rule group is ignored (those versions have none) and includeCriterion has no effect."
         );
         err |= RegisterCommand<CreateGraphicOverrideRulesCommand> (
             attributeCommands, "1.7.2",
-            "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. Available from Archicad 27."
+            "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. On Archicad 25 and 26 the rule group is ignored (those versions have none) and the criterion is given as criterion XML only."
         );
         err |= RegisterCommand<ModifyGraphicOverrideRulesCommand> (
             attributeCommands, "1.7.2",
-            "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. Available from Archicad 27."
+            "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. On Archicad 25 and 26 the criterion is given as criterion XML only."
         );
         err |= RegisterCommand<DeleteGraphicOverrideRulesCommand> (
             attributeCommands, "1.7.2",
-            "Deletes graphic override rules. They are also removed from the combinations that contain them. Available from Archicad 27."
+            "Deletes graphic override rules. They are also removed from the combinations that contain them."
         );
         err |= RegisterCommand<GetGraphicOverrideCombinationsCommand> (
             attributeCommands, "1.7.2",
@@ -2400,15 +2413,15 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateGraphicOverrideCombinationsCommand> (
             attributeCommands, "1.7.2",
-            "Creates graphic override combinations from existing rules. Available from Archicad 27."
+            "Creates graphic override combinations from existing rules."
         );
         err |= RegisterCommand<ModifyGraphicOverrideCombinationsCommand> (
             attributeCommands, "1.8.0",
-            "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from Archicad 27."
+            "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept."
         );
         err |= RegisterCommand<DeleteGraphicOverrideCombinationsCommand> (
             attributeCommands, "1.7.2",
-            "Deletes graphic override combinations. Their rules are kept. Available from Archicad 27."
+            "Deletes graphic override combinations. Their rules are kept."
         );
         err |= RegisterCommand<CreateGraphicOverrideRuleGroupsCommand> (
             attributeCommands, "1.8.0",
@@ -2691,7 +2704,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CopyLibraryPartsCommand> (
             libraryCommands, "2.0.0",
-            "Copies loaded library parts, given by name or by an element placed from them, under a new file name into a folder, by default the embedded library. The copy gets a new unique ID unless the main GUID is kept. An existing file is never overwritten. The libraries are reloaded once afterwards, so the copies can be found by name. Available from Archicad 28."
+            "Copies loaded library parts, given by name or by an element placed from them, under a new file name into a folder, by default the embedded library. The copy gets a new unique ID unless the main GUID is kept. An existing file is never overwritten. When a copy went into a loaded library, the libraries are reloaded once afterwards, so the copies can be found by name; copies to other folders leave the project as it was. Available from Archicad 28."
         );
         err |= RegisterCommand<GetLibraryPartIdentitiesCommand> (
             libraryCommands, "2.0.0",
@@ -2817,7 +2830,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<UpdateDrawingsCommand> (
             navigatorCommands, "1.1.4",
-            "Performs a drawing update on the given elements."
+            "Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true only when all were updated. Available from Archicad 27."
         );
         err |= RegisterCommand<GetDrawingContentBoxesCommand> (
             navigatorCommands, "1.7.3",
@@ -2949,7 +2962,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetActiveGraphicalOverrideCombinationCommand> (
             navigatorCommands, "1.7.2",
-            "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30."
+            "Applies a graphic override combination, given by id or by name, to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...). A layout, and a section, elevation, interior elevation or 3D document that is not set to Auto-rebuild Model, are refused, because Archicad would ask about it in a dialog a JSON command cannot answer. The combination is read back, and the call fails when Archicad did not apply it. To remove the overrides, apply the project's 'No Overrides' combination. The saved view is not changed (see SetViewSettings for that). Available from Archicad 30."
         );
         err |= RegisterCommand<GetRenovationFiltersCommand> (
             navigatorCommands, "1.8.0",
@@ -3974,6 +3987,10 @@ GSErrCode Initialize (void)
             scriptUICommands, "2.0.0",
             "Opens a small dialog with Archicad's attribute folder picker for the given attribute type, waits for the user and returns the chosen folder as its path from the root folder, or cancelled. Available from Archicad 26."
         );
+        err |= RegisterCommand<ShowQuickPickCommand> (
+            scriptUICommands, "3.2.0",
+            "Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail. Typing filters the list in the add-on (every word typed must be in the label or the detail), Up and Down move the selection, Enter or a double click chooses and Esc cancels. The command waits for the user and returns the id of the item chosen (ids with multiSelect), the text typed when allowCustomText is on and no item is chosen, or cancelled. With the dialog auto close on, it answers at once with the item selected when the dialog opens: the first one value and selectedIds leave in the list."
+        );
         AddCommandGroup (scriptUICommands);
     }
 
@@ -4020,6 +4037,7 @@ GSErrCode Initialize (void)
     }
     // At a start without a lookup, installs what an earlier lookup found; after a lookup UpdateLookupCompleted does.
     TapirPalette::StartAutomaticUpdate ();
+    ToolbarReflow::Start ();
 
     SetInitializeTime (std::chrono::steady_clock::now () - initializeStart);
     return err;
@@ -4027,6 +4045,7 @@ GSErrCode Initialize (void)
 
 GSErrCode FreeData (void)
 {
+    ToolbarReflow::Stop ();
     // A palette script still running at quit kept its output reader thread alive after the add-on was unloaded,
     // and Archicad crashed in that thread (GS::Process::GetStandardErrorChannel on the destroyed palette).
     TapirPalette::StopRunningScriptOnQuit ();

@@ -8,7 +8,7 @@
 
 ### DeleteGraphicOverrideRules
 
-Deletes graphic override rules. They are also removed from the combinations that contain them. Available from Archicad 27.
+Deletes graphic override rules. They are also removed from the combinations that contain them.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#DeleteGraphicOverrideRules
 
@@ -42,15 +42,13 @@ Example: [archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py](h
 
 ### CreateGraphicOverrideCombinations
 
-Creates graphic override combinations from existing rules. Available from Archicad 27.
+Creates graphic override combinations from existing rules.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#CreateGraphicOverrideCombinations
 
 Parameters:
 
-- `graphicOverrideCombinations` (array of object, required): The graphic override combinations to create.
-  - `name` (string, required): The name of the combination, unique within the project.
-  - `graphicOverrideRuleIds` (array of GraphicOverrideRuleIdArrayItem, required): The rules of the combination, in priority order.
+- `graphicOverrideCombinations` (array of GraphicOverrideCombinationCreationData, required): The graphic override combinations to create.
 
 Returns:
 
@@ -62,16 +60,13 @@ Example: [archicad-addon/Examples/Attribute/CreateGraphicOverrideCombinations.py
 
 ### ModifyGraphicOverrideCombinations
 
-Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from Archicad 27.
+Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept.
 
 Group: Attribute Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#ModifyGraphicOverrideCombinations
 
 Parameters:
 
-- `graphicOverrideCombinations` (array of object, required): The graphic override combinations to modify.
-  - `graphicOverrideCombinationId` (GraphicOverrideCombinationId, required)
-  - `name` (string): The new name of the combination, unique within the project. The current name is kept when omitted.
-  - `graphicOverrideRuleIds` (array of GraphicOverrideRuleIdArrayItem): The new rules of the combination, in priority order. They replace the current rules. The current rules are kept when omitted.
+- `graphicOverrideCombinations` (array of GraphicOverrideCombinationModificationData, required): The graphic override combinations to modify.
 
 Returns:
 
@@ -83,7 +78,7 @@ Example: [archicad-addon/Examples/Attribute/ModifyGraphicOverrideCombinations.py
 
 ### DeleteGraphicOverrideCombinations
 
-Deletes graphic override combinations. Their rules are kept. Available from Archicad 27.
+Deletes graphic override combinations. Their rules are kept.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#DeleteGraphicOverrideCombinations
 
@@ -300,6 +295,12 @@ object
 object: The identifier of an attribute.
 - `guid` (Guid, required)
 
+### GraphicOverrideCombinationCreationData
+
+object
+- `name` (string, required): The name of the combination, unique within the project.
+- `graphicOverrideRuleIds` (array of GraphicOverrideRuleIdArrayItem, required): The rules of the combination, in priority order.
+
 ### GraphicOverrideCombinationDetails
 
 object: The identifier and name of a graphic override combination.
@@ -415,6 +416,13 @@ object
 ### GraphicOverrideCombinationIdOrError
 
 GraphicOverrideCombinationIdArrayItem or ErrorItem: A graphic override combination identifier or an error.
+
+### GraphicOverrideCombinationModificationData
+
+object
+- `graphicOverrideCombinationId` (GraphicOverrideCombinationId, required)
+- `name` (string): The new name of the combination, unique within the project. The current name is kept when omitted.
+- `graphicOverrideRuleIds` (array of GraphicOverrideRuleIdArrayItem): The new rules of the combination, in priority order. They replace the current rules. The current rules are kept when omitted.
 
 ### GraphicOverrideRuleMove
 

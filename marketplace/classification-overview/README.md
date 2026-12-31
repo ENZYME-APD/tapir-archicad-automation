@@ -31,7 +31,9 @@ sub-items.
 
 ## Limits
 
-- All the elements of the project are counted, on every story.
+- All the elements of the floor plan are counted, on every story and layer; those drawn in sections,
+  details, worksheets and layouts are not. The parts of a stair, a railing or a curtain wall (treads,
+  posts, panels) are elements of their own, so one railing counts as many.
 - Works in Archicad 25 to 30 with Tapir 1.8.0 or later. Archicad 25 does not dim the elements
   that are not highlighted.
 - It needs the `utilities/` and `aclib/` folders of

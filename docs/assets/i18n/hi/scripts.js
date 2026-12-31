@@ -68,6 +68,7 @@
     'Script': 'Script',
     'Effect': 'असर',
     'Author': 'लेखक',
+    'Support on GitHub Sponsors': 'GitHub Sponsors पर समर्थन करें',
     'Changes the model': 'मॉडल बदलती है',
     'In the palette:': 'Palette में:',
     'How to run it': 'इसे कैसे चलाएँ',

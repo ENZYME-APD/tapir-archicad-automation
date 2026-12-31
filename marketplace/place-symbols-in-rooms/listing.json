@@ -9,6 +9,12 @@
     "entry": "PlaceSymbolsInRooms.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Fixes lights placed outside a room whose curved wall bends inwards, or in the opening of a zone that has a hole, and round rooms that were left out of the list without a word: a grid now follows curved edges. Along the boundary, a point in the middle of a straight wall no longer counts as a corner, so the spacing holds over the whole wall. A room too narrow for the margin still gets one light in the middle, and the list now says so. With a worksheet, section or layout in front the script said that there are no zones; it now asks for the floor plan."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

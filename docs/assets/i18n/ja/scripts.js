@@ -68,6 +68,7 @@
     'Script': 'スクリプト',
     'Effect': '影響',
     'Author': '作者',
+    'Support on GitHub Sponsors': 'GitHub Sponsors で支援する',
     'Changes the model': 'モデルを変更',
     'In the palette:': 'パレットでの名前：',
     'How to run it': '実行方法',

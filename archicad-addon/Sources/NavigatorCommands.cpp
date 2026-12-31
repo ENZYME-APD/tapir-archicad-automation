@@ -268,38 +268,7 @@ GS::Optional<GS::UniString> GetPublisherSetsCommand::GetRawResponseSchema () con
                 "type": "array",
                 "description": "The publisher sets of the project, in the order of the Publisher Sets map.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the publisher set."
-                        },
-                        "rootNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The navigator item ID of the root of the publisher set."
-                        },
-                        "path": {
-                            "type": "string",
-                            "description": "The saved local or LAN output path, when the set is published to files. When it is also uploaded to a Teamwork file server, this is the temporary local path."
-                        },
-                        "twFileServerPath": {
-                            "type": "string",
-                            "description": "The saved output path on the Teamwork file server, when the set is published to files onto a file server."
-                        },
-                        "host": {
-                            "type": "string",
-                            "description": "The saved host name, when the set is published to the Internet."
-                        },
-                        "dirName": {
-                            "type": "string",
-                            "description": "The saved directory name on the host, when the set is published to the Internet."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "rootNavigatorItemId"
-                    ]
+                    "$ref": "#/PublisherSet"
                 }
             }
         },
@@ -388,9 +357,49 @@ GS::Optional<GS::UniString> UpdateDrawingsCommand::GetInputParametersSchema() co
 GS::Optional<GS::UniString> UpdateDrawingsCommand::GetRawResponseSchema() const
 {
     return R"({
-        "$ref": "#/ExecutionResult"
+        "type": "object",
+        "description": "success is true only when every given Drawing was updated; otherwise error says how many were not, and executionResults which.",
+        "properties": {
+            "success": {
+                "type": "boolean"
+            },
+            "error": {
+                "$ref": "#/Error"
+            },
+            "executionResults": {
+                "$ref": "#/ExecutionResults"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "success"
+        ]
     })";
 }
+
+#ifdef ServerMainVers_2700
+// The status of a Drawing (see DrawingStatusToString), read in the database of its layout: the function finds a
+// Drawing only in the current one. The starting database is put back.
+static GSErrCode GetDrawingStatus (const API_Guid& drawingGuid, Int32& status)
+{
+    API_Guid guid = drawingGuid;
+    GSErrCode err = ACAPI_Drawing_CheckDrawingStatus (&guid, &status);
+    if (err == NoError) {
+        return NoError;
+    }
+    API_DatabaseInfo startingDatabase = {};
+    API_DatabaseInfo layoutDatabase = {};
+    if (ACAPI_Database_GetCurrentDatabase (&startingDatabase) != NoError ||
+        ACAPI_Database_GetContainingDatabase (&drawingGuid, &layoutDatabase) != NoError ||
+        ACAPI_Window_GetDatabaseInfo (&layoutDatabase) != NoError ||
+        ACAPI_Database_ChangeCurrentDatabase (&layoutDatabase) != NoError) {
+        return err;
+    }
+    err = ACAPI_Drawing_CheckDrawingStatus (&guid, &status);
+    ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+    return err;
+}
+#endif
 
 GS::ObjectState UpdateDrawingsCommand::Execute(const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
@@ -398,12 +407,63 @@ GS::ObjectState UpdateDrawingsCommand::Execute(const GS::ObjectState& parameters
     GS::Array<GS::ObjectState> elements;
     parameters.Get("elements", elements);
 
-    const GS::Array<API_Guid> elemIds = elements.Transform<API_Guid>(GetGuidFromElementsArrayItem);
-    GSErrCode err = ACAPI_Drawing_Update_Drawings(elemIds);
+    GS::Array<GS::ObjectState> results;
+    GS::Array<API_Guid> drawings;
+    GS::Array<UIndex> resultIndices;
+    for (const GS::ObjectState& element : elements) {
+        const API_Guid guid = GetGuidFromElementsArrayItem (element);
+        API_Element drawing = {};
+        GSErrCode err = ACAPI_Element_GetElementFromAnywhere (&guid, &drawing);
+        if (err != NoError) {
+            results.Push (CreateFailedExecutionResult (err, "Failed to find the element."));
+        } else if (GetElemTypeId (drawing.header) != API_DrawingID) {
+            results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The element is not a Drawing."));
+        } else {
+            drawings.Push (guid);
+            resultIndices.Push (results.GetSize ());
+            results.PushNew ();
+        }
+    }
 
-    return err == NoError
-        ? CreateSuccessfulExecutionResult()
-        : CreateFailedExecutionResult(err, "Failed to update drawings.");
+    const GSErrCode updateErr = drawings.IsEmpty () ? NoError : ACAPI_Drawing_Update_Drawings (drawings);
+    for (UIndex i = 0; i < drawings.GetSize (); ++i) {
+        // Archicad answers NoError for a Drawing it did not update as well, e.g. when it cannot reach the source,
+        // so the status is read afterwards. A Drawing without one (on a master layout) cannot be checked.
+        Int32 status = 1;
+        if (updateErr != NoError) {
+            results[resultIndices[i]] = CreateFailedExecutionResult (updateErr, "Failed to update the drawing.");
+        } else if (GetDrawingStatus (drawings[i], status) == NoError && status != 1) {
+            results[resultIndices[i]] = CreateFailedExecutionResult (APIERR_GENERAL, status == 0
+                ? "Archicad did not update the drawing: its status is still Modified."
+                : "Archicad did not confirm the update: the status of the drawing is Unknown (not checked), which it also is when Archicad cannot reach the source.");
+        } else {
+            results[resultIndices[i]] = CreateSuccessfulExecutionResult ();
+        }
+    }
+
+    GS::ObjectState response;
+    UInt32 failed = 0;
+    const GS::ObjectState* firstError = nullptr;
+    for (const GS::ObjectState& result : results) {
+        const GS::ObjectState* resultError = result.Get ("error");
+        if (resultError != nullptr) {
+            failed++;
+            firstError = firstError != nullptr ? firstError : resultError;
+        }
+    }
+    if (failed == 0) {
+        response = CreateSuccessfulExecutionResult ();
+    } else {
+        GS::Int32 code = APIERR_GENERAL;
+        GS::UniString message;
+        firstError->Get ("code", code);
+        firstError->Get ("message", message);
+        response = CreateFailedExecutionResult (code, results.GetSize () == 1
+            ? message
+            : GS::UniString::Printf ("%u of %u drawings were not updated. The first: ", failed, results.GetSize ()) + message);
+    }
+    response.Add ("executionResults", results);
+    return response;
 #else
     (void) parameters;
     return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "DrawingUpdateCommand is not supported in Archicad versions earlier than 27.");
@@ -742,17 +802,7 @@ GS::Optional<GS::UniString> GetModelViewOptionsCommand::GetRawResponseSchema () 
         "modelViewOptions": {
             "type": "array",
             "items": {
-                "type": "object",
-                "description": "Represents the model view options.",
-                "properties": {
-                    "name": {
-                        "type": "string"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name"
-                ]
+                "$ref": "#/ModelViewOption"
             }
         }
     },
@@ -1385,30 +1435,7 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetInputParameters
             "type": "array",
             "description": "The model view option combinations to read, each given by id or by name. When omitted, every combination of the project is returned.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "modelViewOptionId": {
-                        "$ref": "#/ModelViewOptionId",
-                        "description": "The identifier of the model view option combination (see FindModelViewOption), when Archicad gives it one; give the name otherwise."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the model view option combination, as shown in Document > Model View > Model View Options."
-                    }
-                },
-                "additionalProperties": false,
-                "oneOf": [
-                    {
-                        "required": [
-                            "modelViewOptionId"
-                        ]
-                    },
-                    {
-                        "required": [
-                            "name"
-                        ]
-                    }
-                ]
+                "$ref": "#/ModelViewOptionDetailsSelector"
             }
         }
     },
@@ -2086,20 +2113,7 @@ GS::Optional<GS::UniString> SetViewSettingsCommand::GetInputParametersSchema () 
             "navigatorItemIdsWithViewSettings": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId"
-                        },
-                        "viewSettings": {
-                            "$ref": "#/ViewSettings"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "navigatorItemId",
-                        "viewSettings"
-                    ]
+                    "$ref": "#/NavigatorItemIdsWithViewSetting"
                 }
             }
         },
@@ -2643,9 +2657,44 @@ GS::ObjectState SetActiveGraphicalOverrideCombinationCommand::Execute (const GS:
         return CreateFailedExecutionResult (APIERR_BADPARS, "Either combinationId or name is required.");
     }
 
+    // Applying the combination the window already has changes nothing and opens no dialog.
+    API_Guid actualGuid = APINULLGuid;
+    if (ACAPI_GraphicalOverride_GetActualOverrideCombination (actualGuid) == NoError && actualGuid == combinationGuid) {
+        return CreateSuccessfulExecutionResult ();
+    }
+
+    // On a Layout, and on a viewpoint that is not Auto-rebuild Model, Archicad asks in a modal
+    // warning ("You are changing the Graphic Override Combination of a non Auto-rebuild viewpoint")
+    // that a JSON client cannot answer: the command waits until someone closes it by hand (#4038),
+    // as SetActiveRenovationFilter did (#3107). Such a window is refused instead.
+    API_WindowInfo windowInfo = {};
+    if (ACAPI_Window_GetCurrentWindow (&windowInfo) == NoError && (windowInfo.typeID == APIWind_LayoutID || windowInfo.typeID == APIWind_MasterLayoutID)) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD,
+            "The current window is a layout. Archicad would open a modal warning that a JSON command cannot answer, and wait for it. "
+            "Bring a floor plan, a 3D window or an auto-rebuild viewpoint to the front first (see ChangeWindow).");
+    }
+    const GS::Optional<GS::UniString> nonAutoRebuildViewpoint = GetNonAutoRebuildViewpointOfCurrentWindow ();
+    if (nonAutoRebuildViewpoint.HasValue ()) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD,
+            "The current window is a " + *nonAutoRebuildViewpoint + " that is not set to Auto-rebuild Model (it rebuilds manually or is a Drawing). "
+            "Archicad would open a modal warning that a JSON command cannot answer, and wait for it. "
+            "Bring a floor plan, a 3D window or an auto-rebuild viewpoint to the front first, or set the combination of this viewpoint in Archicad.");
+    }
+
     GSErrCode err = ACAPI_GraphicalOverride_SetActualOverrideCombination (combinationGuid);
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to apply the graphic override combination to the current window. The current window must be a model window (floor plan, section, elevation, 3D, ...) and the combination must exist.");
+    }
+
+    // Archicad answers NoError also when it did not apply the combination (a warning that was
+    // cancelled), so the window is read back.
+    actualGuid = APINULLGuid;
+    err = ACAPI_GraphicalOverride_GetActualOverrideCombination (actualGuid);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "The graphic override combination was applied, but the current window could not be read back to check it.");
+    }
+    if (actualGuid != combinationGuid) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the graphic override combination to the current window; it keeps its previous combination.");
     }
 
     return CreateSuccessfulExecutionResult ();
@@ -3511,18 +3560,7 @@ GS::Optional<GS::UniString> SetViewRotationCommand::GetInputParametersSchema () 
             "navigatorItemIdsWithRotation": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId"
-                        },
-                        "rotation": {
-                            "type": "number",
-                            "description": "View rotation angle in radians."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["navigatorItemId", "rotation"]
+                    "$ref": "#/NavigatorItemIdsWithRotationItem"
                 }
             }
         },
@@ -4658,38 +4696,85 @@ static void SetSectionSegmentNameAndId (API_SectionSegment& segment, const GS::U
     }
 }
 
+static GSSize CountSectionSegments (const API_ElementMemo& memo)
+{
+    return memo.intElevSegments != nullptr
+        ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment)
+        : 0;
+}
+
 // A Project Map interior elevation item is one segment of the element: the
 // viewpoint's database links to the element and names the segment by its index in
 // the memo (intElevSegments), and the segment carries its own name and ID there.
-// The element-level segment only holds the defaults the segments were created
-// with, so it is left alone.
+// ACAPI_Element_Change with the changed memo answers NoError, but keeps neither the name
+// nor the ID and shifts the IDs of the other Project Map items of the interior elevation
+// (Archicad 30). ACAPI_Element_ChangeParameters with the segment fields of the element
+// keeps them, as in SetInteriorElevationsDetails, but Archicad writes them onto every
+// segment. So all segments are read back, and a change that also reached another one is
+// answered as refused, which makes the caller's undoable command take it back.
 static GSErrCode RenameInteriorElevationSegment (API_Element& element, Int32 segmentMemoIndex, const GS::UniString* newName, const GS::UniString* newId, GS::UniString& failureMessage)
 {
-    API_ElementMemo memo = {};
-    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    GSErrCode err = ACAPI_Element_GetMemo (element.header.guid, &memo, APIMemoMask_All);
+    API_ElementMemo before = {};
+    const GS::OnExit beforeGuard ([&before] () { ACAPI_DisposeElemMemoHdls (&before); });
+    GSErrCode err = ACAPI_Element_GetMemo (element.header.guid, &before, APIMemoMask_SectionSegments);
     if (err != NoError) {
         failureMessage = "Failed to read the segments of the interior elevation behind the navigator item.";
         return err;
     }
 
-    const GSSize nSegments = memo.intElevSegments != nullptr
-        ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment)
-        : 0;
+    const GSSize nSegments = CountSectionSegments (before);
     if (segmentMemoIndex < 0 || segmentMemoIndex >= nSegments) {
         failureMessage = "The interior elevation segment behind the navigator item was not found.";
         return APIERR_NOTSUPPORTED;
     }
 
-    SetSectionSegmentNameAndId (memo.intElevSegments[segmentMemoIndex], newName, newId);
+    API_SectionSegment wanted = before.intElevSegments[segmentMemoIndex];
+    SetSectionSegmentNameAndId (wanted, newName, newId);
+    element.interiorElevation.segment = wanted;
 
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_All, true);
+    if (newName != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, segment.cutPlName);
+    }
+    if (newId != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, segment.cutPlIdStr);
+    }
+    err = ACAPI_Element_ChangeParameters ({element.header.guid}, &element, nullptr, &mask);
+    if (err != NoError) {
+        // The way before, for a version that refuses the call above; the read-back below decides.
+        API_ElementMemo memo = {};
+        const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+        if (ACAPI_Element_GetMemo (element.header.guid, &memo, APIMemoMask_All) == NoError && segmentMemoIndex < CountSectionSegments (memo)) {
+            memo.intElevSegments[segmentMemoIndex] = wanted;
+            ACAPI_ELEMENT_MASK_CLEAR (mask);
+            err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_All, true);
+        }
+    }
     if (err != NoError) {
         failureMessage = "Failed to rename the interior elevation segment behind the navigator item.";
+        return err;
     }
-    return err;
+
+    API_ElementMemo after = {};
+    const GS::OnExit afterGuard ([&after] () { ACAPI_DisposeElemMemoHdls (&after); });
+    err = ACAPI_Element_GetMemo (element.header.guid, &after, APIMemoMask_SectionSegments);
+    if (err != NoError || CountSectionSegments (after) != nSegments) {
+        failureMessage = "Failed to read back the segments of the interior elevation after the change, so the change was undone.";
+        return err != NoError ? err : APIERR_GENERAL;
+    }
+    for (GSSize i = 0; i < nSegments; ++i) {
+        const API_SectionSegment& expected = i == segmentMemoIndex ? wanted : before.intElevSegments[i];
+        const API_SectionSegment& got = after.intElevSegments[i];
+        if (GS::UniString (got.cutPlName) == GS::UniString (expected.cutPlName) && GS::UniString (got.cutPlIdStr) == GS::UniString (expected.cutPlIdStr)) {
+            continue;
+        }
+        failureMessage = i == segmentMemoIndex
+            ? "Archicad did not apply the new name or ID to the interior elevation, so the change was undone."
+            : "Archicad gives every view of an interior elevation the same new name or ID, so one of several cannot be renamed on its own; the change was undone.";
+        return APIERR_REFUSEDPAR;
+    }
+    return NoError;
 }
 
 // Sections, elevations, interior elevations, details and worksheets are elements
@@ -6012,9 +6097,7 @@ GS::Optional<GS::UniString> GetNavigatorItemTreeCommand::GetInputParametersSchem
         "type": "object",
         "properties": {
             "navigatorMapId": {
-                "type": "string",
-                "enum": ["PublicViewMap", "ProjectMap", "LayoutBook", "PublisherSets"],
-                "description": "The navigator map to retrieve."
+                "$ref": "#/NavigatorMapId"
             },
             "publisherSetName": {
                 "type": "string",

@@ -55,7 +55,7 @@ holding only its title. *Write a template...* writes an example of either.
   cell is `R` (required), `D` (desirable), `N` or empty (neutral) or `X` (avoid); the words work too,
   and so do Muther's closeness letters (`A` required, `E` and `I` desirable, `O` and `U` neutral,
   `X` avoid). Fill one half of the matrix or both; when the two halves differ, the line under the
-  file says so and the first one read is used.
+  file says so and the first one read is used; a required, desirable or avoid pair goes before a neutral one.
 - **Flows** (optional): a matrix of the same layout with the trips per day from the row's
   department to the column's. The trips of a pair are both directions added.
 
@@ -80,7 +80,8 @@ Names are compared without regard to case or extra spaces.
     the other department, averaged over the two directions.
   A department without a door out is measured from its centre.
 - **Several stories:** zones whose name contains one of the *stair and lift* texts join the stories:
-  such a zone is joined to one on the story above or below when their plans overlap. Each story
+  such a zone is joined to one on the story next above or below when their plans overlap, so a stair
+  needs a zone on every story it passes. Each story
   climbed adds the *time per story*. The routes are the quickest ones; the distance is the walk on
   the floors, the time that walk at the walking speed plus the stories.
 - **Better arrangements:** the departments' current blocks are the places, and the walking times
@@ -134,10 +135,12 @@ you choose: the template, the diagram and heat map (PNG) and the table (`.xlsx` 
 ## Limits
 
 - Doors are walked through when they are in a straight wall; doors in curved walls and in curtain
-  walls are not (the status line says how many). A door's whole width counts.
-- Walls, columns and curtain walls count by their floor plan cut fill on their home story. Furniture
-  is not an obstacle.
-- Curved zone edges are read as straight lines between their ends.
+  walls are not (the status line says how many), but a door in a curved wall still makes the
+  departments on its two sides touch. A door's whole width counts.
+- Walls, columns and curtain walls count by their floor plan cut fill on their home story; windows stay
+  part of their wall. Furniture is not an obstacle.
+- Curves (of zones, walls and round columns) are followed in short straight pieces, at most 5 mm
+  off the curve.
 - Stories are joined only by zones named as stairs or lifts; a stair element alone does not join
   them, and ramps count only when their zone's name contains one of the texts.
 - The suggested arrangement swaps whole departments between the current blocks; it does not

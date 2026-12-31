@@ -57,12 +57,16 @@ Returns:
 
 - `stepsCompleted` (integer, required): The steps counted: all of them, unless the count was stopped.
 - `cancelled` (boolean, required): Esc or the Stop button stopped the count.
-- `cancelledBy` (string ("Esc", "StopButton", "None"), required): What stopped it.
+- `cancelledBy` (ProgressRingCancellationSource, required)
 - `paletteShown` (boolean, required): The Tapir Palette was open, so the ring was drawn in it. Whether Archicad also showed it while the command ran only a person can tell.
 
 ## Shared schema definitions
 
 Types that parameters and results refer to by name.
+
+### ProgressRingCancellationSource
+
+string ("Esc", "StopButton", "None"): What stopped the progress ring, or None if it completed.
 
 ### BuiltInScriptStartupStatistics
 
@@ -77,7 +81,7 @@ object: The built-in scripts (the configured repository ENZYME-APD/tapir-archica
 
 ### OnlineCheckStartupStatistics
 
-object: When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).
+object: When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also set in Tapir > Settings...), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).
 - `setting` (OnlineCheckSchedule, required)
 - `updateCheckWentOnline` (boolean, required): This start looked up the latest release on GitHub.
 - `updateCheckShowsEarlierResult` (boolean, required): This start did not look it up and shows what the last lookup found.

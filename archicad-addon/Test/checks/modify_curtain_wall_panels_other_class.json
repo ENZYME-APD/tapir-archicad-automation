@@ -1,0 +1,99 @@
+{
+  "title": "ModifyCurtainWallPanels: a panel moves to another panel class than it has, and back (#4546)",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "create a one-segment curtain wall with panel class 1 in every cell",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [{"x": 4546.0, "y": 4546.0}, {"x": 4552.0, "y": 4546.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [1.5], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [1.5], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "cells": [{"columnIndex": 0, "rowIndex": 0, "panelClassIndex": 1, "leftFrameClassIndex": 1, "bottomFrameClassIndex": 1, "crossingFrameType": "None"}]
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "its panels",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "save": { "p0": "subelements[0].cWallPanels[0].elementId.guid", "p1": "subelements[0].cWallPanels[1].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallPanels", "len": 8, "name": "4 columns and 2 rows of 1.5 m" }
+      ]
+    },
+    {
+      "id": "both panels are in class 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p0}"}}, {"elementId": {"guid": "${p1}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classIndex", "eq": 1, "name": "the first panel has class 1" },
+        { "path": "detailsOfElements[1].details.classIndex", "eq": 1, "name": "the second panel has class 1" }
+      ]
+    },
+    {
+      "id": "a panel class of its own, 45 mm",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [{"elementId": {"guid": "${cw}"}, "addPanelClasses": [{"newClassName": "Tapir Other Panel 4546", "copyOfClassIndex": 1, "thickness": 0.045}]}]
+      },
+      "save": { "other": "executionResults[0].addedPanelClasses[0].classIndex" },
+      "expect": [
+        { "path": "executionResults[0].addedPanelClasses[0].classIndex", "gt": 1, "name": "the class is added" }
+      ]
+    },
+    {
+      "id": "the reported case: move the first panel to the other class",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p0}"}, "classIndex": "${other}"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the panel takes another class than it has" }
+      ]
+    },
+    {
+      "id": "the panels after the move",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p0}"}}, {"elementId": {"guid": "${p1}"}}, {"elementId": {"guid": "${cw}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classIndex", "eq": "${other}", "name": "the first panel is in the other class" },
+        { "path": "detailsOfElements[0].details.className", "eq": "Tapir Other Panel 4546", "name": "with its name" },
+        { "path": "detailsOfElements[0].details.isHidden", "eq": false, "name": "and still shown" },
+        { "path": "detailsOfElements[1].details.classIndex", "eq": 1, "name": "the second panel stays in class 1" },
+        { "path": "detailsOfElements[2].details.height", "approx": 3.0, "name": "the curtain wall keeps its height" }
+      ]
+    },
+    {
+      "id": "move it back to class 1",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p0}"}, "classIndex": 1}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the panel goes back" }
+      ]
+    },
+    {
+      "id": "the first panel after it went back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p0}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classIndex", "eq": 1, "name": "the first panel is in class 1 again" }
+      ]
+    }
+  ]
+}

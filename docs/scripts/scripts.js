@@ -12,7 +12,8 @@
    Optional fields it also shows when present: "changes" ("model", "read-only" or "files", from the
    script's # /// tapir header, on the script or on its newest version) and "screenshots" (file
    names in the script's screenshots/ folder) and "downloads" (how often the script was downloaded,
-   from jsDelivr's public statistics, tools/generate_script_downloads.py).
+   from jsDelivr's public statistics, tools/generate_script_downloads.py). "sponsors": true on the
+   author (tools/generate_sponsors.py) links to their GitHub Sponsors page.
 
    A script's ID in the schedule is its category's code (data-code in the page's category list) and
    its place in that category, by name: QA-01, QA-02, ... The schedule is in that order, or, chosen in
@@ -187,7 +188,8 @@
             tags: Array.isArray (script.tags) ? script.tags.filter (isString) : [],
             author: {
                 name: script.author.name,
-                github: matches (GITHUB_LOGIN_PATTERN, script.author.github) ? script.author.github : null
+                github: matches (GITHUB_LOGIN_PATTERN, script.author.github) ? script.author.github : null,
+                sponsors: script.author.sponsors === true
             },
             license: script.license,
             entry: script.entry,
@@ -834,6 +836,10 @@
             authorLink.href = 'https://github.com/' + script.author.github;
             authorLink.textContent = script.author.name;
             author.appendChild (authorLink);
+            if (script.author.sponsors) {
+                byId ('detail-sponsor').href = 'https://github.com/sponsors/' + script.author.github;
+                byId ('detail-sponsor').hidden = false;
+            }
         } else {
             author.textContent = script.author.name;
         }
