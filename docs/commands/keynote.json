@@ -115,25 +115,7 @@
       "type": "array",
       "description": "Array of data to create keynote folders.",
       "items": {
-       "type": "object",
-       "properties": {
-        "parentFolderId": {
-         "$ref": "#/KeynoteFolderId",
-         "description": "The parent folder. Optional; defaults to the root folder."
-        },
-        "key": {
-         "type": "string",
-         "minLength": 1
-        },
-        "title": {
-         "type": "string"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "key",
-        "title"
-       ]
+       "$ref": "#/KeynoteFolderCreationData"
       }
      }
     },
@@ -177,30 +159,7 @@
       "type": "array",
       "description": "Array of data to create keynote items.",
       "items": {
-       "type": "object",
-       "properties": {
-        "parentFolderId": {
-         "$ref": "#/KeynoteFolderId",
-         "description": "The parent folder. Optional; defaults to the root folder."
-        },
-        "key": {
-         "type": "string",
-         "minLength": 1
-        },
-        "title": {
-         "type": "string"
-        },
-        "description": {
-         "type": "string"
-        },
-        "reference": {
-         "type": "string"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "key"
-       ]
+       "$ref": "#/KeynoteItemCreationData"
       }
      }
     },
@@ -244,26 +203,7 @@
       "type": "array",
       "description": "Array of data to modify keynote folders. Only provided fields are changed.",
       "items": {
-       "type": "object",
-       "properties": {
-        "keynoteFolderId": {
-         "$ref": "#/KeynoteFolderId"
-        },
-        "key": {
-         "type": "string",
-         "minLength": 1
-        },
-        "title": {
-         "type": "string"
-        },
-        "reference": {
-         "type": "string"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "keynoteFolderId"
-       ]
+       "$ref": "#/KeynoteFolderModificationData"
       }
      }
     },
@@ -307,29 +247,7 @@
       "type": "array",
       "description": "Array of data to modify keynote items. Only provided fields are changed.",
       "items": {
-       "type": "object",
-       "properties": {
-        "keynoteItemId": {
-         "$ref": "#/KeynoteItemId"
-        },
-        "key": {
-         "type": "string",
-         "minLength": 1
-        },
-        "title": {
-         "type": "string"
-        },
-        "description": {
-         "type": "string"
-        },
-        "reference": {
-         "type": "string"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "keynoteItemId"
-       ]
+       "$ref": "#/KeynoteItemModificationData"
       }
      }
     },
@@ -461,35 +379,7 @@
       "type": "array",
       "description": "Array of data to create keynote labels.",
       "items": {
-       "type": "object",
-       "properties": {
-        "keynoteItemId": {
-         "$ref": "#/KeynoteItemId"
-        },
-        "position": {
-         "$ref": "#/Coordinate2D",
-         "description": "The reference point of the label."
-        },
-        "contentFields": {
-         "type": "array",
-         "description": "The keynote fields to include in the label text as autotext. Optional; defaults to all fields.",
-         "items": {
-          "type": "string",
-          "enum": [
-           "Key",
-           "Title",
-           "Description",
-           "Reference"
-          ]
-         },
-         "minItems": 1
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "keynoteItemId",
-        "position"
-       ]
+       "$ref": "#/KeynoteLabelCreationData"
       }
      }
     },
@@ -699,6 +589,32 @@
     "$ref": "#/KeynoteAutoTextTokensOrError"
    }
   },
+  "KeynoteItemCreationData": {
+   "type": "object",
+   "properties": {
+    "parentFolderId": {
+     "$ref": "#/KeynoteFolderId",
+     "description": "The parent folder. Optional; defaults to the root folder."
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "title": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "reference": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "key"
+   ]
+  },
   "KeynoteItemDetails": {
    "type": "object",
    "description": "The details of a keynote item.",
@@ -730,6 +646,27 @@
     "description",
     "reference",
     "uiText"
+   ]
+  },
+  "KeynoteFolderCreationData": {
+   "type": "object",
+   "properties": {
+    "parentFolderId": {
+     "$ref": "#/KeynoteFolderId",
+     "description": "The parent folder. Optional; defaults to the root folder."
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "title": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "key",
+    "title"
    ]
   },
   "KeynoteFolderDetails": {
@@ -885,6 +822,84 @@
    "items": {
     "$ref": "#/ExecutionResult"
    }
+  },
+  "KeynoteLabelCreationData": {
+   "type": "object",
+   "properties": {
+    "keynoteItemId": {
+     "$ref": "#/KeynoteItemId"
+    },
+    "position": {
+     "$ref": "#/Coordinate2D",
+     "description": "The reference point of the label."
+    },
+    "contentFields": {
+     "type": "array",
+     "description": "The keynote fields to include in the label text as autotext. Optional; defaults to all fields.",
+     "items": {
+      "type": "string",
+      "enum": [
+       "Key",
+       "Title",
+       "Description",
+       "Reference"
+      ]
+     },
+     "minItems": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "keynoteItemId",
+    "position"
+   ]
+  },
+  "KeynoteFolderModificationData": {
+   "type": "object",
+   "properties": {
+    "keynoteFolderId": {
+     "$ref": "#/KeynoteFolderId"
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "title": {
+     "type": "string"
+    },
+    "reference": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "keynoteFolderId"
+   ]
+  },
+  "KeynoteItemModificationData": {
+   "type": "object",
+   "properties": {
+    "keynoteItemId": {
+     "$ref": "#/KeynoteItemId"
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "title": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "reference": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "keynoteItemId"
+   ]
   }
  }
 }

@@ -95,7 +95,7 @@ MEAN_BANDS = (500, 1000)
 SABINE = 0.161  # s/m: 24 ln(10) / c at 20 degrees C
 # the attenuation of sound in air at 20 degrees C and 50 % relative humidity (ISO 9613-1), dB per km, and the
 # energy attenuation coefficient m in 1/m that Sabine's and Eyring's formulas take as 4 m V
-AIR_DB_PER_KM = [0.4, 1.0, 1.9, 3.7, 9.7, 32.8]
+AIR_DB_PER_KM = [0.45, 1.32, 2.73, 4.66, 9.86, 29.4]
 AIR_M = [a / (1000.0 * 10.0 * math.log10(math.e)) for a in AIR_DB_PER_KM]
 EPSILON = 1e-9
 PLANE_TOLERANCE = 0.02
@@ -109,6 +109,7 @@ DEFAULT_SCATTERING = 0.1
 DIRECT_MARGIN_S = 0.0005
 OPEN_KEY = "Open boundary (no element)"
 UNMAPPED = "(not in the table)"
+FACADE_KEY = "Facade glazing"  # a curtain wall part without a surface; not "curtain", which is a fabric in the table
 
 STATUS_COLORS = {"high": (220, 50, 40), "low": (40, 110, 220), "ok": (40, 160, 70), "none": (160, 160, 160)}
 STATUS_TEXT = {"high": "too reverberant", "low": "too dead", "ok": "on target", "none": "no target"}
@@ -125,21 +126,22 @@ DEFAULT_PEOPLE = [0.05, 0.10, 0.20, 0.30, 0.35, 0.35]
 # word is part of a material's name counts, so "acoustic ceiling tile" comes before "tile" and "plasterboard"
 # before "plaster".
 DEFAULT_ROWS = [
-    ("Acoustic ceiling tile", "acoustic; ceiling tile; mineral fibre; mineral fiber; absorber",
+    ("Acoustic ceiling tile",
+     "acoustic; ceiling tile; ceiling - tile; mineral fibre; mineral fiber; fibreglass; fiberglass; absorber",
      ["ceiling_fissured_tile", "ceiling_perforated_gypsum_board", "ceiling_fibre_absorber"]),
-    ("Carpet", "carpet; rug", ["carpet_tufted_9.5mm", "carpet_cotton", "carpet_thin"]),
+    ("Carpet", "carpet", ["carpet_tufted_9.5mm", "carpet_cotton", "carpet_thin"]),
     ("Curtain", "curtain; drape; textile; fabric; velour",
      ["curtains_cotton_0.5", "curtains_densely_woven", "studio_curtains"]),
     ("Glass", "window; glass; glazing", ["glass_window", "glass_3mm"]),
     ("Wooden door", "door", ["wooden_door"]),
     ("Plasterboard", "plasterboard; gypsum board; gypsum; drywall", ["plasterboard"]),
-    ("Wood", "wood; timber; parquet; oak; pine; beech; plywood", ["wooden_lining", "wood_16mm", "wood_1.6cm"]),
-    ("Linoleum", "linoleum; vinyl; pvc; rubber", ["linoleum_on_concrete"]),
+    ("Wood", "wood; timber; parquet; floorboard; oak; pine; beech; plywood", ["wooden_lining", "wood_16mm", "wood_1.6cm"]),
+    ("Linoleum", "lino; vinyl; pvc; rubber", ["linoleum_on_concrete"]),
     ("Ceramic tiles", "tile; ceramic; marble; stone; granite; terrazzo", ["ceramic_tiles", "marble_floor"]),
     ("Brickwork", "brick; masonry; block", ["brickwork", "brick_wall_rough"]),
     ("Concrete", "concrete", ["rough_concrete", "unpainted_concrete", "concrete_floor"]),
     ("Plaster", "plaster; paint; render; stucco", ["rough_lime_wash", "hard_surface"]),
-    ("Hard surface", "metal; steel; aluminium; aluminum", ["hard_surface"]),
+    ("Hard surface", "metal; steel; aluminium; aluminum; corrugated", ["hard_surface"]),
 ]
 OPEN_ROW = {"name": "Open boundary", "match": "open boundary", "coeffs": [1.0] * 6,
             "source": "sound leaving through an open side does not come back (absorption 1)"}
@@ -367,6 +369,26 @@ def without_duplicates(points, tolerance: float = 1e-4) -> list:
     return result
 
 
+def ring_points(coordinates, arcs) -> list[tuple[float, float]]:
+    """ The corners of a plan outline, with points along its curved edges every 5 degrees (a round room has only two
+    corners). An arc's angle is counterclockwise when positive. """
+    corners = [_xyz(p)[:2] for p in coordinates or []]
+    angles = {int(arc["begIndex"]): float(arc["arcAngle"]) for arc in arcs or []}
+    result = []
+    for i, a in enumerate(corners):
+        result.append(a)
+        b, angle = corners[(i + 1) % len(corners)], angles.get(i, 0.0)
+        if abs(angle) < EPSILON or math.dist(a, b) < EPSILON:
+            continue
+        h = 0.5 / math.tan(angle / 2.0)
+        cx, cy = (a[0] + b[0]) / 2.0 - (b[1] - a[1]) * h, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) * h
+        dx, dy = a[0] - cx, a[1] - cy
+        steps = math.ceil(abs(angle) / math.radians(5.0))
+        for t in (angle * k / steps for k in range(1, steps)):
+            result.append((cx + dx * math.cos(t) - dy * math.sin(t), cy + dx * math.sin(t) + dy * math.cos(t)))
+    return without_duplicates(result)
+
+
 def body_measures(geometry: dict) -> tuple[float, float]:
     """ The volume and the surface area of an element's 3D bodies (Get3DGeometryOfElements), by the
     divergence theorem: V = 1/3 sum over the faces of (n . p) A. """
@@ -470,23 +492,59 @@ def boundary_segment(points, tolerance: float = BOUNDARY_TOLERANCE):
     return a, b, min(zs), max(zs)
 
 
-def opening_overlap(segment, opening: dict) -> float:
+def area_in_rectangle(points, x0: float, x1: float, y0: float, y1: float) -> float:
+    """ The area of the part of a plane polygon inside a rectangle. """
+    for axis, limit, sign in ((0, x0, 1.0), (0, x1, -1.0), (1, y0, 1.0), (1, y1, -1.0)):
+        kept = []
+        for p, q in zip(points, points[1:] + points[:1]):
+            dp, dq = sign * (p[axis] - limit), sign * (q[axis] - limit)
+            if dp >= 0:
+                kept.append(p)
+            if (dp >= 0) != (dq >= 0):
+                t = dp / (dp - dq)
+                kept.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+        points = kept
+        if len(points) < 3:
+            return 0.0
+    return abs(signed_area(points))
+
+
+def opening_overlap(segment, opening: dict, points: list) -> tuple[float, float]:
     """ The area of a door or window (its two plan side points along the wall, bottom and top) in front of
     a wall boundary face (segment: plan points a, b and its height range), when the opening lies on that
-    face's line within its wall's thickness. """
+    face's line within its wall's thickness; and how much of it is inside the face's outline (points): the
+    outline runs around a door that stands on the floor. """
     a, b, low, high = segment
     length = math.hypot(b[0] - a[0], b[1] - a[1])
     if length < EPSILON:
-        return 0.0
+        return 0.0, 0.0
     ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
     along = []
     for p in opening["points"]:
         dx, dy = p[0] - a[0], p[1] - a[1]
         if abs(dx * uy - dy * ux) > opening["thickness"] + BOUNDARY_TOLERANCE:
-            return 0.0
+            return 0.0, 0.0
         along.append(dx * ux + dy * uy)
+    x0, x1 = max(0.0, min(along)), min(length, max(along))
+    y0, y1 = max(low, opening["bottom"]), min(high, opening["top"])
+    if x1 <= x0 or y1 <= y0:
+        return 0.0, 0.0
+    face = [((p[0] - a[0]) * ux + (p[1] - a[1]) * uy, p[2]) for p in points]
+    return (x1 - x0) * (y1 - y0), area_in_rectangle(face, x0, x1, y0, y1)
+
+
+def area_beside(zone_segment, element_segment) -> float:
+    """ How much of a vertical face of a zone (its boundary_segment) lies against a vertical face of an element. """
+    a, b, low, high = zone_segment
+    c, d, element_low, element_high = element_segment
+    length = math.hypot(b[0] - a[0], b[1] - a[1])
+    ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+    along = [(p[0] - a[0]) * ux + (p[1] - a[1]) * uy for p in (c, d)]
+    off = [abs((p[0] - a[0]) * uy - (p[1] - a[1]) * ux) for p in (c, d)]
+    if max(off) > PLANE_TOLERANCE * 2 or abs(along[1] - along[0]) < 0.98 * math.hypot(d[0] - c[0], d[1] - c[1]):
+        return 0.0
     width = min(length, max(along)) - max(0.0, min(along))
-    height = min(high, opening["top"]) - max(low, opening["bottom"])
+    height = min(high, element_high) - max(low, element_low)
     return width * height if width > 0 and height > 0 else 0.0
 
 
@@ -1228,9 +1286,8 @@ class RoomAcousticsApp:
             d = detail.get("details") or {}
             if "error" in detail or "polygonOutline" not in d:
                 continue
-            outline = without_duplicates([_xyz(p)[:2] for p in d["polygonOutline"]])
-            holes = [without_duplicates([_xyz(p)[:2] for p in (h.get("polygonOutline") or [])])
-                     for h in d.get("holes") or []]
+            outline = ring_points(d["polygonOutline"], d.get("polygonArcs"))
+            holes = [ring_points(h.get("polygonOutline"), h.get("polygonArcs")) for h in d.get("holes") or []]
             holes = [h for h in holes if len(h) >= 3]
             if len(outline) < 3:
                 continue
@@ -1243,12 +1300,14 @@ class RoomAcousticsApp:
                 "floorIndex": int(detail.get("floorIndex", 0)),
                 "outline": outline, "holes": holes, "curved": bool(d.get("polygonArcs")),
                 "floorArea": area, "height": float(d.get("height") or 0.0),
-                "surfaces": [], "notes": [],
+                "surfaces": [], "notes": [], "sides": [],
             })
 
         status("Reading the zones' 3D bodies...")
         for room, geometry in zip(rooms, self._geometries([{"elementId": r["elementId"]} for r in rooms])):
             volume, surface = body_measures(geometry) if "error" not in geometry else (0.0, 0.0)
+            room["sides"] = [f for f in element_faces(geometry) if abs(f["normal"][2]) < 0.02] \
+                if "error" not in geometry else []
             if volume > EPSILON:
                 room["volume"], room["surfaceTotal"], room["volumeFrom"] = volume, surface, "3D body"
             else:
@@ -1276,6 +1335,14 @@ class RoomAcousticsApp:
         connected_ids = [{"elementId": {"guid": g}} for g in connected]
         types = {g: d.get("type", "") for g, d in zip(connected, get_details_of_elements(connected_ids, ["type"]))} \
             if connected else {}
+        columns = [g for g in self._columns_near(rooms) if g not in types]
+        types.update({g: "Column" for g in columns})
+        connected += columns
+        connected_ids += [{"elementId": {"guid": g}} for g in columns]
+        # a curtain wall is given by its segments, which have no 3D model of their own
+        segments = [g for g in connected if types.get(g) == "CurtainWallSegment"]
+        whole = dict(zip(segments, self._curtain_walls_of(segments)))
+        connected_ids = [{"elementId": {"guid": whole.get(g) or g}} for g in connected]
         faces = {}
         for guid, geometry in zip(connected, self._geometries(connected_ids) if connected else []):
             faces[guid] = element_faces(geometry) if "error" not in geometry else []
@@ -1293,25 +1360,101 @@ class RoomAcousticsApp:
             if items is None:
                 room["notes"].append("Archicad gave no boundaries for the zone")
                 continue
-            self._room_surfaces(room, items, types, faces, surfaces, openings_by_owner, openings_by_guid)
+            self._room_surfaces(room, items, types, faces, surfaces, openings_by_owner, openings_by_guid, columns)
         rooms.sort(key=lambda r: (r["floorIndex"], zone_label(r).lower()))
         return rooms
 
     @staticmethod
+    def _curtain_walls_of(segments: list[str]) -> list[str]:
+        """ The curtain wall of each curtain wall segment ("" when it cannot be read). """
+        if not segments:
+            return []
+        try:
+            owners = run_tapir("GetHierarchicalElementOwners", {
+                "elements": [{"elementId": {"guid": g}} for g in segments]}).get("owners", [])
+        except ArchicadError as e:
+            print(f"The curtain walls cannot be read: {e}")
+            return [""] * len(segments)
+        return [str((o.get("ownerElementId") or {}).get("guid", "")) for o in owners]
+
+    @staticmethod
+    def _curtain_wall_parts(points, faces: list[dict], surfaces: dict) -> dict[str, float]:
+        """ The surfaces of a curtain wall (its panels and frames) with their share of its faces along the wall. """
+        normal = unit(newell(points))
+        parts: dict[str, float] = {}
+        for face in faces:
+            if normal is not None and abs(dot(face["normal"], normal)) > 0.985:
+                name = surfaces.get(face["surface"] or "", "") or FACADE_KEY
+                parts[name] = parts.get(name, 0.0) + face["area"]
+        total = sum(parts.values())
+        return {name: area / total for name, area in parts.items()} if total > EPSILON else {FACADE_KEY: 1.0}
+
+    @staticmethod
+    def _columns_near(rooms: list[dict]) -> list[str]:
+        """ The columns in or beside the rooms: Archicad's zone boundaries leave them out. """
+        try:
+            ids = run_tapir("GetElementsByType", {"elementType": "Column"}).get("elements", [])
+        except ArchicadError as e:
+            print(f"The columns cannot be read: {e}")
+            return []
+        boxes = [(min(p[0] for p in r["outline"]) - 2.0, min(p[1] for p in r["outline"]) - 2.0,
+                  max(p[0] for p in r["outline"]) + 2.0, max(p[1] for p in r["outline"]) + 2.0) for r in rooms]
+        result = []
+        for element_id, detail in zip(ids, get_details_of_elements(ids, ["details"]) if ids else []):
+            origin = (detail.get("details") or {}).get("origin")
+            if origin and any(x0 <= origin["x"] <= x1 and y0 <= origin["y"] <= y1 for x0, y0, x1, y1 in boxes):
+                result.append(element_id["elementId"]["guid"].lower())
+        return result
+
+    @staticmethod
+    def _column_sides(room: dict, polygons: list, faces: dict, columns: list[str]) -> list[tuple]:
+        """ (guid, face, zone face's segment, area) of the columns beside those vertical faces of the zone that
+        Archicad gave no boundary for. """
+        planes = []
+        for points in polygons:
+            normal = unit(newell(points)) if len(points) >= 3 else None
+            if normal is not None:
+                planes.append((normal, dot(normal, points[0]), _project(points, normal)))
+        found = []
+        for side in room["sides"]:
+            segment = boundary_segment(side["points"])
+            if segment is None:
+                continue
+            middle = tuple(sum(p[k] for p in side["points"]) / len(side["points"]) for k in range(3))
+            if any(abs(dot(n, side["normal"])) > 0.985 and abs(dot(n, middle) - offset) < PLANE_TOLERANCE
+                   and inside_2d(_project([middle], n)[0], outline) for n, offset, outline in planes):
+                continue
+            left = side["area"]
+            for guid in columns:
+                for face in faces.get(guid, []):
+                    if abs(face["normal"][2]) > 0.02 or abs(dot(face["normal"], side["normal"])) < 0.985:
+                        continue
+                    other = boundary_segment(face["points"])
+                    area = min(left, area_beside(segment, other)) if other else 0.0
+                    if area > 1e-4:
+                        found.append((guid, face, segment, area))
+                        left -= area
+        return found
+
+    @staticmethod
     def _room_surfaces(room: dict, items: list[dict], types: dict, faces: dict, surfaces: dict,
-                       openings_by_owner: dict, openings_by_guid: dict) -> None:
+                       openings_by_owner: dict, openings_by_guid: dict, columns: list[str]) -> None:
         polygons = [[_xyz(p) for p in b.get("polygonOutline") or []] for b in items]
         zs = [p[2] for poly in polygons for p in poly]
         bottom, top = (min(zs), max(zs)) if zs else (0.0, room["height"])
         found = 0.0
         openings_found: dict[str, dict] = {}
+        curtain_walls = []
         for item, points in zip(items, polygons):
             area = float(item.get("area") or 0.0)
-            if area <= EPSILON or len(points) < 3:
-                continue
-            found += area
             guid = str((item.get("connectedElementId") or {}).get("guid", "")).lower()
             element_type = types.get(guid, "")
+            if area <= EPSILON or len(points) < 3 or element_type == "Zone":
+                continue  # a zone that touches this one with nothing between them is an open side
+            found += area
+            if element_type == "CurtainWallSegment":
+                curtain_walls.append((guid, points, area))
+                continue
             kind = boundary_kind(points, bottom, top)
             if element_type in ("Door", "Window"):
                 opening = openings_by_guid.get(guid)
@@ -1327,19 +1470,22 @@ class RoomAcousticsApp:
             segment = boundary_segment(points) if kind == "wall" else None
             if segment and element_type == "Wall":
                 overlaps = []
+                inside = 0.0
                 for opening in openings_by_owner.get(guid, []):
-                    overlap = opening_overlap(segment, opening)
+                    overlap, in_outline = opening_overlap(segment, opening, points)
                     if overlap > 0.01:
                         overlaps.append((opening, overlap))
+                        inside += in_outline
                 in_front = sum(o for _, o in overlaps)
                 if in_front > 0:
-                    # Archicad's boundary area may already leave the openings out (its polygon has holes there):
-                    # then they are part of the uncovered surface, else they are taken off the wall here.
-                    deducted = polygon_area_3d(points) - area >= 0.5 * in_front
-                    if deducted:
-                        found += in_front
+                    # Archicad's boundary area may already leave the openings out: its outline runs around a door
+                    # on the floor, and it has holes at the openings inside it. Then they are part of the
+                    # uncovered surface, else they are taken off the wall here.
+                    found += in_front - inside
+                    if polygon_area_3d(points) - area >= 0.5 * inside:
+                        found += inside
                     else:
-                        area = max(0.0, area - in_front)
+                        area = max(0.0, area - inside)
                     for opening, overlap in overlaps:
                         previous = openings_found.get(opening["guid"], {}).get("area", 0.0)
                         openings_found[opening["guid"]] = {
@@ -1349,6 +1495,25 @@ class RoomAcousticsApp:
             room["surfaces"].append({"kind": kind, "element": element_type or "?", "key": key, "area": area,
                                      "line": segment[:2] if segment else None, "reach": BOUNDARY_TOLERANCE * 2})
         room["surfaces"] += list(openings_found.values())
+        for guid, points, area in curtain_walls:
+            # Archicad leaves the glazed panels out of the boundary of a curtain wall: they are taken from the uncovered
+            # surface, as far as the curtain wall reaches
+            segment = boundary_segment(points)
+            if segment:
+                reach = math.dist(segment[0], segment[1]) * (segment[3] - segment[2])
+                panels = min(max(0.0, reach - area), max(0.0, room["surfaceTotal"] - found))
+                found += panels
+                area += panels
+            for name, share in RoomAcousticsApp._curtain_wall_parts(points, faces.get(guid, []), surfaces).items():
+                room["surfaces"].append({"kind": boundary_kind(points, bottom, top), "element": "CurtainWall",
+                                         "key": name, "area": area * share, "line": segment[:2] if segment else None,
+                                         "reach": BOUNDARY_TOLERANCE * 2})
+        if room["surfaceTotal"] - found > OPEN_MIN_AREA:
+            for guid, face, segment, area in RoomAcousticsApp._column_sides(room, polygons, faces, columns):
+                found += area
+                room["surfaces"].append({"kind": "wall", "element": types[guid],
+                                         "key": surfaces.get(face["surface"] or "", "") or types[guid], "area": area,
+                                         "line": segment[:2], "reach": BOUNDARY_TOLERANCE * 2})
         uncovered = room["surfaceTotal"] - found
         if uncovered > max(OPEN_MIN_AREA, OPEN_SHARE * room["surfaceTotal"]):
             room["surfaces"].append({"kind": "open", "element": "-", "key": OPEN_KEY, "area": uncovered,
@@ -1449,7 +1614,7 @@ class RoomAcousticsApp:
         """ The absorption coefficients of each edge of the outline (world coordinates, counterclockwise):
         the area-weighted mean of the wall, door and window surfaces along it. An edge with none of them takes
         the open boundary's coefficients when the room has an open side, else the mean of all its walls. Also
-        the coefficients of the floor and of the ceiling. Unmapped surfaces absorb nothing. """
+        the coefficients of the floor and of the ceiling, the same way. Unmapped surfaces absorb nothing. """
         def mean(picked):
             area = sum(s["area"] for s in picked)
             if area <= EPSILON:
@@ -1475,8 +1640,8 @@ class RoomAcousticsApp:
         edges = []
         for a, b in zip(outline, outline[1:] + outline[:1]):
             edges.append(mean([s for s in sides if on_edge(s, a, b)]) or open_side or walls)
-        floor = mean([s for s in room["surfaces"] if s["kind"] == "floor"]) or walls
-        ceiling = mean([s for s in room["surfaces"] if s["kind"] == "ceiling"]) or walls
+        floor = mean([s for s in room["surfaces"] if s["kind"] == "floor"]) or open_side or walls
+        ceiling = mean([s for s in room["surfaces"] if s["kind"] == "ceiling"]) or open_side or walls
         return edges, floor, ceiling
 
     def _simulate(self, room: dict, settings: dict) -> None:

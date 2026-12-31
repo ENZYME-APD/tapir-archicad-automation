@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 20,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,
@@ -22,214 +22,57 @@
  },
  "commands": [
   {
-   "name": "ModifyStairs",
+   "name": "ModifyLabels",
    "group": "Element Commands",
-   "version": "2.0.0",
-   "description": "Modifies Stair elements in place, keeping their baseline and position: the flight width, total height, number of steps, riser height and going with their locks, the top link to a story with its offset, the Rules and Standards (each limit and whether it is applied), the headroom (generation method, height and left and right offset; read back, and one Archicad did not apply is reported as an error), the finish and structure visibility, the extra top and bottom treads, the walking line position and offset, the step numbering, the walking direction (the walking line and the direction are read back, and one Archicad did not apply is reported as an error), the uniform finish, monolith and draining settings, and for the flights and the landings the tread and riser settings (presence, thickness, offset, nosing, riser cross section and position) and the structure of each side (presence, type, underside shape and thickness, the monolith data of a Monolith structure: thinning, thickness, bottom oversize, building material and fill, surfaces, pens, line types and drainings, and the stringer data of a Side structure: width, height above tread and how it is measured; the monolith and stringer data are read back, and one Archicad did not apply is reported as an error), and the floor plan display: whether it is Custom or by the Model View Options, and for the floor plan and the reflected ceiling plan separately the stories the stair is shown on and whether its walking line, numbering, up/down text, description and structure are shown, the symbol on each story (above, top, middle, bottom and below the relevant stories), the break line (angle, gap and position) and the line type, pen and symbol fill overrides, and the line types, pens and fills of the structure symbols per structure type and view (structureSymbols) and of the monolithic structure per view and visible or hidden part (monolithStructureSymbols), and which structures, fills and monolithic parts are shown on each range of the relevant stories, per view (structureVisibilityOnStories); these are read back, and one Archicad did not apply is reported as an error. CreateStairs accepts the same settings. Only the given settings are changed. Archicad solves the stair again within its baseline, so it may adjust the step values; read them back with GetDetailsOfElements. A given going (treadDepth) is pinned in the Rules and Standards as CreateStairs pins it, before the given rules are written. Not written by this command: the baseline with its landings and winders; the subelements (treads, risers, structures) take the per-part settings above and cannot be written one by one through the API; the boundaries and the walking lines GetDetailsOfElements reads, which Archicad lays out itself from the baseline and the flight width and which the API cannot write (here, in CreateStairs and in RecreateStairs an item that gives one is refused with an error that says so).",
+   "version": "1.5.9",
+   "description": "Modifies Label elements based on the given parameters: the text and its style, the symbol label's style, the leader line, and the leader line's coordinates, which move or re-point the label.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "stairsWithDetails": {
+     "labelsWithDetails": {
       "type": "array",
-      "description": "Array of Stair elements to modify, with the settings to change. Only the given settings are changed; the baseline, the position and the omitted settings are kept.",
+      "description": "Array of Label elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The label's class (Text/Symbol) cannot be changed after creation. A change of the text, the runs, or a run-level style field (pen, font, faces, height, effects) rebuilds the content (one paragraph per line), which makes the label's text auto-width (word wrap off), as SetDetailsOfElements does, and on a multi-run label applies that style to every run; the other style fields leave the content as it is.",
       "items": {
        "type": "object",
        "properties": {
         "elementId": {
          "$ref": "#/ElementId"
         },
-        "flightWidth": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
+        "text": {
+         "type": "string",
+         "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF."
+        },
+        "runs": {
+         "type": "array",
+         "items": {
+          "$ref": "#/TextRunDetails"
          },
-         "description": "The width of the flights."
+         "minItems": 1
         },
-        "totalHeight": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "The height of the stair relative to its bottom."
+        "style": {
+         "$ref": "#/TextStyleSettableDetails"
         },
-        "stepNum": {
-         "type": "integer",
-         "minimum": 1,
-         "description": "The number of steps (risers)."
+        "symbolStyle": {
+         "$ref": "#/LabelSymbolStyleSettableDetails"
         },
-        "riserHeight": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "The height of each riser."
+        "leaderLine": {
+         "$ref": "#/LabelLeaderLineSettableDetails"
         },
-        "treadDepth": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "The length of each going. Pinned as a fixed going in the stair rules, as CreateStairs pins it: the going's minimum and maximum are both set to it and applied, and the standard's combined riser/going rules (2R+G, R+G, R/G) are no longer applied to this stair, so Archicad lays the steps out with this going (#2525)."
+        "textWay": {
+         "$ref": "#/LabelTextDirection",
+         "description": "The new text direction, for a Text or a Symbol label. Refused together with symbolStyle.textWay."
         },
-        "relativeTopStory": {
-         "type": "integer",
-         "minimum": -32768,
-         "maximum": 32767,
-         "description": "Links the top of the stair to a story, relative to its home story (1 is the story above); 0 unlinks it. With a top link Archicad computes totalHeight from the story levels and topOffset, so a totalHeight given in the same call is not kept. Archicad does not return the link when the stair is read, so GetDetailsOfElements does not report it; read the resulting totalHeight back instead."
+        "begCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line, given alone (or not moved by the offset of endCoordinate) it re-points the leader line and the text or symbol stays where it is. When Archicad does not put a given coordinate where it was asked for, the label is put back where it was and the item fails with the points Archicad read back."
         },
-        "topOffset": {
-         "type": "number",
-         "description": "The offset of the top of the stair from the level of the linked top story (for example -0.15 for 15 cm below it). Only used when the stair's top is linked (relativeTopStory not 0)."
+        "midCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The new mid coordinate of the leader line (its break point). Given without endCoordinate, only the break point moves. A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own; an item that gives such a label only midCoordinate fails."
         },
-        "rules": {
-         "$ref": "#/StairRules",
-         "description": "The Rules and Standards of the stair: only the given limits and applied flags are written, the others are kept. Archicad lays the steps out within the applied limits, so read the riser count and going back with GetDetailsOfElements. In CreateStairs and ModifyStairs a treadDepth pins the going limits and releases the 2R+G, R+G and R/G rules first; the rules given here are written after that. An unknown key is refused, and ModifyStairs reads the given rules back and reports one Archicad did not apply as an error."
-        },
-        "headroom": {
-         "$ref": "#/StairHeadroom",
-         "description": "The headroom of the stair (Stair Settings > Headroom): only the given fields are written, the others are kept. An unknown key is refused, and ModifyStairs reads the given fields back and reports one Archicad did not apply as an error."
-        },
-        "treadDepthLocked": {
-         "type": "boolean",
-         "description": "Whether the going lengths are locked."
-        },
-        "totalHeightLocked": {
-         "type": "boolean",
-         "description": "Whether the total height is locked."
-        },
-        "finishVisible": {
-         "type": "boolean",
-         "description": "Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers."
-        },
-        "extraTopTread": {
-         "type": "boolean",
-         "description": "Whether the stair has an extra tread at its top."
-        },
-        "extraBottomTread": {
-         "type": "boolean",
-         "description": "Whether the stair has an extra tread at its bottom."
-        },
-        "walkingLinePosition": {
-         "$ref": "#/StairWalkingLinePosition"
-        },
-        "walkingLineOffset": {
-         "type": "number",
-         "description": "The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)."
-        },
-        "walkingLineSymbolPosition": {
-         "$ref": "#/StairWalkingLineSymbolPosition",
-         "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom)."
-        },
-        "numberingType": {
-         "$ref": "#/StairNumberingType"
-        },
-        "inputDirection": {
-         "$ref": "#/StairInputDirection"
-        },
-        "uniformFinish": {
-         "type": "boolean",
-         "description": "Whether the flights and the landings share one finish setting."
-        },
-        "uniformMonolithAttributes": {
-         "type": "boolean",
-         "description": "Whether the monolithic structures of the flights and the landings share one set of attributes."
-        },
-        "uniformDrainings": {
-         "type": "boolean",
-         "description": "Whether the flights and the landings share one draining setting."
-        },
-        "linkToSettings": {
-         "$ref": "#/LinkToSettings",
-         "description": "The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back."
-        },
-        "structureVisibility": {
-         "type": "boolean",
-         "description": "Whether the structure of the stair is shown."
-        },
-        "stairDisplayType": {
-         "$ref": "#/StairDisplayTypeInput"
-        },
-        "floorPlanLayout": {
-         "$ref": "#/StairLayoutSettings",
-         "description": "The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout."
-        },
-        "reflectedCeilingPlanLayout": {
-         "$ref": "#/StairLayoutSettings",
-         "description": "The reflected ceiling plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of floorPlanLayout."
-        },
-        "structureSymbols": {
-         "type": "array",
-         "description": "The line types, pens and fills of the structure symbol, per structure type (UnderStructure, Stringer) and view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
-         "items": {
-          "$ref": "#/StairStructureSymbolSettings"
-         }
-        },
-        "monolithStructureSymbols": {
-         "type": "array",
-         "description": "The line types, pens and fills of the monolithic structure's symbol, per view (FloorPlan, CeilingPlan) and part (Visible, Hidden), with the keys GetDetailsOfElements returns. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
-         "items": {
-          "$ref": "#/StairMonolithStructureSymbolSettings"
-         }
-        },
-        "structureVisibilityOnStories": {
-         "type": "array",
-         "description": "Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Archicad uses the story items of a view only while uniformSymbolRepresentationEnabled is false, so give false with them. Only the given fields of the given items are changed; CreateStairs and ModifyStairs read them back and report one Archicad did not apply as an error.",
-         "items": {
-          "$ref": "#/StairStructureVisibilitySettings"
-         }
-        },
-        "treads": {
-         "type": "array",
-         "description": "The tread settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in treads.",
-         "items": {
-          "$ref": "#/StairTreadSettings"
-         }
-        },
-        "risers": {
-         "type": "array",
-         "description": "The riser settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in risers.",
-         "items": {
-          "$ref": "#/StairRiserSettings"
-         }
-        },
-        "structures": {
-         "type": "array",
-         "description": "The structure settings of the flights (Run) and of the landings (Landing), for each side: the left and right side structures and the structure under the stair, with the keys GetDetailsOfElements reads in structures. Only the given fields of the given parts and sides are changed. ModifyStairs reads the given monolith and sideStair data back and reports a value Archicad did not apply as an error.",
-         "items": {
-          "$ref": "#/StairStructureSettings"
-         }
-        },
-        "leftBoundary": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the left boundary of the stair. An item with it is refused."
-        },
-        "rightBoundary": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the right boundary of the stair. An item with it is refused."
-        },
-        "walkingLine": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the walking line of the stair. An item with it is refused."
-        },
-        "customWalkingLine": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the custom walking line of the stair. An item with it is refused."
-        },
-        "centerWalkingLine": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the center walking line of the stair. An item with it is refused."
+        "endCoordinate": {
+         "$ref": "#/Coordinate2D",
+         "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves, and on a label with a leader line the begin and mid points not given stay where they are. To move the whole label, give all three coordinates moved by the same offset (or use MoveElements); to move only the leader line's break point, give midCoordinate alone. GetDetailsOfElements returns the current ones."
         }
        },
        "additionalProperties": false,
@@ -241,7 +84,7 @@
     },
     "additionalProperties": false,
     "required": [
-     "stairsWithDetails"
+     "labelsWithDetails"
     ]
    },
    "outputSchema": {
@@ -257,348 +100,197 @@
     ]
    },
    "grasshopperComponents": [
-    "ModifyStairsComponent"
+    "LabelsComponent",
+    "ModifyLabelsComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/ModifyStairs.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyStairs.py",
-    "description": "Creates a straight stair, then changes its width, its walking line, its tread thickness, its structure and its floor plan display with ModifyStairs. Makes the flights monolithic with a smooth underside, numbers the steps on the risers, shows the stair on its home story only in the floor plan without the walking line, with the full symbol and no break mark on its bottom story, a break line 0.1 m wide at the floor plan cut plane and pen 7 for its lines, and on its home story and one story up in the reflected ceiling plan without the structure. Draws the hidden lines of the structure under the stair with pen 3 in the floor plan, and the contour of the hidden part of the monolithic structure with pen 3 too, and hides the hidden monolithic structure on the stories above the stair in the floor plan. Reads the stair back with GetDetailsOfElements, then deletes the stair it created.",
-    "code": "\"\"\"Creates a straight stair, then changes its width, its walking line, its tread thickness, its structure and its floor plan display with ModifyStairs.\n\nMakes the flights monolithic with a smooth underside, numbers the steps on the risers, shows the\nstair on its home story only in the floor plan without the walking line, with the full symbol and\nno break mark on its bottom story, a break line 0.1 m wide at the floor plan cut plane and pen 7 for\nits lines, and on its home story and one story up in the reflected ceiling plan without the\nstructure. Draws the hidden lines of the structure under the stair with pen 3 in the floor plan, and\nthe contour of the hidden part of the monolithic structure with pen 3 too, and hides the hidden\nmonolithic structure on the stories above the stair in the floor plan. Reads the stair back with\nGetDetailsOfElements, then deletes the stair it created.\n\"\"\"\nimport aclib\n\nstairs = aclib.RunTapirCommand ('CreateStairs', {'stairsData': [{\n    'baseLinePoints': [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'totalHeight': 3.0,\n    'flightWidth': 1.2\n}]})['elements']\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyStairs', {'stairsWithDetails': [{\n    'elementId': stairs[0]['elementId'],\n    'flightWidth': 1.4,\n    'walkingLinePosition': 'Center',\n    'numberingType': 'Risers',\n    'treads': [{'role': 'Run', 'visible': True, 'thickness': 0.04}],\n    'structures': [{'role': 'Run', 'side': 'UnderSide', 'visible': True, 'structureType': 'Monolith', 'bottomType': 'Smooth', 'thickness': 0.18}],\n    'stairDisplayType': 'Custom',\n    'floorPlanLayout': {\n        'storyVisibility': 'HomeStoryOnly', 'showWalkingLine': False, 'showStructure': True,\n        'gridTypeBottom': 'NoBreaklineFull',\n        'breakLinePositionType': 'FloorPlanCutPlaneHeight', 'breakLineDistance': 0.1,\n        'overridePen': True, 'pen': 7\n    },\n    'reflectedCeilingPlanLayout': {'storyVisibility': 'HomeAndOneStoryUp', 'showWalkingLine': True, 'showStructure': False},\n    'structureSymbols': [{'structureType': 'UnderStructure', 'view': 'FloorPlan', 'hiddenLinePen': 3}],\n    'monolithStructureSymbols': [{'view': 'FloorPlan', 'part': 'Hidden', 'contourLinePen': 3}],\n    'structureVisibilityOnStories': [{'view': 'FloorPlan', 'stories': [\n        {'relevantStories': 'AboveRelevant', 'structures': [{'part': 'Hidden', 'structure': 'Monolith', 'visible': False}]}\n    ]}]\n}]}))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': stairs}))\n\naclib.RunTapirCommand ('DeleteElements', {'elements': stairs})\n"
+    "path": "archicad-addon/Examples/Element/ModifyLabels.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyLabels.py",
+    "description": "Creates a wall with a text label, then changes the label's text, frame and arrow with ModifyLabels, and moves it. Only the given fields change. A label is moved by giving its begCoordinate, midCoordinate and endCoordinate moved by the same offset; begCoordinate alone re-points the leader line, endCoordinate alone moves the text, and midCoordinate alone moves only the leader line's break point.",
+    "code": "\"\"\"Creates a wall with a text label, then changes the label's text, frame and arrow with ModifyLabels, and moves it.\n\nOnly the given fields change. A label is moved by giving its begCoordinate, midCoordinate and\nendCoordinate moved by the same offset; begCoordinate alone re-points the leader line, endCoordinate\nalone moves the text, and midCoordinate alone moves only the leader line's break point.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 6.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\nlabel = aclib.RunTapirCommand ('CreateLabels', {'labelsData': [{\n    'parentElementId': wall['elementId'],\n    'labelClass': 'Text',\n    'text': 'Wall'\n}]})['elements'][0]\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [label]})['detailsOfElements'][0]['details']\n\ndef Moved (coordinate):\n    return {'x': coordinate['x'] + 1.0, 'y': coordinate['y'] + 1.5}\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyLabels', {'labelsWithDetails': [{\n    'elementId': label['elementId'],\n    'text': 'Exterior wall',\n    'leaderLine': {'framed': True, 'arrowType': 'FullCircle', 'arrowVisible': True},\n    'begCoordinate': Moved (details['begCoordinate']),\n    'midCoordinate': Moved (details['midCoordinate']),\n    'endCoordinate': Moved (details['endCoordinate'])\n}]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyStairs"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyLabels"
   },
   {
-   "name": "RecreateCurtainWalls",
+   "name": "ModifyCurtainWalls",
    "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad.",
+   "version": "1.8.0",
+   "description": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, surface, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "curtainWalls": {
+     "curtainWallsWithDetails": {
       "type": "array",
-      "description": "The curtain walls to recreate on a new reference line, with a new height or with a new slant. Give at least one of coordinates, height and angle.",
+      "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item. A new height, primaryPattern, secondaryPattern or cells make Archicad rebuild the frames of the curtain wall, which takes their type and contour from their class: the type (objectType: Invisible, GDL, ...) and the frameContour each frame had before are written back on the rebuilt frames on its line, also on a piece Archicad adds to it at a new top, and on the frame a lower or higher edge moved (a frame whose class the cells changed keeps its class's, except a customized frame; with cornerFrame or boundaryFrame in the same item only customized frames are written back). The other settings of a frame (surface, pens, panel connection hole) are not written back, and Archicad may keep a frame in two pieces where it was one. A frame Archicad does not keep so fails the item, the other fields applied. When a frame or curtain wall setting is not applied and the item is put back, the frames are written back the same way; an item that fails on another field Archicad did not apply (the height, the pattern, the coordinates, ...) leaves the frames as Archicad rebuilt them.",
       "items": {
-       "type": "object",
-       "properties": {
-        "elementId": {
-         "$ref": "#/ElementId",
-         "description": "The curtain wall to recreate."
-        },
-        "coordinates": {
-         "type": "array",
-         "description": "Optional new reference line on the floor plan, as CreateCurtainWalls takes it: one segment per pair of consecutive points, so more or fewer points than the old curtain wall has add or remove segments. A slanted curtain wall needs exactly 2 points. When omitted, the old curtain wall's reference line is kept, the points GetDetailsOfElements returns as its referenceLine.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 2
-        },
-        "height": {
-         "type": "number",
-         "minimum": 0.0,
-         "not": {
-          "enum": [
-           0.0
-          ]
-         },
-         "description": "Optional new height, as CreateCurtainWalls takes it: the vertical height, also of a slanted curtain wall. When omitted, the old curtain wall's height is kept. Archicad does not apply a new height to a slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29), so it is given here."
-        },
-        "angle": {
-         "type": "number",
-         "minimum": 0.0,
-         "maximum": 180.0,
-         "not": {
-          "enum": [
-           0.0,
-           180.0
-          ]
-         },
-         "description": "Optional new slant angle in degrees, as CreateCurtainWalls takes it and GetDetailsOfElements returns it: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first point), more than 90 to the right. The vertical height and the elevation of the reference line are kept. A slanted curtain wall needs a reference line of exactly 2 points. When omitted, the old curtain wall's slant is kept. Archicad does not change the slant of an existing curtain wall through ACAPI_Element_Change, so it is given here."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId"
-       ]
+       "$ref": "#/CurtainWallModificationData"
       }
      }
     },
     "additionalProperties": false,
     "required": [
-     "curtainWalls"
+     "curtainWallsWithDetails"
     ]
    },
    "outputSchema": {
     "type": "object",
     "properties": {
-     "results": {
-      "$ref": "#/RecreatedElementsOrErrors",
-      "description": "One item per input curtain wall: the new curtain wall, or an error. After an error nothing was changed for that curtain wall. Its labels are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group."
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
      }
     },
     "additionalProperties": false,
     "required": [
-     "results"
+     "executionResults"
     ]
    },
    "grasshopperComponents": [
-    "RecreateCurtainWallsComponent"
+    "CurtainWallsComponent",
+    "ModifyCurtainWallsComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/RecreateCurtainWalls.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateCurtainWalls.py",
-    "description": "Gives a curtain wall a new reference line with a second segment, and a slanted curtain wall a new height and slant, with RecreateCurtainWalls, keeping their settings and Element IDs. ModifyCurtainWalls keeps the number of segments of a curtain wall, and Archicad does not apply a new height or slant to a slanted curtain wall through it. So RecreateCurtainWalls creates the curtain wall again with the old one as templateElementId (CreateCurtainWalls takes it too) and deletes the old one: the result gives the new curtain wall and lists what could not be carried over (labels, dimensions, group). Without coordinates the old reference line is kept; height is the vertical height.",
-    "code": "\"\"\"Gives a curtain wall a new reference line with a second segment, and a slanted curtain wall a new height and slant, with RecreateCurtainWalls, keeping their settings and Element IDs.\n\nModifyCurtainWalls keeps the number of segments of a curtain wall, and Archicad does not apply a new\nheight or slant to a slanted curtain wall through it. So RecreateCurtainWalls creates the curtain wall\nagain with the old one as templateElementId (CreateCurtainWalls takes it too) and deletes the old one:\nthe result gives the new curtain wall and lists what could not be carried over (labels, dimensions,\ngroup). Without coordinates the old reference line is kept; height is the vertical height.\n\"\"\"\nimport aclib\n\ncurtainWalls = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [\n    {\n        'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n        'zCoordinate': 0.0,\n        'height': 3.0,\n        'id': 'CW-01'\n    },\n    {\n        'coordinates': [{'x': 0.0, 'y': 10.0}, {'x': 6.0, 'y': 10.0}],\n        'zCoordinate': 0.0,\n        'height': 3.0,\n        'angle': 60.0,\n        'id': 'CW-02'\n    }\n]})['elements']\n\nresult = aclib.RunTapirCommand ('RecreateCurtainWalls', {'curtainWalls': [\n    {\n        'elementId': curtainWalls[0]['elementId'],\n        'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}, {'x': 6.0, 'y': 4.0}]\n    },\n    {\n        'elementId': curtainWalls[1]['elementId'],\n        'height': 4.0,\n        'angle': 70.0\n    }\n]})\naclib.PrintJson (result)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': [{'elementId': result['results'][0]['elementId']}]})['subelements'][0]['cWallSegments'])\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [{'elementId': result['results'][1]['elementId']}]}))\n"
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWalls.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWalls.py",
+    "description": "Creates a curtain wall, then makes it 4 m high with 1 m wide columns, flips it to the other side of its reference line, sets a 0.10 m panel offset, makes it reduce the area of the zones around it, gives its corner frames connection priority 12 and its boundary frames pen 5 for their cut lines with ModifyCurtainWalls. The curtain wall keeps its GUID, properties and classifications.",
+    "code": "\"\"\"Creates a curtain wall, then makes it 4 m high with 1 m wide columns, flips it to the other side of its reference line, sets a 0.10 m panel offset, makes it reduce the area of the zones around it, gives its corner frames connection priority 12 and its boundary frames pen 5 for their cut lines with ModifyCurtainWalls.\n\nThe curtain wall keeps its GUID, properties and classifications.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWalls', {'curtainWallsWithDetails': [{\n    'elementId': curtainWall['elementId'],\n    'height': 4.0,\n    'primaryPattern': {'sizes': [1.0], 'logic': 'FixedSizes'},\n    'flipped': True,\n    'offset': 0.1,\n    'zoneRel': 'ReduceArea',\n    'cornerFrame': {'connectionPriority': 12},\n    'boundaryFrame': {'cutLinePen': 5}\n}]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateCurtainWalls"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWalls"
   },
   {
-   "name": "RecreateRailings",
+   "name": "ModifyCurtainWallFrames",
    "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Recreates Railing elements on a new reference line - with more or fewer nodes and segments, in 2D as CreateRailings takes it or with an elevation per node and arcs as CreateRailingsFromPolyline takes it - because the Archicad API cannot change the reference line of an existing railing. The new railing is created with the old one as templateElementId, so it gets its node and segment settings, posts, rails, handrails, toprails, panels and balusters, story visibility, pens, layer, home story and bottom offset; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old railing is deleted only once the new one is confirmed to be in the project. Each railing is recreated in two undo steps (create, then delete the old one), and when any step fails the old railing is kept as it was and no new railing is left behind. The result lists what could not be carried over (labels, dimensions, group). Settings given to single segments, nodes or posts of the old railing are not carried over: the new ones are generated from the railing's defaults, as when it is drawn again in Archicad.",
+   "version": "2.0.0",
+   "description": "EXPERIMENTAL. Modifies single Curtain Wall Frames by their GUID: the frame contour (a1, a2, b1, b2), the frame class and the frame type. The frame element itself is changed, and read back to check that Archicad applied the change. A frame given its own contour or type without a classIndex is made a customized frame (GetDetailsOfElements reports its type as Custom) when Archicad does not keep the change on a frame of a class.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "railings": {
+     "framesWithDetails": {
       "type": "array",
-      "description": "The railings to recreate on a new reference line.",
+      "description": "Curtain Wall Frames to modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to change. Only the given fields are changed. EXPERIMENTAL.",
       "items": {
-       "type": "object",
-       "properties": {
-        "elementId": {
-         "$ref": "#/ElementId",
-         "description": "The railing to recreate."
-        },
-        "coordinates": {
-         "type": "array",
-         "description": "The new reference line on the floor plan, as CreateRailings takes it: one node per point, one segment per pair of consecutive points. The railing keeps its bottom offset. Give this or polylineCoordinates.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 2
-        },
-        "polylineCoordinates": {
-         "type": "array",
-         "description": "The new reference line with an elevation per node, as CreateRailingsFromPolyline takes it (z relative to the railing's home story). Give this or coordinates.",
-         "items": {
-          "$ref": "#/Coordinate3D"
-         },
-         "minItems": 2
-        },
-        "polylineArcs": {
-         "type": "array",
-         "description": "Optional arc segments of polylineCoordinates, as CreateRailingsFromPolyline takes them.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId"
-       ]
+       "$ref": "#/CurtainWallFrameModificationData"
       }
      }
     },
     "additionalProperties": false,
     "required": [
-     "railings"
+     "framesWithDetails"
     ]
    },
    "outputSchema": {
     "type": "object",
     "properties": {
-     "results": {
-      "$ref": "#/RecreatedElementsOrErrors",
-      "description": "One item per input railing: the new railing, or an error. After an error nothing was changed for that railing. Its labels are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group. The link of a railing to the slab or stair it was placed on cannot be read through the Archicad API, so it is not listed in notCarriedOver: the new railing has none."
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
      }
     },
     "additionalProperties": false,
     "required": [
-     "results"
+     "executionResults"
     ]
    },
    "grasshopperComponents": [
-    "RecreateRailingsComponent"
+    "ModifyCurtainWallFramesComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/RecreateRailings.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateRailings.py",
-    "description": "Creates a straight railing, then gives it a new reference line with two more nodes with RecreateRailings, keeping its settings and Element ID. The Archicad API cannot change the reference line of an existing railing, so RecreateRailings creates it again with the old one as template and deletes the old one: the result gives the new railing and lists what could not be carried over (labels, dimensions, group). coordinates is a 2D reference line as CreateRailings takes it; polylineCoordinates (with polylineArcs) gives each node its own elevation.",
-    "code": "\"\"\"Creates a straight railing, then gives it a new reference line with two more nodes with RecreateRailings, keeping its settings and Element ID.\n\nThe Archicad API cannot change the reference line of an existing railing, so RecreateRailings creates\nit again with the old one as template and deletes the old one: the result gives the new railing and\nlists what could not be carried over (labels, dimensions, group). coordinates is a 2D reference line as\nCreateRailings takes it; polylineCoordinates (with polylineArcs) gives each node its own elevation.\n\"\"\"\nimport aclib\n\nrailing = aclib.RunTapirCommand ('CreateRailings', {'railingsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}],\n    'height': 1.1,\n    'id': 'RAIL-01'\n}]})['elements'][0]\n\nresult = aclib.RunTapirCommand ('RecreateRailings', {'railings': [{\n    'elementId': railing['elementId'],\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 4.0, 'y': 0.0}, {'x': 4.0, 'y': 3.0}, {'x': 7.0, 'y': 3.0}]\n}]})\naclib.PrintJson (result)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [{'elementId': result['results'][0]['elementId']}]}))\n"
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWallFrames.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallFrames.py",
+    "description": "EXPERIMENTAL: changes the contour and the type of the first frame of a new curtain wall with ModifyCurtainWallFrames. The frame is found by its GUID, which GetSubelementsOfHierarchicalElements returns.",
+    "code": "\"\"\"EXPERIMENTAL: changes the contour and the type of the first frame of a new curtain wall with ModifyCurtainWallFrames.\n\nThe frame is found by its GUID, which GetSubelementsOfHierarchicalElements returns.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\nsubelements = aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': [curtainWall]})\nframe = subelements['subelements'][0]['cWallFrames'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWallFrames', {'framesWithDetails': [{\n    'frameId': frame['elementId'],\n    'frameContour': {'a1': 0.01, 'a2': 0.01, 'b1': 0.0, 'b2': 0.10},\n    'type': 'GDL'\n}]}))\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateRailings"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallFrames"
   },
   {
-   "name": "RecreateStairs",
+   "name": "ModifyCurtainWallPanels",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Recreates Stair elements on a new baseline (with its landings, winders and curved edges, as CreateStairs takes it), because the Archicad API cannot change the baseline of an existing stair. The new stair gets the old one's settings (everything ModifyStairs writes, its baseline position, rules and top link), Element ID, layer, home story and base offset, renovation status, classifications, element categories and property values, and its solid element operations (on Archicad 27 without their link flags, which the API cannot read there) and roof or shell trims; the old stair is then deleted. Each stair is recreated in its own undo step, and when any step fails nothing is changed for that stair. The new stair has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (associative labels, dimensions of the current database that measured the old stair, and the group it was in). Archicad lays out the boundaries and the walking lines of the new stair again from its baseline and flight width, so boundaries or a walking line edited by hand on the old stair are not carried over; the API cannot write them, so an item that gives one is refused and the stair is left as it was.",
+   "description": "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type). The change is read back to check that Archicad applied it.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "stairs": {
+     "panelsWithDetails": {
       "type": "array",
-      "description": "The stairs to recreate on a new baseline.",
+      "description": "Curtain Wall Panels to modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to change. Only the given fields are changed.",
       "items": {
-       "type": "object",
-       "properties": {
-        "elementId": {
-         "$ref": "#/ElementId",
-         "description": "The stair to recreate."
-        },
-        "baseLinePoints": {
-         "type": "array",
-         "description": "The new baseline, as CreateStairs takes it and GetDetailsOfElements returns it. The old stair's baseline position and offset are kept.",
-         "items": {
-          "$ref": "#/Coordinate2D"
-         },
-         "minItems": 2
-        },
-        "baseLineEdges": {
-         "type": "array",
-         "description": "Optional. The segment type of each edge of the new baseline (baseLinePoints.length - 1 items), as in CreateStairs. Give it, with baseLineVertices, to keep the landings of an L or U stair.",
-         "items": {
-          "$ref": "#/StairBaseLineEdge"
-         }
-        },
-        "baseLineVertices": {
-         "type": "array",
-         "description": "Optional. The turn at each point of the new baseline (baseLinePoints.length items), as in CreateStairs.",
-         "items": {
-          "$ref": "#/StairBaseLineVertex"
-         }
-        },
-        "baseLineArcs": {
-         "type": "array",
-         "description": "Optional. The curved edges of the new baseline, as in CreateStairs and as GetDetailsOfElements returns them (0-based indices, endIndex = begIndex + 1). Without it every edge of the new baseline is straight, also when the old stair was curved.",
-         "items": {
-          "$ref": "#/PolyArc"
-         }
-        },
-        "leftBoundary": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the left boundary of the stair. An item with it is refused."
-        },
-        "rightBoundary": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the right boundary of the stair. An item with it is refused."
-        },
-        "walkingLine": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the walking line of the stair. An item with it is refused."
-        },
-        "customWalkingLine": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the custom walking line of the stair. An item with it is refused."
-        },
-        "centerWalkingLine": {
-         "$ref": "#/StairOutlineNotWritable",
-         "description": "Not writable: the center walking line of the stair. An item with it is refused."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId",
-        "baseLinePoints"
-       ]
+       "$ref": "#/CurtainWallPanelModificationData"
       }
      }
     },
     "additionalProperties": false,
     "required": [
-     "stairs"
+     "panelsWithDetails"
     ]
    },
    "outputSchema": {
     "type": "object",
     "properties": {
-     "results": {
-      "$ref": "#/RecreatedElementsOrErrors",
-      "description": "One item per input stair: the new stair, or an error. After an error nothing was changed for that stair. Labels of the old stair are deleted with it; dimensions measuring it lose those witness points or are deleted."
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
      }
     },
     "additionalProperties": false,
     "required": [
-     "results"
+     "executionResults"
     ]
    },
    "grasshopperComponents": [
-    "RecreateStairsComponent"
+    "ModifyCurtainWallPanelsComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/RecreateStairs.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateStairs.py",
-    "description": "Creates a U-shaped stair, then moves the end of its second flight with RecreateStairs. The Archicad API cannot change the baseline of an existing stair, so RecreateStairs creates the stair again on the new baseline with the settings, Element ID, classifications, categories and properties of the old one, and deletes the old one. The result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions). The new stair is read back, then deleted.",
-    "code": "\"\"\"Creates a U-shaped stair, then moves the end of its second flight with RecreateStairs.\n\nThe Archicad API cannot change the baseline of an existing stair, so RecreateStairs creates the stair\nagain on the new baseline with the settings, Element ID, classifications, categories and properties of\nthe old one, and deletes the old one. The result maps the old GUID to the new one and lists what could\nnot be carried over (labels, dimensions). The new stair is read back, then deleted.\n\"\"\"\nimport aclib\n\nedges = [{'segmentType': 'Flight'}, {'segmentType': 'Landing'}, {'segmentType': 'Flight'}]\nvertices = [{'turnType': 'None'}, {'turnType': 'Landing'}, {'turnType': 'Landing'}, {'turnType': 'None'}]\n\nstairs = aclib.RunTapirCommand ('CreateStairs', {'stairsData': [{\n    'id': 'ST-01',\n    'baseLinePoints': [{'x': 10.0, 'y': 0.0}, {'x': 13.455, 'y': 0.0}, {'x': 13.455, 'y': 1.39}, {'x': 10.0, 'y': 1.39}],\n    'zCoordinate': 0.0,\n    'totalHeight': 2.7684,\n    'riserHeight': 0.1538,\n    'treadDepth': 0.24,\n    'flightWidth': 1.15,\n    'baseLineEdges': edges,\n    'baseLineVertices': vertices\n}]})['elements']\n\n# The same baseline, with the end of the second flight moved.\nresults = aclib.RunTapirCommand ('RecreateStairs', {'stairs': [{\n    'elementId': stairs[0]['elementId'],\n    'baseLinePoints': [{'x': 10.0, 'y': 0.0}, {'x': 13.455, 'y': 0.0}, {'x': 13.455, 'y': 1.39}, {'x': 10.5, 'y': 1.39}],\n    'baseLineEdges': edges,\n    'baseLineVertices': vertices\n}]})['results']\naclib.PrintJson (results)\n\nnewStairs = [{'elementId': result['elementId']} for result in results if 'elementId' in result]\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': newStairs}))\n\naclib.RunTapirCommand ('DeleteElements', {'elements': newStairs if newStairs else stairs})\n"
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWallPanels.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallPanels.py",
+    "description": "Assigns a panel class to the first panel of a new curtain wall with ModifyCurtainWallPanels, then reads its class back. The panel is found by its GUID, which GetSubelementsOfHierarchicalElements returns. classIndex 1 is the first panel class of the curtain wall, 2 the second and so on, as listed in its Curtain Wall Settings.",
+    "code": "\"\"\"Assigns a panel class to the first panel of a new curtain wall with ModifyCurtainWallPanels, then reads its class back.\n\nThe panel is found by its GUID, which GetSubelementsOfHierarchicalElements returns. classIndex 1 is the\nfirst panel class of the curtain wall, 2 the second and so on, as listed in its Curtain Wall Settings.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\nsubelements = aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': [curtainWall]})\npanel = subelements['subelements'][0]['cWallPanels'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWallPanels', {'panelsWithDetails': [{\n    'panelId': panel['elementId'],\n    'classIndex': 1\n}]}))\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [panel]})['detailsOfElements'][0]['details']\nprint (details['classIndex'], details['className'])\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateStairs"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallPanels"
   },
   {
-   "name": "RecreateWindows",
+   "name": "ModifyCurtainWallClasses",
    "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Recreates Window elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a window into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29). The new window is created as CreateWindows creates one, from the Window tool defaults with the tool's marker, with the old window's settings (size, sill, anchor, reveal, sides, pens, line types, surfaces and the rest of API_WindowType), library part and GDL parameters, layer and renovation status; its marker gets the old marker's parameters when both are of the same marker library part. It also gets the old window's Element ID, classifications, element categories and property values, and the old window is then deleted. Each window is recreated in its own undo step, and when any step fails nothing is changed for that window. The new window has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old window, group).",
+   "version": "2.2.0",
+   "description": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the library part of a panel class, such as 'Curtain Wall Panel - Door' for a door panel, and its panel type (Archicad 30 keeps no Generic class, so that is refused: its plain panel is a library part too). It also adds panel classes, each a copy of an existing class with a new name and these settings, so door and sliding door panels can be made without a favorite. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall.",
    "inputSchema": {
     "type": "object",
     "properties": {
-     "windows": {
+     "curtainWallsWithClasses": {
       "type": "array",
-      "description": "The windows to recreate in another wall.",
+      "description": "Curtain Walls whose class defaults to edit, with the classes to change. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall. Only the given classes and fields are changed. The frames and panels of a changed class take its new values; frames and panels whose settings were customized apart from their class are left as they are.",
       "items": {
-       "type": "object",
-       "properties": {
-        "elementId": {
-         "$ref": "#/ElementId",
-         "description": "The window to recreate."
-        },
-        "ownerWallId": {
-         "$ref": "#/ElementId",
-         "description": "The wall to place the new window in, as CreateWindows takes it: a wall that is not polygonal. It may also be the window's own wall."
-        },
-        "centerOffset": {
-         "type": "number",
-         "minimum": 0.0,
-         "description": "Optional position of the center of the new window along the wall, from the wall's beginning (API_WindowType::objLoc), as CreateWindows and ModifyWindows take it and GetDetailsOfElements returns it. When omitted, the old window's centerOffset is kept."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elementId",
-        "ownerWallId"
-       ]
+       "$ref": "#/CurtainWallClassModificationData"
       }
      }
     },
     "additionalProperties": false,
     "required": [
-     "windows"
+     "curtainWallsWithClasses"
     ]
    },
    "outputSchema": {
     "type": "object",
     "properties": {
-     "results": {
-      "$ref": "#/RecreatedElementsOrErrors",
-      "description": "One item per input window: the new window, or an error. After an error nothing was changed for that window. Labels of the old window are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group."
+     "executionResults": {
+      "type": "array",
+      "description": "One result per item of curtainWallsWithClasses.",
+      "items": {
+       "$ref": "#/CurtainWallClassModificationResult"
+      }
      }
     },
     "additionalProperties": false,
     "required": [
-     "results"
+     "executionResults"
     ]
    },
    "grasshopperComponents": [
-    "RecreateWindowsComponent"
+    "ModifyCurtainWallClassesComponent"
    ],
    "example": {
-    "path": "archicad-addon/Examples/Element/RecreateWindows.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateWindows.py",
-    "description": "Creates two walls and a window in the first one, then moves the window into the second wall with RecreateWindows. Archicad does not move a window into another wall through ModifyWindows (ACAPI_Element_Change keeps its owner), so RecreateWindows creates it again in ownerWallId, at centerOffset along it (or at its old centerOffset), with the old window's settings, library part and GDL parameters, and deletes the old one. The result gives the new window and lists what could not be carried over (labels, dimensions, group); the new window keeps the Element ID, classifications and property values.",
-    "code": "\"\"\"Creates two walls and a window in the first one, then moves the window into the second wall with RecreateWindows.\n\nArchicad does not move a window into another wall through ModifyWindows (ACAPI_Element_Change keeps\nits owner), so RecreateWindows creates it again in ownerWallId, at centerOffset along it (or at its old\ncenterOffset), with the old window's settings, library part and GDL parameters, and deletes the old one.\nThe result gives the new window and lists what could not be carried over (labels, dimensions, group);\nthe new window keeps the Element ID, classifications and property values.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [\n    {'begCoordinate': {'x': 0.0, 'y': 0.0}, 'endCoordinate': {'x': 6.0, 'y': 0.0}, 'height': 3.0},\n    {'begCoordinate': {'x': 0.0, 'y': 5.0}, 'endCoordinate': {'x': 6.0, 'y': 5.0}, 'height': 3.0}\n]})['elements']\n\nwindow = aclib.RunTapirCommand ('CreateWindows', {'windowsData': [{\n    'ownerWallId': walls[0]['elementId'],\n    'centerOffset': 2.0,\n    'width': 1.2,\n    'height': 1.4,\n    'sillHeight': 0.9,\n    'id': 'WIN-01'\n}]})['elements'][0]\n\nresult = aclib.RunTapirCommand ('RecreateWindows', {'windows': [{\n    'elementId': window['elementId'],\n    'ownerWallId': walls[1]['elementId'],\n    'centerOffset': 3.0\n}]})\naclib.PrintJson (result)\n\naclib.PrintJson (aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [{'elementId': result['results'][0]['elementId']}], 'fields': ['details']}))\n"
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWallClasses.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallClasses.py",
+    "description": "Edits the class defaults of a new curtain wall with ModifyCurtainWallClasses: a 60 mm wide first frame class and a 35 mm first panel class. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall; a class is picked by its classIndex or className. a1 and a2 of a frame contour are each half of the frame width. The frames and panels of a changed class take the new values.",
+    "code": "\"\"\"Edits the class defaults of a new curtain wall with ModifyCurtainWallClasses: a 60 mm wide first frame class and a 35 mm first panel class.\n\nGetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall; a class is picked by\nits classIndex or className. a1 and a2 of a frame contour are each half of the frame width. The frames\nand panels of a changed class take the new values.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [curtainWall]})['detailsOfElements'][0]['details']\nframeClasses = details.get ('frameClasses', [])\npanelClasses = details.get ('panelClasses', [])\n\nchange = {'elementId': curtainWall['elementId']}\nif frameClasses:\n    change['frameClasses'] = [{'classIndex': frameClasses[0]['classIndex'], 'frameContour': {'a1': 0.03, 'a2': 0.03}}]\nif panelClasses:\n    change['panelClasses'] = [{'className': panelClasses[0]['className'], 'thickness': 0.035}]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWallClasses', {'curtainWallsWithClasses': [change]}))\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [curtainWall]})['detailsOfElements'][0]['details']\naclib.PrintJson ({'frameClasses': details.get ('frameClasses'), 'panelClasses': details.get ('panelClasses')})\n"
    },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateWindows"
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallClasses"
   }
  ],
  "schemaDefinitions": {
@@ -628,11 +320,101 @@
     "guid"
    ]
   },
+  "TextFrameShape": {
+   "type": "string",
+   "enum": [
+    "Rectangle",
+    "Circle",
+    "RoundedRectangle",
+    "Pill"
+   ],
+   "description": "Text frame shape. Standalone Text elements only support Rectangle. Available from Archicad 28; earlier versions ignore it and read it back as Rectangle."
+  },
   "Guid": {
    "type": "string",
    "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
    "format": "uuid",
    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "CurtainWallPattern": {
+   "type": "object",
+   "description": "The column (primary) or row (secondary) pattern of a curtain wall segment: the sizes of the columns/rows of one pattern unit and how the unit is repeated along the segment.",
+   "properties": {
+    "sizes": {
+     "type": "array",
+     "description": "The sizes (widths of the columns or heights of the rows) of the pattern unit in meters, in order from the start of the segment or from the bottom. The unit is repeated to fill the segment.",
+     "items": {
+      "$ref": "#/CurtainWallPatternSize"
+     },
+     "minItems": 1
+    },
+    "logic": {
+     "$ref": "#/CurtainWallPatternLogic"
+    },
+    "origin": {
+     "$ref": "#/CurtainWallPatternOrigin"
+    },
+    "flexibleIndices": {
+     "type": "array",
+     "description": "Zero-based indices of the columns/rows of the pattern unit that 'BestDivision' may stretch. When omitted, all of them are flexible. Ignored by 'FixedSizes'.",
+     "items": {
+      "$ref": "#/CurtainWallFlexibleIndex"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "sizes"
+   ]
+  },
+  "CurtainWallPatternCell": {
+   "type": "object",
+   "description": "The panel and frame classes of one cell of the pattern unit of a curtain wall segment. Panel classes are numbered as Archicad numbers them: 0 is no panel (the cell is left empty), 1 is the first panel class of the curtain wall (as listed in the Curtain Wall Settings, from the favorite or the tool defaults), 2 the second and so on. Frame classes: 0 is no frame (the cell is merged with its neighbour), 1 the Division frame, 2 the Corner frame, 3 the Boundary frame, 4 the first custom frame class of the curtain wall, 5 the second and so on. Fields not given keep the default assignment of the cell.",
+   "properties": {
+    "columnIndex": {
+     "type": "integer",
+     "description": "Zero-based column of the cell within the pattern unit, counted from the start of the segment.",
+     "minimum": 0
+    },
+    "rowIndex": {
+     "type": "integer",
+     "description": "Zero-based row of the cell within the pattern unit, counted from the bottom.",
+     "minimum": 0
+    },
+    "panelClassIndex": {
+     "type": "integer",
+     "description": "The panel class of the cell. 0 leaves the cell without a panel (Archicad keeps a hidden 'deleted panel' subelement there). With a crossing frame it is the class of the left (or lower) half; see rightPanelClassIndex for the other half.",
+     "minimum": 0
+    },
+    "rightPanelClassIndex": {
+     "type": "integer",
+     "description": "The panel class of the right (or upper) half of a cell with a crossing frame. Defaults to panelClassIndex.",
+     "minimum": 0
+    },
+    "leftFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the frame on the left edge of the cell (the grid line at the start of the column).",
+     "minimum": 0
+    },
+    "bottomFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the frame on the bottom edge of the cell (the grid line at the bottom of the row).",
+     "minimum": 0
+    },
+    "crossingFrameType": {
+     "$ref": "#/CurtainWallCrossingFrameType"
+    },
+    "crossingFrameClassIndex": {
+     "type": "integer",
+     "description": "The frame class of the diagonal frame of the cell. Only used when crossingFrameType is not 'None'.",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "columnIndex",
+    "rowIndex"
+   ]
   },
   "LinkToSettings": {
    "type": "object",
@@ -648,30 +430,6 @@
     }
    },
    "additionalProperties": false
-  },
-  "PolyArc": {
-   "type": "object",
-   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
-   "properties": {
-    "begIndex": {
-     "type": "integer",
-     "description": "Node index of one end point of the arc."
-    },
-    "endIndex": {
-     "type": "integer",
-     "description": "Node index of the other end point of the arc."
-    },
-    "arcAngle": {
-     "type": "number",
-     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "begIndex",
-    "endIndex",
-    "arcAngle"
-   ]
   },
   "Coordinate2D": {
    "type": "object",
@@ -734,18 +492,6 @@
     "message"
    ]
   },
-  "ErrorItem": {
-   "type": "object",
-   "properties": {
-    "error": {
-     "$ref": "#/Error"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "error"
-   ]
-  },
   "SuccessfulExecutionResult": {
    "type": "object",
    "description": "The result of a successful execution.",
@@ -801,915 +547,947 @@
     "$ref": "#/ExecutionResult"
    }
   },
-  "RecreatedElementLostRelation": {
+  "DisplayOption": {
    "type": "string",
+   "description": "Floor plan display option.",
    "enum": [
-    "Label",
-    "Dimension",
-    "LevelDimension",
-    "Group"
-   ],
-   "description": "Label: an associative label of the old element; it is deleted with it. Dimension, LevelDimension: a dimension of the current database (the active window) that measured the old element; it loses those witness points or is deleted. Group: the old element was in a group; the new one is not."
-  },
-  "StairTreadSettings": {
-   "type": "object",
-   "description": "The tread settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::tread[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
-   "properties": {
-    "role": {
-     "$ref": "#/StairPartRole"
-    },
-    "visible": {
-     "type": "boolean",
-     "description": "Whether the treads are present."
-    },
-    "thickness": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The thickness of the treads."
-    },
-    "offset": {
-     "type": "number",
-     "description": "The offset of the treads."
-    },
-    "nosingType": {
-     "$ref": "#/StairTreadNosingType"
-    },
-    "nosingValue": {
-     "type": "number",
-     "description": "The length of the nosing."
-    },
-    "nosingSlant": {
-     "type": "number",
-     "description": "The slant of the nosing in radians."
-    },
-    "isCustom": {
-     "type": "boolean",
-     "description": "Whether the treads of this part are custom ones (API_StairTreadType::isCustom). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
-    },
-    "zOffset": {
-     "type": "number",
-     "description": "The custom vertical offset of the treads of this part, in meters (API_StairTreadType::zOffset). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
-    },
-    "libraryPartGuid": {
-     "$ref": "#/Guid",
-     "description": "The GUID of the library part the treads of this part are built from (API_StairTreadType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "role"
+    "Standard",
+    "StandardWithAbstract",
+    "CutOnly",
+    "OutLinesOnly",
+    "AbstractAll",
+    "CutAll"
    ]
   },
-  "StairRiserSettings": {
-   "type": "object",
-   "description": "The riser settings of the flights (Run) or of the landings (Landing) of a stair (API_StairType::riser[role]). CreateStairs and ModifyStairs change only the given fields of the given part.",
-   "properties": {
-    "role": {
-     "$ref": "#/StairPartRole"
-    },
-    "visible": {
-     "type": "boolean",
-     "description": "Whether the risers are present."
-    },
-    "thickness": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The thickness of the risers."
-    },
-    "offset": {
-     "type": "number",
-     "description": "The offset of the risers."
-    },
-    "crossSection": {
-     "$ref": "#/StairRiserCrossSection"
-    },
-    "angle": {
-     "type": "number",
-     "description": "The angle of a slanted riser in radians."
-    },
-    "position": {
-     "$ref": "#/StairRiserPosition"
-    },
-    "libraryPartGuid": {
-     "$ref": "#/Guid",
-     "description": "The GUID of the library part the risers of this part are built from (API_StairRiserType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "role"
+  "ViewDepthLimitation": {
+   "type": "string",
+   "description": "Floor plan view depth limitation.",
+   "enum": [
+    "ToFloorPlanRange",
+    "ToAbsoluteLimit",
+    "EntireElement"
    ]
   },
-  "StairStructureSettings": {
+  "ElemProjectionMode": {
+   "type": "string",
+   "description": "Floor plan projection mode of an element part (API_ElemProjectionModesID).",
+   "enum": [
+    "Symbolic",
+    "Projected",
+    "Hybrid"
+   ]
+  },
+  "CurtainWallPatternLogic": {
+   "type": "string",
+   "description": "How the pattern unit fills the segment: 'FixedSizes' keeps the given sizes and repeats the unit, which may leave a partial unit at the end (Archicad: Fixed Size); 'BestDivision' stretches the flexible columns/rows so that whole units fill the segment with the least stretching (Archicad: Best Division).",
+   "enum": [
+    "FixedSizes",
+    "BestDivision"
+   ]
+  },
+  "CurtainWallPatternOrigin": {
+   "type": "string",
+   "description": "Where the pattern unit is anchored on the segment: at its start, centered with a unit starting at the center, centered with a unit centered on the center, or at its end.",
+   "enum": [
+    "StartWithPattern",
+    "StartFromCenter",
+    "AlignToCenter",
+    "EndWithPattern"
+   ]
+  },
+  "CurtainWallCrossingFrameType": {
+   "type": "string",
+   "description": "The diagonal frame of a pattern cell: none, or from the bottom left to the top right corner, or from the top left to the bottom right corner.",
+   "enum": [
+    "None",
+    "FromBottomLeftToTopRight",
+    "FromTopLeftToBottomRight"
+   ]
+  },
+  "CurtainWallLibraryPart": {
    "type": "object",
+   "description": "The library part of a curtain wall frame, junction or accessory (API_CWFrameType, API_CWJunctionType or API_CWAccessoryType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo, junctionInfo, accessoryInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep.",
    "properties": {
-    "role": {
-     "$ref": "#/StairPartRole"
-    },
-    "side": {
-     "$ref": "#/StairStructureSideInput"
-    },
-    "visible": {
+    "hasLibraryPart": {
      "type": "boolean",
-     "description": "Whether the structure is present."
-    },
-    "structureType": {
-     "$ref": "#/StairStructureType"
-    },
-    "bottomType": {
-     "$ref": "#/StairStructureBottomTypeInput"
-    },
-    "thickness": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The thickness of the structure."
-    },
-    "horizontalThickness": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The horizontal thickness of the structure."
-    },
-    "monolith": {
-     "$ref": "#/StairMonolithStructureSettings",
-     "description": "The monolith data of the structure: only for a Monolith structure (its structureType, given in the same item or already set), refused otherwise."
-    },
-    "sideStair": {
-     "$ref": "#/StairSideStructureSettings",
-     "description": "The stringer data of the structure: only for a Side structure (its structureType, given in the same item or already set), refused otherwise."
+     "description": "True when it is a GDL object (hasSymbol)."
     },
     "libraryPartGuid": {
      "$ref": "#/Guid",
-     "description": "The GUID of the library part the structures of this part and side are built from (API_StairStructureType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
+     "description": "The object identifier of the library part (symbolID)."
+    },
+    "libraryPartIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The index of the library part in the loaded libraries (libInd)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallFrameClassUpdate": {
+   "type": "object",
+   "properties": {
+    "classIndex": {
+     "type": "integer",
+     "minimum": 4,
+     "description": "The frame class to change: 4 is the first custom frame class of the curtain wall, 5 the second and so on (the classIndex of its frameClasses in GetDetailsOfElements). The built-in classes 0 to 3 have no class defaults here."
+    },
+    "className": {
+     "type": "string",
+     "description": "The name of the frame class to change, as the Curtain Wall Settings list it."
+    },
+    "frameContour": {
+     "$ref": "#/CurtainWallFrameContourUpdate",
+     "description": "The contour of the frames of the class: a1 and a2 are each half of the frame width (a 60 mm wide frame has a1 and a2 of 0.03), b2 is the depth outside and b1 + b2 the whole depth."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallPanelClassUpdate": {
+   "type": "object",
+   "properties": {
+    "classIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "The panel class to change: 1 is the first panel class of the curtain wall, 2 the second and so on (the classIndex of its panelClasses in GetDetailsOfElements, and of a panel)."
+    },
+    "className": {
+     "type": "string",
+     "description": "The name of the panel class to change, as the Curtain Wall Settings list it."
+    },
+    "thickness": {
+     "type": "number",
+     "exclusiveMinimum": 0.0,
+     "description": "The new thickness of the panels of the class (a 35 mm panel is 0.035)."
+    },
+    "outerSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface for the outer side of the panels; it overrides the surface of their building material."
+    },
+    "innerSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface for the inner side of the panels; it overrides the surface of their building material."
+    },
+    "edgeSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface for the edges of the panels; it overrides the surface of their building material."
+    },
+    "panelType": {
+     "$ref": "#/CurtainWallPanelClassType"
+    },
+    "libraryPartName": {
+     "type": "string",
+     "description": "The library part the panels of the class become, by its name as GetAvailableLibraryParts lists it (with or without .gsm), e.g. \"Curtain Wall Panel - Door\" of the international library for a door panel. Implies panelType LibraryPart. Give a curtain wall panel library part. Not with libraryPartIndex."
+    },
+    "libraryPartIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "The library part the panels of the class become, by its index in the loaded libraries (the libraryPartIndex GetDetailsOfElements returns for a panel class). Implies panelType LibraryPart. Not with libraryPartName."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallPanelClassType": {
+   "type": "string",
+   "description": "What the panels of a panel class are: Generic panels, or LibraryPart panels, GDL objects of a library part such as a door or sliding door panel (API_CWPanelType::objectType). LibraryPart needs the class to have a library part already, or libraryPartName or libraryPartIndex. Archicad 30 keeps no Generic panel class, also when it answers without an error: the item fails and the curtain wall is put back. Its plain panel is a library part as well, the one the classes of a new curtain wall have.",
+   "enum": [
+    "Generic",
+    "LibraryPart"
+   ]
+  },
+  "CurtainWallPanelClassAddition": {
+   "type": "object",
+   "description": "A new panel class for the curtain wall, made as a copy of one of its panel classes with a name of its own and the given changes. It is numbered after the existing classes, in the order given.",
+   "properties": {
+    "newClassName": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The name of the new panel class; no other panel class of the curtain wall may have it."
+    },
+    "copyOfClassIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "The panel class the new one starts as a copy of (the classIndex of its panelClasses in GetDetailsOfElements). The first panel class when neither this nor copyOfClassName is given."
+    },
+    "copyOfClassName": {
+     "type": "string",
+     "description": "The name of the panel class the new one starts as a copy of. When given with copyOfClassIndex both must name the same class."
+    },
+    "thickness": {
+     "type": "number",
+     "exclusiveMinimum": 0.0,
+     "description": "The thickness of the panels of the new class (a 35 mm panel is 0.035)."
+    },
+    "outerSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface for the outer side of the panels; it overrides the surface of their building material."
+    },
+    "innerSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface for the inner side of the panels; it overrides the surface of their building material."
+    },
+    "edgeSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface for the edges of the panels; it overrides the surface of their building material."
+    },
+    "panelType": {
+     "$ref": "#/CurtainWallPanelClassType"
+    },
+    "libraryPartName": {
+     "type": "string",
+     "description": "The library part of the panels of the new class, by its name as GetAvailableLibraryParts lists it (with or without .gsm), e.g. \"Curtain Wall Panel - Door\" of the international library. Implies panelType LibraryPart. Give a curtain wall panel library part. Not with libraryPartIndex."
+    },
+    "libraryPartIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "The library part of the panels of the new class, by its index in the loaded libraries. Implies panelType LibraryPart. Not with libraryPartName."
     }
    },
    "additionalProperties": false,
    "required": [
-    "role",
-    "side"
-   ],
-   "description": "The structure settings applied when creating or modifying a stair."
+    "newClassName"
+   ]
   },
-  "StairStructureType": {
-   "type": "string",
-   "enum": [
-    "Side",
-    "Monolith",
-    "BeamSupport",
-    "CantileveredSupport"
-   ],
-   "description": "The type of the structure: side stringers, monolithic, beam supported or cantilevered."
-  },
-  "StairPartRole": {
-   "type": "string",
-   "enum": [
-    "Run",
-    "Landing"
-   ],
-   "description": "The part of the stair: the flights (Run) or the landings (Landing)."
-  },
-  "StairRiserCrossSection": {
-   "type": "string",
-   "enum": [
-    "Simple",
-    "Slanted"
-   ],
-   "description": "The cross section of the risers."
-  },
-  "StairTreadNosingType": {
-   "type": "string",
-   "enum": [
-    "ByValue",
-    "BySlanting"
-   ],
-   "description": "Whether the nosing is given by its length (nosingValue) or by the slant of the riser (nosingSlant)."
-  },
-  "StairStructureSideInput": {
-   "type": "string",
-   "enum": [
-    "LeftSide",
-    "RightSide",
-    "UnderSide"
-   ],
-   "description": "The side of the structure."
-  },
-  "StairStructureBottomTypeInput": {
-   "type": "string",
-   "enum": [
-    "Stepped",
-    "Flat",
-    "Smooth"
-   ],
-   "description": "The shape of the underside of the structure."
-  },
-  "StairWalkingLinePosition": {
-   "type": "string",
-   "enum": [
-    "Left",
-    "Right",
-    "Center",
-    "Auto"
-   ],
-   "description": "Where the walking line runs on the flight: offset from the left or the right side (walkingLineOffset), centered, or placed by Archicad (Auto). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)."
-  },
-  "StairNumberingType": {
-   "type": "string",
-   "enum": [
-    "Treads",
-    "Risers"
-   ],
-   "description": "Whether the steps are numbered on their treads or on their risers."
-  },
-  "StairInputDirection": {
-   "type": "string",
-   "enum": [
-    "Upward",
-    "Inverse"
-   ],
-   "description": "The walking direction along the baseline: upward from its first point, or inverse (downward). CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair)."
-  },
-  "StairDisplayTypeInput": {
-   "type": "string",
-   "enum": [
-    "Custom",
-    "ByModelViewOptions"
-   ],
-   "description": "Whether the floor plan display of the stair is set in the stair itself (Custom) or comes from the Model View Options (ByModelViewOptions). While it is ByModelViewOptions, Archicad may show the stair by the Model View Options instead of floorPlanLayout and reflectedCeilingPlanLayout; give Custom in the same call to use them."
-  },
-  "StairOutlineNotWritable": {
+  "CurtainWallClassModificationResult": {
    "type": "object",
-   "description": "Not writable: a boundary or a walking line of a stair, as GetDetailsOfElements reads it (leftBoundary, rightBoundary, walkingLine, customWalkingLine, centerWalkingLine). Archicad lays them out itself from the baseline and the flight width, and the API keeps none given: ACAPI_Element_Change refuses a stair memo that holds them (APIERR_GENERAL, also when it is unchanged) or ignores them, ACAPI_Element_ChangeExt does not take stairs (APIERR_BADID), and ACAPI_Element_Create lays them out again, whatever the memo holds (checked on Archicad 29). The walking line stays in the middle of the flight: Archicad 29 keeps walkingLinePosition Center and walkingLineOffset half the flight width whatever is written. An item that gives one is refused with an error, before anything is changed. Change the baseline instead (CreateStairs, RecreateStairs), or flightWidth (ModifyStairs), which moves the boundaries and keeps the walking line in the middle."
+   "description": "The result of the class changes of one curtain wall.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "success": {
+       "type": "boolean",
+       "enum": [
+        true
+       ]
+      },
+      "addedPanelClasses": {
+       "type": "array",
+       "description": "The panel classes addPanelClasses added, in the order given, with the classIndex ModifyCurtainWallPanels and the cells of the curtain wall take. Omitted when none was added.",
+       "items": {
+        "type": "object",
+        "properties": {
+         "classIndex": {
+          "type": "integer",
+          "description": "The number of the new panel class: 1 is the first panel class of the curtain wall."
+         },
+         "className": {
+          "type": "string",
+          "description": "The name of the new panel class."
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "classIndex",
+         "className"
+        ]
+       }
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "success"
+     ]
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
   },
-  "StairMonolithStructureSettings": {
+  "CurtainWallClassModificationData": {
    "type": "object",
-   "description": "The data of a monolithic stair structure that CreateStairs and ModifyStairs write (API_MonolithStairStructData), with the keys GetDetailsOfElements reads in StairMonolithStructure. Only the given fields are changed. An attribute is given by the id of an existing attribute of its type; an unknown id is refused.",
    "properties": {
-    "thinning": {
-     "type": "boolean",
-     "description": "Whether the structure is thinned."
+    "elementId": {
+     "$ref": "#/ElementId"
     },
-    "monolithThickness": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The thickness of the monolith. Archicad 26 and 28 were seen to keep 0 here for a Smooth structure, whose thickness is the structure's thickness; ModifyStairs then reports it as not applied."
-    },
-    "bottomOversize": {
-     "type": "number",
-     "description": "The size of the horizontal bottom. Archicad 26 and 28 were seen to keep 0 here for a Smooth structure; ModifyStairs then reports it as not applied."
-    },
-    "buildingMaterialId": {
-     "$ref": "#/AttributeId",
-     "description": "The building material of the structure."
-    },
-    "sideFillId": {
-     "$ref": "#/AttributeId",
-     "description": "The fill of the building material."
-    },
-    "materialsChained": {
-     "type": "boolean",
-     "description": "Whether the surfaces of the structure are chained. While they are, Archicad was seen to give the top the surface of another side, so give false with a surface of one side."
-    },
-    "topMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "The top surface of the structure."
-    },
-    "leftMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "The left side surface of the structure."
-    },
-    "rightMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "The right side surface of the structure."
-    },
-    "bottomMaterial": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "The bottom surface of the structure."
-    },
-    "surfaceMaterialId": {
-     "$ref": "#/AttributeId",
-     "description": "The surface material of the structure."
-    },
-    "cutLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "The line type of the cut parts' 2D representation."
-    },
-    "cutLinePen": {
-     "type": "integer",
-     "minimum": 0,
-     "maximum": 255,
-     "description": "The pen of the cut parts' 2D representation."
-    },
-    "lineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "The line type of the 2D representation."
-    },
-    "pen": {
-     "type": "integer",
-     "minimum": 0,
-     "maximum": 255,
-     "description": "The pen of the 2D representation."
-    },
-    "cutFillPen": {
-     "$ref": "#/OverriddenPen",
-     "description": "The cut fill pen of the structure."
-    },
-    "cutFillBackgroundPen": {
-     "$ref": "#/OverriddenPen",
-     "description": "The cut fill background pen of the structure."
-    },
-    "uniformDrainings": {
-     "type": "boolean",
-     "description": "Whether the drainings on the left and the right side are the same."
-    },
-    "drainings": {
+    "frameClasses": {
      "type": "array",
-     "description": "The drainings of the structure to change, each named by its side. Only the given fields of the given sides are changed.",
+     "description": "Custom frame classes to change, each picked by classIndex or className (when both are given they must name the same class).",
      "items": {
-      "$ref": "#/StairStructureDrainingSettings"
+      "$ref": "#/CurtainWallFrameClassUpdate"
+     }
+    },
+    "panelClasses": {
+     "type": "array",
+     "description": "Panel classes to change, each picked by classIndex or className (when both are given they must name the same class).",
+     "items": {
+      "$ref": "#/CurtainWallPanelClassUpdate"
+     }
+    },
+    "addPanelClasses": {
+     "type": "array",
+     "description": "Panel classes to add to the curtain wall, e.g. a door or sliding door panel class, numbered after its existing panel classes in the order given; GetDetailsOfElements lists them, and ModifyCurtainWallPanels takes their classIndex. They are added after the changes of panelClasses.",
+     "items": {
+      "$ref": "#/CurtainWallPanelClassAddition"
      }
     }
    },
-   "additionalProperties": false
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
   },
-  "StairStructureDrainingSettings": {
+  "CurtainWallFrameModificationData": {
    "type": "object",
-   "description": "The draining of one side of a monolithic stair structure that CreateStairs and ModifyStairs write (API_StairStructureDrainingData). Only the given fields are changed.",
    "properties": {
-    "side": {
-     "$ref": "#/StairDrainingSide",
-     "description": "The side of the draining."
+    "frameId": {
+     "$ref": "#/ElementId"
     },
-    "enabled": {
-     "type": "boolean",
-     "description": "Whether the draining is modeled."
+    "frameContour": {
+     "$ref": "#/CurtainWallFrameContourUpdate"
     },
-    "width": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The width of the draining."
+    "classIndex": {
+     "type": "integer",
+     "description": "The frame class (classID) of the frame: 0 to 3 for the built-in classes, 4 and up for the frame classes of the owner curtain wall."
     },
-    "offset": {
-     "type": "number",
-     "description": "The offset of the draining from the boundary."
+    "geometry": {
+     "$ref": "#/CurtainWallFrameGeometry",
+     "description": "The new geometry of the frame, as GetDetailsOfElements reads it in geometry. Written in a change of its own with classFields: not with frameContour, classIndex, objectType, type or settings."
     },
-    "horizontalDepth": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The horizontal depth of the draining."
+    "classFields": {
+     "$ref": "#/CurtainWallFrameClassFields",
+     "description": "The new class fields of the frame, as GetDetailsOfElements reads them in classFields. libraryPart.libraryPartIndex is kept and makes the frame a customized one (classIndex -1); the part's own surface replaces the frame's. Written in a change of its own with geometry: not with frameContour, classIndex, objectType, type or settings."
     },
-    "verticalDepth": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The vertical depth of the draining."
+    "settings": {
+     "$ref": "#/CurtainWallFrameSettings",
+     "description": "The new settings of the frame (its API_CWFrameType), under the names of the settings GetDetailsOfElements reads on the frame and of the cornerFrame and boundaryFrame of ModifyCurtainWalls. Only the given keys are changed; at least one must be given. A frame that does not take them as a frame of its class is made a customized frame (classIndex -1), unless classIndex is given. Read back; the item fails naming the keys Archicad did not keep, and the frame is put back."
     },
-    "material": {
-     "$ref": "#/OverriddenMaterial",
-     "description": "The surface of the draining."
+    "objectType": {
+     "$ref": "#/CurtainWallFrameObjectType",
+     "description": "The new object type of the frame, under the name GetDetailsOfElements reads it as objectType, so the value read can be sent back. The same field as type: give one of them, or both with the same value. A frame of a class given its own object type without classIndex is made a customized frame (classIndex -1)."
     },
-    "surfaceType": {
-     "$ref": "#/StairDrainingSurfaceType"
+    "type": {
+     "$ref": "#/CurtainWallFrameObjectType",
+     "description": "The object type of the frame, the older name of objectType (the same field; give one of them, or both with the same value). Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here."
     }
    },
    "additionalProperties": false,
    "required": [
-    "side"
+    "frameId"
    ]
   },
-  "StairSideStructureSettings": {
+  "CurtainWallSegmentUpdate": {
    "type": "object",
-   "description": "The data of a side (stringer) stair structure that CreateStairs and ModifyStairs write (API_SideStairStructData), with the keys GetDetailsOfElements reads in StairSideStructure. Only the given fields are changed.",
+   "description": "A segment of the curtain wall to change, an element of its own: its settings and geometry as GetDetailsOfElements reads them on the segment. Written alone: an item with segment holds no other key but elementId. Read back; the item fails naming what Archicad did not keep and the segment is put back.",
    "properties": {
-    "width": {
-     "type": "number",
-     "minimum": 0.0,
-     "description": "The width of the stringer."
+    "segmentId": {
+     "$ref": "#/ElementId",
+     "description": "The segment (from GetSubelementsOfHierarchicalElements, cWallSegments)."
     },
-    "heightAboveTread": {
-     "type": "number",
-     "description": "The height of the stringer above its tread."
+    "settings": {
+     "$ref": "#/CurtainWallSegmentSettings"
     },
-    "heightMeasure": {
-     "$ref": "#/StairSideStructureHeightMeasure"
+    "geometry": {
+     "$ref": "#/CurtainWallSegmentGeometry"
     }
    },
-   "additionalProperties": false
-  },
-  "StairSymbolView": {
-   "type": "string",
-   "description": "The view a stair structure symbol setting belongs to (API_StairStructSymbViewID).",
-   "enum": [
-    "FloorPlan",
-    "CeilingPlan",
-    "Unknown"
+   "additionalProperties": false,
+   "required": [
+    "segmentId"
    ]
   },
-  "StairSymbolPart": {
-   "type": "string",
-   "description": "Whether a stair structure symbol setting is for the visible or the hidden part of the structure (API_StairStructSymbPartID).",
-   "enum": [
-    "Visible",
-    "Hidden",
-    "Unknown"
-   ]
-  },
-  "StairRules": {
+  "CurtainWallModificationData": {
    "type": "object",
-   "description": "The Rules and Standards of a Stair (API_StairRulesData): each limit as a value and whether it is applied (the check box of the rule). Archicad lays the steps out within the applied limits, so a stair can get another riser count and going than the ones given. GetDetailsOfElements and SolveStairBaseline return every field; CreateStairs and ModifyStairs write only the given ones.",
    "properties": {
-    "riserHeightMinValue": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "coordinates": {
+     "type": "array",
+     "description": "The new 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates is one straight segment, so the number of coordinates must be the current number of segments plus one: the segments can be moved and resized, but not added or removed (a curved segment becomes straight). Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed, because Archicad takes its reference line in the plane of the curtain wall; use RecreateCurtainWalls for a slanted one.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 2
+    },
+    "zCoordinate": {
      "type": "number",
-     "description": "Minimum riser height."
+     "description": "The new Z coordinate (absolute elevation) of the bottom of the curtain wall. The home story is derived from it unless floorIndex is given too. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one Archicad moves the plane by the base offset along the plane itself, so the item fails and nothing is changed; give a slanted one a new elevation with CreateCurtainWalls and it as templateElementId."
     },
-    "riserHeightMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum riser height is applied."
-    },
-    "riserHeightMaxValue": {
-     "type": "number",
-     "description": "Maximum riser height."
-    },
-    "riserHeightMaxApplied": {
-     "type": "boolean",
-     "description": "Whether the maximum riser height is applied."
-    },
-    "treadDepthMinValue": {
-     "type": "number",
-     "description": "Minimum going length."
-    },
-    "treadDepthMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum going length is applied."
-    },
-    "treadDepthMaxValue": {
-     "type": "number",
-     "description": "Maximum going length."
-    },
-    "treadDepthMaxApplied": {
-     "type": "boolean",
-     "description": "Whether the maximum going length is applied."
-    },
-    "ruleMinValue": {
-     "type": "number",
-     "description": "Minimum of 2 risers + going (2R+G)."
-    },
-    "ruleMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum 2R+G is applied."
-    },
-    "ruleMaxValue": {
-     "type": "number",
-     "description": "Maximum of 2 risers + going (2R+G)."
-    },
-    "ruleMaxApplied": {
-     "type": "boolean",
-     "description": "Whether the maximum 2R+G is applied."
-    },
-    "riserPlusGoingMinValue": {
-     "type": "number",
-     "description": "Minimum of riser height + going (R+G)."
-    },
-    "riserPlusGoingMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum R+G is applied."
-    },
-    "riserPlusGoingMaxValue": {
-     "type": "number",
-     "description": "Maximum of riser height + going (R+G)."
-    },
-    "riserPlusGoingMaxApplied": {
-     "type": "boolean",
-     "description": "Whether the maximum R+G is applied."
-    },
-    "riserGoingRatioMinValue": {
-     "type": "number",
-     "description": "Minimum ratio of riser height to going (R/G)."
-    },
-    "riserGoingRatioMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum R/G is applied."
-    },
-    "riserGoingRatioMaxValue": {
-     "type": "number",
-     "description": "Maximum ratio of riser height to going (R/G)."
-    },
-    "riserGoingRatioMaxApplied": {
-     "type": "boolean",
-     "description": "Whether the maximum R/G is applied."
-    },
-    "stairPitchMinValue": {
-     "type": "number",
-     "description": "Minimum stair pitch, as Archicad stores it."
-    },
-    "stairPitchMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum stair pitch is applied."
-    },
-    "stairPitchMaxValue": {
-     "type": "number",
-     "description": "Maximum stair pitch, as Archicad stores it."
-    },
-    "stairPitchMaxApplied": {
-     "type": "boolean",
-     "description": "Whether the maximum stair pitch is applied."
-    },
-    "landingLengthMinValue": {
-     "type": "number",
-     "description": "Minimum length of an automatic landing."
-    },
-    "landingLengthMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum automatic landing length is applied."
-    },
-    "walkingLineOffsetMinValue": {
-     "type": "number",
-     "description": "Minimum offset of an automatic landing (API_StairRulesData::walkingLineOffsetMinValue)."
-    },
-    "walkingLineOffsetMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum automatic landing offset is applied."
-    },
-    "winderTurnOffsetMinValue": {
-     "type": "number",
-     "description": "Minimum winder width."
-    },
-    "winderTurnOffsetMinApplied": {
-     "type": "boolean",
-     "description": "Whether the minimum winder width is applied."
-    }
-   },
-   "additionalProperties": false
-  },
-  "StairHeadroom": {
-   "type": "object",
-   "description": "The headroom of a Stair (API_StairHeadroomData, Stair Settings > Headroom): the clear space above the flights that Archicad checks against the elements above the stair. GetDetailsOfElements returns every field; CreateStairs and ModifyStairs write only the given ones.",
-   "properties": {
-    "method": {
-     "$ref": "#/StairHeadroomMethod"
+    "floorIndex": {
+     "type": "integer",
+     "description": "The new home story index. On its own it moves the curtain wall to that story, keeping its bottom offset from the story; with zCoordinate it pins the story the bottom elevation is measured from."
     },
     "height": {
      "type": "number",
+     "description": "The new height of the curtain wall. It is applied before the other fields and read back. When Archicad ignores it (Archicad 29 does), the top edges of the contours of the segments are moved to the new height instead. When neither applies it, the item fails and no other field is changed. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed; use RecreateCurtainWalls for a slanted one.",
      "minimum": 0.0,
      "not": {
       "enum": [
        0.0
       ]
-     },
-     "description": "The height of the headroom."
+     }
     },
-    "leftOffset": {
+    "flipped": {
+     "type": "boolean",
+     "description": "The new side of the reference line the curtain wall is on (API_CurtainWallType::flipped, the flipped value GetDetailsOfElements returns). Changing it mirrors the curtain wall to the other side of its reference line; the reference line itself stays where it is."
+    },
+    "offset": {
      "type": "number",
-     "description": "The offset of the headroom from the left side of the stair."
+     "description": "The new offset of the panels from the reference line (API_CurtainWallType::offset, the offset value GetDetailsOfElements returns), e.g. 0.1 for 10 cm."
     },
-    "rightOffset": {
+    "nominalWidth": {
      "type": "number",
-     "description": "The offset of the headroom from the right side of the stair."
-    }
-   },
-   "additionalProperties": false
-  },
-  "StairLayoutSettings": {
-   "type": "object",
-   "description": "The floor plan or reflected ceiling plan display settings of a Stair that CreateStairs and ModifyStairs write (API_StairLayoutData without its visibility and isAutoOnStoryVisibility, which storyVisibility sets): the shown stories and components, the symbol on each story, the break line and the line type, pen and fill overrides. Only the given fields are changed; GetDetailsOfElements reads them back in floorPlanLayout and reflectedCeilingPlanLayout, with the same keys.",
-   "properties": {
-    "storyVisibility": {
-     "$ref": "#/StairStoryVisibilityInput"
+     "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns). The value the curtain wall already has, also the 0 a curtain wall made with the tool defaults reads, changes nothing; any other value is written and read back, and the item fails when Archicad did not keep it.",
+     "minimum": 0.0
     },
-    "showWalkingLine": {
-     "type": "boolean",
-     "description": "Whether the walking line is shown."
+    "cornerFrame": {
+     "$ref": "#/CurtainWallFrameSettings",
+     "description": "The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
     },
-    "showNumbering": {
-     "type": "boolean",
-     "description": "Whether the step numbering is shown."
+    "boundaryFrame": {
+     "$ref": "#/CurtainWallFrameSettings",
+     "description": "The new settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData, the boundaryFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
     },
-    "showUpDownText": {
-     "type": "boolean",
-     "description": "Whether the up/down text (walking direction label) is shown."
+    "cutFillPen": {
+     "$ref": "#/OverriddenPen",
+     "description": "The new foreground pen of the cut fill (API_CurtainWallType::cutFillPen, the cutFillPen value GetDetailsOfElements returns): overridden true with a penIndex overrides the pen of the building material, overridden false uses it again. Read back; the item fails and the curtain wall is put back when Archicad does not keep it."
     },
-    "showDescription": {
-     "type": "boolean",
-     "description": "Whether the stair description is shown."
+    "cutFillBackgroundPen": {
+     "$ref": "#/OverriddenPen",
+     "description": "The new background pen of the cut fill (API_CurtainWallType::cutFillBackgroundPen), as cutFillPen."
     },
-    "showStructure": {
-     "type": "boolean",
-     "description": "Whether the stair structures are shown."
+    "boundaryFramePosition": {
+     "$ref": "#/CurtainWallBoundaryFramePosition",
+     "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition, the boundaryFramePosition value GetDetailsOfElements returns). Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back."
     },
-    "gridTypeAbove": {
-     "$ref": "#/StairGridType",
-     "description": "The symbol shown on the stories above the stair's relevant stories (Unknown is refused)."
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings), the linkToSettings GetDetailsOfElements returns. homeStoryDifference moves the curtain wall to the story that many stories above the current one. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
     },
-    "gridTypeTop": {
-     "$ref": "#/StairGridType",
-     "description": "The symbol shown on the top relevant story (Unknown is refused)."
+    "segmentDefaults": {
+     "$ref": "#/CurtainWallSegmentSettings",
+     "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the segmentDefaults GetDetailsOfElements returns. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
     },
-    "gridTypeMiddle": {
-     "$ref": "#/StairGridType",
-     "description": "The symbol shown on the middle relevant stories (Unknown is refused)."
+    "cornerFrameClass": {
+     "$ref": "#/CurtainWallFrameClassFields",
+     "description": "The class fields of the corner frames (cornerFrameData), as cornerFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
     },
-    "gridTypeBottom": {
-     "$ref": "#/StairGridType",
-     "description": "The symbol shown on the bottom relevant story (Unknown is refused)."
+    "boundaryFrameClass": {
+     "$ref": "#/CurtainWallFrameClassFields",
+     "description": "The class fields of the boundary frames (boundaryFrameData), as boundaryFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
     },
-    "gridTypeBelow": {
-     "$ref": "#/StairGridType",
-     "description": "The symbol shown on the stories below the stair's relevant stories (Unknown is refused)."
+    "junctionType": {
+     "$ref": "#/CurtainWallMemberType",
+     "description": "The category and library part of the default junction (junctionData), as junctionInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
     },
-    "breakLineAngleType": {
-     "$ref": "#/StairBreakLineAngleTypeInput"
+    "accessoryType": {
+     "$ref": "#/CurtainWallMemberType",
+     "description": "The category and library part of the default accessory (accessoryData), as accessoryInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back."
     },
-    "breakLineAngle": {
+    "segment": {
+     "$ref": "#/CurtainWallSegmentUpdate"
+    },
+    "junctionPlacement": {
+     "$ref": "#/CurtainWallJunctionPlacement",
+     "description": "Where the junctions are placed (API_CurtainWallType::placementMethod, the junctionPlacement value GetDetailsOfElements returns): at every grid point, or by hand. Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back."
+    },
+    "zoneRel": {
+     "$ref": "#/WallZoneRelation",
+     "description": "The new relation of the curtain wall to the zones around it (API_CurtainWallType::zoneRel, the zoneRel value GetDetailsOfElements returns). SubtractFromZone needs Archicad 27 or later; on an older one the item fails."
+    },
+    "distanceInside": {
      "type": "number",
-     "description": "The angle of the break line, used when breakLineAngleType is AngleToVertical or AngleToHorizontal."
+     "description": "The new distance of the theoretical inside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceInside, the distanceInside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceOutside moves by the opposite amount; given with distanceOutside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too)."
     },
-    "breakLineAngleNumberOfGoings": {
-     "type": "integer",
-     "description": "The number of goings the break line crosses, used when breakLineAngleType is NumberOfGoings.",
-     "minimum": 1
-    },
-    "breakLineDistance": {
+    "distanceOutside": {
      "type": "number",
-     "description": "The gap of the break line."
+     "description": "The new distance of the theoretical outside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceOutside, the distanceOutside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceInside moves by the opposite amount; given with distanceInside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too)."
     },
-    "breakLinePositionType": {
-     "$ref": "#/StairBreakLinePositionTypeInput"
+    "primaryPattern": {
+     "$ref": "#/CurtainWallPattern",
+     "description": "The new column pattern: the sizes of the columns along the segments (the primary grid). Applied to every segment of the curtain wall; the frames and panels are regenerated from it."
     },
-    "upperBreakLineCustomPosition": {
-     "type": "number",
-     "description": "The height of the upper break line, used when breakLinePositionType is CustomHeight."
+    "secondaryPattern": {
+     "$ref": "#/CurtainWallPattern",
+     "description": "The new row pattern: the sizes of the rows from the bottom up (the secondary grid). Applied to every segment of the curtain wall; the frames and panels are regenerated from it."
     },
-    "lowerBreakLineCustomPosition": {
-     "type": "number",
-     "description": "The height of the lower break line, used when breakLinePositionType is CustomHeight."
+    "cells": {
+     "type": "array",
+     "description": "Assignment of panel and frame classes to the cells of the pattern unit of every segment, as in CreateCurtainWalls. Without a pattern change, a cell not listed here keeps its current assignment; with one, it takes the assignment of the first current cell.",
+     "items": {
+      "$ref": "#/CurtainWallPatternCell"
+     }
     },
-    "upperBreakLineNthRiserPosition": {
-     "type": "integer",
-     "description": "The riser of the upper break line, used when breakLinePositionType is AtNthRiser.",
-     "minimum": 0
+    "visibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the curtain wall is shown on (API_CurtainWallType::visibility), as GetDetailsOfElements returns it; for example only showOnHome true shows it on its home story only. Archicad only keeps it while isAutoOnStoryVisibility is false, so setting it without isAutoOnStoryVisibility also turns that off. The fields not given are false or 0. Confirmed live on Archicad 26 and 28 (#2529): showRelAbove 1 on a curtain wall in an empty project read back as 0, and the command then fails and names the visibility Archicad kept."
     },
-    "lowerBreakLineNthRiserPosition": {
-     "type": "integer",
-     "description": "The riser of the lower break line, used when breakLinePositionType is AtNthRiser.",
-     "minimum": 0
-    },
-    "overrideLineType": {
+    "isAutoOnStoryVisibility": {
      "type": "boolean",
-     "description": "Whether lineTypeId overrides the line types of the stair's components."
+     "description": "When true, Archicad recomputes 'visibility' automatically from the vertical extent of the curtain wall and ignores a visibility given together with it."
     },
-    "lineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "The override line type: a line type of the project."
+    "displayOption": {
+     "$ref": "#/DisplayOption",
+     "description": "The floor plan display of the curtain wall (API_CurtainWallType::displayOption)."
     },
-    "overridePen": {
-     "type": "boolean",
-     "description": "Whether pen overrides the line pens of the stair's components."
+    "viewDepthLimitation": {
+     "$ref": "#/ViewDepthLimitation",
+     "description": "How far the curtain wall is shown on the floor plan (API_CurtainWallType::viewDepthLimitation)."
+    },
+    "cutProjectionMode": {
+     "$ref": "#/ElemProjectionMode",
+     "description": "Projection mode of the cut part of the curtain wall on the floor plan (API_CurtainWallType::cutProjectionMode)."
+    },
+    "uncutProjectionMode": {
+     "$ref": "#/ElemProjectionMode",
+     "description": "Projection mode of the uncut part (below the cut plane) of the curtain wall on the floor plan (API_CurtainWallType::uncutProjectionMode)."
+    },
+    "overheadProjectionMode": {
+     "$ref": "#/ElemProjectionMode",
+     "description": "Projection mode of the overhead part (above the cut plane) of the curtain wall on the floor plan (API_CurtainWallType::overheadProjectionMode)."
     },
     "pen": {
      "type": "integer",
-     "description": "The override line pen.",
      "minimum": 1,
-     "maximum": 255
+     "maximum": 255,
+     "description": "The pen index of the curtain wall (API_CurtainWallType::pen)."
     },
-    "overrideSymbolFill": {
-     "type": "boolean",
-     "description": "Whether symbolFillId and its pens override the symbol fills of the stair's components."
+    "frameCutLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Pen index of the cut part of the frames on the floor plan (API_CurtainWallType::frameCutLinePen). The frames only use it while useFrameTypesAttributes is false."
     },
-    "symbolFillId": {
+    "frameCutLineTypeId": {
      "$ref": "#/AttributeId",
-     "description": "The override symbol fill: a fill type of the project."
+     "description": "Line type of the cut part of the frames on the floor plan (API_CurtainWallType::frameCutLineType). The frames only use it while useFrameTypesAttributes is false."
     },
-    "symbolFillPen": {
+    "panelCutLinePen": {
      "type": "integer",
-     "description": "The foreground pen of the override symbol fill.",
      "minimum": 1,
-     "maximum": 255
+     "maximum": 255,
+     "description": "Pen index of the cut part of the panels on the floor plan (API_CurtainWallType::panelCutLinePen). The panels only use it while usePanelTypesAttributes is false."
     },
-    "symbolFillBackgroundPen": {
+    "panelCutLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the cut part of the panels on the floor plan (API_CurtainWallType::panelCutLineType). The panels only use it while usePanelTypesAttributes is false."
+    },
+    "useFrameTypesAttributes": {
+     "type": "boolean",
+     "description": "True makes the frames use the attributes of their frame types instead of frameCutLinePen and frameCutLineTypeId. Confirmed live on Archicad 26 and 28 (#2529): false written on a new curtain wall read back as true, and the command then fails with useFrameTypesAttributes not applied."
+    },
+    "usePanelTypesAttributes": {
+     "type": "boolean",
+     "description": "True makes the panels use the attributes of their panel types instead of panelCutLinePen and panelCutLineTypeId."
+    },
+    "belowViewLinePen": {
      "type": "integer",
-     "description": "The background pen of the override symbol fill.",
-     "minimum": -1,
-     "maximum": 255
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Pen index of the uncut lines, the curtain wall's view below the cut plane on the floor plan (API_CurtainWallType::uncutLinePen)."
+    },
+    "belowViewLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the uncut lines, the curtain wall's view below the cut plane on the floor plan (API_CurtainWallType::uncutLineType)."
+    },
+    "aboveViewLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "Pen index of the overhead lines, the curtain wall's view above the cut plane on the floor plan (API_CurtainWallType::overheadLinePen)."
+    },
+    "aboveViewLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the overhead lines, the curtain wall's view above the cut plane on the floor plan (API_CurtainWallType::overheadLineType), for example a dashed one."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "CurtainWallPanelModificationData": {
+   "type": "object",
+   "properties": {
+    "panelId": {
+     "$ref": "#/ElementId"
+    },
+    "classIndex": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "The panel class to assign, numbered as Archicad numbers them (as in the cells of CreateCurtainWalls): 1 is the first panel class of the owner curtain wall (as listed in its Curtain Wall Settings), 2 the second and so on. The panel takes the settings of the class: its thickness, surfaces, building material, cut line and panel type (generic or GDL object). GetDetailsOfElements returns the classIndex and className of a panel."
+    },
+    "centroid": {
+     "$ref": "#/Coordinate3D",
+     "description": "The centroid of the panel (API_CWPanelType::centroid), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back."
+    },
+    "isHidden": {
+     "type": "boolean",
+     "description": "Whether the panel is deleted (API_CWPanelType::hidden), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back."
+    },
+    "isDefaultSubElement": {
+     "type": "boolean",
+     "description": "Whether it is the default panel of the curtain wall (API_CWPanelType::defaultSubElem), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back."
+    },
+    "className": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "description": "The name of the panel's class (API_CWPanelType::className), as GetDetailsOfElements reads it. Written in a change of its own with centroid, isHidden, isDefaultSubElement and className, not with classIndex; read back, and the item fails naming what Archicad did not keep, putting the panel back."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "panelId"
+   ]
+  },
+  "CurtainWallFrameClassFields": {
+   "type": "object",
+   "description": "The class fields of a curtain wall frame (API_CWFrameType): of the curtain wall's corner or boundary frames, or of a placed frame. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.",
+   "properties": {
+    "className": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 255,
+     "description": "The name of the frame's class (className)."
+    },
+    "deleteFlag": {
+     "type": "boolean",
+     "description": "The flag that marks a class for deletion (deleteFlag)."
+    },
+    "isDefaultSubElement": {
+     "type": "boolean",
+     "description": "Whether it is the default frame of the curtain wall (defaultSubElem)."
+    },
+    "libraryPart": {
+     "$ref": "#/CurtainWallLibraryPart"
     }
    },
    "additionalProperties": false
   },
-  "StairStructureSymbolSettings": {
+  "CurtainWallMemberType": {
    "type": "object",
-   "description": "The line types, pens and fills of one structure symbol of a Stair that CreateStairs and ModifyStairs write (API_StairStructureSymbolData of API_StairType::structSymbData), for one structure type and view. Only the given fields are changed; GetDetailsOfElements reads them back in structureSymbols, with the same keys.",
+   "description": "The category and library part of a curtain wall's default junction or accessory (API_CWJunctionType or API_CWAccessoryType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the curtain wall back. Archicad keeps the libraryPartIndex of the junction, none of the other keys (see the limits page).",
    "properties": {
-    "structureType": {
-     "$ref": "#/StairSymbolStructureType"
+    "category": {
+     "$ref": "#/CurtainWallMemberCategory"
     },
-    "view": {
-     "$ref": "#/StairSymbolView",
-     "description": "The view the symbol is for (Unknown is refused)."
-    },
-    "visibleLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "Line type of the visible structure lines: a line type of the project."
-    },
-    "visibleLinePen": {
-     "type": "integer",
-     "description": "Pen of the visible structure lines.",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "hiddenLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "Line type of the hidden structure lines: a line type of the project."
-    },
-    "hiddenLinePen": {
-     "type": "integer",
-     "description": "Pen of the hidden structure lines.",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "visibleFillId": {
-     "$ref": "#/AttributeId",
-     "description": "Fill type of the visible structure: a fill type of the project."
-    },
-    "visibleFillPen": {
-     "type": "integer",
-     "description": "Foreground pen of the visible structure fill.",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "visibleFillBackgroundPen": {
-     "type": "integer",
-     "description": "Background pen of the visible structure fill.",
-     "minimum": -1,
-     "maximum": 255
-    },
-    "hiddenFillId": {
-     "$ref": "#/AttributeId",
-     "description": "Fill type of the hidden structure: a fill type of the project."
-    },
-    "hiddenFillPen": {
-     "type": "integer",
-     "description": "Foreground pen of the hidden structure fill.",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "hiddenFillBackgroundPen": {
-     "type": "integer",
-     "description": "Background pen of the hidden structure fill.",
-     "minimum": -1,
-     "maximum": 255
+    "libraryPart": {
+     "$ref": "#/CurtainWallLibraryPart"
     }
    },
-   "additionalProperties": false,
-   "required": [
-    "structureType",
-    "view"
-   ]
+   "additionalProperties": false
   },
-  "StairMonolithStructureSymbolSettings": {
+  "CurtainWallSegmentSettings": {
    "type": "object",
-   "description": "The line types, pens and fills of one symbol of a Stair's monolithic structure that CreateStairs and ModifyStairs write (API_StairMonolithStructureSymbolData of API_StairType::monolithStructureSymbolData), for one view and visible or hidden part. Only the given fields are changed; GetDetailsOfElements reads them back in monolithStructureSymbols, with the same keys.",
+   "description": "The settings of a curtain wall segment (API_CWSegmentType): of the curtain wall's default segment data or of a placed segment. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.",
    "properties": {
-    "view": {
-     "$ref": "#/StairSymbolView",
-     "description": "The view the symbol is for (Unknown is refused)."
-    },
-    "part": {
-     "$ref": "#/StairSymbolPart",
-     "description": "The visible or the hidden part of the structure (Unknown is refused)."
-    },
-    "goingLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "Line type of the going lines: a line type of the project."
-    },
-    "goingLinePen": {
+    "pen": {
      "type": "integer",
-     "description": "Pen of the going lines.",
      "minimum": 1,
-     "maximum": 255
+     "maximum": 255,
+     "description": "The pen index of the segment (pen)."
     },
-    "goingNosingLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "Line type of the nosing lines: a line type of the project."
+    "category": {
+     "$ref": "#/CurtainWallSegmentCategory"
     },
-    "goingNosingLinePen": {
-     "type": "integer",
-     "description": "Pen of the nosing lines.",
-     "minimum": 1,
-     "maximum": 255
+    "gridAngle": {
+     "type": "number",
+     "description": "The angle of the rows to the columns of the grid (gridAngle)."
     },
-    "connectionLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "Line type of the connection lines: a line type of the project."
-    },
-    "connectionLinePen": {
-     "type": "integer",
-     "description": "Pen of the connection lines. Archicad keeps it equal to connectionDetailLinePen: when the two are given different, both are read back as connectionDetailLinePen, and the difference is reported as an error, so give them the same pen.",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "connectionDetailLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "Line type of the connection lines on detail views: a line type of the project."
-    },
-    "connectionDetailLinePen": {
-     "type": "integer",
-     "description": "Pen of the connection lines on detail views. Archicad also uses it as connectionLinePen (see there).",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "drainingFillId": {
-     "$ref": "#/AttributeId",
-     "description": "Fill type of the draining: a fill type of the project."
-    },
-    "drainingFillPen": {
-     "type": "integer",
-     "description": "Foreground pen of the draining fill.",
-     "minimum": 1,
-     "maximum": 255
-    },
-    "drainingFillBackgroundPen": {
-     "type": "integer",
-     "description": "Background pen of the draining fill.",
-     "minimum": -1,
-     "maximum": 255
-    },
-    "contourLineTypeId": {
-     "$ref": "#/AttributeId",
-     "description": "Line type of the contour lines: a line type of the project."
-    },
-    "contourLinePen": {
-     "type": "integer",
-     "description": "Pen of the contour lines.",
-     "minimum": 1,
-     "maximum": 255
+    "segmentType": {
+     "$ref": "#/CurtainWallSegmentType"
     }
    },
-   "additionalProperties": false,
-   "required": [
-    "view",
-    "part"
-   ]
+   "additionalProperties": false
   },
-  "StairStructureVisibilitySettings": {
+  "CurtainWallSegmentGeometry": {
    "type": "object",
-   "description": "Which structure symbols of a Stair are shown on which of its relevant stories, for one view, that CreateStairs and ModifyStairs write (API_StairStructureComponentSettingsVisibility of API_StairType::structureVisibilityOnStories). Only the given fields of the given items are changed; GetDetailsOfElements reads them back in structureVisibilityOnStories, with the same keys.",
+   "description": "The geometry of a placed curtain wall segment (API_CWSegmentType), under the names GetDetailsOfElements reads it with on the segment. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the segment back.",
    "properties": {
-    "view": {
-     "$ref": "#/StairSymbolView",
-     "description": "The view the visibility is for (Unknown is refused)."
+    "begCoordinate": {
+     "$ref": "#/Coordinate3D",
+     "description": "The start of the segment (begC)."
     },
-    "uniformSymbolRepresentationEnabled": {
+    "endCoordinate": {
+     "$ref": "#/Coordinate3D",
+     "description": "The end of the segment (endC)."
+    },
+    "gridOrigin": {
+     "$ref": "#/Coordinate3D",
+     "description": "The origin of the grid (gridOrigin)."
+    },
+    "arcOrigin": {
+     "$ref": "#/Coordinate3D",
+     "description": "The origin of the arc (arcOrigin)."
+    },
+    "extrusionVector": {
+     "$ref": "#/Coordinate3D",
+     "description": "The extrusion of the segment (extrusion)."
+    },
+    "isNegativeArc": {
      "type": "boolean",
-     "description": "Whether one structure symbol representation is used on every story (Archicad's uniform symbol representation) instead of the settings per story range."
-    },
-    "stories": {
-     "type": "array",
-     "description": "The visibility per story range relative to the stair's relevant stories (API_StairStructSymbRelevantStoriesID). Only the given story ranges are changed.",
-     "items": {
-      "$ref": "#/StairStoryVisibilitySettings"
-     }
+     "description": "Whether the arc is clockwise (negArc)."
     }
    },
-   "additionalProperties": false,
-   "required": [
-    "view"
-   ]
+   "additionalProperties": false
   },
-  "StairGridType": {
+  "CurtainWallFrameGeometry": {
+   "type": "object",
+   "description": "The geometry of a placed curtain wall frame (API_CWFrameType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the frame back.",
+   "properties": {
+    "begCoordinate": {
+     "$ref": "#/Coordinate3D",
+     "description": "The first point of the frame's reference line (begC)."
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate3D",
+     "description": "The second point of the frame's reference line (endC)."
+    },
+    "orientationVector": {
+     "$ref": "#/Coordinate3D",
+     "description": "The orientation of the frame (orientation)."
+    },
+    "begRel": {
+     "$ref": "#/Coordinate2D",
+     "description": "The first point relative to its cell (begRel)."
+    },
+    "endRel": {
+     "$ref": "#/Coordinate2D",
+     "description": "The second point relative to its cell (endRel)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallJunctionPlacement": {
    "type": "string",
-   "description": "How a stair's symbol is drawn on a story (API_StairGridTypeID).",
+   "description": "Where the junctions of a curtain wall are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand.",
    "enum": [
-    "NotRelevant",
-    "WithSingleBreaklineFull",
-    "NoBreaklineFull",
-    "BelowBreakline",
-    "AboveBreakline",
-    "MiddleBreakline",
-    "MiddleBreaklineFull",
-    "NoBreakMarkHidden",
-    "AboveBreakMarkHidden",
-    "BelowBreakMarkHidden",
-    "Multistory2DAllVisible",
-    "Multistory2DHiddenVisible",
-    "Multistory2DNoneVisibleHidden",
-    "WithBreakMarkAllVisible",
-    "WithBreakMarkHiddenVisible",
-    "Unknown"
+    "AllGridPoints",
+    "Manual"
    ]
   },
-  "OverriddenMaterial": {
+  "CurtainWallBoundaryFramePosition": {
+   "type": "string",
+   "description": "Where the boundary frames of a curtain wall sit on the edge of its grid (API_CurtainWallType::boundaryFramePosition): outside the grid, centered on it, or inside it.",
+   "enum": [
+    "Outside",
+    "Center",
+    "Inside"
+   ]
+  },
+  "WallZoneRelation": {
+   "type": "string",
+   "enum": [
+    "Boundary",
+    "ReduceArea",
+    "None",
+    "SubtractFromZone"
+   ]
+  },
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "TextBoxAnchor": {
+   "type": "string",
+   "enum": [
+    "LeftTop",
+    "MiddleTop",
+    "RightTop",
+    "LeftMiddle",
+    "MiddleMiddle",
+    "RightMiddle",
+    "LeftBottom",
+    "MiddleBottom",
+    "RightBottom"
+   ],
+   "description": "Anchor point of the text box."
+  },
+  "LabelLeaderLineAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "Middle",
+    "Top",
+    "Bottom",
+    "Underlined"
+   ],
+   "description": "How the leader line connects to the label text."
+  },
+  "LabelTextDirection": {
+   "type": "string",
+   "enum": [
+    "Parallel",
+    "Horizontal",
+    "Vertical",
+    "General"
+   ],
+   "description": "Direction of a label's text (API_LabelType textWay), the same for Text and Symbol labels: 'Parallel' follows the labelled element, 'Horizontal' and 'Vertical' are fixed, 'General' is a custom angle (for a Text label style.angle, with style.fixedAngle keeping it when the element is rotated). The Archicad API offers no other direction for labels (it documents only these four), so there is no 'Perpendicular'."
+  },
+  "CurtainWallPatternSize": {
+   "type": "number",
+   "minimum": 0.0,
+   "not": {
+    "enum": [
+     0.0
+    ]
+   }
+  },
+  "CurtainWallFlexibleIndex": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "CurtainWallFrameContourUpdate": {
    "type": "object",
-   "description": "A surface material that may override the one inherited from the element's structure (building material, composite or profile).",
+   "description": "The contour of the frame, as GetDetailsOfElements returns it. Only the given keys are changed.",
    "properties": {
-    "overridden": {
-     "type": "boolean",
-     "description": "True if the material is overridden on the element level."
+    "a1": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Contour width inside."
     },
-    "attributeId": {
-     "$ref": "#/AttributeId",
-     "description": "The Surface attribute of the override. Needed when overridden is true: a command that writes the surface fails the item without it, as Archicad keeps no surface of its own for the flag alone."
+    "a2": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Contour width outside."
+    },
+    "b1": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Contour length inside."
+    },
+    "b2": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "Contour length outside."
     }
    },
-   "additionalProperties": false,
-   "required": [
-    "overridden"
+   "additionalProperties": false
+  },
+  "CurtainWallSegmentCategory": {
+   "type": "string",
+   "enum": [
+    "System",
+    "Custom"
+   ],
+   "description": "System when the segments are generated from the curtain wall's settings, Custom when a segment has settings of its own (API_CWSegmentType::category)."
+  },
+  "CurtainWallSegmentType": {
+   "type": "string",
+   "enum": [
+    "Line",
+    "Arc"
+   ],
+   "description": "Whether the segment is straight or an arc (API_CWSegmentType::segmentType)."
+  },
+  "CurtainWallMemberCategory": {
+   "type": "string",
+   "enum": [
+    "System",
+    "Custom"
+   ],
+   "description": "System when the junctions or accessories are made from the curtain wall's settings, Custom when they have settings of their own (API_CWJunctionCategoryID, API_CWAccessoryCategoryID)."
+  },
+  "CurtainWallFrameObjectType": {
+   "type": "string",
+   "description": "The object type of a curtain wall frame (API_CWFrameType::objectType, API_CWFrameObjectTypeID): how the frame is drawn.",
+   "enum": [
+    "Invisible",
+    "GDL",
+    "InvisibleConnectedTurning",
+    "InvisibleConnectedStill"
    ]
+  },
+  "CurtainWallFrameSettings": {
+   "type": "object",
+   "description": "The settings of a curtain wall frame (an API_CWFrameType): of a kind of default frame of the curtain wall itself (cornerFrameData or boundaryFrameData), which ModifyCurtainWalls writes, or of a placed frame, which ModifyCurtainWallFrames writes; GetDetailsOfElements reads both. Lengths are in meters. When written, only the given keys are changed.",
+   "properties": {
+    "cutLinePen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the cut lines of the frames on the floor plan (API_CWFrameType::cutLinePen)."
+    },
+    "cutLineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "The line type of the cut lines of the frames on the floor plan (API_CWFrameType::cutLineType)."
+    },
+    "useOwnSurface": {
+     "type": "boolean",
+     "description": "True when the frames use their own surface (surfaceId), false when a GDL frame uses the surfaces of its library part (API_CWFrameType::useOwnMaterial)."
+    },
+    "buildingMaterialId": {
+     "$ref": "#/AttributeId",
+     "description": "The building material of the frames (API_CWFrameType::buildingMaterial)."
+    },
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Archicad keeps a surface only on frames whose library part has a surface of its own. The corner frames of the template may have a part without one (Regular Double Frame with Cap): ModifyCurtainWalls then fails the item naming cornerFrame.surfaceId and puts the curtain wall back; give them another frame part first with cornerFrameClass.libraryPart.libraryPartIndex (see the limits page)."
+    },
+    "panelConnectionHole": {
+     "$ref": "#/CurtainWallFramePanelConnectionHoleUpdate"
+    },
+    "frameContour": {
+     "$ref": "#/CurtainWallFrameContourUpdate",
+     "description": "The contour of the frames: a1 and a2 are equal and add up to the frame width of the Frame Settings, b2 is the depth outside (h) and b1 + b2 the whole depth (b), in meters."
+    },
+    "angle": {
+     "type": "number",
+     "description": "The angle of the frames (API_CWFrameType::angle), as Archicad stores it; GetDetailsOfElements reads the same number back."
+    },
+    "objectType": {
+     "$ref": "#/CurtainWallFrameObjectType",
+     "description": "The object type of the frames: invisible, a GDL frame, or invisible and connected (turning or still)."
+    },
+    "connectionPriority": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 19,
+     "description": "The priority of the frames where they meet other frames in 3D, from 1 to 19 (API_CWFrameType::connPriority)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "CurtainWallFramePanelConnectionHoleUpdate": {
+   "type": "object",
+   "description": "The hole of a curtain wall frame the panels fit into, in meters. When written, only the given keys are changed.",
+   "properties": {
+    "d": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The depth of the panel connection hole (API_CWFrameType::d)."
+    },
+    "w": {
+     "type": "number",
+     "minimum": 0.0,
+     "description": "The width of the panel connection hole (API_CWFrameType::w)."
+    }
+   },
+   "additionalProperties": false
+  },
+  "StoryVisibility": {
+   "type": "object",
+   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
+   "properties": {
+    "showOnHome": {
+     "type": "boolean",
+     "description": "Show on the home story."
+    },
+    "showAllAbove": {
+     "type": "boolean",
+     "description": "Show on all stories above the home story."
+    },
+    "showAllBelow": {
+     "type": "boolean",
+     "description": "Show on all stories below the home story."
+    },
+    "showRelAbove": {
+     "type": "integer",
+     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
+    },
+    "showRelBelow": {
+     "type": "integer",
+     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
+    }
+   },
+   "additionalProperties": false
   },
   "OverriddenPen": {
    "type": "object",
@@ -1728,405 +1506,430 @@
     "overridden"
    ]
   },
-  "StairBaseLineEdge": {
+  "TextRunDetails": {
    "type": "object",
+   "description": "One monostyle run of text (API_RunType). Concatenating 'text' across all runs in order gives the full content; a newline character starts a new line.",
    "properties": {
-    "segmentType": {
-     "$ref": "#/StairBaselineSegmentType"
+    "text": {
+     "type": "string",
+     "description": "The run's text content. Windows-style CRLF (and bare CR) line endings are normalized to LF."
+    },
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index. Optional; defaults to the style's penIndex."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index. Optional; defaults to the style's fontIndex."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font for this run only, resolved like the style's fontName (and taking precedence over the run's fontIndex). Optional; defaults to the style's font. Read back as the name of the font the run's fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's bold."
+    },
+    "italic": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's italic."
+    },
+    "underline": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's underline."
+    },
+    "heightOverride": {
+     "type": "number",
+     "description": "Character height in mm for this run only. Optional; defaults to the style's height."
+    },
+    "effectStrikeout": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectStrikeout."
+    },
+    "effectSuperscript": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectSuperscript."
+    },
+    "effectSubscript": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectSubscript."
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Optional; defaults to the style's effectProtected."
     }
    },
    "additionalProperties": false,
    "required": [
-    "segmentType"
+    "text"
    ]
   },
-  "StairBaseLineVertex": {
+  "TextStyleSettableDetails": {
    "type": "object",
+   "description": "Every user-configurable style setting of a Text or a text-class Label (API_TextType). Shared by CreateTexts/CreateLabels ('style'), ModifyTexts/ModifyLabels ('style'), and the Get response.",
    "properties": {
-    "turnType": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it and GetDetailsOfElements reports it in fontName, e.g. 'Arial'. Resolved to the font's index (exact match first, then case-insensitive); the command fails when no loaded font has the name. Takes precedence over fontIndex if both are given."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "justification": {
+     "$ref": "#/Justification"
+    },
+    "height": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "spacing": {
+     "type": "number",
+     "description": "Line spacing factor, between -10.0 and -1.0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation angle in radians."
+    },
+    "effectStrikeout": {
+     "type": "boolean"
+    },
+    "effectSuperscript": {
+     "type": "boolean"
+    },
+    "effectSubscript": {
+     "type": "boolean"
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Protected text (autotext reference)."
+    },
+    "widthFactor": {
+     "type": "number",
+     "description": "Width scale of the text, between 0.75 and 10.0."
+    },
+    "charSpaceFactor": {
+     "type": "number",
+     "description": "Character spacing scale, between 0.75 and 10.0."
+    },
+    "fixedSize": {
+     "type": "boolean",
+     "description": "Size does not depend on output scale."
+    },
+    "usedContour": {
+     "type": "boolean",
+     "description": "Draw the frame of the text block."
+    },
+    "usedFill": {
+     "type": "boolean",
+     "description": "Draw a solid fill behind the text block."
+    },
+    "contourPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's frame."
+    },
+    "fillPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's background fill."
+    },
+    "anchor": {
+     "$ref": "#/TextBoxAnchor"
+    },
+    "fixedAngle": {
+     "type": "boolean",
+     "description": "The rotation angle does not change when the element is rotated."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Offset of the frame/background fill from the text bounding box, in mm."
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "The text should always be readable (flips when viewed upside down)."
+    },
+    "textFrameShape": {
+     "$ref": "#/TextFrameShape"
+    },
+    "textFrameSizeFixed": {
+     "type": "boolean",
+     "description": "Use fixedWidth/fixedHeight instead of fitting the frame to the text box. Available from Archicad 28; earlier versions ignore it and read it back as false."
+    },
+    "textFrameFixedWidth": {
+     "type": "number",
+     "description": "Frame width in mm, when textFrameSizeFixed is true. Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    },
+    "textFrameFixedHeight": {
+     "type": "number",
+     "description": "Frame height in mm, when textFrameSizeFixed is true (ignored for Circle, which uses fixedWidth as diameter). Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LabelLeaderLineSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable leader-line/frame/arrow setting of a Label (top-level API_LabelType fields, shared by both Text and Symbol label classes). Shared by CreateLabels ('leaderLine'), ModifyLabels ('leaderLine'), and the Get response.",
+   "properties": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index of the leader line."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type attribute of the leader line."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Padding between the Label's frame and its content, in mm."
+    },
+    "framed": {
+     "type": "boolean",
+     "description": "Put a frame around the content."
+    },
+    "hasLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the Label has a leader line (pointer line)."
+    },
+    "anchorPoint": {
+     "$ref": "#/LabelLeaderLineAnchorPoint",
+     "description": "Only applies to text-class labels."
+    },
+    "leaderShape": {
      "type": "string",
      "enum": [
-      "None",
-      "Landing",
-      "Winder",
-      "DividedLanding"
+      "Segmented",
+      "Splinear",
+      "SquareRoot"
      ],
-     "description": "The turn at this point. The first and last points take None."
+     "description": "Shape of the leader line."
     },
-    "minLandingStartEdgeOffset": {
+    "squareRootAngle": {
      "type": "number",
-     "description": "Optional, 0 by default. The minimal lead edge offset of a landing turn: makes the landing longer before the turn. Archicad calculates the actual offset, at least this much, to fit the steps (GetDetailsOfElements returns it as landingStartEdgeOffset)."
+     "description": "Angle in radians, used only when leaderShape is 'SquareRoot'. Valid range 1-179 degrees."
     },
-    "minLandingEndEdgeOffset": {
+    "arrowType": {
+     "$ref": "#/LabelArrowType"
+    },
+    "arrowVisible": {
+     "type": "boolean"
+    },
+    "arrowPenIndex": {
+     "type": "integer"
+    },
+    "arrowSize": {
      "type": "number",
-     "description": "Optional, 0 by default. The minimal trail edge offset of a landing turn: makes the landing longer after the turn. Archicad calculates the actual offset, at least this much (GetDetailsOfElements returns it as landingEndEdgeOffset)."
+     "description": "Arrow size in mm."
     },
-    "winderStepNumBackward": {
+    "hideWithBaseElem": {
+     "type": "boolean",
+     "description": "Hide the label together with its parent element."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LabelArrowType": {
+   "type": "string",
+   "description": "Arrow head shape for a Label's leader line.",
+   "enum": [
+    "EmptyCircle",
+    "CrossCircle",
+    "FullCircle",
+    "SlashLine15",
+    "OpenArrow15",
+    "ClosedArrow15",
+    "FullArrow15",
+    "SlashLine30",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "OpenArrow45",
+    "ClosedArrow45",
+    "FullArrow45",
+    "SlashLine60",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine90",
+    "PepitaCircle",
+    "BandArrow",
+    "HalfArrowCcw15",
+    "HalfArrowCw15",
+    "HalfArrowCcw30",
+    "HalfArrowCw30",
+    "HalfArrowCcw45",
+    "HalfArrowCw45",
+    "HalfArrowCcw60",
+    "HalfArrowCw60",
+    "SlashLine75"
+   ]
+  },
+  "LabelSymbolStyleSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable style setting specific to a Symbol-class Label: the top-level API_LabelType fields documented as 'for symbol labels only', and the pens, attributes, placement and size of the symbol itself (API_LabelType::u.symbol, with the keys an Object has for them; CreateLabels and ModifyLabels read the label back and fail the item, naming the keys, when one of these reads back other than written, and ModifyLabels then puts the label back as it was). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.",
+   "properties": {
+    "textWay": {
+     "$ref": "#/LabelTextDirection",
+     "description": "The same setting as the label's own textWay, kept here for a Symbol label. Give it in one of the two places only."
+    },
+    "fontIndex": {
      "type": "integer",
-     "description": "Optional, 1 by default. The number of winder steps before a Winder turn (Number of Winder Steps backward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
-     "minimum": 0
+     "description": "Font attribute index."
     },
-    "winderStepNumForward": {
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it. On input resolved to the font's index like a Text style's fontName, taking precedence over fontIndex, and failing when no loaded font has the name; on read-back the name of the font fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "'Always Readable' toggle."
+    },
+    "nonBreaking": {
+     "type": "boolean",
+     "description": "'Wrap Text' turned off when true."
+    },
+    "textSize": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "useBackgroundFill": {
+     "type": "boolean"
+    },
+    "backgroundFillPenIndex": {
      "type": "integer",
-     "description": "Optional, 1 by default. The number of winder steps after a Winder turn (Number of Winder Steps forward), used when numOfWindersType is Fixed. With Fixed, Archicad often refuses a stair with fewer than 2 winder steps on a side (#3152): give 2 or more on both sides.",
-     "minimum": 0
+     "description": "Effective only if useBackgroundFill is true."
     },
-    "numOfWindersType": {
-     "$ref": "#/StairWinderNumType",
-     "description": "Optional, Minimum by default. Whether the number of winders of a Winder turn is the minimum Archicad needs or fixed at winderStepNumBackward and winderStepNumForward."
+    "effectStrikeout": {
+     "type": "boolean"
     },
-    "winderType": {
-     "$ref": "#/StairWinderType",
-     "description": "Optional, SinglePoint by default. How the winders of a Winder turn are laid out."
+    "effectSuperscript": {
+     "type": "boolean"
     },
-    "innerWidthOffsetType": {
-     "$ref": "#/StairInnerWidthOffsetType",
-     "description": "Optional, Minimum by default. The type of the riser offsets from the inner corner of a Winder turn: minimum or fixed."
+    "effectSubscript": {
+     "type": "boolean"
     },
-    "dividedLandingNumOfWindersType": {
-     "$ref": "#/StairDividedLandingWinderNumType",
-     "description": "Optional, Optimal by default. The winder division method of a DividedLanding turn. Fixed takes dividedLandingFixedNumOfSteps."
+    "effectProtected": {
+     "type": "boolean"
     },
-    "dividedLandingFixedNumOfSteps": {
+    "pen": {
      "type": "integer",
-     "description": "Optional, 2 by default. The number of steps on a DividedLanding turn when dividedLandingNumOfWindersType is Fixed (Fixed Number of Goings).",
-     "minimum": 0
+     "description": "Pen of the label symbol's drawing (API_LabelType::u.symbol.pen); used unless useObjectPens is true."
     },
-    "symmetricalLandingOffset": {
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the label symbol's lines (API_LabelType::u.symbol.ltypeInd); used unless useObjectLineTypes is true. Absent when the label has none."
+    },
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "Surface of the label symbol (API_LabelType::u.symbol.mat); used unless useObjectMaterials is true. Absent when the label has none."
+    },
+    "sectionFillId": {
+     "$ref": "#/AttributeId",
+     "description": "Fill of the label symbol's cut parts (API_LabelType::u.symbol.sectFill); used unless useObjectSectionAttributes is true. Absent when the label has none."
+    },
+    "sectionFillPen": {
+     "type": "integer",
+     "description": "Pen of that fill (API_LabelType::u.symbol.sectFillPen)."
+    },
+    "sectionFillBackgroundPen": {
+     "type": "integer",
+     "description": "Background pen of that fill (API_LabelType::u.symbol.sectBGPen)."
+    },
+    "sectionContourPen": {
+     "type": "integer",
+     "description": "Contour pen of that fill (API_LabelType::u.symbol.sectContPen)."
+    },
+    "useObjectPens": {
      "type": "boolean",
-     "description": "Optional, false by default. Whether the lead edge offset and the trail edge offset of the landing of this turn are linked (Lead Edge Offset and Trail Edge Offset are linked)."
+     "description": "Use the pens defined in the label's library part instead of 'pen'."
+    },
+    "useObjectLineTypes": {
+     "type": "boolean",
+     "description": "Use the line types defined in the label's library part instead of 'lineTypeId'."
+    },
+    "useObjectMaterials": {
+     "type": "boolean",
+     "description": "Use the surfaces defined in the label's library part instead of 'surfaceId'."
+    },
+    "useObjectSectionAttributes": {
+     "type": "boolean",
+     "description": "Use the section attributes defined in the label's library part instead of 'sectionFillId'/'sectionFillPen'/'sectionFillBackgroundPen'/'sectionContourPen'."
+    },
+    "reflected": {
+     "type": "boolean",
+     "description": "The label symbol is mirrored (API_LabelType::u.symbol.reflected)."
+    },
+    "useFixSize": {
+     "type": "boolean",
+     "description": "xRatio and yRatio hold the symbol's size itself, in metres, instead of factors of the library part's own A and B (API_LabelType::u.symbol.useXYFixSize)."
+    },
+    "fixPoint": {
+     "type": "integer",
+     "description": "0-based index of the symbol's hotspot kept fixed when it is resized (raw API_LabelType::u.symbol.fixPoint value, not 1-based). Archicad keeps it as given, and a later change of the label's symbol (its level, for one) may set it back to 0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation of the label symbol, in radians (API_LabelType::u.symbol.angle)."
+    },
+    "level": {
+     "type": "number",
+     "description": "Base height of the label symbol from its story's level, in metres (API_LabelType::u.symbol.level)."
+    },
+    "xRatio": {
+     "type": "number",
+     "description": "Size of the label symbol in its X direction (API_LabelType::u.symbol.xRatio): a factor of the library part's own A, or with useFixSize true the width itself, in metres."
+    },
+    "yRatio": {
+     "type": "number",
+     "description": "Size of the label symbol in its Y direction (API_LabelType::u.symbol.yRatio): a factor of the library part's own B, or with useFixSize true the height itself, in metres."
+    },
+    "offset": {
+     "$ref": "#/Coordinate2D",
+     "description": "Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has."
+    },
+    "useFixedAngle": {
+     "type": "boolean",
+     "description": "The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle)."
+    },
+    "visibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values."
+    },
+    "isAutoOnStoryVisibility": {
+     "type": "boolean",
+     "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was."
+    },
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was."
+    },
+    "lightIsOn": {
+     "type": "boolean",
+     "description": "The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was."
     }
    },
-   "additionalProperties": false,
-   "required": [
-    "turnType"
-   ]
-  },
-  "StairWinderNumType": {
-   "type": "string",
-   "description": "The Number of Winders of a winder turn: Minimum (APIWN_Min) or Fixed (APIWN_Fix).",
-   "enum": [
-    "Minimum",
-    "Fixed"
-   ]
-  },
-  "StairWinderType": {
-   "type": "string",
-   "description": "The type of the winders of a winder turn: AuxiliaryWalkingLine (APIWT_DINTurn), TwoPoints (APIWT_NZETurn), SinglePoint (APIWT_SIPTurn) or PrincipalLines (APIWT_AGNTurn).",
-   "enum": [
-    "AuxiliaryWalkingLine",
-    "TwoPoints",
-    "SinglePoint",
-    "PrincipalLines"
-   ]
-  },
-  "StairInnerWidthOffsetType": {
-   "type": "string",
-   "description": "The Riser Offsets from Corner of a winder turn: Minimum (APIIWO_Min) or Fixed (APIIWO_Fix).",
-   "enum": [
-    "Minimum",
-    "Fixed"
-   ]
-  },
-  "StairDividedLandingWinderNumType": {
-   "type": "string",
-   "description": "The winder division method of a divided landing turn: Maximum (APIDWN_Max), Optimal (APIDWN_Optimal), Fixed number of goings (APIDWN_Fix) or Uniform (APIDWN_Uniform).",
-   "enum": [
-    "Maximum",
-    "Optimal",
-    "Fixed",
-    "Uniform"
-   ]
-  },
-  "RecreateNotCarriedOver": {
-   "type": "object",
-   "description": "Something that was linked to the old element of a Recreate command and could not be moved to the new one.",
-   "properties": {
-    "relation": {
-     "$ref": "#/RecreatedElementLostRelation"
-    },
-    "elementId": {
-     "$ref": "#/ElementId",
-     "description": "The label or dimension, as it was before the old element was deleted. Not given for Group."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "relation"
-   ]
-  },
-  "RecreatedElement": {
-   "type": "object",
-   "description": "An element a Recreate command created again, and the old element it replaces.",
-   "properties": {
-    "oldElementId": {
-     "$ref": "#/ElementId",
-     "description": "The old element, which was deleted."
-    },
-    "elementId": {
-     "$ref": "#/ElementId",
-     "description": "The new element."
-    },
-    "notCarriedOver": {
-     "type": "array",
-     "description": "What was linked to the old element and could not be moved to the new one. Only the dimensions of the current database (the active window) are listed.",
-     "items": {
-      "$ref": "#/RecreateNotCarriedOver"
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "oldElementId",
-    "elementId",
-    "notCarriedOver"
-   ]
-  },
-  "RecreatedElementsOrErrors": {
-   "type": "array",
-   "description": "One item per input element of a Recreate command: the new element, or an error. After an error nothing was changed for that element.",
-   "items": {
-    "oneOf": [
-     {
-      "$ref": "#/RecreatedElement"
-     },
-     {
-      "$ref": "#/ErrorItem"
-     }
-    ]
-   }
-  },
-  "StairStoryVisibilitySettings": {
-   "type": "object",
-   "properties": {
-    "relevantStories": {
-     "$ref": "#/StairVisibilityStoryRange"
-    },
-    "structures": {
-     "type": "array",
-     "description": "Whether the lines of each structure are shown, per visible or hidden part. Only the given items are changed.",
-     "items": {
-      "$ref": "#/StairStructureLineVisibility"
-     }
-    },
-    "fills": {
-     "type": "array",
-     "description": "Whether the fills of each structure type are shown, per visible or hidden part. Only the given items are changed.",
-     "items": {
-      "$ref": "#/StairStructureFillVisibility"
-     }
-    },
-    "monolithParts": {
-     "type": "array",
-     "description": "Which parts of a monolithic structure are shown, per visible or hidden part. Only the given fields are changed.",
-     "items": {
-      "$ref": "#/StairMonolithPartVisibility"
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "relevantStories"
-   ]
-  },
-  "StairStructureLineVisibility": {
-   "type": "object",
-   "properties": {
-    "part": {
-     "$ref": "#/StairSymbolPart",
-     "description": "The visible or the hidden part of the structure (Unknown is refused)."
-    },
-    "structure": {
-     "$ref": "#/StairLineStructureType"
-    },
-    "visible": {
-     "type": "boolean",
-     "description": "Whether its lines are shown."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "part",
-    "structure",
-    "visible"
-   ]
-  },
-  "StairStructureFillVisibility": {
-   "type": "object",
-   "properties": {
-    "part": {
-     "$ref": "#/StairSymbolPart",
-     "description": "The visible or the hidden part of the structure (Unknown is refused)."
-    },
-    "structureType": {
-     "$ref": "#/StairSymbolStructureType"
-    },
-    "visible": {
-     "type": "boolean",
-     "description": "Whether its fill is shown."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "part",
-    "structureType",
-    "visible"
-   ]
-  },
-  "StairMonolithPartVisibility": {
-   "type": "object",
-   "properties": {
-    "part": {
-     "$ref": "#/StairSymbolPart",
-     "description": "The visible or the hidden part of the structure (Unknown is refused)."
-    },
-    "connectionVisible": {
-     "type": "boolean",
-     "description": "Whether the connection lines are shown."
-    },
-    "drainingVisible": {
-     "type": "boolean",
-     "description": "Whether the draining is shown."
-    },
-    "landingLineVisible": {
-     "type": "boolean",
-     "description": "Whether the landing lines are shown."
-    },
-    "structureGoingVisible": {
-     "type": "boolean",
-     "description": "Whether the going lines of the structure are shown."
-    },
-    "structureGoingNosingVisible": {
-     "type": "boolean",
-     "description": "Whether the nosing lines of the structure are shown."
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "part"
-   ]
-  },
-  "StairBaselineSegmentType": {
-   "type": "string",
-   "enum": [
-    "Flight",
-    "Landing",
-    "DividedLanding"
-   ],
-   "description": "Flight: steps. Landing: a landing segment, the edge between two landing turns of a U-shaped stair. DividedLanding: a divided landing segment."
-  },
-  "StairHeadroomMethod": {
-   "type": "string",
-   "enum": [
-    "RightAngleToSlope",
-    "VerticallyToSlope",
-    "Unknown"
-   ],
-   "description": "How the headroom is generated: at right angle to the slope of the stair (APIHM_RightAngleToSlope) or vertically to it (APIHM_VerticallyToSlope). GetDetailsOfElements returns Unknown for a value it does not know; CreateStairs and ModifyStairs refuse Unknown."
-  },
-  "StairRiserPosition": {
-   "type": "string",
-   "enum": [
-    "OnTread",
-    "BehindTread"
-   ],
-   "description": "Whether the risers stand on the treads or behind them."
-  },
-  "StairDrainingSide": {
-   "type": "string",
-   "enum": [
-    "Left",
-    "Right"
-   ]
-  },
-  "StairSymbolStructureType": {
-   "type": "string",
-   "description": "The structure the symbol is for: the structure under the stair or the stringers.",
-   "enum": [
-    "UnderStructure",
-    "Stringer"
-   ]
-  },
-  "StairWalkingLineSymbolPosition": {
-   "type": "string",
-   "enum": [
-    "Auto",
-    "Center",
-    "Custom"
-   ],
-   "description": "Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos), as CreateStairs and ModifyStairs take it."
-  },
-  "StairSideStructureHeightMeasure": {
-   "type": "string",
-   "description": "How the height above the tread is measured: perpendicular to the stair or vertically.",
-   "enum": [
-    "Perpendicular",
-    "Vertical"
-   ]
-  },
-  "StairVisibilityStoryRange": {
-   "type": "string",
-   "description": "The story range: every story, the stories below the relevant stories, the bottom, middle and top relevant story, or the stories above them.",
-   "enum": [
-    "AllStories",
-    "BelowRelevant",
-    "BottomRelevant",
-    "MiddleRelevant",
-    "TopRelevant",
-    "AboveRelevant"
-   ]
-  },
-  "StairLineStructureType": {
-   "type": "string",
-   "description": "The structure: beam, cantilevered, stringer or monolithic.",
-   "enum": [
-    "Beam",
-    "Cantilevered",
-    "Stringer",
-    "Monolith"
-   ]
-  },
-  "StairStoryVisibilityInput": {
-   "type": "string",
-   "description": "The stories the stair is shown on. The AllRelevant... values let Archicad work out the relevant stories from the stair's height (isAutoOnStoryVisibility true); the others set the shown stories (visibility) to match and isAutoOnStoryVisibility false.",
-   "enum": [
-    "HomeStoryOnly",
-    "HomeAndOneStoryUp",
-    "HomeAndOneStoryDown",
-    "HomeAndOneStoryUpAndDown",
-    "OneStoryUp",
-    "OneStoryDown",
-    "AllStories",
-    "AllRelevantStories",
-    "AllRelevantAndOneStoryUp",
-    "AllRelevantAndOneStoryDown"
-   ]
-  },
-  "StairBreakLineAngleTypeInput": {
-   "type": "string",
-   "description": "How the angle of the break line is given: by breakLineAngle to the vertical or to the horizontal, or worked out from breakLineAngleNumberOfGoings.",
-   "enum": [
-    "AngleToVertical",
-    "AngleToHorizontal",
-    "NumberOfGoings"
-   ]
-  },
-  "StairBreakLinePositionTypeInput": {
-   "type": "string",
-   "description": "Where the break line is: at the floor plan cut plane height, at a custom height or at a given riser.",
-   "enum": [
-    "FloorPlanCutPlaneHeight",
-    "CustomHeight",
-    "AtNthRiser"
-   ]
-  },
-  "StairDrainingSurfaceType": {
-   "type": "string",
-   "description": "Whether the draining is stepped or smooth.",
-   "enum": [
-    "Stepped",
-    "Smooth"
-   ]
+   "additionalProperties": false
   }
  }
 }

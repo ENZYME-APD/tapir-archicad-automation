@@ -2,7 +2,7 @@
 
 # Tapir commands: Classification Commands
 
-The 19 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 20 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Classification Commands
 
@@ -186,7 +186,7 @@ Returns:
 
 - `classificationSystems` (array of ClassificationSystemSummary, required): The classification systems of the project.
 
-Grasshopper: `GetClassificationSystemsComponent`
+Grasshopper: `ArchicadOptionsValueList`, `GetClassificationSystemsComponent`
 
 Example: [archicad-addon/Examples/Classification/GetAllClassificationSystems.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Classification/GetAllClassificationSystems.py): Lists the name, version and date of every classification system of the project with GetAllClassificationSystems.
 
@@ -288,7 +288,7 @@ Example: [archicad-addon/Examples/Classification/UpdateClassificationSystems.py]
 
 ### UpdateClassificationItems
 
-Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so the elements classified with them. Items cannot be moved to another parent.
+Updates the id (code), name and/or description of existing Classification Items, keeping their guid and so the elements classified with them. MoveClassificationItems moves items to another place or parent.
 
 Group: Classification Commands. Added in Tapir 1.6.0. Docs: https://archicad-api.com/archicad-addon/#UpdateClassificationItems
 
@@ -344,6 +344,28 @@ Grasshopper: `ImportClassificationsXmlComponent`
 
 Example: [archicad-addon/Examples/Classification/ImportClassificationsXml.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Classification/ImportClassificationsXml.py): Imports a small classification system from Classification Manager XML with ImportClassificationsXml, then deletes it. systemConflictPolicy 'skip' keeps a system whose name already exists.
 
+### MoveClassificationItems
+
+Moves Classification Items within their Classification System: right before or after another item, or to the first or last place in a parent item or on the top level. The items below a moved item go with it. Items keep their guid, id, name and description, and the elements classified with them stay classified. Archicad has no call that moves an item, so the whole system is written again in the new order by an import; it is read back, and if anything but the order is different the whole call is taken back and nothing is moved.
+
+Group: Classification Commands. Added in Tapir 3.2.0. Docs: https://archicad-api.com/archicad-addon/#MoveClassificationItems
+
+Parameters:
+
+- `classificationItemsToMove` (array of object, required): The items to move, one after the other. An item moves with the items below it, and only within its classification system.
+  - `classificationItemId` (ClassificationItemId, required): The item to move.
+  - `parentClassificationItemId` (ClassificationItemId): Optional. The new parent of the item. Give at most one of parentClassificationItemId, topLevel, previousClassificationItemId and nextClassificationItemId; without any the item stays in its parent.
+  - `topLevel` (boolean): Optional, false by default. true moves the item to the top level of its classification system.
+  - `previousClassificationItemId` (ClassificationItemId): Optional. The item is placed right after this item, in the same parent.
+  - `nextClassificationItemId` (ClassificationItemId): Optional. The item is placed right before this item, in the same parent.
+  - `position` (string ("first", "last")): Optional, last by default. The place among the children of the parent, or on the top level. Cannot be combined with previousClassificationItemId or nextClassificationItemId.
+
+Returns:
+
+- `executionResults` (ExecutionResults, required)
+
+Example: [archicad-addon/Examples/Classification/MoveClassificationItems.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Classification/MoveClassificationItems.py): Creates a temporary classification system with three items and moves the last one below the first with MoveClassificationItems. The items keep their guid, so the elements classified with them stay classified. The script deletes the temporary system at the end.
+
 ### GetClassificationItemVisibility
 
 Tells whether the given classification items are visible (offered) for the given elements, element tool defaults and attributes, such as building materials. Non-existing targets and classification items are reported as errors. Visibility does not tell whether the target is classified with the item, and an item can be visible even if its parent item is not.
@@ -352,7 +374,7 @@ Group: Classification Commands. Added in Tapir 1.8.0. Docs: https://archicad-api
 
 Parameters:
 
-- `targets` (array of object or object or object, required): The elements, element tool defaults and attributes to check the classification items for.
+- `targets` (array of ElementIdArrayItem or ClassificationVisibilityToolDefault or AttributeIdArrayItem, required): The elements, element tool defaults and attributes to check the classification items for.
 - `classificationItemIds` (ClassificationItemIds, required)
 
 Returns:
@@ -509,6 +531,11 @@ object
 - `source` (string)
 - `version` (string)
 - `date` (Date)
+
+### ClassificationVisibilityToolDefault
+
+object
+- `elementType` (ElementType, required): The tool default of this element type is checked.
 
 ### ClassificationSystemId
 

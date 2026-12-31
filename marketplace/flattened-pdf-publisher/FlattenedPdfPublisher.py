@@ -486,6 +486,8 @@ class FlattenedPdfPublisher:
                 del image
             writer.close()
             writer = None
+            document.close()  # before replacing the file: Windows does not replace an open file
+            os.replace(temporary, target)
         except BaseException:
             if writer is not None:
                 writer.abandon()
@@ -493,8 +495,6 @@ class FlattenedPdfPublisher:
             if os.path.exists(temporary):
                 os.remove(temporary)
             raise
-        document.close()  # before replacing the file: Windows does not replace an open file
-        os.replace(temporary, target)
         return target
 
     def _add_row(self, folder: str, path: str, pages: int | None, before: int | None, after: int | None,

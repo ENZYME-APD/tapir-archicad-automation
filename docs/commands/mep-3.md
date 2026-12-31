@@ -334,8 +334,7 @@ Group: MEP Commands (extended). Added in Tapir 1.8.0. Docs: https://archicad-api
 Parameters:
 
 - `domain` (MEPPreferenceTableDomain, required): The MEP domain of a preference table container.
-- `tables` (array of object, required): The tables to add, empty, to the preference table container of the domain.
-  - `name` (string, required)
+- `tables` (array of MEPPreferenceTableCreationData, required): The tables to add, empty, to the preference table container of the domain.
 
 Returns:
 
@@ -692,3 +691,8 @@ object
 object
 - `success` (boolean (true), required)
 - `tableId` (MEPPreferenceTableId, required): The id of a preference table, for the tableId of the preference table row commands.
+
+### MEPPreferenceTableCreationData
+
+object
+- `name` (string, required)

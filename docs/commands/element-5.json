@@ -5,7 +5,7 @@
  ],
  "index": "https://archicad-api.com/commands.json",
  "part": 5,
- "parts": 22,
+ "parts": 23,
  "groupIndex": "https://archicad-api.com/commands/element.json",
  "archicadVersions": [
   25,
@@ -283,6 +283,67 @@
    "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DModelCounts"
   },
   {
+   "name": "Get3DModelBodiesOfElements",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces. Given a list of elements, the output is aligned with it and an element with no body is reported as absent, with the reasons Archicad's element filters give (a hidden layer, the renovation filter, the partial structure display, the 3D window's element filter) or unknown; an element that does not exist gets an error item. An element behind another one still has its bodies. Also gives the number of bodies in the model and of those that belong to no element. Whether a body is cut by a cutaway or section plane cannot be read from the model.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to report, e.g. the ones an export expects. The output is then aligned with this list, and an element without a body in the model is reported as absent. Left out, every element that has a body in the model and is not on a hidden layer is reported, in the order of its first body."
+     },
+     "includeSurfaces": {
+      "type": "boolean",
+      "description": "Also list the surface attributes the faces of each element's bodies use, which reads every face of those bodies. False by default."
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "description": "The bodies of each element in the 3D model, or an error for an element that does not exist.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/Model3DElementBodies"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     },
+     "bodyCount": {
+      "type": "integer",
+      "description": "The number of bodies in the 3D model, the bodies of every element included (the Body count of Get3DModelCounts, without the bodies removed from the model)."
+     },
+     "unassignedBodyCount": {
+      "type": "integer",
+      "description": "The number of bodies of the 3D model that belong to no element."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements",
+     "bodyCount",
+     "unassignedBodyCount"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/Get3DModelBodiesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/Get3DModelBodiesOfElements.py",
+    "description": "Checks which of the selected elements have bodies in the current 3D model, with Get3DModelBodiesOfElements. Reads the model the 3D window holds as it is, without rebuilding it. Open the 3D window first.",
+    "code": "\"\"\"Checks which of the selected elements have bodies in the current 3D model, with Get3DModelBodiesOfElements.\n\nReads the model the 3D window holds as it is, without rebuilding it. Open the 3D window first.\n\"\"\"\nimport aclib\n\nselected = aclib.RunTapirCommand ('GetSelectedElements', {})['elements']\nresponse = aclib.RunTapirCommand ('Get3DModelBodiesOfElements', {'elements': selected, 'includeSurfaces': True})\n\nfor item in response['elements']:\n    if 'error' in item:\n        print ('error: {}'.format (item['error'].get ('message')))\n    elif item['status'] == 'present':\n        print ('{}: {} bodies, {} faces, {} surfaces'.format (\n            item['elementId']['guid'], item['bodyCount'], item['polygonCount'], len (item.get ('surfaces', []))))\n    else:\n        print ('{}: absent ({})'.format (item['elementId']['guid'], ', '.join (item['absenceReasons'])))\n\nprint ('{} bodies in the model, {} of no element'.format (response['bodyCount'], response['unassignedBodyCount']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DModelBodiesOfElements"
+  },
+  {
    "name": "DeleteUserDataOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
@@ -339,11 +400,11 @@
     "properties": {
      "elements": {
       "$ref": "#/Elements",
-      "description": "The elements to get the surface quantities of."
+      "description": "The elements to get the surface quantities of. An element without a 3D model (a Text, Label, Line, Dimension or other 2D element) gets an error item."
      },
      "coverElements": {
       "$ref": "#/Elements",
-      "description": "Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself."
+      "description": "Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself, and a covering element without a 3D model (a Text, Label, Line or other 2D element) covers nothing."
      }
     },
     "additionalProperties": false,
@@ -409,97 +470,7 @@
      "subelements": {
       "type": "array",
       "items": {
-       "type": "object",
-       "description": "Subelements grouped by type.",
-       "properties": {
-        "cWallSegments": {
-         "$ref": "#/Elements"
-        },
-        "cWallFrames": {
-         "$ref": "#/Elements"
-        },
-        "cWallPanels": {
-         "$ref": "#/Elements"
-        },
-        "cWallJunctions": {
-         "$ref": "#/Elements"
-        },
-        "cWallAccessories": {
-         "$ref": "#/Elements"
-        },
-        "stairRisers": {
-         "$ref": "#/Elements"
-        },
-        "stairTreads": {
-         "$ref": "#/Elements"
-        },
-        "stairStructures": {
-         "$ref": "#/Elements"
-        },
-        "railingNodes": {
-         "$ref": "#/Elements"
-        },
-        "railingSegments": {
-         "$ref": "#/Elements"
-        },
-        "railingPosts": {
-         "$ref": "#/Elements"
-        },
-        "railingRailEnds": {
-         "$ref": "#/Elements"
-        },
-        "railingRailConnections": {
-         "$ref": "#/Elements"
-        },
-        "railingHandrailEnds": {
-         "$ref": "#/Elements"
-        },
-        "railingHandrailConnections": {
-         "$ref": "#/Elements"
-        },
-        "railingToprailEnds": {
-         "$ref": "#/Elements"
-        },
-        "railingToprailConnections": {
-         "$ref": "#/Elements"
-        },
-        "railingRails": {
-         "$ref": "#/Elements"
-        },
-        "railingToprails": {
-         "$ref": "#/Elements"
-        },
-        "railingHandrails": {
-         "$ref": "#/Elements"
-        },
-        "railingPatterns": {
-         "$ref": "#/Elements"
-        },
-        "railingInnerPosts": {
-         "$ref": "#/Elements"
-        },
-        "railingPanels": {
-         "$ref": "#/Elements"
-        },
-        "railingBalusterSets": {
-         "$ref": "#/Elements"
-        },
-        "railingBalusters": {
-         "$ref": "#/Elements"
-        },
-        "beamSegments": {
-         "$ref": "#/Elements"
-        },
-        "columnSegments": {
-         "$ref": "#/Elements"
-        },
-        "externalSubelements": {
-         "$ref": "#/Elements",
-         "description": "The subelements of an external hierarchical element (for example an MEP element or an element of another add-on). Available from Archicad 28."
-        }
-       },
-       "additionalProperties": false,
-       "required": []
+       "$ref": "#/SubelementsOrError"
       }
      }
     },
@@ -633,7 +604,7 @@
    "name": "GetElementFieldDefinitions",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
+   "description": "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The fields of the element header (head.modiStamp, head.renovationFilterGuid ...) are listed too. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -678,116 +649,6 @@
     "code": "\"\"\"Lists the fields GetElementFields and SetElementFields know for angle dimensions, with their types.\n\nNeeds nothing in the project.\n\"\"\"\nimport aclib\n\ndefinitions = aclib.RunTapirCommand ('GetElementFieldDefinitions', {'elementType': 'AngleDimension'})\nprint (definitions['structName'], len (definitions['fields']), 'fields')\naclib.PrintJson (definitions['fields'][:10])\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementFieldDefinitions"
-  },
-  {
-   "name": "GetElementFields",
-   "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones. Reaches the settings the other commands do not return.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elements": {
-      "$ref": "#/Elements"
-     },
-     "fields": {
-      "type": "array",
-      "description": "The paths of the fields to read (see GetElementFieldDefinitions), e.g. [\"note.noteFont\", \"note.frame\"]. Every field of the element is read when it is left out. A path the element type does not have is listed in the element's missingFields.",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elements"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elementFields": {
-      "type": "array",
-      "description": "The fields of each element, aligned with the input.",
-      "items": {
-       "type": "object",
-       "oneOf": [
-        {
-         "$ref": "#/ElementFieldValues"
-        },
-        {
-         "$ref": "#/ErrorItem"
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elementFields"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetElementFieldsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/GetElementFields.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFields.py",
-    "description": "Reads the text settings of the first angle dimension with GetElementFields. Needs at least one Angle Dimension.",
-    "code": "\"\"\"Reads the text settings of the first angle dimension with GetElementFields.\n\nNeeds at least one Angle Dimension.\n\"\"\"\nimport aclib\n\ndimensions = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'AngleDimension'})['elements'][:1]\nif not dimensions:\n    raise SystemExit ('No angle dimension in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetElementFields', {\n    'elements': dimensions,\n    'fields': ['note.noteFont', 'note.noteSize', 'note.frame', 'note.opaque', 'textPos']\n}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementFields"
-  },
-  {
-   "name": "SetElementFields",
-   "group": "Element Commands",
-   "version": "2.0.1",
-   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "elementsWithFields": {
-      "type": "array",
-      "description": "The elements to change and the fields to write to each.",
-      "items": {
-       "$ref": "#/ElementFieldsUpdate"
-      }
-     },
-     "dryRun": {
-      "$ref": "#/DryRun"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elementsWithFields"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults",
-      "description": "One result per element, aligned with the input. An element whose fields Archicad did not all keep fails with the fields and the values Archicad kept; the other fields of that element are changed. On a dry run, a successful result has wouldChange with the oldValue and newValue of the given fields."
-     },
-     "dryRun": {
-      "$ref": "#/DryRunFlag"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "SetElementFieldsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Element/SetElementFields.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetElementFields.py",
-    "description": "Frames the text of the first angle dimension and gives it an opaque background with SetElementFields. Needs at least one Angle Dimension.",
-    "code": "\"\"\"Frames the text of the first angle dimension and gives it an opaque background with SetElementFields.\n\nNeeds at least one Angle Dimension.\n\"\"\"\nimport aclib\n\ndimensions = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'AngleDimension'})['elements'][:1]\nif not dimensions:\n    raise SystemExit ('No angle dimension in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('SetElementFields', {\n    'elementsWithFields': [{\n        'elementId': dimensions[0]['elementId'],\n        'fields': {'note.frame': True, 'note.opaque': True}\n    }]\n}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#SetElementFields"
   }
  ],
  "schemaDefinitions": {
@@ -808,6 +669,111 @@
    "additionalProperties": false,
    "required": [
     "elementId"
+   ]
+  },
+  "Subelements": {
+   "type": "object",
+   "description": "The subelements of a hierarchical element, grouped by type.",
+   "properties": {
+    "cWallSegments": {
+     "$ref": "#/Elements"
+    },
+    "cWallFrames": {
+     "$ref": "#/Elements"
+    },
+    "cWallPanels": {
+     "$ref": "#/Elements"
+    },
+    "cWallJunctions": {
+     "$ref": "#/Elements"
+    },
+    "cWallAccessories": {
+     "$ref": "#/Elements"
+    },
+    "stairRisers": {
+     "$ref": "#/Elements"
+    },
+    "stairTreads": {
+     "$ref": "#/Elements"
+    },
+    "stairStructures": {
+     "$ref": "#/Elements"
+    },
+    "railingNodes": {
+     "$ref": "#/Elements"
+    },
+    "railingSegments": {
+     "$ref": "#/Elements"
+    },
+    "railingPosts": {
+     "$ref": "#/Elements"
+    },
+    "railingRailEnds": {
+     "$ref": "#/Elements"
+    },
+    "railingRailConnections": {
+     "$ref": "#/Elements"
+    },
+    "railingHandrailEnds": {
+     "$ref": "#/Elements"
+    },
+    "railingHandrailConnections": {
+     "$ref": "#/Elements"
+    },
+    "railingToprailEnds": {
+     "$ref": "#/Elements"
+    },
+    "railingToprailConnections": {
+     "$ref": "#/Elements"
+    },
+    "railingRails": {
+     "$ref": "#/Elements"
+    },
+    "railingToprails": {
+     "$ref": "#/Elements"
+    },
+    "railingHandrails": {
+     "$ref": "#/Elements"
+    },
+    "railingPatterns": {
+     "$ref": "#/Elements"
+    },
+    "railingInnerPosts": {
+     "$ref": "#/Elements"
+    },
+    "railingPanels": {
+     "$ref": "#/Elements"
+    },
+    "railingBalusterSets": {
+     "$ref": "#/Elements"
+    },
+    "railingBalusters": {
+     "$ref": "#/Elements"
+    },
+    "beamSegments": {
+     "$ref": "#/Elements"
+    },
+    "columnSegments": {
+     "$ref": "#/Elements"
+    },
+    "externalSubelements": {
+     "$ref": "#/Elements",
+     "description": "The subelements of an external hierarchical element (for example an MEP element or an element of another add-on). Available from Archicad 28."
+    }
+   },
+   "additionalProperties": false,
+   "required": []
+  },
+  "SubelementsOrError": {
+   "type": "object",
+   "description": "The subelements of a hierarchical element, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/Subelements"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
    ]
   },
   "ElementId": {
@@ -963,25 +929,6 @@
     "error"
    ]
   },
-  "ExecutionResult": {
-   "type": "object",
-   "description": "The result of the execution.",
-   "oneOf": [
-    {
-     "$ref": "#/SuccessfulExecutionResult"
-    },
-    {
-     "$ref": "#/FailedExecutionResult"
-    }
-   ]
-  },
-  "ExecutionResults": {
-   "type": "array",
-   "description": "A list of execution results.",
-   "items": {
-    "$ref": "#/ExecutionResult"
-   }
-  },
   "DryRun": {
    "type": "boolean",
    "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
@@ -992,38 +939,6 @@
    "enum": [
     true
    ]
-  },
-  "ElementFieldValue": {
-   "description": "The value of a field of an element's struct in the Archicad API, by the field's kind (see GetElementFieldDefinitions): a number, an integer, a boolean or a string, or for an optional pen or attribute (kinds OverriddenPen and OverriddenAttribute) an object with hasValue and value.",
-   "anyOf": [
-    {
-     "type": [
-      "number",
-      "integer",
-      "boolean",
-      "string"
-     ]
-    },
-    {
-     "$ref": "#/ElementFieldOptionalValue"
-    }
-   ]
-  },
-  "ElementFieldOptionalValue": {
-   "type": "object",
-   "description": "An optional pen or attribute of an element's struct (API_OverriddenPen or API_OverriddenAttribute in the Archicad API, e.g. cutFillPen or refMat of a wall, leftMaterial of a beam segment): value is used only when hasValue is true; otherwise the element uses its own setting (e.g. the pen or the surface of its building material). In SetElementFields and SetFieldsOfElementDefaults a member left out keeps its value, and a value given without hasValue sets hasValue to true.",
-   "properties": {
-    "hasValue": {
-     "type": "boolean",
-     "description": "Whether value replaces the element's own setting."
-    },
-    "value": {
-     "type": "integer",
-     "description": "The pen index (OverriddenPen) or the attribute index (OverriddenAttribute, e.g. of a surface). It means nothing while hasValue is false."
-    }
-   },
-   "additionalProperties": false,
-   "minProperties": 1
   },
   "WouldDeleteExecutionResult": {
    "type": "object",
@@ -1188,68 +1103,6 @@
     "readOnly"
    ],
    "description": "The definition and metadata of an element field."
-  },
-  "ElementFieldValues": {
-   "type": "object",
-   "properties": {
-    "elementType": {
-     "$ref": "#/ElementType"
-    },
-    "structName": {
-     "type": "string",
-     "description": "The C++ struct of the element in the Archicad API."
-    },
-    "fields": {
-     "type": "object",
-     "description": "The value of each field, by its path.",
-     "additionalProperties": {
-      "$ref": "#/ElementFieldValue"
-     }
-    },
-    "missingFields": {
-     "type": "array",
-     "description": "The asked paths this element type does not have.",
-     "items": {
-      "type": "string"
-     }
-    },
-    "inactiveFields": {
-     "type": "array",
-     "description": "The asked paths in a member of a union this element does not use (see variant in GetElementFieldDefinitions), e.g. u.revolvedShell fields of an extruded shell: their bytes hold another member's values, so they are not read. Without the fields input, these are simply left out.",
-     "items": {
-      "type": "string"
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementType",
-    "structName",
-    "fields"
-   ],
-   "description": "The field values returned for one element."
-  },
-  "ElementFieldsUpdate": {
-   "type": "object",
-   "properties": {
-    "elementId": {
-     "$ref": "#/ElementId"
-    },
-    "fields": {
-     "type": "object",
-     "description": "The new value of each field, by its path (see GetElementFieldDefinitions), e.g. {\"note.noteFont\": 3, \"note.frame\": true, \"note.contentUStr\": \"A\"}, or {\"refMat\": {\"hasValue\": true, \"value\": 12}} for a wall. Only these fields change: they are written with ACAPI_Element_Change and a mask of exactly their bytes, then read back.",
-     "additionalProperties": {
-      "$ref": "#/ElementFieldValue"
-     },
-     "minProperties": 1
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "elementId",
-    "fields"
-   ],
-   "description": "Field changes for one element."
   },
   "ElementFieldKind": {
    "type": "string",
@@ -1452,6 +1305,7 @@
    ]
   },
   "LibPartDetails": {
+   "type": "object",
    "properties": {
     "name": {
      "type": "string"
@@ -2919,6 +2773,73 @@
    "required": [
     "componentType",
     "count"
+   ]
+  },
+  "Model3DElementBodies": {
+   "type": "object",
+   "description": "The bodies an element has in the 3D model Archicad currently holds (the one of the 3D window, as it was last built), read without generating anything. An element hidden behind another one still has its bodies there. Whether a body is cut by a cutaway or a section plane cannot be read from the model.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "ownerElementId": {
+     "$ref": "#/ElementId",
+     "description": "The root owner of the element when it is a part of another one, e.g. the Curtain Wall of a panel, the Stair of a tread or the Railing of a post. Left out for an element that is not a part."
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "present",
+      "absent"
+     ],
+     "description": "present: the element has at least one body in the 3D model. absent: it has none, or its layer is hidden, as the 3D window does not show it (Archicad 30 may still keep the bodies of such an element in the model; they are not counted as its own)."
+    },
+    "bodyCount": {
+     "type": "integer",
+     "description": "The number of bodies of the element in the 3D model."
+    },
+    "polygonCount": {
+     "type": "integer",
+     "description": "The number of faces (polygons) of those bodies."
+    },
+    "edgeCount": {
+     "type": "integer",
+     "description": "The number of edges of those bodies."
+    },
+    "vertexCount": {
+     "type": "integer",
+     "description": "The number of vertices of those bodies."
+    },
+    "surfaces": {
+     "type": "array",
+     "description": "The surface attributes the faces of those bodies use, each once, in the order they are first met. A material that a library part's GDL script defines is no attribute and is not listed. Only with includeSurfaces.",
+     "items": {
+      "$ref": "#/AttributeIdArrayItem"
+     }
+    },
+    "absenceReasons": {
+     "type": "array",
+     "description": "Only for an absent element: why Archicad does not show it. hiddenLayer: its layer is hidden (the layer's Hidden setting). hiddenByRenovationFilter: the renovation filter hides it. hiddenByStructureDisplay: the partial structure display hides it. notShownIn3D: Archicad's filter for having a 3D representation (APIFilt_In3D) fails for it, e.g. its element type has none. unknown: it passes all of these, e.g. a library part whose script makes no body, an element outside the marquee, the selection or the cutaway the 3D window was built from, or one placed after the 3D model was last built.",
+     "items": {
+      "type": "string",
+      "enum": [
+       "hiddenLayer",
+       "hiddenByRenovationFilter",
+       "hiddenByStructureDisplay",
+       "notShownIn3D",
+       "unknown"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "status",
+    "bodyCount",
+    "polygonCount",
+    "edgeCount",
+    "vertexCount"
    ]
   },
   "ElementTextureCoordinates": {

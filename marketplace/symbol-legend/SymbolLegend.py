@@ -18,11 +18,14 @@ whole project), optionally only those on chosen layers, and lists one row per
 library part with the number of placed instances. Untick the rows to leave out,
 then Create draws the legend in a new worksheet: one instance of each symbol in
 a column, with the same size as the first placed one, its name (or the value of
-a description parameter) beside it, and the count when asked for.
+a description parameter) beside it, and the count when asked for. Archicad does
+not place lamps in a worksheet, so the lines and arcs of a lamp's floor plan
+symbol are drawn instead.
 
 The worksheet can then be placed on a layout like any other drawing.
 """
 
+import math
 import re
 import tkinter as tk
 from tkinter import simpledialog, ttk
@@ -42,6 +45,26 @@ STORY_PREFIX = "Story: "
 LENGTH_UNITS = {"": 1.0, "m": 1.0, "cm": 0.01, "mm": 0.001, "ft": 0.3048, "'": 0.3048, "in": 0.0254, '"': 0.0254}
 
 
+def require_floor_plan() -> None:
+    """ Archicad lists only the elements of the window in front: on a worksheet, a section or a layout
+    the project's elements would be missing from the answer without any error. """
+    window = run_tapir("GetCurrentWindowType").get("currentWindowType", "")
+    if window != "FloorPlan":
+        raise ArchicadError(f"Bring the floor plan to the front and try again: with another window in front ({window}) "
+                            "Archicad does not list the elements of the project.")
+
+
+def elements_in(scope: str, element_types: list[str]) -> list[dict]:
+    """ The elements in the scope; for the current story those that stand on it. Archicad's own filter gives
+    what the story's floor plan shows, which can leave some of them out and add elements of other stories. """
+    if scope != "story":
+        return get_elements(scope, element_types)
+    current = run_tapir("GetStories").get("actStory")
+    elements = get_elements("project", element_types)
+    details = get_details_of_elements(elements, ["floorIndex"])
+    return [e for e, d in zip(elements, details) if d.get("floorIndex") == current]
+
+
 def parse_length(text: str) -> float | None:
     """ A length in metres from text like 0.8, 0,8, 80 cm, 800mm, 2.5 ft, 2' or 30 in. """
     match = re.fullmatch(r"\s*([-+]?\d+(?:[.,]\d*)?|[-+]?[.,]\d+)\s*(m|cm|mm|ft|'|in|\")?\s*", text or "")
@@ -55,6 +78,55 @@ def parse_number(text: str) -> float | None:
         return float((text or "").strip().replace(",", "."))
     except ValueError:
         return None
+
+
+def lamp_drawing(primitives: list[dict], origin: dict, angle: float) -> dict[str, list[dict]]:
+    """ The lines, arcs and polylines of a lamp's floor plan symbol as the data of the commands that
+    create them, turned back by the lamp's angle and moved so that its insertion point is at 0, 0. """
+    cos, sin = math.cos(angle), math.sin(angle)
+
+    def local(p: dict) -> dict:
+        x, y = p["x"] - origin["x"], p["y"] - origin["y"]
+        return {"x": x * cos + y * sin, "y": y * cos - x * sin}
+
+    drawing: dict[str, list[dict]] = {"Line": [], "Circle": [], "Arc": [], "PolyLine": []}
+    for p in primitives:
+        style = {"roomSeparator": False}
+        if p.get("pen", 0) > 0:
+            style["linePenIndex"] = p["pen"]
+        if p.get("lineType"):
+            style["lineTypeId"] = p["lineType"].get("attributeId", p["lineType"])
+        if p["type"] == "Line":
+            begin, end = local(p["c1"]), local(p["c2"])
+            if math.dist((begin["x"], begin["y"]), (end["x"], end["y"])) > 1e-6:
+                drawing["Line"].append({"begCoordinate": begin, "endCoordinate": end, **style})
+        elif p["type"] == "PLine" and len(p.get("coordinates", [])) > 1:
+            drawing["PolyLine"].append({"coordinates": [local(c) for c in p["coordinates"]],
+                                        **({"arcs": p["arcs"]} if p.get("arcs") else {}), **style})
+        elif p["type"] == "Arc" and p["r"] > 1e-6:
+            data = {"origin": local(p["orig"]), "radius": p["r"], **style}
+            is_circle = abs(p.get("ratio", 1.0) - 1.0) < 1e-6
+            if p.get("whole") and is_circle:
+                drawing["Circle"].append(data)
+                continue
+            begin, end, turn = p["begAng"], p["endAng"], p.get("angle", 0.0) - angle
+            if p.get("reflected"):  # runs clockwise
+                begin, end = end, begin
+            if is_circle:
+                begin, end = begin + turn, end + turn
+            else:
+                data.update({"ratio": p["ratio"], "angle": turn % (2.0 * math.pi)})
+            halves = [(0.0, math.pi), (math.pi, 2.0 * math.pi)] if p.get("whole") else [(begin, end)]
+            drawing["Arc"] += [{**data, "begAngle": b % (2.0 * math.pi), "endAngle": e % (2.0 * math.pi)} for b, e in halves]
+    return {kind: items for kind, items in drawing.items() if items}
+
+
+def moved(item: dict, dx: float, dy: float) -> dict:
+    """ A line, arc, circle or polyline as created by lamp_drawing, moved. """
+    def shift(p: dict) -> dict:
+        return {"x": p["x"] + dx, "y": p["y"] + dy}
+    return {key: shift(value) if key in ("begCoordinate", "endCoordinate", "origin")
+            else [shift(c) for c in value] if key == "coordinates" else value for key, value in item.items()}
 
 
 class SymbolLegend:
@@ -178,6 +250,8 @@ class SymbolLegend:
         with self.window.busy("Reading the stories and the layers..."):
             self.stories = get_story_names()
             layers = run_tapir("GetAttributesByType", {"attributeType": "Layer"}).get("attributes", [])
+        names = list(self.stories.values())
+        self.stories = {index: f"{name} ({index})" if names.count(name) > 1 else name for index, name in self.stories.items()}
         self.scope_box.configure(values=[SCOPE_CURRENT, SCOPE_SELECTION, SCOPE_PROJECT] +
                                  [f"{STORY_PREFIX}{name}" for _, name in sorted(self.stories.items())])
         self.layers = {}
@@ -207,10 +281,13 @@ class SymbolLegend:
     def find(self) -> None:
         scope = self.scope.get()
         story = self._story_of_scope()
+        if scope != SCOPE_SELECTION:
+            # after Create the legend's worksheet is in front
+            require_floor_plan()
         wanted_layers = {self.layers[self.layer_labels[i]] for i in self.layer_list.curselection()}
         with self.window.busy("Reading the placed objects and lamps..."):
             mode = {SCOPE_CURRENT: "story", SCOPE_SELECTION: "selection"}.get(scope, "project")
-            elements = get_elements(mode, TYPES)
+            elements = elements_in(mode, TYPES)
             details = get_details_of_elements(elements, ["type", "floorIndex", "layerIndex", "details"])
             groups: dict[tuple, dict] = {}
             for element, detail in zip(elements, details):
@@ -228,11 +305,13 @@ class SymbolLegend:
                 group = groups.get(key)
                 if group is None:
                     groups[key] = {"type": detail["type"], "part": part, "label": part, "count": 1, "include": True,
-                                   "first": element, "dimensions": specific.get("dimensions")}
+                                   "first": element, "dimensions": specific.get("dimensions"),
+                                   "origin": specific.get("origin"), "angle": specific.get("angle") or 0.0}
                 else:
                     group["count"] += 1
 
             rows = sorted(groups.values(), key=lambda g: (g["type"], g["part"].lower()))
+            self._read_lamp_drawings([r for r in rows if r["type"] == "Lamp"])
             note = ""
             parameter = self.description_parameter.get().strip()
             if parameter and rows:
@@ -255,6 +334,14 @@ class SymbolLegend:
             return
         self.window.set_status(f"Found {len(rows)} symbol(s). Untick the ones to leave out, then press Create.{note}",
                                "warning" if note else "ok")
+
+    @staticmethod
+    def _read_lamp_drawings(rows: list[dict]) -> None:
+        for chunk in batched(rows, GDL_BATCH_SIZE):
+            result = run_tapir("GetDrawingPrimitivesOfElements", {
+                "elements": [{"elementId": r["first"]["elementId"]} for r in chunk]}).get("drawingPrimitivesOfElements", [])
+            for row, entry in zip(chunk, result):
+                row["drawing"] = lamp_drawing(entry.get("primitives", []), row["origin"], row["angle"])
 
     def _read_descriptions(self, rows: list[dict], parameter: str) -> int:
         """ Takes the text of the parameter (by name or label) of each symbol's first instance as its
@@ -306,18 +393,20 @@ class SymbolLegend:
         symbols, texts = [], []
         y = 0.0
         if settings["title"]:
-            texts.append({"text": settings["title"], "coordinate": {"x": 0.0, "y": settings["spacing"], "z": 0.0},
-                          "height": settings["height"] * 1.4, "justification": "Left"})
-        for row, (_, depth) in zip(rows, sizes):
-            pitch = max(settings["spacing"], depth + settings["gap"])
+            top = max(settings["spacing"], sizes[0][1] + settings["gap"])
+            texts.append({"text": settings["title"], "coordinate": {"x": 0.0, "y": top, "z": 0.0},
+                          "height": settings["height"] * 1.4, "justification": "Left", "style": {"anchor": "LeftBottom"}})
+        for index, row in enumerate(rows):
+            # a symbol may stand above or below its insertion point, so the deeper one of two neighbours sets their distance
+            pitch = max(settings["spacing"], max(depth for _, depth in sizes[index:index + 2]) + settings["gap"])
             symbol = {"libraryPartName": row["part"], "coordinates": {"x": 0.0, "y": y, "z": 0.0}, "angle": 0.0}
             dims = row.get("dimensions")
             if isinstance(dims, dict) and all(k in dims for k in ("x", "y", "z")):
                 symbol["dimensions"] = {"x": dims["x"], "y": dims["y"], "z": dims["z"]}
-            symbols.append({"type": row["type"], "item": symbol})
+            symbols.append({"type": row["type"], "item": symbol, "drawing": row.get("drawing")})
             label = f"{row['label']} ({row['count']})" if self.show_count.get() else row["label"]
             texts.append({"text": label, "coordinate": {"x": text_x, "y": y, "z": 0.0},
-                          "height": settings["height"], "justification": "Left"})
+                          "height": settings["height"], "justification": "Left", "style": {"anchor": "LeftBottom"}})
             y -= pitch
         return symbols, texts
 
@@ -353,16 +442,29 @@ class SymbolLegend:
             worksheet = result[0] if result else {}
             if "databaseId" not in worksheet:
                 message = item_errors(result)[0] if item_errors(result) else "no database was returned"
-                raise ArchicadError(f"The worksheet could not be created: {message}")
+                raise ArchicadError(f"The worksheet could not be created: {message} If there is already a worksheet "
+                                    f"'{settings['name']}' ({settings['reference']}), give this one another name.")
             database_id = worksheet["databaseId"]
 
-            for type_id, command, key in [("Object", "CreateObjects", "objectsData"), ("Lamp", "CreateLamps", "lampsData")]:
-                items = [s["item"] for s in symbols if s["type"] == type_id]
-                for chunk in batched(items, CREATE_BATCH_SIZE):
-                    self.window.set_status(f"Placing the symbols... {created} / {len(symbols)}")
-                    placed = run_tapir(command, {"databaseId": database_id, key: chunk}).get("elements", [])
-                    created += sum(1 for e in placed if isinstance(e, dict) and "elementId" in e)
-                    errors += item_errors(placed)
+            for chunk in batched([s["item"] for s in symbols if s["type"] == "Object"], CREATE_BATCH_SIZE):
+                self.window.set_status(f"Placing the symbols... {created} / {len(symbols)}")
+                placed = run_tapir("CreateObjects", {"databaseId": database_id, "objectsData": chunk}).get("elements", [])
+                created += sum(1 for e in placed if isinstance(e, dict) and "elementId" in e)
+                errors += item_errors(placed)
+            lamps = [s for s in symbols if s["type"] == "Lamp"]
+            errors += [f"{s['item']['libraryPartName']} has no lines or arcs on the floor plan to draw" for s in lamps if not s["drawing"]]
+            lamps = [s for s in lamps if s["drawing"]]
+            broken = set()
+            for kind, command, key in [("Line", "CreateLineElements", "linesData"), ("Circle", "CreateCircles", "circlesData"),
+                                       ("Arc", "CreateArcs", "arcsData"), ("PolyLine", "CreatePolylines", "polylinesData")]:
+                pieces = [(index, moved(piece, s["item"]["coordinates"]["x"], s["item"]["coordinates"]["y"]))
+                          for index, s in enumerate(lamps) for piece in s["drawing"].get(kind, [])]
+                for chunk in batched(pieces, CREATE_BATCH_SIZE):
+                    self.window.set_status("Drawing the lamps...")
+                    drawn = run_tapir(command, {"databaseId": database_id, key: [piece for _, piece in chunk]}).get("elements", [])
+                    broken |= {index for (index, _), e in zip(chunk, drawn) if "error" in e}
+                    errors += item_errors(drawn)
+            created += len(lamps) - len(broken)
 
             self.window.set_status("Writing the texts...")
             for chunk in batched(texts, CREATE_BATCH_SIZE):

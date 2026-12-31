@@ -1,0 +1,173 @@
+{
+  "title": "CreateWallThicknessDimensions measures the core skins of a composite wall by default and the whole wall with measure Total; a basic wall measures its thickness either way (#4634)",
+  "minTapir": "3.2.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a building material for the skins",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "params": {
+        "buildingMaterialDataArray": [
+          { "name": "TapirCheck wall thickness dimension material" }
+        ]
+      },
+      "save": { "bm": "attributeIds[0].attributeId.guid" }
+    },
+    {
+      "id": "a line type",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Line" },
+      "save": { "lt": "attributes[0].attributeId.guid" }
+    },
+    {
+      "id": "composite: finish 0.05 m, core 0.10 m, finish 0.137 m (0.287 m in all)",
+      "command": "CreateComposites",
+      "creates": false,
+      "params": {
+        "compositeDataArray": [
+          {
+            "name": "TapirCheck wall thickness dimension composite",
+            "useWith": [ "Wall" ],
+            "skins": [
+              { "type": "Finish", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.05 },
+              { "type": "Core", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.10 },
+              { "type": "Finish", "buildingMaterialId": { "attributeId": { "guid": "${bm}" } }, "framePen": 1, "thickness": 0.137 }
+            ],
+            "separators": [
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 },
+              { "lineTypeId": { "attributeId": { "guid": "${lt}" } }, "linePen": 1 }
+            ]
+          }
+        ]
+      },
+      "save": { "comp": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "composite created" }
+      ]
+    },
+    {
+      "id": "a basic wall 0.30 m thick and a wall of the composite, both along x",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 960.0, "y": 960.0 }, "endCoordinate": { "x": 966.0, "y": 960.0 }, "floorIndex": 0, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3, "structureType": "Basic" },
+          { "begCoordinate": { "x": 960.0, "y": 970.0 }, "endCoordinate": { "x": 966.0, "y": 970.0 }, "floorIndex": 0, "zCoordinate": 0.0, "height": 3.0, "structureType": "Composite", "compositeId": { "guid": "${comp}" } }
+        ]
+      },
+      "save": { "wBasic": "elements[0].elementId.guid", "wComp": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "basic wall created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "composite wall created" }
+      ]
+    },
+    {
+      "id": "case 1: basic wall, no measure",
+      "command": "CreateWallThicknessDimensions",
+      "params": {
+        "dimensionsData": [
+          { "wallId": { "guid": "${wBasic}" }, "referencePoint": { "x": 961.0, "y": 960.0 }, "direction": { "x": 0.0, "y": 1.0 } }
+        ]
+      },
+      "save": { "d1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "case 1 read back: the 0.30 m of the basic wall",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d1}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "two witness points" },
+        { "path": "dimensionsData[0].witnessPoints[0].baseElementId.guid", "eq": "${wBasic}", "name": "first point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].baseElementId.guid", "eq": "${wBasic}", "name": "second point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].dimensionValue", "approx": 0.3, "tol": 0.0001, "name": "measures 0.30 m" }
+      ]
+    },
+    {
+      "id": "case 2: basic wall, measure Total",
+      "command": "CreateWallThicknessDimensions",
+      "params": {
+        "dimensionsData": [
+          { "wallId": { "guid": "${wBasic}" }, "referencePoint": { "x": 963.0, "y": 960.0 }, "direction": { "x": 0.0, "y": 1.0 }, "measure": "Total" }
+        ]
+      },
+      "save": { "d2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "case 2 read back: the 0.30 m of the basic wall",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d2}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "two witness points" },
+        { "path": "dimensionsData[0].witnessPoints[0].baseElementId.guid", "eq": "${wBasic}", "name": "first point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].baseElementId.guid", "eq": "${wBasic}", "name": "second point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].dimensionValue", "approx": 0.3, "tol": 0.0001, "name": "measures 0.30 m" }
+      ]
+    },
+    {
+      "id": "case 3: composite wall, measure Core",
+      "command": "CreateWallThicknessDimensions",
+      "params": {
+        "dimensionsData": [
+          { "wallId": { "guid": "${wComp}" }, "referencePoint": { "x": 961.0, "y": 970.0 }, "direction": { "x": 0.0, "y": 1.0 }, "measure": "Core" }
+        ]
+      },
+      "save": { "d3": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "case 3 read back: the 0.10 m core",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d3}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "two witness points" },
+        { "path": "dimensionsData[0].witnessPoints[0].baseElementId.guid", "eq": "${wComp}", "name": "first point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].baseElementId.guid", "eq": "${wComp}", "name": "second point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].dimensionValue", "approx": 0.1, "tol": 0.0001, "name": "measures the 0.10 m core" }
+      ]
+    },
+    {
+      "id": "case 4 (reported): composite wall, measure Total",
+      "command": "CreateWallThicknessDimensions",
+      "params": {
+        "dimensionsData": [
+          { "wallId": { "guid": "${wComp}" }, "referencePoint": { "x": 963.0, "y": 970.0 }, "direction": { "x": 0.0, "y": 1.0 }, "measure": "Total" }
+        ]
+      },
+      "save": { "d4": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension created" }
+      ]
+    },
+    {
+      "id": "case 4 read back: the whole 0.287 m wall",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d4}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 2, "name": "two witness points" },
+        { "path": "dimensionsData[0].witnessPoints[0].baseElementId.guid", "eq": "${wComp}", "name": "first point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].baseElementId.guid", "eq": "${wComp}", "name": "second point attached to the wall" },
+        { "path": "dimensionsData[0].witnessPoints[1].dimensionValue", "approx": 0.287, "tol": 0.0001, "name": "measures the 0.287 m of the whole wall" }
+      ]
+    }
+  ]
+}

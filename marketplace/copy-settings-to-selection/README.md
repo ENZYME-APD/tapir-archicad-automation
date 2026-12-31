@@ -28,16 +28,36 @@ applies it to the elements and deletes it again.
 
 ## What it changes
 
-The settings of the selected elements of the source's type, after you confirm. Their position
-and story, and what you chose to keep, stay as they are. You can undo it in Archicad; saving and
-deleting the temporary Favorite are Undo steps of their own. Elements that could not be changed
+The settings of the selected elements of the source's type, after you confirm. Their position,
+elevation and story, and what you chose to keep, stay as they are. You can undo it in Archicad;
+saving and deleting the temporary Favorite and putting the elevation back are Undo steps of their
+own. Elements that could not be changed
 are named in the palette's output. If the temporary Favorite could not be deleted, the status line
 says so; delete it by hand. It writes no files.
+
+What stays and what is copied, by type:
+
+- Every type: the outline, end points and place in plan stay.
+- Walls: the elevation of the bottom and the side of the reference line stay; the thickness, the
+  structure and the profile (also the slant) are copied.
+- Columns and Beams: the elevation and a Column's rotation stay; the size of the cross section and
+  the slant are copied.
+- Slabs, Roofs, Shells, Meshes, Morphs: the elevation stays; the thickness, structure and a Roof's
+  pitch are copied.
+- Objects and Lamps: the elevation, angle and mirroring stay; the library part, its parameters and
+  its size are copied.
+- Zones: the elevation of the bottom stays; the name, number, category and height are copied. Untick
+  *Settings* to keep the names and numbers.
+- Stairs: the baseline, elevation, height, width and steps stay, and so do the settings of the treads,
+  risers and structure. Curtain Walls: the settings of the frames and panels stay.
+- Texts: the text and its place stay; the size, angle and style are copied.
 
 ## Limits
 
 - Only elements of the source's type are changed.
-- Works in Archicad 25 to 30 with Tapir 1.8.0 or later.
+- Railings: Archicad does not take their settings this way. Untick *Settings* to copy only the
+  classifications, categories and properties; with it ticked they are reported as not changed.
+- Works in Archicad 25 to 30 with Tapir 2.0.1 or later.
 - In a Teamwork project, an element you have not reserved may not be changed; the first error is
   shown in the status line.
 - It needs the `utilities/` and `aclib/` folders of

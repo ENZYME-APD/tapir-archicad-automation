@@ -4,6 +4,7 @@
 #include "Location.hpp"
 #include "FileSystem.hpp"
 #include "File.hpp"
+#include "DGModule.hpp"
 #include "NativeImage.hpp"
 #include "MemoryOChannel32.hpp"
 #include "Base64Converter.hpp"
@@ -313,22 +314,7 @@ GS::Optional<GS::UniString> GetAutoTextKeysCommand::GetRawResponseSchema () cons
             "autoTextKeys": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The autotext's name, as shown in the Insert Autotext dialog of Archicad."
-                        },
-                        "key": {
-                            "type": "string",
-                            "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>', e.g. '<PROJECTNAME>' or '<PROPERTY-69A58F6F-DD3B-478D-B5EF-09A16BD0C548>'."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "key"
-                    ]
+                    "$ref": "#/AutoTextKey"
                 }
             }
         },
@@ -517,7 +503,7 @@ GS::ObjectState GetAutoTextNameCommand::Execute (const GS::ObjectState& paramete
 }
 
 GetAllAutoTextKeysCommand::GetAllAutoTextKeysCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -534,22 +520,7 @@ GS::Optional<GS::UniString> GetAllAutoTextKeysCommand::GetRawResponseSchema () c
             "autoTexts": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "key": {
-                            "type": "string",
-                            "description": "The autotext's key. To embed it in the content of a Text or Label element, surround it with '<' and '>'."
-                        },
-                        "value": {
-                            "type": "string",
-                            "description": "The autotext's current value, as Archicad resolves it without a context."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "key",
-                        "value"
-                    ]
+                    "$ref": "#/AutoText"
                 }
             }
         },
@@ -2420,7 +2391,7 @@ static GSErrCode RefreshStoryInfo (API_StoryInfo& storyInfo)
 static GSErrCode CountElementsOnStory (const short storyIndex, GS::USize& count);
 
 SetStoriesCommand::SetStoriesCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -2465,27 +2436,7 @@ GS::Optional<GS::UniString> SetStoriesCommand::GetRawResponseSchema () const
                 "type": "array",
                 "description": "Only on a successful dry run: the existing stories a real run would delete, from the bottom up. Empty when it would delete none.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "description": "The index of the story."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the story."
-                        },
-                        "elementCount": {
-                            "type": "integer",
-                            "description": "The number of elements whose home story is the story (in the floor plan database): Archicad deletes them together with it."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "name",
-                        "elementCount"
-                    ]
+                    "$ref": "#/WouldDeleteStory"
                 }
             },
             "wouldInsertStoryCount": {
@@ -3878,7 +3829,7 @@ GS::Optional<GS::UniString> OpenProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectFilePath": {
                 "type": "string",
-                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. In Archicad 30 on Windows this showed no dialog; other versions and macOS are not tested, and Archicad may show its dialog for the archive's library parts there, which someone has to answer."
+                "description": "The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. While it opens, Archicad's dialogs are closed with their default button, as with SetDialogAutoClose, so nobody has to answer them. Tested in Archicad 30 on Windows."
             }
         },
         "additionalProperties": false,
@@ -3919,16 +3870,24 @@ GS::ObjectState OpenProjectCommand::Execute (const GS::ObjectState& parameters, 
     }
 
     openPars.libGiven = false;
-    // For an archive useStoredLib true brings up the dialog that asks for the library folder
-    // (APIdefs_Automate.h). With false Archicad 30 on Windows opened archives without any dialog
-    // and used the library parts inside the archive.
-    openPars.useStoredLib = openPars.fileTypeID != APIFType_A_PlanFile;
+    openPars.useStoredLib = true;
 #ifndef ServerMainVers_2900
     openPars.enableSaveAlert = false;
 #endif
     openPars.file = &projectLocation;
 
+    // Archicad can ask in a dialog what to do with the library parts of an archive, which nobody answers
+    // when a script runs. In Archicad 30 on Windows it does so with useStoredLib false, or with libGiven
+    // and an archiveLib, but not with useStoredLib true. Should it ask all the same, the auto close answers
+    // with the default: read the library parts from the archive.
+    const bool turnAutoCloseOn = openPars.fileTypeID == APIFType_A_PlanFile && !DGIsAutoCloseEnabled ();
+    if (turnAutoCloseOn) {
+        DGEnableAutoClose ();
+    }
     const GSErrCode err = ACAPI_ProjectOperation_Open (&openPars);
+    if (turnAutoCloseOn) {
+        DGDisableAutoClose ();
+    }
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to open the given project");
     }
@@ -5875,29 +5834,7 @@ GS::Optional<GS::UniString> GetCalculationUnitsCommand::GetRawResponseSchema () 
         "type": "object",
         "properties": {
             "length": {
-                "type": "object",
-                "properties": {
-                    "unit": {
-                        "$ref": "#/LengthType"
-                    },
-                    "accuracy": {
-                        "$ref": "#/AccuracyType"
-                    },
-                    "decimals": {
-                        "type": "integer",
-                        "description": "Number of decimals to display for length values."
-                    },
-                    "roundInch": {
-                        "type": "integer",
-                        "description": "Fractional inches."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "unit",
-                    "accuracy",
-                    "decimals"
-                ]
+                "$ref": "#/LengthFormat"
             },
             "area": {
                 "$ref": "#/CalculationUnitAreaFormat"
@@ -7977,9 +7914,7 @@ GS::Optional<GS::UniString> IFCFileOperationCommand::GetInputParametersSchema ()
         "type": "object",
         "properties": {
             "method": {
-                "type": "string",
-                "description": "The file operation method to use.",
-                "enum": ["save", "merge", "open"]
+                "$ref": "#/IFCOperation"
             },
             "ifcFilePath": {
                 "type": "string",
@@ -7990,9 +7925,8 @@ GS::Optional<GS::UniString> IFCFileOperationCommand::GetInputParametersSchema ()
                 "description": "Optional, true by default. Only for the save method: false refuses to save when a file already exists at ifcFilePath, and writes nothing."
             },
             "fileType": {
-                "type": "string",
-                "description": "The type of the IFC file. The default is 'ifc'.",
-                "enum": ["ifc", "ifcxml", "ifczip", "ifcxmlzip"]
+                "$ref": "#/IFCFileType",
+                "description": "The default is 'ifc'."
             },
             "translatorName": {
                 "type": "string",
@@ -8194,9 +8128,8 @@ GS::Optional<GS::UniString> PrintViewCommand::GetInputParametersSchema () const
                 "description": "Print scale. The default is 100."
             },
             "printArea": {
-                "type": "string",
-                "description": "The area to print. The default is 'currentView'.",
-                "enum": ["currentView", "entireDrawing", "marquee"]
+                "$ref": "#/PrintArea",
+                "description": "The default is 'currentView'."
             }
         },
         "additionalProperties": false,
@@ -8466,30 +8399,7 @@ GS::Optional<GS::UniString> CreateHotlinkNodesCommand::GetInputParametersSchema 
                 "type": "array",
                 "description": "The hotlink module nodes to create. A node that already points at the same source file (compared case-insensitively) is returned as it is, with existing: true, and the name and story settings asked for are ignored. On Archicad 25 a node that has not been placed yet cannot be found, so a repeated request there creates a second node.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "sourceLocation": {
-                            "type": "string",
-                            "description": "Absolute path of the module source file (.mod or .pln)."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
-                        },
-                        "storyRangeType": {
-                            "type": "string",
-                            "description": "Optional. Which stories of the source are placed: all of them, or the single reference story. Ignored when a node for the same file already exists.",
-                            "enum": ["AllStories", "SingleStory"]
-                        },
-                        "refFloorIndex": {
-                            "type": "integer",
-                            "description": "Optional index of the reference story in the source file. Defaults to 0. Ignored when a node for the same file already exists."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "sourceLocation"
-                    ]
+                    "$ref": "#/HotlinkNode"
                 }
             }
         },

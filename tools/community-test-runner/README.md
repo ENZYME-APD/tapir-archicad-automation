@@ -294,14 +294,17 @@ names it, `-1`, `-2` … per open Archicad, in your
 the recovered project, and declining deletes it for good. So the runner does not start an Archicad
 whose AutoSave folder holds files: a pass skips it with a note, and the window shows that note once
 as a warning. Start that Archicad yourself, open the recovered project and save it (or close it
-without saving if you don't need it); the next pass tests it again. An AutoSave folder moved in
+without saving if you don't need it); the next pass tests it again. The languages of a version share
+these folders. On Windows a folder that an open Archicad uses does not count, so an open Archicad 30
+GER does not keep Archicad 30 INT from being tested. An AutoSave folder moved in
 *Options > Work Environment > Data Safety* is named with `"autoSaveFolder"` in that Archicad's
 configuration (the folder that holds the `AutoSave-<version>` or `AutoSave-Archicad-<version>` folders,
 or a list of them). What the
 Archicad a test started leaves there, when the runner closes it by force or it crashes, is the test's
 own empty project: after the test the runner moves it to `autosave-of-tests` in its state folder
-(the last five are kept), but only when that test found the folder empty and no Archicad of that
-version is running, so no other Archicad can have written it.
+(the last five are kept), but only when that test found no unsaved work, its Archicad is closed, and
+the folder was begun within two minutes of the test starting it, so work from the same version in
+another language stays where it is.
 
 **When the window seems stuck.** The window writes every line of its log, with the date, to
 `runner-log.txt` in `%LOCALAPPDATA%\TapirRunner` (`~/.local/share/TapirRunner` on macOS), and the

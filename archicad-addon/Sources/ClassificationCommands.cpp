@@ -2216,17 +2216,7 @@ GS::Optional<GS::UniString> MoveClassificationItemsCommand::GetInputParametersSc
                 "type": "array",
                 "description": "The items to move, one after the other. An item moves with the items below it, and only within its classification system.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "classificationItemId": { "$ref": "#/ClassificationItemId", "description": "The item to move." },
-                        "parentClassificationItemId": { "$ref": "#/ClassificationItemId", "description": "Optional. The new parent of the item. Give at most one of parentClassificationItemId, topLevel, previousClassificationItemId and nextClassificationItemId; without any the item stays in its parent." },
-                        "topLevel": { "type": "boolean", "description": "Optional, false by default. true moves the item to the top level of its classification system." },
-                        "previousClassificationItemId": { "$ref": "#/ClassificationItemId", "description": "Optional. The item is placed right after this item, in the same parent." },
-                        "nextClassificationItemId": { "$ref": "#/ClassificationItemId", "description": "Optional. The item is placed right before this item, in the same parent." },
-                        "position": { "type": "string", "description": "Optional, last by default. The place among the children of the parent, or on the top level. Cannot be combined with previousClassificationItemId or nextClassificationItemId.", "enum": [ "first", "last" ] }
-                    },
-                    "additionalProperties": false,
-                    "required": [ "classificationItemId" ]
+                    "$ref": "#/ClassificationItemMove"
                 },
                 "minItems": 1
             }

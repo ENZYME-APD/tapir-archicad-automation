@@ -22,6 +22,338 @@
  },
  "commands": [
   {
+   "name": "ChangeFavorite",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Gives an existing Favorite the settings of another Favorite or of the current Opening tool default. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "favoriteName": {
+      "type": "string",
+      "description": "The name of the Favorite to change."
+     },
+     "source": {
+      "$ref": "#/FavoriteSettingsSource",
+      "description": "Where the new settings of the Favorite come from: exactly one of favoriteName and toolDefault."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "favoriteName",
+     "source"
+    ]
+   },
+   "outputSchema": {
+    "$ref": "#/ExecutionResult"
+   },
+   "grasshopperComponents": [
+    "ChangeFavoriteComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Favorites/ChangeFavorite.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/ChangeFavorite.py",
+    "description": "Gives a Favorite the settings of another Favorite with ChangeFavorite. Needs a Wall Favorite. The changed Favorite is a copy of the first Wall Favorite, created by the script and deleted at the end; it gets the settings of the last Wall Favorite. Requires Archicad 29 or later.",
+    "code": "\"\"\"Gives a Favorite the settings of another Favorite with ChangeFavorite.\n\nNeeds a Wall Favorite. The changed Favorite is a copy of the first Wall Favorite, created by the script and deleted at\nthe end; it gets the settings of the last Wall Favorite. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nwallFavorites = aclib.RunTapirCommand ('GetAllFavorites', {'elementType': 'Wall'})['favorites']\nif not wallFavorites:\n    raise SystemExit ('The project has no Wall Favorite.')\n\ncreated = aclib.RunTapirCommand ('CreateFavorite', {\n    'name': 'Tapir Example Favorite',\n    'source': {'favoriteName': wallFavorites[0]['name']},\n    'conflictPolicy': 'RenameNew'\n})\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeFavorite', {\n    'favoriteName': created['name'],\n    'source': {'favoriteName': wallFavorites[-1]['name']}\n}))\n\naclib.RunTapirCommand ('DeleteFavorites', {'favorites': [created['name']]})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeFavorite"
+  },
+  {
+   "name": "ApplyFavoriteToToolDefault",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Makes the settings of the given Favorite the settings of its tool, and returns the element type of that tool. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "favoriteName": {
+      "type": "string",
+      "description": "The name of the Favorite whose settings become the settings of its tool."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "favoriteName"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elementType": {
+      "$ref": "#/ElementType",
+      "description": "The element type of the tool whose settings changed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementType"
+    ]
+   },
+   "grasshopperComponents": [
+    "ApplyFavoriteToToolDefaultComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Favorites/ApplyFavoriteToToolDefault.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/ApplyFavoriteToToolDefault.py",
+    "description": "Makes the settings of the first Favorite of the project the settings of its tool with ApplyFavoriteToToolDefault. Needs a Favorite. Changes the default settings of that tool. Requires Archicad 29 or later.",
+    "code": "\"\"\"Makes the settings of the first Favorite of the project the settings of its tool with ApplyFavoriteToToolDefault.\n\nNeeds a Favorite. Changes the default settings of that tool. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nfavorites = aclib.RunTapirCommand ('GetAllFavorites')['favorites']\nif not favorites:\n    raise SystemExit ('The project has no Favorite.')\n\naclib.PrintJson (aclib.RunTapirCommand ('ApplyFavoriteToToolDefault', {'favoriteName': favorites[0]['name']}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ApplyFavoriteToToolDefault"
+  },
+  {
+   "name": "MoveFavoriteFolder",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Moves a folder of the Favorites palette, with its Favorites and subfolders, into another folder. Folders are given as their path of folder names from the root. Returns the new path of the folder. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The folder of the Favorites palette to move, as the folder names from the root down. The root folder cannot be moved."
+     },
+     "targetFolder": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The folder to move it into, as the folder names from the root down. Empty = root. It cannot be the moved folder or one of its subfolders."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "folder",
+     "targetFolder"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The new path of the moved folder, as the folder names from the root down."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "folder"
+    ]
+   },
+   "grasshopperComponents": [
+    "MoveFavoriteFolderComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Favorites/MoveFavoriteFolder.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/MoveFavoriteFolder.py",
+    "description": "Moves a folder of the Favorites palette into another folder with MoveFavoriteFolder. Both folders are created by the script and deleted at the end. Requires Archicad 29 or later.",
+    "code": "\"\"\"Moves a folder of the Favorites palette into another folder with MoveFavoriteFolder.\n\nBoth folders are created by the script and deleted at the end. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\naclib.RunTapirCommand ('CreateFavoriteFolder', {'parentPath': [], 'name': 'Tapir Example Target'})\naclib.RunTapirCommand ('CreateFavoriteFolder', {'parentPath': [], 'name': 'Tapir Example Moved'})\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveFavoriteFolder', {\n    'folder': ['Tapir Example Moved'],\n    'targetFolder': ['Tapir Example Target']\n}))\n\naclib.RunTapirCommand ('DeleteFavoriteFolder', {'path': ['Tapir Example Target'], 'recursive': True})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveFavoriteFolder"
+  },
+  {
+   "name": "GetFavoriteContents",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Returns the Favorites of a folder of the Favorites palette and of its subfolders (every Favorite when no folder is given), each with its folder path, classifications, element category values and property values, read through the Favorite manager. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "folderPath": {
+      "type": "array",
+      "description": "The folder to read, the folder names from the root of the Favorites palette down. The Favorites of its subfolders are returned too. Omit it or leave it empty for every Favorite.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "favorites": {
+      "type": "array",
+      "description": "The Favorites of the folder and of its subfolders, or an error for a Favorite that could not be read.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/FavoriteContents"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "favorites"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetFavoriteContentsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Favorites/GetFavoriteContents.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoriteContents.py",
+    "description": "Lists every Favorite with its folder path, classifications, element category and property values with GetFavoriteContents. Give 'folderPath', the folder names from the root down, to read only one folder and its subfolders. Requires Archicad 29 or later.",
+    "code": "\"\"\"Lists every Favorite with its folder path, classifications, element category and property values with GetFavoriteContents.\n\nGive 'folderPath', the folder names from the root down, to read only one folder and its subfolders.\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetFavoriteContents', {}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetFavoriteContents"
+  },
+  {
+   "name": "DeleteFavoritesWithManager",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Deletes the given Favorites through the Favorite manager, each found by name, optionally only in the given folder. One execution result for each. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "favorites": {
+      "type": "array",
+      "description": "The Favorites to delete.",
+      "items": {
+       "$ref": "#/FavoriteNameAndFolder"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "favorites"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "DeleteFavoritesWithManagerComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Favorites/DeleteFavoritesWithManager.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/DeleteFavoritesWithManager.py",
+    "description": "Deletes a Favorite through the Favorite manager with DeleteFavoritesWithManager. Needs at least one Wall. The deleted Favorite is created from the first wall by the script first; the second, missing Favorite shows the error item. Requires Archicad 29 or later.",
+    "code": "\"\"\"Deletes a Favorite through the Favorite manager with DeleteFavoritesWithManager.\n\nNeeds at least one Wall. The deleted Favorite is created from the first wall by the script first;\nthe second, missing Favorite shows the error item. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.RunTapirCommand ('CreateFavoritesFromElements', {\n    'favoritesFromElements': [{'elementId': walls[0]['elementId'], 'favorite': 'Tapir Example Wall'}]\n})\n\n# 'folderPath' is optional: without it the Favorite is found by name anywhere,\n# with it only directly in that folder (here the root folder).\naclib.PrintJson (aclib.RunTapirCommand ('DeleteFavoritesWithManager', {\n    'favorites': [\n        {'name': 'Tapir Example Wall', 'folderPath': []},\n        {'name': 'No Such Favorite'}\n    ]\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteFavoritesWithManager"
+  },
+  {
+   "name": "MoveFavorites",
+   "group": "Favorites Commands",
+   "version": "1.8.0",
+   "description": "Moves Favorites given by their names into a folder of the Favorites palette given by its path. Returns an execution result for each Favorite. Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "favorites": {
+      "$ref": "#/Favorites"
+     },
+     "targetPath": {
+      "type": "array",
+      "description": "The path of the folder to move the Favorites into, in the format GetFavoriteFolders returns: the folder names from the root down. Empty for the root folder.",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "favorites",
+     "targetPath"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "MoveFavoritesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Favorites/MoveFavorites.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/MoveFavorites.py",
+    "description": "Moves a Favorite into a folder of the Favorites palette with MoveFavorites. Needs a Favorite. The moved Favorite is a copy of the first Favorite and the folder is new; both are created by the script and deleted at the end. Requires Archicad 29 or later.",
+    "code": "\"\"\"Moves a Favorite into a folder of the Favorites palette with MoveFavorites.\n\nNeeds a Favorite. The moved Favorite is a copy of the first Favorite and the folder is new; both are created by the\nscript and deleted at the end. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nfavorites = aclib.RunTapirCommand ('GetAllFavorites')['favorites']\nif not favorites:\n    raise SystemExit ('The project has no Favorite.')\n\ncreated = aclib.RunTapirCommand ('CreateFavorite', {\n    'name': 'Tapir Example Favorite',\n    'source': {'favoriteName': favorites[0]['name']},\n    'conflictPolicy': 'RenameNew'\n})\naclib.RunTapirCommand ('CreateFavoriteFolder', {'parentPath': [], 'name': 'Tapir Example Folder'})\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveFavorites', {\n    'favorites': [created['name']],\n    'targetPath': ['Tapir Example Folder']\n}))\n\n# Deleting the folder deletes the moved Favorite with it.\naclib.RunTapirCommand ('DeleteFavoriteFolder', {'path': ['Tapir Example Folder'], 'recursive': True})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveFavorites"
+  },
+  {
+   "name": "GetFavoriteDefaults",
+   "group": "Favorites Commands",
+   "version": "2.0.0",
+   "description": "Reads the element default stored in each given Favorite through the Favorite manager, without applying it or placing an element: the element type, the layer, the element ID, the folder, the library part and GDL parameters, the marker of every element type that has one, and the sub-elements with each of their kinds (Curtain Wall frames and panels, Stair treads and risers, Railing posts and rails, markers ...). Available from Archicad 29.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "favorites": {
+      "$ref": "#/Favorites"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "favorites"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "favoriteDefaults": {
+      "type": "array",
+      "description": "The element default of each given Favorite, in the order of the input, or an error for a Favorite that could not be read.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/FavoriteDefaults"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "favoriteDefaults"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetFavoriteDefaultsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Favorites/GetFavoriteDefaults.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoriteDefaults.py",
+    "description": "Reads the element default stored in Favorites through the Favorite manager (Archicad 29 or newer), without applying it or placing an element: element type, layer, element ID, folder, library part and GDL parameters, the marker of every element type that has one and the sub-elements with their kinds (subTypes). A Favorite without a marker has no 'marker' field, and a Favorite that cannot be read gets an error item.",
+    "code": "\"\"\"Reads the element default stored in Favorites through the Favorite manager (Archicad 29 or newer), without\napplying it or placing an element: element type, layer, element ID, folder, library part and GDL parameters,\nthe marker of every element type that has one and the sub-elements with their kinds (subTypes). A Favorite\nwithout a marker has no 'marker' field, and a Favorite that cannot be read gets an error item.\n\"\"\"\nimport aclib\n\nfavoriteNames = []\nfor elementType in ['Window', 'CurtainWall', 'Stair']:\n    favoriteNames += aclib.RunTapirCommand ('GetFavoritesByType', {\n        'elementType': elementType\n    }).get ('favorites', [])[:1]\n\nresponse = aclib.RunTapirCommand ('GetFavoriteDefaults', {\n    'favorites': favoriteNames\n})\n\nfor favoriteDefault in response['favoriteDefaults']:\n    if 'error' in favoriteDefault:\n        continue\n    print (favoriteDefault['favorite'], favoriteDefault['elementType'], 'on layer', favoriteDefault['layerIndex'],\n           'with', len (favoriteDefault['subElements']), 'sub-elements')\n    for subElement in favoriteDefault['subElements']:\n        print ('    ', subElement['elementType'], subElement['subTypes'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetFavoriteDefaults"
+  },
+  {
    "name": "SearchFavorites",
    "group": "Favorites Commands",
    "version": "2.0.0",
@@ -74,6 +406,153 @@
   }
  ],
  "schemaDefinitions": {
+  "FavoritePropertyValue": {
+   "type": "object",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    },
+    "propertyValue": {
+     "$ref": "#/PropertyValue"
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyId"
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "ElementCategoryType": {
+   "type": "string",
+   "description": "The type of an element category. The names of the categories and of their values are localized, so scripts should select a category by this type and a value by its categoryValueId, never by name. BRI is available only in the German localized version of Archicad.",
+   "enum": [
+    "StructuralFunction",
+    "Position",
+    "RenovationStatus",
+    "RenovationFilter",
+    "BRI"
+   ]
+  },
+  "ElementCategoryValueId": {
+   "type": "object",
+   "description": "The identifier of a value of an element category.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ElementCategoryId": {
+   "type": "object",
+   "description": "The identifier of an element category.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
   "ElementType": {
    "type": "string",
    "description": "The type of an element.",
@@ -151,6 +630,464 @@
     "ColumnSegment",
     "Opening",
     "Unknown"
+   ]
+  },
+  "PropertyId": {
+   "type": "object",
+   "description": "The identifier of a property.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "PropertyValue": {
+   "type": "object",
+   "description": "The string value of a property, formatted according to the command's options.",
+   "properties": {
+    "value": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "value"
+   ]
+  },
+  "ClassificationSystemId": {
+   "type": "object",
+   "description": "The identifier of a classification system.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationItemId": {
+   "type": "object",
+   "description": "The identifier of a classification item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationId": {
+   "type": "object",
+   "description": "The element classification identifier.",
+   "properties": {
+    "classificationSystemId": {
+     "$ref": "#/ClassificationSystemId"
+    },
+    "classificationItemId": {
+     "$ref": "#/ClassificationItemId",
+     "description": "The element's classification in the given system. If no value is specified here, the element is Unclassified in this system."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classificationSystemId"
+   ]
+  },
+  "ClassificationIdArrayItem": {
+   "type": "object",
+   "description": "A wrapper containing the classification identifier.",
+   "properties": {
+    "classificationId": {
+     "$ref": "#/ClassificationId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classificationId"
+   ]
+  },
+  "ClassificationIdOrError": {
+   "type": "object",
+   "description": "A classification identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ClassificationIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ClassificationIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element classification identifiers or errors.",
+   "items": {
+    "$ref": "#/ClassificationIdOrError"
+   }
+  },
+  "LibPartUnId": {
+   "type": "object",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "LibPartDetails": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "parentUnID": {
+     "$ref": "#/LibPartUnId"
+    },
+    "ownUnID": {
+     "$ref": "#/LibPartUnId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "parentUnID",
+    "ownUnID"
+   ]
+  },
+  "StoredGDLParameter": {
+   "type": "object",
+   "description": "A GDL parameter as it is stored with a marker or a Favorite, read without a parameter interface (so without isLocked and possibleValues).",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the parameter."
+    },
+    "displayName": {
+     "type": "string",
+     "description": "The display name of the parameter."
+    },
+    "index": {
+     "type": "integer",
+     "description": "The index of the parameter."
+    },
+    "type": {
+     "type": "string",
+     "description": "The type of the parameter."
+    },
+    "dimension1": {
+     "type": "integer",
+     "description": "The 1st dimension of array (in case of array value)."
+    },
+    "dimension2": {
+     "type": "integer",
+     "description": "The 2nd dimension of array (in case of array value)."
+    },
+    "value": {
+     "description": "The value of the parameter."
+    },
+    "valueDescription": {
+     "type": "string",
+     "description": "The value description for numeric parameter."
+    },
+    "itemDescriptions": {
+     "type": "array",
+     "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "flags": {
+     "type": "array",
+     "description": "The flags of the parameter.",
+     "items": {
+      "type": "string",
+      "enum": [
+       "Hidden",
+       "HiddenFromScript",
+       "Disabled",
+       "Child",
+       "Unique",
+       "Fixed",
+       "BoldName",
+       "Open"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "displayName",
+    "index",
+    "type",
+    "flags"
+   ]
+  },
+  "FavoriteDefaultMarker": {
+   "type": "object",
+   "description": "The marker stored with a Favorite for element types that have one.",
+   "properties": {
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "libPart": {
+     "$ref": "#/LibPartDetails",
+     "description": "The library part of the marker. Absent when it could not be read."
+    },
+    "parameters": {
+     "type": "array",
+     "description": "The GDL parameters of the marker.",
+     "items": {
+      "$ref": "#/StoredGDLParameter"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementType",
+    "parameters"
+   ]
+  },
+  "Favorites": {
+   "type": "array",
+   "description": "A list of favorite names",
+   "items": {
+    "type": "string",
+    "description": "The name of a favorite."
+   }
+  },
+  "FavoriteContents": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the Favorite."
+    },
+    "folderPath": {
+     "type": "array",
+     "description": "The folder the Favorite is in, the folder names from the root of the Favorites palette down, without the root itself, in the form the folder commands take (e.g. the folderPath of GetFavoriteContents). Empty for the root folder.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "classifications": {
+     "$ref": "#/ClassificationIdsOrErrors",
+     "description": "The classifications stored with the Favorite, in the format of GetClassificationsOfElements."
+    },
+    "categoryValues": {
+     "type": "array",
+     "description": "The element category values stored with the Favorite, in the format of GetCategoryValuesOfElements.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "$ref": "#/ElementCategoryType"
+       },
+       "categoryId": {
+        "$ref": "#/ElementCategoryId"
+       },
+       "categoryValueId": {
+        "$ref": "#/ElementCategoryValueId"
+       },
+       "name": {
+        "type": "string",
+        "description": "The localized name of the value, for display only."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "categoryId",
+       "categoryValueId",
+       "name"
+      ]
+     }
+    },
+    "properties": {
+     "type": "array",
+     "description": "The property values stored with the Favorite. Each has propertyValue, in the format of GetPropertyValuesOfElements, or an error when its value cannot be read.",
+     "items": {
+      "$ref": "#/FavoritePropertyValue"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "folderPath",
+    "classifications",
+    "categoryValues",
+    "properties"
+   ]
+  },
+  "FavoriteNameAndFolder": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the Favorite."
+    },
+    "folderPath": {
+     "type": "array",
+     "description": "The folder the Favorite is in, the folder names from the root of the Favorites palette down, in the format GetFavoriteContents returns. When given, the Favorite is only looked for directly in that folder. Omit it to find the Favorite by name anywhere.",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "FavoriteSettingsSource": {
+   "type": "object",
+   "description": "Where the settings of the new Favorite come from: exactly one of favoriteName and toolDefault.",
+   "properties": {
+    "favoriteName": {
+     "type": "string",
+     "description": "Take the settings of this Favorite."
+    },
+    "toolDefault": {
+     "type": "string",
+     "enum": [
+      "Opening"
+     ],
+     "description": "Take the current settings of this tool."
+    }
+   },
+   "additionalProperties": false
+  },
+  "FavoriteDefaults": {
+   "type": "object",
+   "properties": {
+    "favorite": {
+     "type": "string",
+     "description": "The name of the Favorite."
+    },
+    "elementType": {
+     "$ref": "#/ElementType"
+    },
+    "layerIndex": {
+     "type": "integer",
+     "description": "The index of the layer the Favorite places its elements on."
+    },
+    "elementId": {
+     "type": "string",
+     "description": "The element ID stored with the Favorite. Absent when it is empty."
+    },
+    "folder": {
+     "type": "array",
+     "description": "The folder hierarchy of the Favorite in the Favorites palette, outermost folder first. Empty for the root.",
+     "items": {
+      "type": "string"
+     }
+    },
+    "libPart": {
+     "$ref": "#/LibPartDetails",
+     "description": "The library part of the Favorite, for the library part based types (Object, Lamp, Window, Door, Skylight, Zone). Absent otherwise or when it could not be read."
+    },
+    "parameters": {
+     "type": "array",
+     "description": "The GDL parameters stored with the Favorite. Empty for the types without GDL parameters.",
+     "items": {
+      "$ref": "#/StoredGDLParameter"
+     }
+    },
+    "marker": {
+     "$ref": "#/FavoriteDefaultMarker",
+     "description": "Absent when the Favorite has no marker; that is not an error."
+    },
+    "subElements": {
+     "type": "array",
+     "description": "The sub-elements stored with the Favorite, for example the frames and panels of a Curtain Wall.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "elementType": {
+        "$ref": "#/ElementType"
+       },
+       "libPart": {
+        "$ref": "#/LibPartDetails",
+        "description": "The library part of the sub-element. Absent when it has none or it could not be read."
+       },
+       "parameters": {
+        "type": "array",
+        "description": "The GDL parameters of the sub-element.",
+        "items": {
+         "$ref": "#/StoredGDLParameter"
+        }
+       },
+       "subTypes": {
+        "type": "array",
+        "description": "The kinds of the sub-element: the API_SubElementType flags set on it, without their APISubElement_ prefix.",
+        "items": {
+         "type": "string",
+         "enum": [
+          "MainMarker",
+          "SHMarker",
+          "CommonMarker",
+          "CWFrameClass",
+          "CWPanelClass",
+          "CWJunction",
+          "CWAccessory",
+          "StairRiser",
+          "StairTread",
+          "StairStructure",
+          "StairFPDMarker",
+          "StairRCPDMarker",
+          "RailingNode",
+          "RailingSegment",
+          "RailingPost",
+          "RailingInnerPost",
+          "RailingRail",
+          "RailingHandrail",
+          "RailingToprail",
+          "RailingPanel",
+          "RailingBaluster",
+          "RailingPattern",
+          "RailingBalusterSet",
+          "RailingRailEnd",
+          "RailingHandrailEnd",
+          "RailingToprailEnd",
+          "RailingRailConnection",
+          "RailingHandrailConnection",
+          "RailingToprailConnection",
+          "RailingFinish",
+          "CWTag",
+          "NoElem",
+          "NoParams"
+         ]
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "elementType",
+       "parameters",
+       "subTypes"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "favorite",
+    "elementType",
+    "layerIndex",
+    "parameters",
+    "subElements"
    ]
   },
   "FavoriteSummary": {

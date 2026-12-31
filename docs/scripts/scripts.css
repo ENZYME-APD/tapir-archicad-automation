@@ -84,6 +84,8 @@
 .script-versions .version-changelog { margin-top: 4px; color: var(--muted) }
 .script-section .term pre { max-height: 560px }
 .spec .install ol { font-size: .875rem }
+/* Under the author's name, for an author who has a public GitHub Sponsors page. */
+#detail-sponsor:not([hidden]) { display: block; margin-top: 4px; font-size: .875rem }
 .spec .install #detail-report { font-weight: 700 }
 
 /* The Standard look (see the end of site.css): light lines and 12 px corners, labels in normal case. */

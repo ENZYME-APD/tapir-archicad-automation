@@ -1,0 +1,246 @@
+{
+  "title": "ApplyFavoritesToElements leaves a stair on its home story while the floor plan shows another story, and the shown story stays the same",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "a story above story 0",
+      "command": "InsertStory",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "storyIndex": 0,
+        "position": "Above",
+        "name": "TapirCheck stair story",
+        "height": 3.0,
+        "dispOnSections": false
+      },
+      "expect": [
+        {
+          "path": "story.index",
+          "eq": 1,
+          "name": "the new story is story 1"
+        }
+      ],
+      "save": {
+        "newIndex": "story.index"
+      }
+    },
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "two stairs on story 0",
+      "command": "CreateStairs",
+      "stopOnFail": true,
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              {
+                "x": 1900.0,
+                "y": 1560.0
+              },
+              {
+                "x": 1904.64,
+                "y": 1560.0
+              }
+            ],
+            "baselinePosition": "Center",
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.1,
+            "stepNum": 16,
+            "riserHeight": 0.175,
+            "treadDepth": 0.29
+          },
+          {
+            "baseLinePoints": [
+              {
+                "x": 1900.0,
+                "y": 1570.0
+              },
+              {
+                "x": 1904.64,
+                "y": 1570.0
+              }
+            ],
+            "baselinePosition": "Center",
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.25,
+            "stepNum": 16,
+            "riserHeight": 0.175,
+            "treadDepth": 0.29
+          }
+        ]
+      },
+      "save": {
+        "a": "elements[0].elementId.guid",
+        "b": "elements[1].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "stair A"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "stair B"
+        }
+      ]
+    },
+    {
+      "id": "favorite from stair A",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${a}"
+            },
+            "favorite": "TapirCheck stair other story"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "floor plan, story 1",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 1
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "apply it to stair B",
+      "command": "ApplyFavoritesToElements",
+      "creates": false,
+      "params": {
+        "favorite": "TapirCheck stair other story",
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${b}"
+            }
+          }
+        ],
+        "applyClassifications": false,
+        "applyCategories": false,
+        "applyProperties": false
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "applied"
+        }
+      ]
+    },
+    {
+      "id": "stair B stayed where it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${b}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].floorIndex",
+          "eq": 0,
+          "name": "home story 0"
+        },
+        {
+          "path": "detailsOfElements[0].details.flightWidth",
+          "approx": 1.25,
+          "name": "flight width kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.baseLinePoints[0].y",
+          "approx": 1570.0,
+          "name": "baseline kept"
+        }
+      ]
+    },
+    {
+      "id": "the story shown",
+      "command": "GetStories",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "actStory",
+          "eq": 1,
+          "name": "still story 1"
+        }
+      ]
+    },
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [
+          "TapirCheck stair other story"
+        ]
+      }
+    },
+    {
+      "command": "DeleteStory",
+      "params": {
+        "storyIndex": "${newIndex}",
+        "deleteElements": true
+      }
+    }
+  ]
+}

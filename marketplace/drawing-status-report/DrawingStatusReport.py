@@ -17,15 +17,17 @@ Lists every Drawing placed on the layouts and master layouts of the Layout
 Book with the columns of Archicad's Drawing Manager: status, update type,
 stored in project, source and path. Export the list to Excel or CSV, or
 update the drawings whose source has changed: the script shows which drawings it will update and asks before
-updating them, then reports the drawings it could not update. Reading takes
+updating them, then reads the statuses again and reports the drawings that
+were not updated. Reading takes
 one pass without opening any layout; with a Tapir Add-On older than 2.0.2 it
 opens each layout in turn (those give a drawing's data only from its own
 layout) and then goes back to the window that was active. A drawing whose
 status Archicad has not worked out yet (right after the project is opened,
-or after a model change) is listed as "Not checked": open the Drawing
-Manager to check it, then press Refresh. Archicad gives no status for a
-drawing on a master layout through its API, so those are listed as "Not
-available for master layouts". Based on the
+or after a layout is opened) is listed as "Not checked": press Check Status in
+the Drawing Manager, then press Refresh. The status is the one Archicad worked
+out last: a drawing reads OK until Archicad checks it again, also when the
+model was changed since. A drawing on a master layout for which Archicad gives
+no status is listed as "Not available for master layouts". Based on the
 get_drawing_manager_data.py workflow example.
 """
 
@@ -152,9 +154,10 @@ class DrawingStatusReport:
             self.window.set_status("Done, but " + " and ".join(problems) + ". See the palette output.", "warning")
         elif unchecked:
             self.window.set_status(f"{unchecked} drawing(s) not checked: Archicad has not worked out their status. "
-                                   "Open the Drawing Manager to check them, then press Refresh.", "info")
+                                   "Press Check Status in the Drawing Manager, then Refresh.", "info")
         else:
-            self.window.set_status("All drawings are up to date." if not outdated else "Done.",
+            self.window.set_status("No drawing is out of date as of Archicad's last check. For changes made since, press "
+                                   "Check Status in the Drawing Manager, then Refresh." if not outdated else "Done.",
                                    "ok" if not outdated else "info")
 
     @staticmethod
@@ -269,6 +272,7 @@ class DrawingStatusReport:
             return
 
         failures = []
+        failed = set()
         with self.window.busy("Updating the drawings..."):
             for index, drawing in enumerate(targets):
                 self.window.set_status(f"Updating the drawings... {index + 1} / {len(targets)}")
@@ -277,10 +281,20 @@ class DrawingStatusReport:
                     run_tapir("UpdateDrawings", {"elements": [{"elementId": drawing["elementId"]}]})
                 except ArchicadError as e:
                     failures.append(f"{self._label(drawing)}: {e}")
+                    failed.add(drawing["elementId"]["guid"])
+
+        self.refresh()
+        # Archicad also answers that it updated a drawing whose source it cannot reach
+        status = {d["elementId"]["guid"]: d["status"] for d in self.drawings}
+        for drawing in targets:
+            guid = drawing["elementId"]["guid"]
+            now = status.get(guid, "Unknown")
+            if guid not in failed and now not in ("UpToDate", NO_STATUS):
+                failures.append(f"{self._label(drawing)}: its status is still {STATUS_TEXT.get(now, now)} after the update, "
+                                "so Archicad may not have updated it")
         for failure in failures:
             print(f"Not updated: {failure}")
 
-        self.refresh()
         if failures:
             self.window.set_status(f"Updated {len(targets) - len(failures)} of {len(targets)} drawings. "
                                    f"First failure: {failures[0]}", "warning")

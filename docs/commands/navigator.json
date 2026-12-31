@@ -130,8 +130,7 @@
     "GetSchedules",
     "GetNavigatorParentItems",
     "SetMasterLayoutContext",
-    "GetAddOnViewpointRoots",
-    "GetAddOnViewpointChildren"
+    "GetAddOnViewpointRoots"
    ]
   },
   {
@@ -139,6 +138,7 @@
    "json": "https://archicad-api.com/commands/navigator-5.json",
    "markdown": "https://archicad-api.com/commands/navigator-5.md",
    "commands": [
+    "GetAddOnViewpointChildren",
     "GetAddOnViewpoints",
     "CreateAddOnViewpoints",
     "ChangeAddOnViewpoints",
@@ -165,7 +165,7 @@
    "name": "UpdateDrawings",
    "group": "Navigator Commands",
    "version": "1.1.4",
-   "description": "Performs a drawing update on the given elements.",
+   "description": "Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true only when all were updated.",
    "part": 1
   },
   {
@@ -347,7 +347,7 @@
    "name": "SetViewSettings",
    "group": "Navigator Commands",
    "version": "1.1.4",
-   "description": "Sets the view settings of navigator items",
+   "description": "Sets the view settings of navigator items.",
    "part": 2
   },
   {
@@ -690,7 +690,7 @@
    "name": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item).",
+   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). showLineAtBeginning, showLineAtMiddle and showLineAtEnd can be changed only when the line is segmented: give continuous false before or in the same item, otherwise the item fails.",
    "part": 4
   },
   {
@@ -718,7 +718,7 @@
    "name": "DeleteNavigatorItems",
    "group": "Navigator Commands",
    "version": "1.1.7",
-   "description": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map.",
+   "description": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts, master layouts and subsets of the Layout Book, and independent worksheets and details of the Project Map.",
    "part": 4
   },
   {
@@ -761,7 +761,7 @@
    "group": "Navigator Commands",
    "version": "1.8.0",
    "description": "Returns the direct children of an add-on viewpoint root or group.",
-   "part": 4
+   "part": 5
   },
   {
    "name": "GetAddOnViewpoints",

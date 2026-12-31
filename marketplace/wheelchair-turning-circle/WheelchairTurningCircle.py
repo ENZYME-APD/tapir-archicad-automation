@@ -76,11 +76,11 @@ DRAW_COLORS = {FITS: (0.62, 0.86, 0.62), TOO_SMALL: (0.96, 0.62, 0.60)}
 DIMMED_COLOR = [200, 200, 200, 160]
 
 TOLERANCE = 0.0005          # m: a circle this much smaller than required still fits (rounding)
-CIRCLE_PRECISION = 0.001    # m: the precision of the largest circle
+CIRCLE_PRECISION = 0.0002   # m: the precision of the largest circle's radius
 SIDE_PROBE = 0.10           # m: how far from the wall face the side of a door is tested
 SIDE_REACH = 0.30           # m: a door whose wall face is further from the zone does not belong to it
 OBJECT_REACH = 3.0          # m: objects whose origin is further from every zone are not read
-ARC_SEGMENT_ANGLE = math.radians(5)
+ARC_SEGMENT_ANGLE = math.radians(2)
 CIRCLE_SEGMENTS = 72
 TEXT_HEIGHT_MM = 2.5
 EPSILON = 1e-9
@@ -118,7 +118,7 @@ def contour(coordinates: list[dict] | None, arcs: list[dict] | None) -> list[tup
     points = [_xy(c) for c in coordinates or []]
     if len(points) > 1 and math.dist(points[0], points[-1]) < EPSILON:
         points.pop()
-    if len(points) < 3:
+    if len(points) < (2 if arcs else 3):  # a round room has only two corners
         return []
     angles: dict[tuple[int, int], float] = {}
     for arc in arcs or []:
@@ -131,7 +131,7 @@ def contour(coordinates: list[dict] | None, arcs: list[dict] | None) -> list[tup
         following = (index + 1) % len(points)
         angle = angles.get((index, following))
         if angle is None:
-            angle = -angles.get((following, index), 0.0)
+            angle = -angles.get((following, index), 0.0) if len(points) > 2 else 0.0
         result.append(start)
         result.extend(arc_points(start, points[following], angle))
     return result
@@ -623,6 +623,37 @@ class TurningCircleCheck:
                     outlines[obj["floor"]].append(outline)
         return outlines
 
+    def read_solids(self, rooms: list[Room]) -> dict[int, object]:
+        """ What the walls, columns and curtain walls near the rooms cover on the floor plan, by story: a zone drawn by
+        hand, or one that ignores them, runs through them. """
+        floors = {r.floor for r in rooms}
+        reach = {floor: shapely.box(*unary_union([r.polygon for r in rooms if r.floor == floor
+                                                  and r.polygon is not None]).bounds) for floor in floors
+                 if any(r.floor == floor and r.polygon is not None for r in rooms)}
+        parts: dict[int, list] = {floor: [] for floor in floors}
+        for kind in ("Wall", "Column", "CurtainWall"):
+            ids = run_tapir("GetElementsByType", {"elementType": kind}).get("elements", [])
+            chosen = [(e, int(d.get("floorIndex", 0))) for e, d in
+                      zip(ids, get_details_of_elements(ids, ["floorIndex"]) if ids else [])
+                      if "error" not in d and int(d.get("floorIndex", 0)) in reach]
+            details = get_details_of_elements([e for e, _floor in chosen], ["details", "floorPlanPolygons"]) \
+                if chosen else []
+            for (_element, floor), detail in zip(chosen, details):
+                for item in detail.get("floorPlanPolygons") or []:
+                    outline = [_xy(p) for p in item.get("coordinates") or []]
+                    if len(outline) < 4:
+                        continue
+                    polygon = valid(Polygon(outline))
+                    info = detail.get("details") or {}
+                    if info.get("circleBased") and not info.get("isSlanted") and not polygon.is_empty:
+                        # Archicad gives a round column by its four outermost points only
+                        x0, y0, x1, y1 = polygon.bounds
+                        if abs((x1 - x0) - (y1 - y0)) < 1e-3:
+                            polygon = Point((x0 + x1) / 2.0, (y0 + y1) / 2.0).buffer((x1 - x0) / 2.0, quad_segs=45)
+                    if not polygon.is_empty and polygon.intersects(reach[floor]):
+                        parts[floor].append(polygon)
+        return {floor: unary_union(polygons) for floor, polygons in parts.items() if polygons}
+
     def read_openings(self, rooms: list[Room], mode: str) -> dict[int, list[Opening]]:
         floors = {r.floor for r in rooms}
         kinds = ["Door"] + (["Window"] if self.windows.get() else [])
@@ -692,6 +723,7 @@ class TurningCircleCheck:
             self.window.set_status(f"Reading the objects near {len(rooms)} room(s)...")
             self.window.root.update()
             outlines = self.read_objects(rooms)
+            solids = self.read_solids(rooms)
             openings = {}
             if mode != "none":
                 self.window.set_status("Reading the doors and their walls...")
@@ -701,7 +733,8 @@ class TurningCircleCheck:
             self.window.set_status("Finding the largest free circles...")
             self.window.root.update()
             for room in rooms:
-                self.measure(room, outlines.get(room.floor, []), openings.get(room.floor, []), mode, required)
+                self.measure(room, outlines.get(room.floor, []), openings.get(room.floor, []), mode, required,
+                             solids.get(room.floor))
 
         rooms.sort(key=lambda r: (r.floor, natural_key(r.number), natural_key(r.name)))
         self.rooms = rooms
@@ -725,7 +758,8 @@ class TurningCircleCheck:
             return f"Objects whose classification contains {self.classification_text.get().strip()}"
         return "All objects"
 
-    def measure(self, room: Room, outlines: list, openings: list[Opening], mode: str, required: float) -> None:
+    def measure(self, room: Room, outlines: list, openings: list[Opening], mode: str, required: float,
+                solids=None) -> None:
         if room.polygon is None:
             room.status = NOT_READ
             return
@@ -752,7 +786,7 @@ class TurningCircleCheck:
             swings.append(opening.swing(side))
         room.swings = swings
         free = zone
-        obstacles = [o for o in blocking + swings if not o.is_empty]
+        obstacles = [o for o in blocking + swings + ([solids] if solids is not None else []) if not o.is_empty]
         if obstacles:
             free = valid(zone.difference(unary_union(obstacles)))
         circle = largest_circle(free) if not free.is_empty else None
