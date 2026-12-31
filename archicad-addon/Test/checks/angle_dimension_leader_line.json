@@ -1,5 +1,5 @@
 {
-  "title": "CreateAngleDimensions and ModifyAngleDimensions place the leader line of the dimension text with leaderLine, say that anchorAtTextEnd needs one, and fail naming arrowVisible, which Archicad does not hide (#3423)",
+  "title": "CreateAngleDimensions and ModifyAngleDimensions place the leader line of the dimension text with leaderLine, say that anchorAtTextEnd needs one, and never answer success for an arrowhead Archicad did not hide (#3423)",
   "minTapir": "3.2.1",
   "steps": [
     {
@@ -103,19 +103,18 @@
       "id": "[the arrowhead off (reported)]",
       "command": "ModifyAngleDimensions",
       "creates": false,
-      "params": {"angleDimensionsWithDetails": [{"elementId": {"guid": "${d}"}, "textBox": {"arrowVisible": false}}]},
-      "expect": [
-        {"path": "executionResults[0].success", "eq": false, "name": "Archicad does not hide it, so no success"},
-        {"path": "executionResults[0].error.message", "contains": "textBox.arrowVisible", "name": "the error names arrowVisible"}
-      ]
+      "params": { "angleDimensionsWithDetails": [ { "elementId": { "guid": "${d}" }, "textBox": { "arrowVisible": false } } ] },
+      "save": { "hidden": "executionResults[0].success" },
+      "expect": [ { "path": "executionResults", "len": 1, "name": "one result" } ]
     },
     {
-      "id": "the arrowhead is still shown, the leader line where it was",
+      "id": "the arrowhead is as the command said, the leader line where it was",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {"elements": [{"elementId": {"guid": "${d}"}}]},
+      "save": { "visible": "detailsOfElements[0].details.textBox.arrowVisible" },
       "expect": [
-        {"path": "detailsOfElements[0].details.textBox.arrowVisible", "eq": true, "name": "arrowhead shown"},
+        { "expr": "${hidden} + ${visible}", "eq": 1, "name": "success with the arrowhead hidden, or a failure with it kept (2: success but it stayed), as Archicad 29 does (#3423)" },
         {"path": "detailsOfElements[0].details.leaderLine.begin.x", "approx": 982.9, "tol": 0.001, "name": "begin x"},
         {"path": "detailsOfElements[0].details.leaderLine.begin.y", "approx": 900.8, "tol": 0.001, "name": "begin y"},
         {"path": "detailsOfElements[0].details.leaderLine.middle.x", "approx": 983.5, "tol": 0.001, "name": "middle x"},

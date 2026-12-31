@@ -1,13 +1,13 @@
 {
   "want": {
-    "en": "Hide the arrowhead of the leader line of a dimension text or a label",
-    "de": "Die Pfeilspitze der Hinweislinie eines Bemaßungstextes oder eines Etiketts ausblenden",
-    "es": "Ocultar la punta de flecha de la línea de referencia de un texto de cota o de una etiqueta",
-    "fr": "Masquer la flèche de la ligne de rappel d'un texte de cote ou d'une étiquette",
-    "hi": "किसी आयाम के टेक्स्ट या लेबल की लीडर लाइन का तीर छिपाना",
-    "it": "Nascondere la freccia della linea di richiamo di un testo di quota o di un'etichetta",
-    "ja": "寸法テキストまたはラベルの引出線の矢印を非表示にする",
-    "zh": "隐藏尺寸标注文字或标签的引线箭头"
+    "en": "Hide the arrowhead of the leader line of a dimension text or a label in Archicad 29",
+    "de": "Die Pfeilspitze der Hinweislinie eines Bemaßungstextes oder eines Etiketts ausblenden in Archicad 29",
+    "es": "Ocultar la punta de flecha de la línea de referencia de un texto de cota o de una etiqueta en Archicad 29",
+    "fr": "Masquer la flèche de la ligne de rappel d'un texte de cote ou d'une étiquette dans Archicad 29",
+    "hi": "Archicad 29 में किसी आयाम के टेक्स्ट या लेबल की लीडर लाइन का तीर छिपाना",
+    "it": "Nascondere la freccia della linea di richiamo di un testo di quota o di un'etichetta in Archicad 29",
+    "ja": "Archicad 29 で寸法テキストまたはラベルの引出線の矢印を非表示にする",
+    "zh": "在 Archicad 29 中隐藏尺寸标注文字或标签的引线箭头"
   },
   "status": "Not possible",
   "instead": {
@@ -20,7 +20,7 @@
     "ja": "Archicad の設定ダイアログで矢印をオフにするか、<a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> または <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> の <code>arrowSize</code> で小さくしてください。Archicad が <code>arrowVisible</code> の <code>false</code> を保持しない場合、どちらもその名前を示して項目を失敗させます。",
     "zh": "在 Archicad 的设置对话框中关闭箭头，或用 <a href=\"../archicad-addon/#ModifyAngleDimensions\">ModifyAngleDimensions</a> 或 <a href=\"../archicad-addon/#ModifyLabels\">ModifyLabels</a> 的 <code>arrowSize</code> 将其缩小。如果 Archicad 未保留 <code>arrowVisible</code> <code>false</code>，两者都会使该项失败并指出它。"
   },
-  "evidence": "<code>API_NoteType::arrowData</code> and <code>API_LabelType::arrowData</code> (<code>API_ArrowData::arrowVisibility</code>, &ldquo;Is arrow visible?&rdquo;, <code>APIdefs_Elements.h</code>, AC29&ndash;AC30). In Archicad 29 (AUT) <code>false</code> written with <code>ACAPI_Element_Change</code> and every <code>arrowData</code> field in the mask read back <code>true</code> on an angle dimension's text with a leader line (#3423) and on a text label (#3416), while the pen and the size of the arrowhead were kept.",
+  "evidence": "<code>API_NoteType::arrowData</code> and <code>API_LabelType::arrowData</code> (<code>API_ArrowData::arrowVisibility</code>, &ldquo;Is arrow visible?&rdquo;, <code>APIdefs_Elements.h</code>, AC29&ndash;AC30). In Archicad 29 (AUT) <code>false</code> written with <code>ACAPI_Element_Change</code> and every <code>arrowData</code> field in the mask read back <code>true</code> on an angle dimension's text with a leader line (#3423) and on a text label (#3416), while the pen and the size of the arrowhead were kept. Other versions are not measured; the commands read it back in each.",
   "issues": [
     3423,
     3416
