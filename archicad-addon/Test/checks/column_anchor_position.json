@@ -1,0 +1,71 @@
+{
+  "title": "GetDetailsOfElements returns a column's anchorPosition, the point CreateColumns and ModifyColumns place it by, so sending it back as origin does not move the column (#3008)",
+  "minTapir": "3.2.1",
+  "steps": [
+    {
+      "id": "columns with other anchors than the center, turned and round",
+      "command": "CreateColumns",
+      "params": {"columnsData": [{"coordinates": {"x": 1000.0, "y": 940.0, "z": 0.0}, "floorIndex": 0, "height": 3.0, "width": 0.6, "depth": 1.0, "isWidthAndHeightLinked": false, "circleBased": false, "coreAnchor": "TopLeft", "axisRotationAngle": 0.0, "slantAngle": 0.0, "isSlanted": false, "veneer": {"thickness": 0.0}}, {"coordinates": {"x": 1004.0, "y": 940.0, "z": 0.0}, "floorIndex": 0, "height": 3.0, "width": 0.6, "depth": 1.0, "isWidthAndHeightLinked": false, "circleBased": false, "coreAnchor": "BottomRight", "axisRotationAngle": 0.6, "slantAngle": 0.0, "isSlanted": false, "veneer": {"thickness": 0.0}}, {"coordinates": {"x": 1008.0, "y": 940.0, "z": 0.0}, "floorIndex": 0, "height": 3.0, "width": 0.6, "depth": 1.0, "isWidthAndHeightLinked": false, "circleBased": false, "coreAnchor": "MiddleRight", "axisRotationAngle": 2.0, "slantAngle": 0.0, "isSlanted": false, "veneer": {"thickness": 0.0}}, {"coordinates": {"x": 1012.0, "y": 940.0, "z": 0.0}, "floorIndex": 0, "height": 3.0, "width": 0.6, "depth": 0.6, "isWidthAndHeightLinked": true, "circleBased": true, "coreAnchor": "TopCenter", "axisRotationAngle": 0.0, "slantAngle": 0.0, "isSlanted": false, "veneer": {"thickness": 0.0}}, {"coordinates": {"x": 1016.0, "y": 940.0, "z": 0.0}, "floorIndex": 0, "height": 3.0, "width": 0.6, "depth": 1.0, "isWidthAndHeightLinked": false, "circleBased": false, "coreAnchor": "Center", "axisRotationAngle": 0.4, "slantAngle": 0.0, "isSlanted": false, "veneer": {"thickness": 0.0}}]},
+      "save": {"c0": "elements[0].elementId.guid", "c1": "elements[1].elementId.guid", "c2": "elements[2].elementId.guid", "c3": "elements[3].elementId.guid", "c4": "elements[4].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "TopLeft: created"},
+        {"path": "elements[1].elementId.guid", "exists": true, "name": "BottomRight, turned: created"},
+        {"path": "elements[2].elementId.guid", "exists": true, "name": "MiddleRight, turned: created"},
+        {"path": "elements[3].elementId.guid", "exists": true, "name": "TopCenter, round: created"},
+        {"path": "elements[4].elementId.guid", "exists": true, "name": "Center, turned: created"}
+      ]
+    },
+    {
+      "id": "anchorPosition is the point the columns were created at",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${c0}"}}, {"elementId": {"guid": "${c1}"}}, {"elementId": {"guid": "${c2}"}}, {"elementId": {"guid": "${c3}"}}, {"elementId": {"guid": "${c4}"}}]},
+      "save": {"x0": "detailsOfElements[0].details.origin.x", "y0": "detailsOfElements[0].details.origin.y", "ax0": "detailsOfElements[0].details.anchorPosition.x", "ay0": "detailsOfElements[0].details.anchorPosition.y", "x1": "detailsOfElements[1].details.origin.x", "y1": "detailsOfElements[1].details.origin.y", "ax1": "detailsOfElements[1].details.anchorPosition.x", "ay1": "detailsOfElements[1].details.anchorPosition.y", "x2": "detailsOfElements[2].details.origin.x", "y2": "detailsOfElements[2].details.origin.y", "ax2": "detailsOfElements[2].details.anchorPosition.x", "ay2": "detailsOfElements[2].details.anchorPosition.y", "x3": "detailsOfElements[3].details.origin.x", "y3": "detailsOfElements[3].details.origin.y", "ax3": "detailsOfElements[3].details.anchorPosition.x", "ay3": "detailsOfElements[3].details.anchorPosition.y", "x4": "detailsOfElements[4].details.origin.x", "y4": "detailsOfElements[4].details.origin.y", "ax4": "detailsOfElements[4].details.anchorPosition.x", "ay4": "detailsOfElements[4].details.anchorPosition.y"},
+      "expect": [
+        {"path": "detailsOfElements[0].details.origin.x", "approx": 1000.3, "tol": 1e-06, "name": "TopLeft: origin is the center, x"},
+        {"path": "detailsOfElements[0].details.origin.y", "approx": 939.5, "tol": 1e-06, "name": "TopLeft: origin is the center, y"},
+        {"path": "detailsOfElements[0].details.anchorPosition.x", "approx": 1000.0, "tol": 1e-06, "name": "TopLeft: x"},
+        {"path": "detailsOfElements[0].details.anchorPosition.y", "approx": 940.0, "tol": 1e-06, "name": "TopLeft: y"},
+        {"path": "detailsOfElements[1].details.anchorPosition.x", "approx": 1004.0, "tol": 1e-06, "name": "BottomRight, turned: x"},
+        {"path": "detailsOfElements[1].details.anchorPosition.y", "approx": 940.0, "tol": 1e-06, "name": "BottomRight, turned: y"},
+        {"path": "detailsOfElements[2].details.anchorPosition.x", "approx": 1008.0, "tol": 1e-06, "name": "MiddleRight, turned: x"},
+        {"path": "detailsOfElements[2].details.anchorPosition.y", "approx": 940.0, "tol": 1e-06, "name": "MiddleRight, turned: y"},
+        {"path": "detailsOfElements[3].details.anchorPosition.x", "approx": 1012.0, "tol": 1e-06, "name": "TopCenter, round: x"},
+        {"path": "detailsOfElements[3].details.anchorPosition.y", "approx": 940.0, "tol": 1e-06, "name": "TopCenter, round: y"},
+        {"path": "detailsOfElements[4].details.anchorPosition.x", "approx": 1016.0, "tol": 1e-06, "name": "Center, turned: x"},
+        {"path": "detailsOfElements[4].details.anchorPosition.y", "approx": 940.0, "tol": 1e-06, "name": "Center, turned: y"}
+      ]
+    },
+    {
+      "id": "[send anchorPosition back as origin (reported)]",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": {"columnsWithDetails": [{"elementId": {"guid": "${c0}"}, "origin": {"x": "${ax0}", "y": "${ay0}"}}, {"elementId": {"guid": "${c1}"}, "origin": {"x": "${ax1}", "y": "${ay1}"}}, {"elementId": {"guid": "${c2}"}, "origin": {"x": "${ax2}", "y": "${ay2}"}}, {"elementId": {"guid": "${c3}"}, "origin": {"x": "${ax3}", "y": "${ay3}"}}, {"elementId": {"guid": "${c4}"}, "origin": {"x": "${ax4}", "y": "${ay4}"}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "TopLeft"},
+        {"path": "executionResults[1].success", "eq": true, "name": "BottomRight, turned"},
+        {"path": "executionResults[2].success", "eq": true, "name": "MiddleRight, turned"},
+        {"path": "executionResults[3].success", "eq": true, "name": "TopCenter, round"},
+        {"path": "executionResults[4].success", "eq": true, "name": "Center, turned"}
+      ]
+    },
+    {
+      "id": "no column moved",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${c0}"}}, {"elementId": {"guid": "${c1}"}}, {"elementId": {"guid": "${c2}"}}, {"elementId": {"guid": "${c3}"}}, {"elementId": {"guid": "${c4}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.origin.x", "approx": "${x0}", "tol": 1e-06, "name": "TopLeft: x"},
+        {"path": "detailsOfElements[0].details.origin.y", "approx": "${y0}", "tol": 1e-06, "name": "TopLeft: y"},
+        {"path": "detailsOfElements[1].details.origin.x", "approx": "${x1}", "tol": 1e-06, "name": "BottomRight, turned: x"},
+        {"path": "detailsOfElements[1].details.origin.y", "approx": "${y1}", "tol": 1e-06, "name": "BottomRight, turned: y"},
+        {"path": "detailsOfElements[2].details.origin.x", "approx": "${x2}", "tol": 1e-06, "name": "MiddleRight, turned: x"},
+        {"path": "detailsOfElements[2].details.origin.y", "approx": "${y2}", "tol": 1e-06, "name": "MiddleRight, turned: y"},
+        {"path": "detailsOfElements[3].details.origin.x", "approx": "${x3}", "tol": 1e-06, "name": "TopCenter, round: x"},
+        {"path": "detailsOfElements[3].details.origin.y", "approx": "${y3}", "tol": 1e-06, "name": "TopCenter, round: y"},
+        {"path": "detailsOfElements[4].details.origin.x", "approx": "${x4}", "tol": 1e-06, "name": "Center, turned: x"},
+        {"path": "detailsOfElements[4].details.origin.y", "approx": "${y4}", "tol": 1e-06, "name": "Center, turned: y"}
+      ]
+    }
+  ]
+}

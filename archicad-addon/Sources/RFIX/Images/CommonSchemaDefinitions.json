@@ -23733,7 +23733,12 @@
         "type": "object",
         "properties": {
             "origin": {
-                "$ref": "#/Coordinate2D"
+                "$ref": "#/Coordinate2D",
+                "description": "The center of the column's core, whatever coreAnchor is. Not the point ModifyColumns takes as origin: that is anchorPosition."
+            },
+            "anchorPosition": {
+                "$ref": "#/Coordinate2D",
+                "description": "The point of the core named by coreAnchor: what CreateColumns takes as coordinates and ModifyColumns as origin, so it can be sent back without moving the column. Left out for a column with a custom profile, and when coreAnchor is not Center also for one with a veneer, a slant, a flip or several segments, where Tapir does not know the anchor's offset."
             },
             "zCoordinate": {
                 "type": "number"
@@ -56889,7 +56894,8 @@
                 "$ref": "#/ElementId"
             },
             "origin": {
-                "$ref": "#/Coordinate2D"
+                "$ref": "#/Coordinate2D",
+                "description": "The new place of the point of the core named by coreAnchor, as anchorPosition of GetDetailsOfElements. The origin GetDetailsOfElements returns is the center of the core, so sending that back moves a column whose coreAnchor is not Center."
             },
             "zCoordinate": {
                 "type": "number",
