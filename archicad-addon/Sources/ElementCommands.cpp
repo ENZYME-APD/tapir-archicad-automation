@@ -5,6 +5,7 @@
 #include "PropertyCommands.hpp"
 #include "ExtendedElementCommands.hpp"
 #include "RevisionCommands.hpp"
+#include "DocumentCreationCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "LibraryPartParameters.hpp"
 #include "NotificationCommands.hpp"
@@ -7449,6 +7450,14 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         double      oldBottom;
     };
     GS::Array<RailingStoryCheck> railingStoryChecks;
+    // The Drawings given an anchorPoint, read back after the undo step (see KeepDrawingAnchor).
+    struct DrawingAnchorCheck {
+        UIndex       resultIndex;
+        API_Guid     guid;
+        API_AnchorID anchorPoint;
+        bool         useOwnOrigoAsAnchor;
+    };
+    GS::Array<DrawingAnchorCheck> drawingAnchorChecks;
 
     // Pre-scan: identify openings (Door/Window/Skylight) that need host manipulation:
     //   - target > 7  : elevate via host (step up, step back)
@@ -7624,6 +7633,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             std::vector<RequestedWallValue> requestedWallValues;
             GS::Optional<bool> requestedSubelementVisible;
             RequestedDrawingSettings requestedDrawingSettings;
+            bool requestedDrawingAnchor = false;
             GS::Optional<short> requestedLineCategory;
             GS::Optional<GS::Array<GS::ObjectState>> requestedSplineHandles;
 
@@ -7869,22 +7879,13 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             const API_Coord last  = Get2DCoordinateFromObjectState (clipCoords.GetLast ());
                             if (first.x == last.x && first.y == last.y)
                                 clipCoords.Pop ();
-                            const Int32 nUnique = (Int32) clipCoords.GetSize ();
-                            elem.drawing.isCutWithFrame    = true;
-                            elem.drawing.poly.nSubPolys    = 1;
-                            elem.drawing.poly.nCoords      = nUnique + 1; // +1 for closing vertex
-                            elem.drawing.poly.nArcs        = 0;
+                            GS::Array<API_Coord> clipPoints;
+                            for (const GS::ObjectState& coordState : clipCoords) {
+                                clipPoints.Push (Get2DCoordinateFromObjectState (coordState));
+                            }
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, isCutWithFrame);
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, poly);
-                            // Memo polygon convention: coords[1..nUnique] are the vertices, coords[nUnique+1]
-                            // repeats coords[1], coords[0] is unused.
-                            clipMemo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nUnique + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-                            clipMemo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-                            if (clipMemo.coords != nullptr && clipMemo.pends != nullptr) {
-                                for (Int32 i = 0; i < nUnique; ++i)
-                                    (*clipMemo.coords)[i + 1] = Get2DCoordinateFromObjectState (clipCoords[i]);
-                                (*clipMemo.coords)[nUnique + 1] = (*clipMemo.coords)[1]; // closing vertex
-                                (*clipMemo.pends)[1] = nUnique + 1;
+                            if (FillDrawingClipPolygon (elem.drawing, clipMemo, clipPoints)) {
                                 memoMask = APIMemoMask_Polygon;
                                 hasMemoChanges = true;
                             }
@@ -8057,53 +8058,20 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             requestedDrawingSettings.manualUpdate = elem.drawing.manualUpdate;
                         }
                         // Drawing Settings > Size and Display: the anchor point the drawing is
-                        // placed by. Graphisoft support confirmed ACAPI_Element_Change resets
-                        // anchorPoint back to BottomLeft whenever it is changed together with
-                        // useOwnOrigoAsAnchor, or while useOwnOrigoAsAnchor is already false, in
-                        // one combined mask - exactly the shape of the shared mask/call this
-                        // command uses below for everything else, so going through it here would
-                        // silently lose the requested anchorPoint (or fail it via NotApplied).
-                        // Applied as two separate calls instead, right away: first anchorPoint
-                        // together with useOwnOrigoAsAnchor forced true, then, unless
-                        // useOwnOrigoAsAnchor is also requested true, a second call (whose mask
-                        // excludes anchorPoint) sets it back to false alone.
+                        // placed by. It cannot go through the shared mask and change below, which would
+                        // reset it to BottomLeft (see SetDrawingAnchor), so it is applied right away, and
+                        // read back after the undo step.
                         GS::UniString anchorPointStr;
                         if (typeSpecificDetails->Get ("anchorPoint", anchorPointStr) &&
                             DrawingAnchorPointFromString (anchorPointStr, elem.drawing.anchorPoint)) {
-                            const API_AnchorID requestedAnchorPoint = elem.drawing.anchorPoint;
-                            bool requestedUseOwnOrigoAsAnchor = elem.drawing.useOwnOrigoAsAnchor;
-                            typeSpecificDetails->Get ("useOwnOriginAsAnchor", requestedUseOwnOrigoAsAnchor);
-
-                            API_Element anchorElem = elem;
-                            API_Element anchorMask = {};
-                            ACAPI_ELEMENT_MASK_CLEAR (anchorMask);
-                            anchorElem.drawing.anchorPoint = requestedAnchorPoint;
-                            anchorElem.drawing.useOwnOrigoAsAnchor = true;
-                            ACAPI_ELEMENT_MASK_SET (anchorMask, API_DrawingType, anchorPoint);
-                            ACAPI_ELEMENT_MASK_SET (anchorMask, API_DrawingType, useOwnOrigoAsAnchor);
-                            err = ACAPI_Element_Change (&anchorElem, &anchorMask, nullptr, 0, true);
+                            typeSpecificDetails->Get ("useOwnOriginAsAnchor", elem.drawing.useOwnOrigoAsAnchor);
+                            err = SetDrawingAnchor (elem.header.guid, elem.drawing.anchorPoint, elem.drawing.useOwnOrigoAsAnchor);
                             if (err != NoError) {
                                 ACAPI_DisposeElemMemoHdls (&clipMemo);
                                 executionResults (CreateFailedExecutionResult (err, "Failed to set the anchor point of the drawing"));
                                 continue;
                             }
-                            elem.drawing.anchorPoint = requestedAnchorPoint;
-                            elem.drawing.useOwnOrigoAsAnchor = true;
-
-                            if (!requestedUseOwnOrigoAsAnchor) {
-                                API_Element restoreElem = elem;
-                                API_Element restoreMask = {};
-                                ACAPI_ELEMENT_MASK_CLEAR (restoreMask);
-                                restoreElem.drawing.useOwnOrigoAsAnchor = false;
-                                ACAPI_ELEMENT_MASK_SET (restoreMask, API_DrawingType, useOwnOrigoAsAnchor);
-                                err = ACAPI_Element_Change (&restoreElem, &restoreMask, nullptr, 0, true);
-                                if (err != NoError) {
-                                    ACAPI_DisposeElemMemoHdls (&clipMemo);
-                                    executionResults (CreateFailedExecutionResult (err, "Failed to restore useOwnOriginAsAnchor after setting the anchor point"));
-                                    continue;
-                                }
-                                elem.drawing.useOwnOrigoAsAnchor = false;
-                            }
+                            requestedDrawingAnchor = true;
                         } else if (typeSpecificDetails->Get ("useOwnOriginAsAnchor", elem.drawing.useOwnOrigoAsAnchor)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, useOwnOrigoAsAnchor);
                             requestedDrawingSettings.useOwnOrigoAsAnchor = elem.drawing.useOwnOrigoAsAnchor;
@@ -8698,6 +8666,9 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
 
             changeReporter.MarkChanged (elem.header.guid);
+            if (requestedDrawingAnchor) {
+                drawingAnchorChecks.Push ({ currentIndex, elem.header.guid, elem.drawing.anchorPoint, elem.drawing.useOwnOrigoAsAnchor });
+            }
             if (isRailingStoryChange) {
                 railingStoryChecks.Push ({ currentIndex, elem.header.guid, *requestedFloorIndex, railingBottom,
                     currentHead.floorInd, GetZPos (currentHead.floorInd, originalElem.railing.bottomOffset, stories) });
@@ -8725,6 +8696,25 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 "Archicad did not keep the railing on its new home story at its height: " + notPlaced +
                 (notPutBack.IsEmpty () ? GS::UniString (". It was put back on its old story at its old height; its other details were applied.")
                                        : ". It could not be put back on its old story either: " + notPutBack + "."));
+        }
+    }
+
+    for (const DrawingAnchorCheck& check : drawingAnchorChecks) {
+        // A Drawing on a layout that is not the current database is read and changed there, as above.
+        API_DatabaseInfo startingDatabase = {};
+        const bool switchDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError &&
+            GetOtherDatabaseOfElement (check.guid).HasValue ();
+        API_DatabaseInfo containingDatabase = startingDatabase;
+        GSErrCode err = switchDatabase ? ChangeToContainingDatabase (check.guid, containingDatabase) : NoError;
+        if (err == NoError) {
+            err = KeepDrawingAnchor (check.guid, check.anchorPoint, check.useOwnOrigoAsAnchor);
+        }
+        if (switchDatabase) {
+            ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+        }
+        if (err != NoError) {
+            results[check.resultIndex] = CreateFailedExecutionResult (err,
+                "Archicad did not apply anchorPoint of the Drawing. The other details given were applied.");
         }
     }
 
