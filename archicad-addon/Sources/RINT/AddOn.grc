@@ -161,7 +161,7 @@
 /* [  2] */ "Select a Python Script to Share"
 /* [  3] */ "Select"
 /* [  4] */ "%T cannot be read."
-/* [  5] */ "%T is larger than 1 MB, too large to share."
+/* [  5] */ "%T is too long to share from Archicad (more than 48,000 characters). Share it on Discord or as a pull request instead, as archicad-api.com/scripts/share/ shows."
 /* [  6] */ "%T is not UTF-8 text, so it cannot be shared."
 /* [  7] */ "OK"
 /* [  8] */ "Sending..."
@@ -229,6 +229,8 @@
 /* [ 26] */ "Open on GitHub"
 /* [ 27] */ "Remove"
 /* [ 28] */ "Assign Shortcut... (%T)"
+/* [ 29] */ "Support on GitHub Sponsors"
+/* [ 30] */ "Open the GitHub Sponsors page of %T in your browser"
 }
 
 'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
@@ -596,8 +598,7 @@
 /* [  6] */ "click to show"
 /* [  7] */ "Tapir has done nothing in this project yet"
 /* [  8] */ "Light Up What Tapir Changes"
-/* [  9] */ "Tapir Website"
-/* [ 10] */ "What Tapir did"
+/* [  9] */ "Fit Toolbars to the Window"
 }
 
 'STR#' ID_REPORT_STRINGS "Tapir Report Window Strings" {
@@ -642,7 +643,7 @@
 4    ""        VersionText
 }
 
-'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  418  30  "Tapir Palette"  {
+'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  446  30  "Tapir Palette"  {
 /* [  1] */ IconButton                 0   1  28  28    ID_TAPIR_LOGO_MINI noFrame
 /* [  2] */ UserControl               28   0 270  30    263
 /* [  3] */ IconButton               298   1  28  28    ID_RUN_BUTTON_ICON noFrame
@@ -651,7 +652,8 @@
 /* [  6] */ IconButton               354   1  28  28    ID_EDIT_BUTTON_ICON noFrame
 /* [  7] */ UserItem                  28   0 270  30
 /* [  8] */ UserItem                 298   1  28  28
-/* [  9] */ UserItem                 410   0   8  30
+/* [  9] */ UserItem                 438   0   8  30
+/* [ 10] */ IconButton               410   1  28  28    ID_MORE_BUTTON_ICON noFrame
 }
 
 'DLGH' ID_PALETTE Tapir_Palette {
@@ -664,6 +666,7 @@
 7    ""        ProgressText
 8    ""        ProgressStop
 9    "Drag to make the palette wider or narrower"        ResizeHandle
+10   "What Tapir did"                  MoreButton
 }
 
 'GDLG' ID_SCRIPT_MANAGER Palette | leftCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
@@ -828,38 +831,56 @@
 4    ""        PickerPushCheck
 }
 
-/* The script's text is shown above the fields in a read-only MultiLineEdit that ShareDialog.cpp creates
-   (10, 32, 630, 330). */
+'GDLG' ID_QUICK_PICK_DIALOG Modal | noGrow    60   60  480  420  "Quick Pick" {
+/* [  1] */ Button          280  386   90   24    LargePlain  "OK"
+/* [  2] */ Button          380  386   90   24    LargePlain  "Cancel"
+/* [  3] */ LeftText         10   10  460   18    LargePlain  vCenter  ""
+/* [  4] */ TextEdit         10   32  460   22    LargePlain  256
+/* [  5] */ SingleSelList    10   62  460  314    LargePlain  PartialItems  20
+/* [  6] */ MultiSelList     10   62  460  314    LargePlain  PartialItems  20
+/* [  7] */ LeftText         10  388  260   20    LargePlain  vCenter  ""
+}
+
+'DLGH' ID_QUICK_PICK_DIALOG Tapir_Quick_Pick_Dialog {
+1    ""        OkButton
+2    ""        CancelButton
+3    ""        PromptText
+4    "Type to filter the list; Up and Down move, Enter chooses, Esc cancels"        SearchEdit
+5    ""        SingleList
+6    "Ctrl (Command on a Mac) or Shift click to choose several"        MultiList
+7    ""        CountText
+}
+
+/* The script's text is shown above the name field in a read-only MultiLineEdit that ShareDialog.cpp creates
+   (10, 32, 630, 330). The only thing asked is the name the script is credited under, and it is optional. The file is
+   posted as it is in a public GitHub issue before the bot adapts it, so the dialog says so, and Share stays off until
+   the person confirms it holds nothing confidential. */
 'GDLG' ID_SHARE_DIALOG Modal | noGrow    60   60  640  560  "Share a script" {
 /* [  1] */ Button       545  526   85   24    LargePlain  "Share"
 /* [  2] */ Button       450  526   85   24    LargePlain  "Cancel"
 /* [  3] */ LeftText      10   10  620   18    LargePlain  vCenter  "This is exactly what will be sent:"
-/* [  4] */ LeftText      10  344  190   22    LargePlain  vCenter  "What does it do?"
-/* [  5] */ TextEdit     205  344  425   22    LargePlain  160
-/* [  6] */ LeftText      10  374  190   22    LargePlain  vCenter  "Credit me as"
-/* [  7] */ TextEdit     205  374  425   22    LargePlain  100
-/* [  8] */ LeftText      10  404  190   22    LargePlain  vCenter  "Email for updates (optional)"
-/* [  9] */ TextEdit     205  404  425   22    LargePlain  254
-/* [ 10] */ CheckBox      10  438  620   20    LargePlain  "This script becomes public under the MIT licence"
-/* [ 11] */ LeftText      10  466  620   48    LargePlain  ""
-/* [ 12] */ Button        10  526  150   24    LargePlain  "Open the Issue"
-/* [ 13] */ Button       170  526  150   24    LargePlain  "Your Shares"
+/* [  4] */ LeftText      10  344  190   22    LargePlain  vCenter  "Credit me as (optional)"
+/* [  5] */ TextEdit     205  344  425   22    LargePlain  100
+/* [  6] */ LeftText     205  368  425   18    SmallPlain  vCenter  "Your name, or @ and your GitHub username. Empty: shared anonymously."
+/* [  7] */ LeftText      10  394  620   54    LargePlain  "The file is posted as it is in a public GitHub issue, where anyone can read it, before it is adapted. Remove client, project and office names, trademarks, logos, internal paths and anything else confidential from it first."
+/* [  8] */ LeftText      10  480  620   40    LargePlain  ""
+/* [  9] */ Button        10  526  150   24    LargePlain  "Open the Issue"
+/* [ 10] */ Button       170  526  150   24    LargePlain  "Your Shares"
+/* [ 11] */ CheckBox      10  452  620   22    LargePlain  "It holds nothing confidential, and it may be published under the MIT licence"
 }
 
 'DLGH' ID_SHARE_DIALOG Tapir_Share_Dialog {
 1    ""        ShareButton
 2    ""        CancelButton
 3    ""        ContentLabel
-4    ""        SummaryLabel
-5    "One sentence, at most 160 characters"        SummaryEdit
-6    ""        CreditNameLabel
-7    "The name you are credited under"        CreditNameEdit
-8    ""        EmailLabel
-9    ""        EmailEdit
-10   ""        LicenceCheck
-11   ""        StatusText
-12   ""        OpenIssueButton
-13   ""        YourSharesButton
+4    ""        CreditNameLabel
+5    "Your name, or @ and your GitHub username (@octocat) to be credited as that user; leave it empty to share anonymously"        CreditNameEdit
+6    ""        CreditNameHint
+7    ""        PublicNotice
+8    ""        StatusText
+9    ""        OpenIssueButton
+10   ""        YourSharesButton
+11   "Share stays off until you confirm this"        ConfidentialCheck
 }
 
 /* The reviewer's questions (10, 228, 630, 318) and the answer box (10, 350, 630, 400) are MultiLineEdits that

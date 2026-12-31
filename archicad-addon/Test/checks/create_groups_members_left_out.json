@@ -1,0 +1,169 @@
+{
+  "title": "CreateGroups reports the elements Archicad leaves out of a group, names them and leaves nothing grouped: two Walls (all in), a Wall and a Zone, two Dimensions (#4617)",
+  "minTapir": "3.2.0",
+  "minArchicad": "26",
+  "steps": [
+    {
+      "id": "three walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1500, "y": 1500 }, "endCoordinate": { "x": 1503, "y": 1500 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2, "floorIndex": 0 },
+          { "begCoordinate": { "x": 1500, "y": 1502 }, "endCoordinate": { "x": 1503, "y": 1502 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2, "floorIndex": 0 },
+          { "begCoordinate": { "x": 1500, "y": 1504 }, "endCoordinate": { "x": 1503, "y": 1504 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2, "floorIndex": 0 }
+        ]
+      },
+      "save": {
+        "w1": "elements[0].elementId.guid",
+        "w2": "elements[1].elementId.guid",
+        "w3": "elements[2].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 3 },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "walls created" }
+      ]
+    },
+    {
+      "id": "a zone",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck group zone",
+            "numberStr": "G1",
+            "floorIndex": 0,
+            "geometry": {
+              "polygonCoordinates": [
+                { "x": 1510.0, "y": 1500.0 },
+                { "x": 1514.0, "y": 1500.0 },
+                { "x": 1514.0, "y": 1503.0 },
+                { "x": 1510.0, "y": 1503.0 }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "z": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "zone created" }
+      ]
+    },
+    {
+      "id": "two dimensions",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "referencePoint": { "x": 1520.0, "y": 1497.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 1520.0, "y": 1498.0 } },
+              { "coordinate": { "x": 1524.0, "y": 1498.0 } }
+            ]
+          },
+          {
+            "referencePoint": { "x": 1520.0, "y": 1492.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 1520.0, "y": 1493.0 } },
+              { "coordinate": { "x": 1526.0, "y": 1493.0 } }
+            ]
+          }
+        ]
+      },
+      "save": { "d1": "elements[0].elementId.guid", "d2": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 2 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "first dimension created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "second dimension created" }
+      ]
+    },
+    {
+      "id": "case 1: group two walls",
+      "command": "CreateGroups",
+      "creates": false,
+      "params": {
+        "elementGroups": [
+          { "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ] }
+        ]
+      },
+      "save": { "gWalls": "groupGuids[0].groupId.guid" },
+      "expect": [
+        { "path": "groupGuids", "len": 1 },
+        { "path": "groupGuids[0].groupId.guid", "exists": true, "name": "group of two walls created" }
+      ]
+    },
+    {
+      "id": "case 1 read back: both walls are in the new group",
+      "command": "GetGroupsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ] },
+      "expect": [
+        { "path": "groupGuids[0].groupId.guid", "eq": "${gWalls}", "name": "w1 in the group" },
+        { "path": "groupGuids[1].groupId.guid", "eq": "${gWalls}", "name": "w2 in the group" }
+      ]
+    },
+    {
+      "id": "case 2: group a wall and a zone",
+      "command": "CreateGroups",
+      "creates": false,
+      "params": {
+        "elementGroups": [
+          { "elements": [ { "elementId": { "guid": "${w3}" } }, { "elementId": { "guid": "${z}" } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "groupGuids", "len": 1 },
+        { "path": "groupGuids[0].error.code", "exists": true, "name": "the zone left out is reported, no groupId" },
+        { "path": "groupGuids[0].error.message", "contains": "${z}", "name": "the zone is named" }
+      ]
+    },
+    {
+      "id": "case 2 read back: neither the wall nor the zone is grouped",
+      "command": "GetGroupsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w3}" } }, { "elementId": { "guid": "${z}" } } ] },
+      "expect": [
+        { "path": "groupGuids[0].error.code", "exists": true, "name": "the wall was ungrouped again" },
+        { "path": "groupGuids[1].error.code", "exists": true, "name": "the zone is not grouped" }
+      ]
+    },
+    {
+      "id": "case 3 (reported): group two dimensions",
+      "command": "CreateGroups",
+      "creates": false,
+      "params": {
+        "elementGroups": [
+          { "elements": [ { "elementId": { "guid": "${d1}" } }, { "elementId": { "guid": "${d2}" } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "groupGuids", "len": 1 },
+        { "path": "groupGuids[0].error.code", "exists": true, "name": "the dimensions left out are reported, no groupId" },
+        { "path": "groupGuids[0].error.message", "contains": "${d1}", "name": "the first dimension is named" },
+        { "path": "groupGuids[0].error.message", "contains": "${d2}", "name": "the second dimension is named" }
+      ]
+    },
+    {
+      "id": "case 3 read back: neither dimension is grouped",
+      "command": "GetGroupsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d1}" } }, { "elementId": { "guid": "${d2}" } } ] },
+      "expect": [
+        { "path": "groupGuids[0].error.code", "exists": true, "name": "d1 is not grouped" },
+        { "path": "groupGuids[1].error.code", "exists": true, "name": "d2 is not grouped" }
+      ]
+    },
+    {
+      "id": "the walls of case 1 are still in their group",
+      "command": "GetGroupsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "groupGuids[0].groupId.guid", "eq": "${gWalls}", "name": "w1 still in the group" }
+      ]
+    }
+  ]
+}

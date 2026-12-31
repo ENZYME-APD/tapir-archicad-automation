@@ -224,7 +224,7 @@ GS::ObjectState GetArchicadReleaseInfoCommand::Execute (const GS::ObjectState& /
 }
 
 GetArchicadLicenseInfoCommand::GetArchicadLicenseInfoCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -239,16 +239,7 @@ GS::Optional<GS::UniString> GetArchicadLicenseInfoCommand::GetRawResponseSchema 
         "type": "object",
         "properties": {
             "licenseType": {
-                "type": "string",
-                "enum": [
-                    "Full",
-                    "Education",
-                    "Trial",
-                    "Demo",
-                    "Start",
-                    "BIMcloudTeamClient"
-                ],
-                "description": "The kind of license Archicad runs on, read from protectionMode: Trial, Demo, Education (an education license with or without a key), BIMcloudTeamClient, Start (the Start edition), otherwise Full."
+                "$ref": "#/LicenseType"
             },
             "protectionMode": {
                 "type": "integer",
@@ -257,36 +248,12 @@ GS::Optional<GS::UniString> GetArchicadLicenseInfoCommand::GetRawResponseSchema 
             "licenseFlags": {
                 "type": "array",
                 "items": {
-                    "type": "string",
-                    "enum": [
-                        "Site",
-                        "NotForResale",
-                        "School",
-                        "PayPerUse",
-                        "Network",
-                        "Teamwork",
-                        "Education",
-                        "Start",
-                        "Solo",
-                        "LiveSubscription",
-                        "OEM",
-                        "SSA",
-                        "EducationWithoutKey",
-                        "Demo",
-                        "Trial",
-                        "BIMcloudTeamClient"
-                    ]
+                    "$ref": "#/LicenseFlag"
                 },
                 "description": "The bits set in protectionMode, by name: Site (more licenses), NotForResale, School, PayPerUse, Network (network licensing), Teamwork (Teamwork functionality is on), Education (education key), Start (Start edition), Solo (SOLO edition), LiveSubscription, OEM (Archicad 27 or later), SSA (SSA license, Archicad 25 only), and without a hardware or software key EducationWithoutKey, Demo, Trial and BIMcloudTeamClient."
             },
             "ssaLevel": {
-                "type": "string",
-                "enum": [
-                    "NoSSA",
-                    "SSA",
-                    "Forward"
-                ],
-                "description": "The highest Software Service Agreement (SSA) level the license has: NoSSA, SSA or Forward. A script needing a level checks that this is at least that level, in this order. Missing in Archicad 25, which cannot report it."
+                "$ref": "#/SsaLevel"
             }
         },
         "additionalProperties": false,
@@ -1291,14 +1258,10 @@ GS::Optional<GS::UniString> RebuildCurrentDatabaseCommand::GetRawResponseSchema 
 
 GS::ObjectState RebuildCurrentDatabaseCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
 {
-#ifdef ServerMainVers_2700
-    const GSErrCode err = ACAPI_Database_RebuildCurrentDatabase ();
+    const GSErrCode err = TAPIR_Database_RebuildCurrentDatabase ();
     return err == NoError
         ? CreateSuccessfulExecutionResult ()
         : CreateFailedExecutionResult (err, "Failed to rebuild the current database.");
-#else
-    return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "RebuildCurrentDatabase requires Archicad 27 or later.");
-#endif
 }
 
 DeleteGhostRecordsCommand::DeleteGhostRecordsCommand () :
@@ -1391,7 +1354,7 @@ GS::ObjectState DeleteGhostRecordsCommand::Execute (const GS::ObjectState& param
 
 
 ShowAlertCommand::ShowAlertCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {}
 
 GS::String ShowAlertCommand::GetName () const
@@ -1405,9 +1368,7 @@ GS::Optional<GS::UniString> ShowAlertCommand::GetInputParametersSchema () const
         "type": "object",
         "properties": {
             "alertType": {
-                "type": "string",
-                "enum": ["information", "warning", "error"],
-                "description": "The type of the alert dialog."
+                "$ref": "#/AlertType"
             },
             "title": {
                 "type": "string",
@@ -3635,7 +3596,7 @@ GS::ObjectState GetPolygonFromUserCommand::Execute (const GS::ObjectState& param
 // ---------------------------------------------------------------------------
 
 GetMagicWandSettingsCommand::GetMagicWandSettingsCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -3650,15 +3611,7 @@ GS::Optional<GS::UniString> GetMagicWandSettingsCommand::GetRawResponseSchema ()
         "type": "object",
         "properties": {
             "curveApproximation": {
-                "type": "string",
-                "enum": [
-                    "SegmentsAlongArcs",
-                    "SegmentsAlongCircles",
-                    "DeviationFromCurves",
-                    "SegmentLength",
-                    "Unknown"
-                ],
-                "description": "How the Magic Wand approximates curves with straight segments: a fixed number of segments along arcs or along full circles (segmentCount), segments that deviate from the curve by at most maxDeviation, or segments of segmentLength. Unknown for a mode this version of Tapir does not know."
+                "$ref": "#/CurveApproximation"
             },
             "segmentCount": {
                 "type": "integer",
@@ -3673,13 +3626,7 @@ GS::Optional<GS::UniString> GetMagicWandSettingsCommand::GetRawResponseSchema ()
                 "description": "The length of the segments, in meters, used by SegmentLength."
             },
             "traceMethod": {
-                "type": "string",
-                "enum": [
-                    "Linear",
-                    "BestMatch",
-                    "Unknown"
-                ],
-                "description": "How curves are traced: Linear traces them with straight segments as set above, BestMatch with the curves that match them best. Unknown for a method this version of Tapir does not know."
+                "$ref": "#/TraceMethod"
             }
         },
         "additionalProperties": false,
@@ -4087,41 +4034,6 @@ GS::ObjectState GetElementFromUserCommand::Execute (const GS::ObjectState& param
 // Toolbox: GetCurrentTool, SetCurrentTool, GetToolboxItems
 // ---------------------------------------------------------------------------
 
-// The JSON form of a Toolbox item, shared by GetCurrentTool, SetCurrentTool and GetToolboxItems:
-// elementType, plus variation (the four-character subtype, e.g. DOOR, SKYL or the signature of an
-// add-on's library part subtype) when it is not generic, plus classId for the tools of add-ons
-// (Archicad 26 and later). The Arrow and the Marquee have no element type and give an empty object.
-static const char* ToolDescriptionPropertiesSchema = R"(
-            "elementType": {
-                "$ref": "#/ElementType",
-                "description": "The element type of the tool. Unknown for the tools of add-ons, which classId identifies."
-            },
-            "variation": {
-                "type": "string",
-                "description": "The four-character subtype of the tool, e.g. DOOR, SKYL, CRWD, or the signature of a library part subtype registered by an add-on. Missing for the generic tool of the element type.",
-                "minLength": 1,
-                "maxLength": 4
-            },
-            "classId": {
-                "type": "string",
-                "description": "The class id (a guid) of the tool of an add-on, whose elementType is Unknown. Archicad 26 and later.",
-                "format": "uuid",
-                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-            })";
-
-static GS::UniString ToolVariationToString (API_ElemVariationID variationID)
-{
-    const UInt32 v = static_cast<UInt32> (variationID);
-    char s[5] = {
-        (char) ((v >> 24) & 0xFF),
-        (char) ((v >> 16) & 0xFF),
-        (char) ((v >> 8) & 0xFF),
-        (char) (v & 0xFF),
-        0
-    };
-    return GS::UniString (s);
-}
-
 // The reverse of ToolVariationToString: 'DOOR' is "DOOR"; a shorter string fills the high bytes.
 static bool ToolVariationFromString (const GS::UniString& str, API_ElemVariationID& variationID)
 {
@@ -4220,7 +4132,7 @@ static GS::Optional<GS::UniString> ToolBoxItemFromObjectState (const GS::ObjectS
 }
 
 GetCurrentToolCommand::GetCurrentToolCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -4231,13 +4143,9 @@ GS::String GetCurrentToolCommand::GetName () const
 
 GS::Optional<GS::UniString> GetCurrentToolCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": "The tool active in the Toolbox, in the form SetCurrentTool accepts. Empty when the active tool makes no element, e.g. the Arrow or the Marquee.",
-        "properties": {)") + ToolDescriptionPropertiesSchema + R"(
-        },
-        "additionalProperties": false,
-        "required": []
+    return R"({
+        "$ref": "#/CurrentTool",
+        "description": "The tool active in the Toolbox, in the form SetCurrentTool accepts. Empty when the active tool makes no element, e.g. the Arrow or the Marquee."
     })";
 }
 
@@ -4272,13 +4180,9 @@ GS::String SetCurrentToolCommand::GetName () const
 
 GS::Optional<GS::UniString> SetCurrentToolCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-        "type": "object",
-        "description": "The tool to activate, in the form GetCurrentTool and GetToolboxItems return. An empty object activates the Arrow.",
-        "properties": {)") + ToolDescriptionPropertiesSchema + R"(
-        },
-        "additionalProperties": false,
-        "required": []
+    return R"({
+        "$ref": "#/CurrentTool",
+        "description": "The tool to activate, in the form GetCurrentTool and GetToolboxItems return. An empty object activates the Arrow."
     })";
 }
 
@@ -4340,29 +4244,19 @@ GS::Optional<GS::UniString> GetToolboxItemsCommand::GetInputParametersSchema () 
 
 GS::Optional<GS::UniString> GetToolboxItemsCommand::GetRawResponseSchema () const
 {
-    return GS::UniString (R"({
+    return R"({
         "type": "object",
         "properties": {
             "toolboxItems": {
                 "type": "array",
                 "description": "The tools installed in the Toolbox, the tools of add-ons included, each in the form SetCurrentTool accepts.",
                 "items": {
-                    "type": "object",
-                    "properties": {)") + ToolDescriptionPropertiesSchema + R"(
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementType"
-                    ]
+                    "$ref": "#/ToolboxItem"
                 }
             },
             "currentTool": {
-                "type": "object",
-                "description": "The tool active in the Toolbox, as GetCurrentTool returns it. Empty for the Arrow and the Marquee.",
-                "properties": {)" + ToolDescriptionPropertiesSchema + R"(
-                },
-                "additionalProperties": false,
-                "required": []
+                "$ref": "#/CurrentTool",
+                "description": "The tool active in the Toolbox, as GetCurrentTool returns it. Empty for the Arrow and the Marquee."
             }
         },
         "additionalProperties": false,

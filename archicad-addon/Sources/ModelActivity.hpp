@@ -12,7 +12,7 @@
 
 // What Tapir did in the model, shown to the person in front of it while an AI assistant or a script works: the
 // elements a command made or changed light up for a moment, the palette counts them and sums them up when the work
-// is done, and the Tapir logo's menu lists what was done, each line showing its elements again.
+// is done, and the palette's More menu lists what was done, each line showing its elements again.
 //
 // Every command goes through ArchicadSchemaCommand::Execute (or the batch of ExecuteCommands), which puts a
 // CommandWatch around it, so no command does anything for this. What changed is read from Archicad, not taken from
@@ -55,7 +55,7 @@ public:
     static GS::UniString Summary ();
     static bool HasElementsToShow ();
 
-    // The list of the logo's menu, the newest first.
+    // The list of the More menu, the newest first.
     struct ListLine {
         GS::UniString text;        // "12:44  Made 12 walls"
         bool          canShow;     // it has elements that are still in the model (the menu ends the line with an arrow)

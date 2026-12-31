@@ -4512,7 +4512,7 @@ GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () co
         "properties": {
             "splinesData": {
                 "type": "array",
-                "description": "Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).",
+                "description": "Array of data to create Splines. A spline given bezierHandles keeps those handles at its points; without them Archicad smooths the curve itself from the point positions.",
                 "items": { "$ref": "#/SplineCreationData" }
             },
             "databaseId": {
@@ -4542,15 +4542,27 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
     if (parameters.Get ("closed", closed)) {
         element.spline.closed = closed;
     }
-    element.spline.autoSmooth = true; // bezierDirs handle-editing not supported by this command
-
     const Int32 nPoints = (Int32) coordinates.GetSize ();
+
+    // The Bezier handles of the points (#4612): given, the spline keeps them (autoSmooth off and
+    // bezierDirs in the memo, one per point); left out, Archicad smooths the curve itself.
+    GS::Array<GS::ObjectState> bezierHandles;
+    const bool handlesGiven = parameters.Get ("bezierHandles", bezierHandles);
+    if (handlesGiven && (Int32) bezierHandles.GetSize () != nPoints) {
+        return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("bezierHandles must have one handle for each of the %d coordinates, not %d.", nPoints, (Int32) bezierHandles.GetSize ()));
+    }
+    element.spline.autoSmooth = !handlesGiven;
+
     memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle (nPoints * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
     if (memo.coords == nullptr) {
         return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the points of the spline.");
     }
     for (Int32 i = 0; i < nPoints; ++i) {
         (*memo.coords)[i] = Get2DCoordinateFromObjectState (coordinates[i]);
+    }
+
+    if (handlesGiven && !SetSplineBezierDirs (bezierHandles, memo)) {
+        return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the Bezier handles of the spline.");
     }
 
     const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator, element.spline.determination);
@@ -4568,7 +4580,10 @@ GSErrCode CreateSplinesCommand::AfterCreateWithReason (const API_Element& /*requ
 
 GS::UniString CreateSplinesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
+    // The bezierHandles given (#4612) are read back too, as Archicad may smooth the curve instead.
+    GS::Array<GS::ObjectState> bezierHandles;
+    const GS::UniString handlesNotKept = parameters.Get ("bezierHandles", bezierHandles) ? GetSplineBezierHandlesNotKept (newElementGuid, bezierHandles) : GS::UniString ();
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters) + handlesNotKept;
 }
 
 CreateObjectsCommand::CreateObjectsCommand () :
@@ -4877,7 +4892,12 @@ static GS::Optional<GS::ObjectState> ApplyObjectLampDetails (
     const GS::ObjectState* offsetOS = parameters.Get ("offset");
     if (offsetOS != nullptr) {
         element.object.offset = Get2DCoordinateFromObjectState (*offsetOS);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_ObjectType, offset);
+        if (mask != nullptr) {
+            // Each coordinate, as ACAPI_ELEMENT_MASK_SET marks only the first byte of the member it names
+            // (see visibility below).
+            ACAPI_ELEMENT_MASK_SET (*mask, API_ObjectType, offset.x);
+            ACAPI_ELEMENT_MASK_SET (*mask, API_ObjectType, offset.y);
+        }
     }
 
     if (parameters.Get ("useFixedAngle", boolValue)) {
@@ -5249,6 +5269,83 @@ static GSErrCode WriteObjectLampVisibilityWithoutMemo (const API_Guid& guid, con
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
+// Writes offset and fixedAngle of an Object or Lamp in a change of its own, without the parameter memo.
+static GSErrCode WriteObjectLampPlacementWithoutMemo (const API_Guid& guid, const API_Coord& offset, Int32 fixedAngle)
+{
+    API_Element element = {};
+    element.header.guid = guid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.object.offset = offset;
+    element.object.fixedAngle = fixedAngle;
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, offset.x);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, offset.y);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, fixedAngle);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// Reads an Object or Lamp back after ModifyObjects or ModifyLamps changed it and checks 'offset' and
+// 'useFixedAngle' given in item: Archicad answered NoError and kept the old values (#4619, Archicad 29
+// and 30 INT). A value not kept is written once more without the parameter memo, as the story
+// visibility is; one Archicad still does not keep fails the item, naming the field with the value read
+// back, and the element gets back the offset and fixedAngle it had (before), read back again.
+static GS::Optional<GS::UniString> KeepObjectLampPlacement (const API_Guid& guid, const GS::ObjectState& item, const API_ObjectType& before)
+{
+    const GS::ObjectState* offsetOS = item.Get ("offset");
+    bool requestedFixedAngle = false;
+    const bool hasFixedAngle = item.Get ("useFixedAngle", requestedFixedAngle);
+    if (offsetOS == nullptr && !hasFixedAngle) {
+        return {};
+    }
+    const API_Coord requestedOffset = offsetOS != nullptr ? Get2DCoordinateFromObjectState (*offsetOS) : before.offset;
+    const double tolerance = 0.0001;
+
+    API_Element readBack = {};
+    const auto unapplied = [&] () -> GS::Optional<GS::UniString> {
+        readBack = {};
+        readBack.header.guid = guid;
+        if (ACAPI_Element_Get (&readBack) != NoError) {
+            return GS::UniString ("offset and useFixedAngle (the element could not be read back to check them)");
+        }
+        GS::UniString list;
+        if (offsetOS != nullptr && (std::abs (readBack.object.offset.x - requestedOffset.x) >= tolerance || std::abs (readBack.object.offset.y - requestedOffset.y) >= tolerance)) {
+            list += GS::UniString::Printf ("offset (read back x %.4f, y %.4f)", readBack.object.offset.x, readBack.object.offset.y);
+        }
+        if (hasFixedAngle && (readBack.object.fixedAngle != 0) != requestedFixedAngle) {
+            list += (list.IsEmpty () ? "" : ", ") + GS::UniString ("useFixedAngle (read back ") + (readBack.object.fixedAngle != 0 ? "true" : "false") + ")";
+        }
+        if (list.IsEmpty ()) {
+            return {};
+        }
+        return list;
+    };
+
+    GS::Optional<GS::UniString> list = unapplied ();
+    if (!list.HasValue ()) {
+        return {};
+    }
+    const Int32 requestedFixedAngleValue = hasFixedAngle ? (requestedFixedAngle ? 1 : 0) : before.fixedAngle;
+    if (WriteObjectLampPlacementWithoutMemo (guid, requestedOffset, requestedFixedAngleValue) == NoError) {
+        list = unapplied ();
+        if (!list.HasValue ()) {
+            return {};
+        }
+    }
+
+    const bool putBack = WriteObjectLampPlacementWithoutMemo (guid, before.offset, before.fixedAngle) == NoError &&
+        ACAPI_Element_Get (&readBack) == NoError &&
+        std::abs (readBack.object.offset.x - before.offset.x) < tolerance &&
+        std::abs (readBack.object.offset.y - before.offset.y) < tolerance &&
+        (readBack.object.fixedAngle != 0) == (before.fixedAngle != 0);
+    return GS::UniString ("Archicad did not keep ") + *list + "." +
+        (putBack ? " The offset and fixed angle were put back as they were." : " The offset and fixed angle could not be put back as they were.") +
+        " The other details given were applied.";
+}
+
 static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& parameters, const char* arrayFieldName, API_ElemTypeID elemTypeID, const char* undoableCommandName)
 {
     GS::Array<GS::ObjectState> itemsWithDetails;
@@ -5282,6 +5379,7 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                 continue;
             }
             const API_StoryVisibility oldVisibility = element.object.visibility;
+            const API_ObjectType oldObject = element.object;
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -5337,6 +5435,10 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                     after.object.visibility.showRelBelow == oldVisibility.showRelBelow;
                 *unappliedVisibility += putBack ? " The story visibility was put back as it was." : " The story visibility could not be put back as it was.";
             }
+            const GS::Optional<GS::UniString> unappliedPlacement = KeepObjectLampPlacement (element.header.guid, item, oldObject);
+            if (unappliedPlacement.HasValue ()) {
+                unappliedVisibility = unappliedVisibility.HasValue () ? *unappliedVisibility + " " + *unappliedPlacement : *unappliedPlacement;
+            }
             executionResults (unappliedVisibility.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, *unappliedVisibility) : CreateSuccessfulExecutionResult ());
         }
 
@@ -5365,7 +5467,7 @@ GS::Optional<GS::UniString> ModifyObjectsCommand::GetInputParametersSchema () co
         "properties": {
             "objectsWithDetails": {
                 "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.",
                 "items": { "$ref": "#/ObjectModificationData" }
             }
         },
@@ -5414,7 +5516,7 @@ GS::Optional<GS::UniString> ModifyLampsCommand::GetInputParametersSchema () cons
         "properties": {
             "lampsWithDetails": {
                 "type": "array",
-                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+                "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.",
                 "items": { "$ref": "#/LampModificationData" }
             }
         },
@@ -5465,36 +5567,7 @@ GS::Optional<GS::UniString> ModifyTextsCommand::GetInputParametersSchema () cons
                 "type": "array",
                 "description": "Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, a run-level style field (pen, font, faces, height, effects), or the justification or spacing, which Archicad reads from the paragraphs, rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run and paragraph; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is. A style field Archicad does not apply (it reads back unchanged, e.g. a text frame field) fails the item, naming the field; a spacing outside -10.0 to -1.0 and a textFrameShape other than Rectangle are refused.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "coordinate": {
-                            "$ref": "#/Coordinate3D",
-                            "description": "The new placement position. As in CreateTexts, the z value selects the floor when floorIndex is omitted."
-                        },
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new placement position as GetDetailsOfElements reads it (position), so a text read can be sent back: the same as coordinate without z, so the text stays on its floor (floorIndex still moves it). Ignored when coordinate is given."
-                        },
-                        "floorIndex": {
-                            "type": "integer",
-                            "description": "Optional. Moves the text to this floor; when omitted and a coordinate is given, the floor is derived from its z value."
-                        },
-                        "text": { "type": "string", "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF." },
-                        "runs": {
-                            "type": "array",
-                            "items": { "$ref": "#/TextRunDetails" },
-                            "minItems": 1
-                        },
-                        "style": { "$ref": "#/TextStyleSettableDetails" },
-                        "width": {
-                            "type": "number",
-                            "minimum": 0.0,
-                            "description": "Optional box width in mm (paper size, like height). Greater than 0 turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). 0 turns word wrap off: the text is auto-width and grows with its content; on a wrapped text this rebuilds the content, so like a pen change it is refused for content with an autotext run. Given alone it leaves the content and its runs (and any autotext in them) as they are. When the content is rebuilt in the same item, the width is applied after the rebuild. When omitted, the current wrap setting is kept, also through a rebuild of the content. Read back by GetDetailsOfElements with the same key (width, 0 when word wrap is off), and as style.boxWidth with style.nonBreaking false."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/TextsWithDetail"
                 }
             }
         },
@@ -5959,37 +6032,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                 "type": "array",
                 "description": "Array of Label elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The label's class (Text/Symbol) cannot be changed after creation. A change of the text, the runs, or a run-level style field (pen, font, faces, height, effects) rebuilds the content (one paragraph per line), which makes the label's text auto-width (word wrap off), as SetDetailsOfElements does, and on a multi-run label applies that style to every run; the other style fields leave the content as it is.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "text": { "type": "string", "description": "The new text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF." },
-                        "runs": {
-                            "type": "array",
-                            "items": { "$ref": "#/TextRunDetails" },
-                            "minItems": 1
-                        },
-                        "style": { "$ref": "#/TextStyleSettableDetails" },
-                        "symbolStyle": { "$ref": "#/LabelSymbolStyleSettableDetails" },
-                        "leaderLine": { "$ref": "#/LabelLeaderLineSettableDetails" },
-                        "textWay": {
-                            "$ref": "#/LabelTextDirection",
-                            "description": "The new text direction, for a Text or a Symbol label. Refused together with symbolStyle.textWay."
-                        },
-                        "begCoordinate": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line, given alone (or not moved by the offset of endCoordinate) it re-points the leader line and the text or symbol stays where it is. When Archicad does not put a given coordinate where it was asked for, the label is put back where it was and the item fails with the points Archicad read back."
-                        },
-                        "midCoordinate": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new mid coordinate of the leader line (its break point). Given without endCoordinate, only the break point moves. A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own; an item that gives such a label only midCoordinate fails."
-                        },
-                        "endCoordinate": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves, and on a label with a leader line the begin and mid points not given stay where they are. To move the whole label, give all three coordinates moved by the same offset (or use MoveElements); to move only the leader line's break point, give midCoordinate alone. GetDetailsOfElements returns the current ones."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId"]
+                    "$ref": "#/LabelsWithDetail"
                 }
             }
         },
@@ -7524,6 +7567,69 @@ API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, co
 #endif
 }
 
+// The curved segments of a curtain wall's reference line, as CreateCurtainWalls takes them in arcs and
+// GetDetailsOfElements returns them in referenceLineArcs: begIndex and endIndex index the nVertices points
+// of the reference line from 0. memo.parcs counts from 1, as memo.coords does (the DevKit's Element_Test
+// creates a curtain wall from the parcs of ACAPI_UserInput_GetPoly), so the indices are shifted by one;
+// straight arcs and arcs outside the reference line are left out. A reference line that Archicad 25 or 26
+// gives back mirrored (CurtainWallMemoToFloorPlan) has its arcs mirrored too, so their angle is negated.
+GS::Array<API_PolyArc> GetCurtainWallReferenceLineArcs (const API_CurtainWallType& curtainWall, const API_ElementMemo& memo, Int32 nVertices)
+{
+    GS::Array<API_PolyArc> arcs;
+    if (memo.parcs == nullptr) {
+        return arcs;
+    }
+    const bool mirrored = CurtainWallMemoToFloorPlan (curtainWall, API_Coord { 0.0, 1.0 }).y < 0.0;
+    const Int32 nArcs = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.parcs)) / sizeof (API_PolyArc));
+    for (Int32 i = 0; i < nArcs; ++i) {
+        API_PolyArc arc = (*memo.parcs)[i];
+        arc.begIndex -= 1;
+        arc.endIndex -= 1;
+        if (arc.begIndex < 0 || arc.endIndex < 0 || arc.begIndex >= nVertices || arc.endIndex >= nVertices || std::fabs (arc.arcAngle) < 1e-9) {
+            continue;
+        }
+        if (mirrored) {
+            arc.arcAngle = -arc.arcAngle;
+        }
+        arcs.Push (arc);
+    }
+    return arcs;
+}
+
+// Reads the curtain wall back and names the curved segments of wanted (indices from 0, as arcs takes
+// them) that it does not have, starting with a space; empty when it has every one. They are compared by
+// their angle, not by their indices, so the answer does not depend on how Archicad numbers the arcs it
+// gives back; GetDetailsOfElements reports the indices (referenceLineArcs).
+GS::UniString GetCurtainWallArcsNotKept (const API_Guid& curtainWallGuid, const GS::Array<API_PolyArc>& wanted)
+{
+    if (wanted.IsEmpty ()) {
+        return {};
+    }
+    API_Element element = {};
+    element.header.guid = curtainWallGuid;
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_Get (&element) != NoError || ACAPI_Element_GetMemo (curtainWallGuid, &memo, APIMemoMask_Polygon) != NoError) {
+        return " arcs (the reference line of the new curtain wall could not be read back)";
+    }
+    GS::Array<API_PolyArc> got = GetCurtainWallReferenceLineArcs (element.curtainWall, memo, static_cast<Int32> (element.curtainWall.nSegments) + 1);
+    const UInt32 nGot = got.GetSize ();
+    UInt32 nKept = 0;
+    for (const API_PolyArc& arc : wanted) {
+        for (UIndex i = 0; i < got.GetSize (); ++i) {
+            if (std::fabs (got[i].arcAngle - arc.arcAngle) < 1e-6) {
+                got.Delete (i);
+                ++nKept;
+                break;
+            }
+        }
+    }
+    if (nKept == wanted.GetSize () && nGot == wanted.GetSize ()) {
+        return {};
+    }
+    return GS::UniString::Printf (" arcs (%u curved segments were given, the reference line Archicad kept has %u curved segments, %u of them with a given arcAngle)", wanted.GetSize (), nGot, nKept);
+}
+
 // Rewrites the column (primary) or row (secondary) pattern of the segment from the "sizes",
 // "logic", "origin" and "flexibleIndices" fields. Returns the reason when the fields are invalid.
 // Shared with ModifyCurtainWallsCommand (ExtendedElementCommands.cpp).
@@ -7830,6 +7936,26 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         }
     }
 
+    // The curved segments of the reference line, as CreateRailingsFromPolyline takes polylineArcs: each
+    // connects two consecutive points of coordinates. memo.parcs counts from 1, as memo.coords does.
+    GS::Array<GS::ObjectState> arcs;
+    parameters.Get ("arcs", arcs);
+    const GS::Array<API_PolyArc> polyArcs = GetPolyArcs (arcs, 1);
+    for (UIndex i = 0; i < polyArcs.GetSize (); ++i) {
+        const API_PolyArc& arc = polyArcs[i];
+        if (arc.begIndex < 1 || arc.endIndex > static_cast<Int32> (coordinates.GetSize ()) || arc.endIndex != arc.begIndex + 1) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("arcs[%u] must connect two consecutive points of coordinates: endIndex = begIndex + 1, both from 0 to %u.", i, coordinates.GetSize () - 1));
+        }
+        if (std::fabs (arc.arcAngle) < 1e-9) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("arcs[%u].arcAngle is 0, which is a straight segment; leave the segment out of arcs instead.", i));
+        }
+        for (UIndex j = 0; j < i; ++j) {
+            if (polyArcs[j].begIndex == arc.begIndex) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("arcs[%u] and arcs[%u] are on the same segment.", j, i));
+            }
+        }
+    }
+
     GS::Optional<double> templateAngle;
     const GS::ObjectState* templateId = parameters.Get ("templateElementId");
     if (templateId != nullptr) {
@@ -7896,6 +8022,9 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     const bool slanted = hasAngle && std::fabs (angle - 90.0) > 1e-9;
     if (slanted && coordinates.GetSize () != 2) {
         return CreateErrorResponse (APIERR_BADPARS, "A slanted curtain wall (angle other than 90) lies in one plane, so its coordinates must be the 2 points of a straight reference line.");
+    }
+    if (slanted && !polyArcs.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "A slanted curtain wall (angle other than 90) lies in one plane, so its reference line cannot have arcs.");
     }
     const API_Coord begC = Get2DCoordinateFromObjectState (coordinates[0]);
     double sinA = 1.0;
@@ -7970,6 +8099,17 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     for (UIndex i = 0; i < nCoords; ++i) {
         const API_Coord c = Get2DCoordinateFromObjectState (coordinates[i]);
         (*memo.coords)[i + 1] = slanted ? API_Coord { (c.x - begC.x) * dirX + (c.y - begC.y) * dirY, 0.0 } : c;
+    }
+    // The arcs go into memo.parcs as the DevKit's Element_Test (Do_CreateCurtainWall) passes the parcs
+    // of a polyline the user drew; GetSettingsNotKept reads them back after the create.
+    if (!polyArcs.IsEmpty ()) {
+        memo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (polyArcs.GetSize () * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
+        if (memo.parcs == nullptr) {
+            return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the arcs of the reference line of the curtain wall.");
+        }
+        for (UIndex i = 0; i < polyArcs.GetSize (); ++i) {
+            (*memo.parcs)[i] = polyArcs[i];
+        }
     }
     element.curtainWall.nSegments = nCoords - 1;
 
@@ -8057,6 +8197,13 @@ static GS::UniString GetCurtainWallLibraryPartsContext (const API_Element& eleme
 GS::UniString CreateCurtainWallsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& /*parameters*/) const
 {
     return GetCurtainWallLibraryPartsContext (requestedElement, memo);
+}
+
+GS::UniString CreateCurtainWallsCommand::GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    GS::Array<GS::ObjectState> arcs;
+    parameters.Get ("arcs", arcs);
+    return GetCurtainWallArcsNotKept (newElementGuid, GetPolyArcs (arcs, 0));
 }
 
 CreateLabelsCommand::CreateLabelsCommand () :
@@ -10440,98 +10587,6 @@ bool ParseDimensionOriginString (const GS::UniString& origin, API_DimOriginID& r
     return true;
 }
 
-// The settings of a Level Dimension that CreateLevelDimensions and ModifyLevelDimensions both take,
-// written by ApplyLevelDimensionSettings (#2220).
-static const char* LevelDimensionSettingsSchemaProperties = R"(
-                    "pen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the marker. Optional parameter."
-                    },
-                    "textHeight": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter."
-                    },
-                    "textPen": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 255,
-                        "description": "Pen index of the dimension text, applied to both texts of the marker. Optional parameter."
-                    },
-                    "dimForm": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 19,
-                        "description": "Marker type of the Level Dimension tool, 0-19 as Archicad stores it (read it back with GetDetailsOfElements from an existing level dimension or one placed with a favorite). Optional parameter."
-                    },
-                    "needPlus": {
-                        "type": "boolean",
-                        "description": "Show a plus sign for positive values. Optional parameter."
-                    },
-                    "markerSize": {
-                        "type": "number",
-                        "minimum": 0, "not": {"enum": [0]},
-                        "description": "Size of the marker in millimeters (paper size). Optional parameter."
-                    },
-                    "angle": {
-                        "type": "number",
-                        "description": "Rotation angle of the marker in radians. Optional parameter."
-                    },
-                    "origin": {
-                        "$ref": "#/DimensionOrigin",
-                        "description": "The origin the level is measured from. Optional parameter."
-                    },
-                    "fontName": {
-                        "type": "string",
-                        "description": "Font of the dimension text (Text Style of the Level Dimension settings), applied to both texts of the marker: the name of a Font attribute, as GetDetailsOfElements reports it in fontName, e.g. 'Arial'. The command fails when no loaded font has the name. Takes precedence over fontIndex if both are given. Optional parameter."
-                    },
-                    "fontIndex": {
-                        "type": "integer",
-                        "description": "Font of the dimension text given by its Font attribute index, applied to both texts of the marker. Optional parameter."
-                    },
-                    "bold": {
-                        "type": "boolean",
-                        "description": "Bold dimension text. Optional parameter, the other styles are kept."
-                    },
-                    "italic": {
-                        "type": "boolean",
-                        "description": "Italic dimension text. Optional parameter, the other styles are kept."
-                    },
-                    "underline": {
-                        "type": "boolean",
-                        "description": "Underlined dimension text. Optional parameter, the other styles are kept."
-                    },
-                    "hideWithBaseElem": {
-                        "type": "boolean",
-                        "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
-                    },
-                    "textContent": {
-                        "$ref": "#/LevelDimensionTextContent",
-                        "description": "Optional. Giving customText alone also switches to Custom."
-                    },
-                    "customText": {
-                        "type": "string",
-                        "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
-                    },
-                    "secondTextContent": {
-                        "$ref": "#/LevelDimensionTextContent",
-                        "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
-                    },
-                    "secondCustomText": {
-                        "type": "string",
-                        "description": "The custom content of the second text, own text and Autotext keys as for customText. Sets secondTextContent to 'Custom'; fails together with secondTextContent 'Measured'. Optional parameter."
-                    },
-                    "textBox": {
-                        "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: its angle, background and frame (textAngle, opaque, frame, backgroundPen, framePen). Only the fields given change. A level dimension text has no leader line and no multiline alignment, so any other DimensionNote field is refused (#3059). The level dimension is read back, and an item fails, naming the field, when Archicad did not keep one. Optional parameter."
-                    },
-                    "secondTextBox": {
-                        "$ref": "#/DimensionNote",
-                        "description": "The text box of the second text, shown by the marker types with two texts, with the fields textBox takes. Optional parameter."
-                    })";
-
 GS::UniString LevelDimensionContentTypeToString (API_NoteContentType contentType)
 {
     return contentType == API_NoteContent_Custom ? "Custom" : "Measured";
@@ -11991,51 +12046,22 @@ GS::String ModifyLevelDimensionsCommand::GetName () const
 
 GS::Optional<GS::UniString> ModifyLevelDimensionsCommand::GetInputParametersSchema () const
 {
-    return GS::UniString (R"({
-    "type": "object",
-    "properties": {
-        "levelDimensionsWithDetails": {
-            "type": "array",
-            "description": "The Level Dimensions to change, each with the settings to change. Only the given settings are changed.",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "position": {
-                        "$ref": "#/Coordinate2D",
-                        "description": "The new location of the marker on the floor plan. An associative level dimension then shows the height of its element at the new position. Optional parameter."
-                    },
-                    "level": {
-                        "type": "number",
-                        "description": "New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value. Only for a level dimension without an owner element, or one that is already static: Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed; to show a fixed value on an associative one, give textContent Custom with the value in customText. Cannot be given with parentElementId or with staticLevel false. Optional parameter."
-                    },
-                    "staticLevel": {
-                        "type": "boolean",
-                        "description": "The Static checkbox. true fixes the value the dimension shows now, for a level dimension without an owner element (Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed); false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter."
-                    },
-                    "parentElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The new owner element (Mesh, Slab, Roof, Shell, Morph, Beam, Column, Wall, Object, Stair ...), for example after the old one was replaced. The dimension becomes associative and shows the new owner's height at the position, so the position must lie on it (give position too when it does not). Cannot be given with level or with staticLevel true. Optional parameter."
-                    },
-                    "ownerElementId": {
-                        "$ref": "#/ElementId",
-                        "description": "The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. staticLevel true with an owner is refused for a level dimension that is not static yet, so the round trip is for associative level dimensions and ones already static. Cannot name another element than a parentElementId given with it. Optional parameter."
-                    },)") + LevelDimensionSettingsSchemaProperties + R"(
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId"
-                ]
+    return R"({
+        "type": "object",
+        "properties": {
+            "levelDimensionsWithDetails": {
+                "type": "array",
+                "description": "The Level Dimensions to change, each with the settings to change. Only the given settings are changed.",
+                "items": {
+                    "$ref": "#/LevelDimensionsWithDetail"
+                }
             }
-        }
-    },
-    "additionalProperties": false,
-    "required": [
-        "levelDimensionsWithDetails"
-    ]
-})";
+        },
+        "additionalProperties": false,
+        "required": [
+            "levelDimensionsWithDetails"
+        ]
+    })";
 }
 
 GS::Optional<GS::UniString> ModifyLevelDimensionsCommand::GetRawResponseSchema () const

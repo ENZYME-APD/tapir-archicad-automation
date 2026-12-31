@@ -59,6 +59,21 @@ bool SetNumericParameter (API_AddParType** params, const char* name, double valu
     return true;
 }
 
+bool IsDualUseWindowNotActingAsCornerWindow (API_AddParType** params)
+{
+    if (params == nullptr) {
+        return false;
+    }
+    const GSSize n = BMGetHandleSize ((GSHandle) params) / sizeof (API_AddParType);
+    for (GSIndex ii = 0; ii < n; ++ii) {
+        const API_AddParType& p = (*params)[ii];
+        if (p.typeMod == API_ParSimple && CHEqualCStringsInsensitive (p.name, "ac_cw_function")) {
+            return p.value.real == 0.0;
+        }
+    }
+    return false;
+}
+
 GSErrCode GetLibraryPartOwnSize (Int32 libInd, double& a, double& b)
 {
     double libraryPartA = 0.0;

@@ -1,0 +1,205 @@
+{
+  "title": "SetGDLParametersOfElements with readBack lists each given parameter's requested value, the value read back and its outcome, A included, without changing which results succeed (#4387)",
+  "minTapir": "3.1.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "own object whose Parameter Script rounds A and sets tapirFixed back",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Read Back 4387",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckReadBack4387/Tapir Check Read Back 4387.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5",
+            "parameterScript": "PARAMETERS tapirFixed = \"fixed\"\nPARAMETERS A = INT (A * 10 + 0.5) / 10",
+            "parameters": [
+              { "name": "tapirFixed", "type": "String", "value": "fixed", "description": "Tapir Fixed" },
+              { "name": "tapirFree", "type": "String", "value": "one", "description": "Tapir Free" },
+              { "name": "tapirDepth", "type": "Length", "value": 0.25, "description": "Tapir Depth" }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "library part created" },
+        { "path": "libraryParts[0].name", "eq": "Tapir Check Read Back 4387", "name": "registered under the name CreateObjects looks for" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new part can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "libraries reloaded" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "place object",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Read Back 4387",
+            "coordinates": { "x": 980.0, "y": 980.0, "z": 0.0 },
+            "dimensions": { "x": 1.0, "y": 0.5, "z": 0.5 },
+            "useFixSize": false,
+            "angle": 0.0,
+            "reflected": false
+          }
+        ]
+      },
+      "save": { "object": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object placed" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "without readBack the result is as before",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": { "guid": "${object}" },
+            "gdlParameters": [ { "name": "tapirFree", "value": "two" } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "a kept value succeeds" },
+        { "path": "executionResults[0].readBack", "exists": false, "name": "no readBack unless asked for" }
+      ]
+    },
+    {
+      "id": "a dry run with readBack gives its prediction, no readBack",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": { "guid": "${object}" },
+            "gdlParameters": [ { "name": "tapirFree", "value": "dry" } ]
+          }
+        ],
+        "dryRun": true,
+        "readBack": true
+      },
+      "expect": [
+        { "path": "dryRun", "eq": true, "name": "the answer says it was a dry run" },
+        { "path": "executionResults[0].wouldChange", "exists": true, "name": "the prediction" },
+        { "path": "executionResults[0].readBack", "exists": false, "name": "a prediction is not reported as read back" }
+      ]
+    },
+    {
+      "id": "A rounded by the script, a length and a string kept",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": { "guid": "${object}" },
+            "gdlParameters": [
+              { "name": "A", "value": 1.23 },
+              { "name": "tapirDepth", "value": 0.4 },
+              { "name": "tapirFree", "value": "three" }
+            ]
+          }
+        ],
+        "readBack": true
+      },
+      "save": { "aReadBack": "executionResults[0].readBack[0].valueReadBack" },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "still a success: A is not compared with the value given by default" },
+        { "path": "executionResults[0].readBack", "len": 3, "name": "one item per given parameter" },
+        { "path": "executionResults[0].readBack[*].name", "eq": [ "A", "tapirDepth", "tapirFree" ], "name": "in the order given" },
+        { "path": "executionResults[0].readBack[0].requestedValue", "approx": 1.23, "tol": 1e-9, "name": "A as given" },
+        { "path": "executionResults[0].readBack[0].outcome", "eq": "changed", "name": "A rounded by the Parameter Script is reported as changed" },
+        { "path": "executionResults[0].readBack[0].tolerance", "gt": 0, "name": "A has a tolerance" },
+        { "path": "executionResults[0].readBack[1].requestedValue", "approx": 0.4, "tol": 1e-9, "name": "tapirDepth as given" },
+        { "path": "executionResults[0].readBack[1].valueReadBack", "approx": 0.4, "tol": 1e-6, "name": "tapirDepth read back" },
+        { "path": "executionResults[0].readBack[1].tolerance", "lt": 1e-6, "name": "the tolerance of a length" },
+        { "path": "executionResults[0].readBack[1].outcome", "eq": "kept", "name": "tapirDepth kept" },
+        { "path": "executionResults[0].readBack[2].valueReadBack", "eq": "three", "name": "tapirFree read back" },
+        { "path": "executionResults[0].readBack[2].outcome", "eq": "kept", "name": "tapirFree kept" },
+        { "path": "executionResults[0].readBack[2].tolerance", "exists": false, "name": "no tolerance for a string" }
+      ]
+    },
+    {
+      "id": "A as GetGDLParametersOfElements reads it",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "A" ], "includePossibleValues": false },
+      "save": { "aRead": "gdlParametersOfElements[0].parameters[0].value" },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[0].name", "eq": "A", "name": "A asked for by name" },
+        { "expr": "${aRead} - ${aReadBack}", "approx": 0, "tol": 1e-6, "name": "readBack gave the value GetGDLParametersOfElements reads" },
+        { "expr": "${aRead} - 1.23", "lt": -0.01, "name": "the object did not keep the A given" }
+      ]
+    },
+    {
+      "id": "a value the script sets back fails as before, and readBack says which",
+      "command": "SetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithGDLParameters": [
+          {
+            "elementId": { "guid": "${object}" },
+            "gdlParameters": [
+              { "name": "tapirFixed", "value": "changed" },
+              { "name": "tapirFree", "value": "four" }
+            ]
+          }
+        ],
+        "readBack": true
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "a value the Parameter Script sets back is not a success" },
+        { "path": "executionResults[0].error.message", "contains": "tapirFixed", "name": "the error names the parameter set back" },
+        { "path": "executionResults[0].readBack", "len": 2, "name": "readBack on a failed result too" },
+        { "path": "executionResults[0].readBack[0].requestedValue", "eq": "changed", "name": "tapirFixed as given" },
+        { "path": "executionResults[0].readBack[0].valueReadBack", "eq": "fixed", "name": "tapirFixed as the script set it" },
+        { "path": "executionResults[0].readBack[0].outcome", "eq": "changed", "name": "tapirFixed changed" },
+        { "path": "executionResults[0].readBack[1].valueReadBack", "eq": "four", "name": "tapirFree written" },
+        { "path": "executionResults[0].readBack[1].outcome", "eq": "kept", "name": "tapirFree kept" }
+      ]
+    },
+    {
+      "id": "read back",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "tapirFixed", "tapirFree", "tapirDepth" ], "includePossibleValues": false },
+      "expect": [
+        { "path": "gdlParametersOfElements[0].parameters[*].name", "eq": [ "tapirFixed", "tapirFree", "tapirDepth" ], "name": "the own parameters, asked for by name" },
+        { "path": "gdlParametersOfElements[0].parameters[0].value", "eq": "fixed", "name": "tapirFixed is what the script sets" },
+        { "path": "gdlParametersOfElements[0].parameters[1].value", "eq": "four", "name": "the other given parameter was written" },
+        { "path": "gdlParametersOfElements[0].parameters[2].value", "approx": 0.4, "tol": 1e-6, "name": "tapirDepth kept" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckReadBack4387" }
+        ]
+      }
+    }
+  ]
+}

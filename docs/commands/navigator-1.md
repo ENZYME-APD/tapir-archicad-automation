@@ -51,7 +51,7 @@ Example: [archicad-addon/Examples/Navigator/GetPublisherSets.py](https://github.
 
 ### UpdateDrawings
 
-Performs a drawing update on the given elements.
+Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true only when all were updated. Available from Archicad 27.
 
 Group: Navigator Commands. Added in Tapir 1.1.4. Docs: https://archicad-api.com/archicad-addon/#UpdateDrawings
 
@@ -59,6 +59,11 @@ Parameters:
 
 - `elements` (Elements, required)
 
+Returns:
+
+- `success` (boolean, required)
+- `error` (Error)
+- `executionResults` (ExecutionResults)
 
 Grasshopper: `UpdateDrawingsComponent`
 
@@ -94,7 +99,7 @@ Parameters:
 
 Returns:
 
-- `databases` (Databases, required)
+- `databases` (DatabaseIdsOrErrors, required): The database of each navigator item of the input, in the same order; an error for an item that is not found or has no database.
 
 Grasshopper: `FindNavigatorItemComponent`, `GetNavigatorTreeComponent`
 
@@ -126,9 +131,7 @@ Group: Navigator Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `detailsData` (array of object, required)
-  - `name` (string, required)
-  - `referenceId` (string, required)
+- `detailsData` (array of DetailWorksheetCreationData, required)
 
 Returns:
 
@@ -146,9 +149,7 @@ Group: Navigator Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `worksheetsData` (array of object, required)
-  - `name` (string, required)
-  - `referenceId` (string, required)
+- `worksheetsData` (array of DetailWorksheetCreationData, required)
 
 Returns:
 
@@ -166,9 +167,7 @@ Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `documentsData` (array of object, required): One item per new 3D Document.
-  - `name` (string, required): The name of the new 3D Document.
-  - `referenceId` (string, required): The reference ID of the new 3D Document.
+- `documentsData` (array of Document3DCreationData, required): One item per new 3D Document.
 
 Returns:
 
@@ -186,15 +185,7 @@ Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `detailMarkersData` (array of object, required)
-  - `clipPolygon` (array of Coordinate2D, required): The boundary of the cut out area, at least 3 points, without repeating the first one.
-  - `polygonArcs` (array of PolyArc): Optional arcs of the boundary, with indices into clipPolygon.
-  - `markerCoordinate` (Coordinate2D): Where the marker symbol is placed. Default is the first point of clipPolygon.
-  - `angle` (number): Rotation of the marker symbol in radians. Default is that of the tool defaults.
-  - `name` (string): Name of the new viewpoint. Default is that of the tool defaults.
-  - `id` (string): Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults.
-  - `floorIndex` (integer): Story of the marker when it is placed on a floor plan. Default is the current story.
-  - `constructionElementsOnly` (boolean): Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults.
+- `detailMarkersData` (array of DetailWorksheetMarkerCreationData, required)
 
 Returns:
 
@@ -212,15 +203,7 @@ Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `worksheetMarkersData` (array of object, required)
-  - `clipPolygon` (array of Coordinate2D, required): The boundary of the cut out area, at least 3 points, without repeating the first one.
-  - `polygonArcs` (array of PolyArc): Optional arcs of the boundary, with indices into clipPolygon.
-  - `markerCoordinate` (Coordinate2D): Where the marker symbol is placed. Default is the first point of clipPolygon.
-  - `angle` (number): Rotation of the marker symbol in radians. Default is that of the tool defaults.
-  - `name` (string): Name of the new viewpoint. Default is that of the tool defaults.
-  - `id` (string): Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults.
-  - `floorIndex` (integer): Story of the marker when it is placed on a floor plan. Default is the current story.
-  - `constructionElementsOnly` (boolean): Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults.
+- `worksheetMarkersData` (array of DetailWorksheetMarkerCreationData, required)
 
 Returns:
 
@@ -268,16 +251,7 @@ Group: Navigator Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `layoutsData` (array of object, required)
-  - `masterLayoutName` (string)
-  - `masterNavigatorItemId` (NavigatorItemId)
-  - `layoutName` (string, required)
-  - `parentNavigatorItemId` (NavigatorItemId)
-  - `previousNavigatorItemId` (NavigatorItemId): The sibling after which the new layout is placed, as in MoveNavigatorItem. It must be a child of parentNavigatorItemId (or of the Layout Book root when that is omitted). Cannot be combined with position.
-  - `position` (LayoutInsertionPosition): Archicad inserts new layouts at the first place, which renumbers the sheets after them; "last" appends it after the existing children instead. Cannot be combined with previousNavigatorItemId.
-  - `paperWidth` (number): Optional paper width in mm, used together with paperHeight. Sets the size of the new layout, and of the master layout when this command creates it from masterLayoutName: a new master starts with the template's default size, which layoutParameters cannot change. An existing master keeps its size. Wins over layoutParameters.horizontalSize.
-  - `paperHeight` (number): Optional paper height in mm, used together with paperWidth. See paperWidth. Wins over layoutParameters.verticalSize.
-  - `layoutParameters` (object)
+- `layoutsData` (array of LayoutCreationData, required)
 
 Returns:
 
@@ -295,18 +269,7 @@ Group: Navigator Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `subsetsData` (array of object, required)
-  - `name` (string, required)
-  - `parentNavigatorItemId` (NavigatorItemId)
-  - `ownPrefix` (string)
-  - `customNumber` (string)
-  - `numberingStyle` (NumberingStyle)
-  - `startAt` (integer)
-  - `continueNumbering` (boolean)
-  - `useUpperPrefix` (boolean)
-  - `includeToIDSequence` (boolean)
-  - `customNumbering` (boolean)
-  - `addOwnPrefix` (boolean)
+- `subsetsData` (array of LayoutSubsetCreationData, required)
 
 Returns:
 
@@ -314,7 +277,7 @@ Returns:
 
 Grasshopper: `CreateLayoutSubsetComponent`
 
-Example: [archicad-addon/Examples/Navigator/CreateLayoutSubset.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateLayoutSubset.py): Creates a Layout Book subset with its own ID prefix and numbering, using CreateLayoutSubset. The new subset stays in the Layout Book: subsets cannot be deleted through the Archicad API.
+Example: [archicad-addon/Examples/Navigator/CreateLayoutSubset.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateLayoutSubset.py): Creates a Layout Book subset with its own ID prefix and numbering, using CreateLayoutSubset. The new, empty subset is deleted again at the end (from Archicad 29 on, before that it stays in the Layout Book).
 
 ### GetLayoutSubsetSettings
 
@@ -336,7 +299,7 @@ Example: [archicad-addon/Examples/Navigator/GetLayoutSubsetSettings.py](https://
 
 ### ChangeLayoutSubsetSettings
 
-Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API can neither change the settings of a subset nor delete one, so a new subset is created with the changed settings right after the old one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete it in Archicad. These navigator functions are not undoable.
+Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API cannot change the settings of a subset, so a new subset is created with the changed settings right after the old one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad. These navigator functions are not undoable.
 
 Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#ChangeLayoutSubsetSettings
 
@@ -350,29 +313,17 @@ Returns:
 
 Grasshopper: `ChangeLayoutSubsetSettingsComponent`
 
-Example: [archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py): Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings. Creates a subset with one layout first. The command moves the layout into a new subset with the new settings and leaves the old subset empty; the layout and its master are deleted at the end, the two subsets stay in the Layout Book: subsets cannot be deleted through the Archicad API.
+Example: [archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py): Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings. Creates a subset with one layout first. The command moves the layout into a new subset with the new settings and leaves the old subset empty; at the end the two subsets, the layout and its master are deleted (from Archicad 29 on, before that they stay in the Layout Book).
 
 ### CreateDrawings
 
-Creates Drawing elements on the specified or active layout from navigator items.
+Creates Drawing elements on the specified or active layout from navigator items. A layout given by layoutDatabaseId need not be opened first, and the front window stays as it was. The Drawings of each layout are one undo step.
 
 Group: Navigator Commands. Added in Tapir 1.4.0. Docs: https://archicad-api.com/archicad-addon/#CreateDrawings
 
 Parameters:
 
-- `drawingsData` (array of object, required)
-  - `navigatorItemId` (NavigatorItemId, required)
-  - `layoutDatabaseId` (DatabaseId)
-  - `name` (string): Custom title name of the new Drawing. Giving a name implies nameType CustomName unless nameType is set explicitly.
-  - `nameType` (DrawingNameType): Defaults to CustomName when name is given, otherwise to the Drawing tool's current default.
-  - `position` (Coordinate2D, required): Where the Drawing is placed on the layout, in meters; this becomes its pos. Without clipPolygon it is the lower left corner of the Drawing (before rotation). With clipPolygon it is the point where the origin of the source view lands (on a floor plan the project origin), also when the source view stores its zoom: a model point (x, y) appears at position + scale * drawing scale * (x, y), rotated by angle, and the clipPolygon chooses which part is shown.
-  - `scale` (number): Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0.
-  - `angle` (number): Rotation angle of the drawing in radians. Defaults to the Drawing tool's current default.
-  - `drawingScale` (number): Ignored: Archicad takes the scale from the source view (API_DrawingType::drawingScale is output only). GetDetailsOfElements returns the scale the Drawing got.
-  - `modelOffset` (Coordinate2D): Offset of the model origin within the drawing, in model meters. Archicad uses it only with clipPolygon and then adds modelOffset * drawing scale (times scale, rotated by angle) to the new Drawing's pos; without clipPolygon it is ignored. Defaults to the Drawing tool's current default.
-  - `anchorPoint` (DrawingAnchorPoint): The node of the drawing's bounding box the drawing is placed by. Used only when useOwnOriginAsAnchor is false; giving anchorPoint makes useOwnOriginAsAnchor default to false. Defaults to Center.
-  - `useOwnOriginAsAnchor` (boolean): Whether the drawing is placed by its own origin instead of anchorPoint. Defaults to false when anchorPoint is given, otherwise to the Drawing tool's current default.
-  - `clipPolygon` (array of Coordinate2D): Optional polygon to clip the drawing with, in layout coordinates (meters on the layout, the same coordinate system as position) - not the coordinates of the source view's model. Stored as given: position, angle, scale and modelOffset are not applied to it, and it does not move the content (see position).
+- `drawingsData` (array of DrawingCreationData, required)
 
 Returns:
 
@@ -417,22 +368,7 @@ Parameters:
 
 Returns:
 
-- `layoutSettings` (array of object, required)
-  - `layoutName` (string)
-  - `horizontalSize` (number)
-  - `verticalSize` (number)
-  - `leftMargin` (number)
-  - `topMargin` (number)
-  - `rightMargin` (number)
-  - `bottomMargin` (number)
-  - `customLayoutNumber` (string)
-  - `customLayoutNumbering` (boolean)
-  - `doNotIncludeInNumbering` (boolean)
-  - `displayMasterLayoutBelow` (boolean)
-  - `masterLayoutDatabaseId` (DatabaseId): The database of the master layout of the layout. Not present for master layouts.
-  - `masterNavigatorItemId` (NavigatorItemId): The Layout Book navigator item of the master layout of the layout. Not present for master layouts.
-  - `masterLayoutName` (string): The name of the master layout of the layout. Not present for master layouts.
-  - `customData` (array of LayoutCustomData)
+- `layoutSettings` (array of LayoutSettingsOrError, required)
 
 Grasshopper: `GetLayoutSettingsComponent`
 
@@ -446,24 +382,7 @@ Group: Navigator Commands. Added in Tapir 1.1.7. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `layoutsData` (array of object, required)
-  - `layoutDatabaseId` (DatabaseId)
-  - `layoutNavigatorItemId` (NavigatorItemId)
-  - `layoutName` (string): The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead.
-  - `horizontalSize` (number)
-  - `verticalSize` (number)
-  - `leftMargin` (number)
-  - `topMargin` (number)
-  - `rightMargin` (number)
-  - `bottomMargin` (number)
-  - `customLayoutNumber` (string)
-  - `customLayoutNumbering` (boolean)
-  - `doNotIncludeInNumbering` (boolean)
-  - `showMasterBelow` (boolean)
-  - `masterNavigatorItemId` (NavigatorItemId): The master layout to assign to the layout, as its Layout Book navigator item. Only layouts can be given a master layout, master layouts cannot.
-  - `masterLayoutDatabaseId` (DatabaseId): The master layout to assign to the layout, as its database. Used when masterNavigatorItemId is not given.
-  - `masterLayoutName` (string): The master layout to assign to the layout, by name. Used when neither masterNavigatorItemId nor masterLayoutDatabaseId is given.
-  - `customData` (array of LayoutCustomDataToSet)
+- `layoutsData` (array of LayoutSettingsModificationData, required)
 
 Returns:
 
@@ -532,7 +451,7 @@ Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `modelViewOptionId` (ModelViewOptionId)
+- `modelViewOptionId` (ModelViewOptionId): The id an earlier answer gave, when Archicad gives the combination one; give the name otherwise.
 - `name` (string): The name of the model view option combination, as shown in Document > Model View > Model View Options.
 
 Returns:
@@ -544,7 +463,7 @@ Returns:
 
 Grasshopper: `FindModelViewOptionComponent`
 
-Example: [archicad-addon/Examples/Navigator/FindModelViewOption.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/FindModelViewOption.py): Finds the first named model view option combination by its name with FindModelViewOption, then by its id. Requires Archicad 27 or later.
+Example: [archicad-addon/Examples/Navigator/FindModelViewOption.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/FindModelViewOption.py): Finds the first named model view option combination by its name with FindModelViewOption, and by its id when it has one. Requires Archicad 27 or later. Archicad gives a combination no id of its own, so modelViewOptionId is usually missing: find a combination by its name.
 
 ## Shared schema definitions
 
@@ -563,6 +482,29 @@ object
 
 ElementIdArrayItem or ErrorItem: An element identifier or an error.
 
+### LayoutSettings
+
+object: The settings of a layout or master layout.
+- `layoutName` (string): The name of the layout or master layout: its database name, as CreateLayout and SetLayoutSettings take it, without the layout number the Layout Book shows in front of it.
+- `horizontalSize` (number)
+- `verticalSize` (number)
+- `leftMargin` (number)
+- `topMargin` (number)
+- `rightMargin` (number)
+- `bottomMargin` (number)
+- `customLayoutNumber` (string)
+- `customLayoutNumbering` (boolean)
+- `doNotIncludeInNumbering` (boolean)
+- `displayMasterLayoutBelow` (boolean)
+- `masterLayoutDatabaseId` (DatabaseId): The database of the master layout of the layout. Not present for master layouts.
+- `masterNavigatorItemId` (NavigatorItemId): The Layout Book navigator item of the master layout of the layout. Not present for master layouts.
+- `masterLayoutName` (string): The name of the master layout of the layout. Not present for master layouts.
+- `customData` (array of LayoutCustomData)
+
+### LayoutSettingsOrError
+
+LayoutSettings or ErrorItem: The settings of a layout, or an error.
+
 ### ElementIdsOrErrors
 
 array of ElementIdOrError: A list of element identifiers or errors.
@@ -571,6 +513,14 @@ array of ElementIdOrError: A list of element identifiers or errors.
 
 object: The identifier of an element.
 - `guid` (Guid, required)
+
+### DatabaseIdOrError
+
+DatabaseIdArrayItem or ErrorItem: An Archicad database identifier or an error.
+
+### DatabaseIdsOrErrors
+
+array of DatabaseIdOrError: A list of Archicad database identifiers or errors.
 
 ### ModelViewOptionId
 
@@ -593,7 +543,7 @@ object: Partial setting changes for one layout subset.
 
 object: A layout subset whose settings were changed.
 - `navigatorItemId` (NavigatorItemId, required): The new subset, with the new settings, holding the layouts and subsets of the old one in their order, right after the old one in the Layout Book.
-- `oldNavigatorItemId` (NavigatorItemId, required): The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad.
+- `oldNavigatorItemId` (NavigatorItemId, required): The old subset, now empty. Delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad.
 
 ### NumberingStyle
 
@@ -672,10 +622,6 @@ object
 object: The identifier of a navigator item.
 - `guid` (Guid, required)
 
-### Databases
-
-array of DatabaseIdArrayItem: A list of Archicad databases.
-
 ### DatabaseIdArrayItem
 
 object
@@ -685,6 +631,22 @@ object
 
 object: The identifier of a database
 - `guid` (Guid, required)
+
+### DrawingCreationData
+
+object
+- `navigatorItemId` (NavigatorItemId, required)
+- `layoutDatabaseId` (DatabaseId)
+- `name` (string): Custom title name of the new Drawing. Giving a name implies nameType CustomName unless nameType is set explicitly.
+- `nameType` (DrawingNameType): Defaults to CustomName when name is given, otherwise to the Drawing tool's current default.
+- `position` (Coordinate2D, required): Where the Drawing is placed on the layout, in meters; this becomes its pos. Without clipPolygon it is the lower left corner of the Drawing (before rotation). With clipPolygon it is the point where the origin of the source view lands (on a floor plan the project origin), also when the source view stores its zoom: a model point (x, y) appears at position + scale * drawing scale * (x, y), rotated by angle, and the clipPolygon chooses which part is shown.
+- `scale` (number): Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0.
+- `angle` (number): Rotation angle of the drawing in radians. Defaults to the Drawing tool's current default.
+- `drawingScale` (number): Ignored: Archicad takes the scale from the source view (API_DrawingType::drawingScale is output only). GetDetailsOfElements returns the scale the Drawing got.
+- `modelOffset` (Coordinate2D): Offset of the model origin within the drawing, in model meters. Archicad uses it only with clipPolygon and then adds modelOffset * drawing scale (times scale, rotated by angle) to the new Drawing's pos; without clipPolygon it is ignored. Defaults to the Drawing tool's current default.
+- `anchorPoint` (DrawingAnchorPoint): The node of the drawing's bounding box the drawing is placed by. Used only when useOwnOriginAsAnchor is false; giving anchorPoint makes useOwnOriginAsAnchor default to false. Defaults to Center.
+- `useOwnOriginAsAnchor` (boolean): Whether the drawing is placed by its own origin instead of anchorPoint. Defaults to false when anchorPoint is given, otherwise to the Drawing tool's current default.
+- `clipPolygon` (array of Coordinate2D): Optional polygon to clip the drawing with, in layout coordinates (meters on the layout, the same coordinate system as position) - not the coordinates of the source view's model. Stored as given: position, angle, scale and modelOffset are not applied to it, and it does not move the content (see position).
 
 ### LayoutCustomData
 
@@ -771,10 +733,101 @@ object
 - `penIndex` (integer, required): The index of the pen of the line.
 - `lineTypeIndex` (integer, required): The index of the line type of the line.
 
+### SectionMarkerType
+
+string ("Source", "Linked", "Unlinked"): Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing.
+
+### SectionMarkerReferringLevel
+
+string ("NotReferred", "Viewpoint", "View", "Drawing"): What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused.
+
 ### SectionMarkerReference
 
 object: The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.
-- `markerType` (string ("Source", "Linked", "Unlinked")): Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing.
+- `markerType` (SectionMarkerType)
 - `referToDrawing` (boolean): The marker shows the reference of the drawing placed from the viewpoint (true) instead of the viewpoint's own (false). Meaningful for a source and a linked marker.
-- `referringLevel` (string ("NotReferred", "Viewpoint", "View", "Drawing")): What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused.
+- `referringLevel` (SectionMarkerReferringLevel)
 - `referredId` (ElementId): The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Written with markerType Linked; a guid that is not a viewpoint (referringLevel Viewpoint) or a view (View) is refused before anything is written.
+
+### LayoutCreationData
+
+object
+- `masterLayoutName` (string)
+- `masterNavigatorItemId` (NavigatorItemId)
+- `layoutName` (string, required)
+- `parentNavigatorItemId` (NavigatorItemId)
+- `previousNavigatorItemId` (NavigatorItemId): The sibling after which the new layout is placed, as in MoveNavigatorItem. It must be a child of parentNavigatorItemId (or of the Layout Book root when that is omitted). Cannot be combined with position.
+- `position` (LayoutInsertionPosition): Archicad inserts new layouts at the first place, which renumbers the sheets after them; "last" appends it after the existing children instead. Cannot be combined with previousNavigatorItemId.
+- `paperWidth` (number): Optional paper width in mm, used together with paperHeight. Sets the size of the new layout, and of the master layout when this command creates it from masterLayoutName: a new master starts with the template's default size, which layoutParameters cannot change. An existing master keeps its size. Wins over layoutParameters.horizontalSize.
+- `paperHeight` (number): Optional paper height in mm, used together with paperWidth. See paperWidth. Wins over layoutParameters.verticalSize.
+- `layoutParameters` (object)
+  - `horizontalSize` (number)
+  - `verticalSize` (number)
+  - `leftMargin` (number)
+  - `topMargin` (number)
+  - `rightMargin` (number)
+  - `bottomMargin` (number)
+  - `customLayoutNumber` (string): The layout's own number, used when customLayoutNumbering is true. It only replaces this layout's displayed number: the layout still counts in its subset's numbering, so the sheets after it are renumbered. Use doNotIncludeInNumbering to leave it out.
+  - `customLayoutNumbering` (boolean): Use customLayoutNumber instead of the automatic number. Does not leave the layout out of the subset's numbering; see doNotIncludeInNumbering.
+  - `doNotIncludeInNumbering` (boolean): Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change.
+  - `displayMasterLayoutBelow` (boolean)
+
+### LayoutSettingsModificationData
+
+object
+- `layoutDatabaseId` (DatabaseId)
+- `layoutNavigatorItemId` (NavigatorItemId)
+- `layoutName` (string): The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead. Archicad 28 and later refuse a new name for a master layout: the item then fails, and the master layout keeps its name.
+- `horizontalSize` (number)
+- `verticalSize` (number)
+- `leftMargin` (number)
+- `topMargin` (number)
+- `rightMargin` (number)
+- `bottomMargin` (number)
+- `customLayoutNumber` (string)
+- `customLayoutNumbering` (boolean)
+- `doNotIncludeInNumbering` (boolean)
+- `showMasterBelow` (boolean)
+- `masterNavigatorItemId` (NavigatorItemId): The master layout to assign to the layout, as its Layout Book navigator item. Only layouts can be given a master layout, master layouts cannot.
+- `masterLayoutDatabaseId` (DatabaseId): The master layout to assign to the layout, as its database. Used when masterNavigatorItemId is not given.
+- `masterLayoutName` (string): The master layout to assign to the layout, by name. Used when neither masterNavigatorItemId nor masterLayoutDatabaseId is given.
+- `customData` (array of LayoutCustomDataToSet)
+
+### LayoutSubsetCreationData
+
+object
+- `name` (string, required)
+- `parentNavigatorItemId` (NavigatorItemId)
+- `ownPrefix` (string)
+- `customNumber` (string)
+- `numberingStyle` (NumberingStyle)
+- `startAt` (integer)
+- `continueNumbering` (boolean)
+- `useUpperPrefix` (boolean)
+- `includeToIDSequence` (boolean)
+- `customNumbering` (boolean)
+- `addOwnPrefix` (boolean)
+
+### DetailWorksheetCreationData
+
+object: The name and reference ID of a new Detail or Worksheet.
+- `name` (string, required): The name of the new viewpoint.
+- `referenceId` (string, required): The reference ID of the new viewpoint.
+
+### Document3DCreationData
+
+object: The name and reference ID of a new 3D Document.
+- `name` (string, required): The name of the new 3D Document.
+- `referenceId` (string, required): The reference ID of the new 3D Document.
+
+### DetailWorksheetMarkerCreationData
+
+object: A new Detail or Worksheet marker and the viewpoint it makes.
+- `clipPolygon` (array of Coordinate2D, required): The boundary of the cut out area, at least 3 points, without repeating the first one.
+- `polygonArcs` (array of PolyArc): Optional arcs of the boundary, with indices into clipPolygon.
+- `markerCoordinate` (Coordinate2D): Where the marker symbol is placed. Default is the first point of clipPolygon.
+- `angle` (number): Rotation of the marker symbol in radians. Default is that of the tool defaults.
+- `name` (string): Name of the new viewpoint. Default is that of the tool defaults.
+- `id` (string): Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults.
+- `floorIndex` (integer): Story of the marker when it is placed on a floor plan. Default is the current story.
+- `constructionElementsOnly` (boolean): Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults.

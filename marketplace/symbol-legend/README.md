@@ -23,14 +23,16 @@ placed on a layout like any other drawing.
    and the texts are written beside them. With *Open the worksheet afterwards* it is shown.
 
 Each legend symbol has the size (A and B, and the height) of the first placed instance and the
-library part's own default for every other parameter, at the angle 0.
+library part's own default for every other parameter, at the angle 0. Archicad does not place lamps
+in a worksheet, so a lamp is drawn there instead: the lines and arcs of the first placed
+instance's floor plan symbol, turned to the angle 0.
 
 ## Settings
 
 - *Where*: *Current story*. Layers: all.
 - *Description parameter*: empty (the library part names are used).
 - *Worksheet name* `Symbol legend`, *Worksheet reference ID* `LEG`, *Title* `Legend`.
-- *Row spacing* 0.8 m (a row is taller when its symbol is), *Gap between symbol and text* 0.5 m.
+- *Row spacing* 0.8 m (rows are further apart where a symbol is taller), *Gap between symbol and text* 0.5 m.
   Lengths are in metres unless you add a unit: `80 cm`, `800 mm`, `2.5 ft`, `2'`, `30 in`.
 - *Text height* 2.5 mm on paper, the title 1.4 times that.
 - *Show the count*: off. *Open the worksheet afterwards*: on.
@@ -41,8 +43,8 @@ Nothing until you press *Create* and confirm. Then it creates one new worksheet 
 and places the symbols and texts in it; the placed symbols on the stories are not touched. It
 writes no files.
 
-Undo: the symbols are one Undo step (two when there are both objects and lamps) and the texts
-another, as each Tapir command is one step; the worksheet is removed from the Project Map like any
+Undo: the objects are one Undo step, the lines, circles, arcs and polylines of the lamps one each,
+and the texts another, as each Tapir command is one step; the worksheet is removed from the Project Map like any
 other worksheet.
 
 ## Limits
@@ -51,8 +53,14 @@ other worksheet.
   Archicad 28 and later) and doors and windows are not listed.
 - A library part is one row, whatever its parameters: two differently set instances of the same
   part share one legend symbol.
-- The symbols and texts go on the Object, Lamp and Text tools' default layers; if such a layer is
-  hidden in the worksheet, turn it on there.
+- The fills and texts in a lamp's floor plan symbol are not drawn, and a mirrored lamp is drawn
+  mirrored.
+- The symbols and texts go on the default layers of the Object, Line, Circle, Arc, Polyline and Text
+  tools; if such a layer is hidden in the worksheet, turn it on there.
+- Find symbols with the floor plan in front: with another window, such as the legend's own
+  worksheet, Archicad does not list the project's elements, and the script says so.
+- Archicad does not take two worksheets with the same name and reference ID. Give a second legend
+  another name.
 - Works in Archicad 27 to 30 with Tapir 1.8.1 or later, which places objects in another database
   than the current one.
 - It needs the `utilities/` and `aclib/` folders of

@@ -417,7 +417,7 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
 .ui-menu-items .off { color: var(--muted) }
 
 /* The Tapir palette: its title, then the logo, the script list and the buttons. */
-.ui-palette { max-width: 304px }
+.ui-palette { max-width: 332px }
 .ui-palette-row { display: flex; align-items: center; gap: 4px; padding: 4px; min-width: 0 }
 .ui-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-small) }
 .ui-icon svg { width: 16px; height: 16px }
@@ -433,7 +433,7 @@ input.chip::placeholder { color: var(--muted); opacity: 1 }
     border-radius: var(--radius-small); white-space: nowrap }
 .ui-pop b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; flex: 1 }
 .ui-pop i { font-style: normal; color: var(--muted) }
-.ui-pop-wrap { display: grid; gap: 8px; width: 100%; max-width: 304px }
+.ui-pop-wrap { display: grid; gap: 8px; width: 100%; max-width: 332px }
 .ui-pop-list {
     display: grid; margin: 0 16px 0 32px; padding: 4px; background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong);
     border-radius: var(--radius-small); box-shadow: var(--shadow-menu); font: 400 .75rem/1.4 var(--body); text-align: left }

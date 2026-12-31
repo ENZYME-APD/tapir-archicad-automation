@@ -293,7 +293,7 @@
     "properties": {
      "elementPropertyValues": {
       "$ref": "#/ElementPropertyValues",
-      "description": "A single real value accepts '.' or ',' as the decimal separator, so the value strings GetPropertyValuesOfElements returns can be written back: when both appear the last one is the decimal separator, a separator that appears more than once groups thousands, and a single separator is the decimal one. Unitless real and integer lists accept semicolon-separated numbers; an empty string sets an empty list. Invalid items reject the entire property write."
+      "description": "A single real value accepts '.' or ',' as the decimal separator, so the value strings GetPropertyValuesOfElements returns can be written back: when both appear the last one is the decimal separator, a separator that appears more than once groups thousands, and a single separator is the decimal one. Unitless real and integer lists accept semicolon-separated numbers; an empty string sets an empty list. Invalid items reject the entire property write. When a property is given more than once for the same element, the values are written in the order they are given, so the last one that can be written is kept."
      },
      "dryRun": {
       "$ref": "#/DryRun"
@@ -635,7 +635,8 @@
     "type": "object",
     "properties": {
      "attributePropertyValues": {
-      "$ref": "#/AttributePropertyValues"
+      "$ref": "#/AttributePropertyValues",
+      "description": "When a property is given more than once for the same attribute, the values are written in the order they are given, so the last one that can be written is kept."
      }
     },
     "additionalProperties": false,
@@ -992,9 +993,9 @@
     "properties": {
      "propertyGroupIds": {
       "type": "array",
-      "description": "The identifiers of the created property groups.",
+      "description": "The identifiers of the created property groups, one item for each group of the input, in the same order; an error for a group that was not created.",
       "items": {
-       "$ref": "#/PropertyGroupIdArrayItem"
+       "$ref": "#/PropertyGroupIdOrError"
       }
      }
     },
@@ -1085,6 +1086,18 @@
    "additionalProperties": false,
    "required": [
     "elementId"
+   ]
+  },
+  "PropertyGroupIdOrError": {
+   "type": "object",
+   "description": "The identifier of a property group, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/PropertyGroupIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
    ]
   },
   "ComponentId": {
@@ -1868,6 +1881,7 @@
    }
   },
   "PropertyValuesArrayItem": {
+   "type": "object",
    "description": "A wrapper containing the property values.",
    "properties": {
     "propertyValues": {

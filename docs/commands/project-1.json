@@ -359,18 +359,7 @@
       "type": "array",
       "description": "The Project Info groups to create, in order. Each is added to the end of the group list.",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "description": "The name of the new group. It must not be used by another group.",
-         "minLength": 1
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name"
-       ]
+       "$ref": "#/ProjectInfoGroupCreationData"
       },
       "minItems": 1
      }
@@ -577,6 +566,7 @@
     ]
    },
    "grasshopperComponents": [
+    "ArchicadOptionsValueList",
     "GetDetailsOfElementsComponent",
     "GetStoriesComponent"
    ],
@@ -1551,6 +1541,20 @@
    "items": {
     "$ref": "#/AutoTextNameOrError"
    }
+  },
+  "ProjectInfoGroupCreationData": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the new group. It must not be used by another group.",
+     "minLength": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
   },
   "ProjectInfoGroupId": {
    "type": "object",

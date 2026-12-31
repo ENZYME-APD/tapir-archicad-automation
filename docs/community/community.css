@@ -64,6 +64,9 @@
 .profile-lines .own { font-weight: 600 }
 .profile-lines .highlight { color: var(--muted) }
 .profile-links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .875rem; font-weight: 600 }
+/* Who can be supported on GitHub Sponsors: a link per person, as the chips of a profile. */
+#support-people { scroll-margin-top: 88px }
+#support-people a { padding: 4px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--bg); font-size: .875rem; font-weight: 600; overflow-wrap: anywhere }
 
 /* The growth chart, drawn by community.js as inline SVG: commits, issues and pull requests, and
    Discord messages stacked per month (moss, ochre, light moss: dark to light, so they differ in

@@ -17,10 +17,7 @@ Parameters:
 - `name` (string, required): Name of the override rule. Rule names are unique in the project: an existing rule with this name is overwritten, in whichever rule group it is.
 - `ruleGroupName` (string): Rule group of a new rule, created when it does not exist. Default: 'Tapir'. An overwritten rule stays in its own group.
 - `criterionXML` (string): Optional criterion XML. Archicad only takes XML in its own format: read it from a rule made in the GUI with GetGraphicalOverrideRules and change the values. XML written from scratch is dropped without an error, and so is an empty one: the rule then applies to all elements.
-- `surfaceRGB` (object): Optional color override of the cut and uncut surfaces. Components are in the 0..1 range.
-  - `red` (number, required)
-  - `green` (number, required)
-  - `blue` (number, required)
+- `surfaceRGB` (ColorRGB): Optional color override of the cut and uncut surfaces.
 - `linePenIndex` (integer): Optional pen index override for lines, markers and texts. Only a positive index takes effect.
 - `overrideContours` (boolean): Optional. If true, the contours of the overridden surfaces are recolored too.
 

@@ -42,6 +42,7 @@
     "$ref": "#/AttributeHeadersOrError"
    },
    "grasshopperComponents": [
+    "ArchicadOptionsValueList",
     "GetAttributesByTypeComponent",
     "PolylinesComponent"
    ],

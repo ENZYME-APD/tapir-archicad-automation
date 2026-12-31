@@ -120,13 +120,13 @@ Example: [archicad-addon/Examples/Project/GetHotlinkSourceStatus.py](https://git
 
 ### OpenProject
 
-Opens the given project. The unsaved changes of the open project are discarded without asking: Archicad has no query for them, so call SaveProject first when they must be kept.
+Opens the given project. The unsaved changes of the open project are discarded without asking: Archicad has no query for them, so call SaveProject first when they must be kept. An archive (.pla) is opened with the library parts inside it, in Archicad 30 on Windows without a dialog.
 
 Group: Project Commands. Added in Tapir 1.0.7. Docs: https://archicad-api.com/archicad-addon/#OpenProject
 
 Parameters:
 
-- `projectFilePath` (string, required): The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer.
+- `projectFilePath` (string, required): The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. While it opens, Archicad's dialogs are closed with their default button, as with SetDialogAutoClose, so nobody has to answer them. Tested in Archicad 30 on Windows.
 
 
 Grasshopper: `OpenProjectComponent`
@@ -150,7 +150,7 @@ Example: [archicad-addon/Examples/Project/NewProject.py](https://github.com/ENZY
 
 ### CloseProject
 
-Closes the currently opened project. Fails, instead of answering success, when Archicad leaves the project open, as it does with its last open project.
+Closes the currently opened project. Fails, instead of answering success, when Archicad leaves the project open, as Archicad 26 does with its last open project.
 
 Group: Project Commands. Added in Tapir 1.3.1. Docs: https://archicad-api.com/archicad-addon/#CloseProject
 
@@ -269,7 +269,7 @@ Example: [archicad-addon/Examples/Project/PhotoRender.py](https://github.com/ENZ
 
 ### SaveCurrentWindowAsImage
 
-Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does with a picture format. Master layout windows are not supported: save a layout that uses the master layout instead. With overwrite false it refuses to replace an existing file.
+Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as File > Save as does with a picture format. The image has the size of the window on screen, unless a size is given: for a 2D window one of width, height and resolution, for the 3D window width and height. An image of a 2D window with a given size shows the entire drawing with a margin around it, not only the part the window shows, in the proportions of the window and with at most 4000 pixels on its longer side. The zoom of the window, or the size of the 3D window, is put back afterwards (Archicad fits the zoom of a resized 3D window again). Returns the size of the written image. Master layout windows are not supported: save a layout that uses the master layout instead. With overwrite false it refuses to replace an existing file.
 
 Group: Project Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#SaveCurrentWindowAsImage
 
@@ -280,12 +280,17 @@ Parameters:
 - `format` (ImageFormat): Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif).
 - `colorDepth` (ImageColorDepth): Optional, trueColor by default.
 - `dithered` (boolean): Optional, false by default. Whether the image is dithered when its color depth drops colors.
-- `entireDrawing` (boolean): Optional, false by default. Whether the image covers the entire drawing of a 2D window instead of its current zoom, as the Entire Drawing option of the Save as picture dialog does.
+- `entireDrawing` (boolean): Optional, false by default. Whether the image covers the entire drawing of a 2D window instead of its current zoom, as the Entire Drawing option of the Save as picture dialog does. With width, height or resolution the image of a 2D window always covers the entire drawing, so false is refused with them.
+- `width` (integer): Optional. The width of the image in pixels. For a 2D window give one of width, height and resolution: the image shows the entire drawing with a margin around it, in the proportions of the window, so the other side follows. For the 3D window give width and height together. A 2D window gives at most 4000 pixels on the longer side, the 3D window at most 100 million pixels.
+- `height` (integer): Optional. The height of the image in pixels, see width.
+- `resolution` (integer): Optional, 2D windows only. The resolution of the image in dots per inch on paper, at the drawing scale of the window: at 100, the 420 mm of an A3 layout are 1654 pixels, and the margin comes on top. The longer side of the image cannot be more than 4000 pixels.
 
 Returns:
 
 - `imageFilePath` (string, required): The path of the written image file.
-- `zoom` (Zoom): The zoom of the window the image shows, as GetView2DTransformations reports it. Absent for the 3D window.
+- `width` (integer): The width of the written image in pixels, read from the file.
+- `height` (integer): The height of the written image in pixels, read from the file.
+- `zoom` (Zoom): The zoom of the window the image shows, as GetView2DTransformations reports it. An image of the entire drawing (entireDrawing, width, height or resolution) shows more than this box. Absent for the 3D window.
 - `rotation` (number): The orientation of the window in radian, as GetView2DTransformations reports it. Absent for the 3D window.
 
 Grasshopper: `SaveCurrentWindowAsImageComponent`

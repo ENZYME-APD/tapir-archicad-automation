@@ -1,0 +1,245 @@
+{
+  "title": "SetLayoutSettings changes the master layout of a layout, alone and together with a margin, and the layout has it when read back (#3109)",
+  "minTapir": "2.0.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "subset for the layouts",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": {
+        "subsetsData": [
+          {
+            "name": "Tapir check change master"
+          }
+        ]
+      },
+      "save": {
+        "subset": "navigatorItems[0].navigatorItemId.guid"
+      }
+    },
+    {
+      "id": "two layouts, each on a new master of its own size",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check change master layout",
+            "parentNavigatorItemId": {
+              "guid": "${subset}"
+            },
+            "masterLayoutName": "Tapir check change master A",
+            "paperWidth": 420,
+            "paperHeight": 297
+          },
+          {
+            "layoutName": "Tapir check change master other layout",
+            "parentNavigatorItemId": {
+              "guid": "${subset}"
+            },
+            "masterLayoutName": "Tapir check change master B",
+            "paperWidth": 594,
+            "paperHeight": 420
+          }
+        ]
+      },
+      "save": {
+        "layoutDb": "databases[0].databaseId.guid",
+        "otherDb": "databases[1].databaseId.guid"
+      }
+    },
+    {
+      "id": "the layout is on master A",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${layoutDb}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "masterA": "layoutSettings[0].masterNavigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "layoutSettings[0].masterLayoutName",
+          "eq": "Tapir check change master A",
+          "name": "starts on master A"
+        }
+      ]
+    },
+    {
+      "id": "read the other layout's master",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${otherDb}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "masterB": "layoutSettings[0].masterNavigatorItemId.guid",
+        "masterBDb": "layoutSettings[0].masterLayoutDatabaseId.guid"
+      }
+    },
+    {
+      "id": "[only the master layout, by its database id]",
+      "command": "SetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutDatabaseId": {
+              "guid": "${layoutDb}"
+            },
+            "masterLayoutDatabaseId": {
+              "guid": "${masterBDb}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "changing only the master layout succeeds"
+        }
+      ]
+    },
+    {
+      "id": "the layout is on master B",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${layoutDb}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "layoutSettings[0].masterLayoutName",
+          "eq": "Tapir check change master B",
+          "name": "it has master B"
+        },
+        {
+          "path": "layoutSettings[0].masterLayoutDatabaseId.guid",
+          "eq": "${masterBDb}",
+          "name": "by its id too"
+        },
+        {
+          "path": "layoutSettings[0].horizontalSize",
+          "approx": 594,
+          "tol": 0.01,
+          "name": "and the size of master B"
+        }
+      ]
+    },
+    {
+      "id": "[the master layout by its name, together with a margin]",
+      "command": "SetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutDatabaseId": {
+              "guid": "${layoutDb}"
+            },
+            "masterLayoutName": "Tapir check change master A",
+            "leftMargin": 21
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "changing the master layout and a margin succeeds"
+        }
+      ]
+    },
+    {
+      "id": "the layout is on master A again, with the margin",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${layoutDb}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "layoutSettings[0].masterLayoutName",
+          "eq": "Tapir check change master A",
+          "name": "it has master A again"
+        },
+        {
+          "path": "layoutSettings[0].horizontalSize",
+          "approx": 420,
+          "tol": 0.01,
+          "name": "and the size of master A"
+        },
+        {
+          "path": "layoutSettings[0].leftMargin",
+          "approx": 21,
+          "tol": 0.01,
+          "name": "and the margin given with it"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${subset}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${masterA}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          {
+            "navigatorItemId": {
+              "guid": "${masterB}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

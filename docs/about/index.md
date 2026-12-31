@@ -69,6 +69,8 @@ ENZYME-APD runs the project and publishes Tapir under the MIT licence. Everyone 
 
 Many more report bugs, test fixes in their own Archicad and share scripts; bots draft fixes, and people test and approve them. [All contributors on GitHub](https://github.com/ENZYME-APD/tapir-archicad-automation/graphs/contributors)
 
+Some of them take support on GitHub Sponsors: [Support the people behind Tapir](https://archicad-api.com/community/#support-people)
+
 ## Principles
 
 **Free** **No price, ever**MIT licence for the add-on, the plugin and every shared script.

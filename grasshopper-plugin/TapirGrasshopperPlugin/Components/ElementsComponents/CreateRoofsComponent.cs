@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Roofs tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateRoofsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateRoofs";
@@ -10,12 +14,15 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateRoofsComponent()
             : base(
                 "CreateRoofs",
+                "Replaced by the Roofs component. " +
                 "Create multi-plane Roof elements based on the given parameters. " +
                 "Holes, arcs, roof levels and single-plane roofs (pivotLine, angle) can be given " +
                 "through the AdditionalSettings input.",
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "roofsData";
 

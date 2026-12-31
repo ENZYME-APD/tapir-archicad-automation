@@ -81,6 +81,7 @@ Every script shared so far, by category. Open one to see what it does, its scree
 - [Escape Travel Distances](https://archicad-api.com/scripts/?s=escape-travel-distances) Finds the shortest walking route from the farthest point of every room to the nearest exit, draws it with its length and flags rooms over your limit.
 - [Evacuation Simulation (JuPedSim)](https://archicad-api.com/scripts/?s=evacuation-simulation) Simulates every person of a story walking to the nearest exit with JuPedSim: evacuation time, flow per door and a map of where crowds form.
 - [Label Finder](https://archicad-api.com/scripts/?s=label-finder) Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.
+- [Railing Auto-Fix](https://archicad-api.com/scripts/?s=railing-auto-fix) Checks railings against code limits (rail heights, baluster gaps, post spacing) and solves the failing settings with the least change and material.
 - [Structural Scheme Check](https://archicad-api.com/scripts/?s=structural-scheme-check) Scheme-stage column loads from Voronoi tributary areas down to the foundation, and each story's centres of mass and rigidity with the EC8 plan check.
 - [Wall Clearance](https://archicad-api.com/scripts/?s=wall-clearance) Finds doors, windows and objects too close to a wall, column or curtain wall and moves them just enough to keep the margin.
 - [Wheelchair Turning Circle](https://archicad-api.com/scripts/?s=wheelchair-turning-circle) Checks whether a free wheelchair turning circle fits in accessible WCs and bathrooms, between fixtures and door swings, and draws the largest one.
@@ -107,6 +108,7 @@ Every script shared so far, by category. Open one to see what it does, its scree
 
 ### Zones and areas
 
+- [Daylight Factor Heatmap](https://archicad-api.com/scripts/?s=daylight-factor-heatmap) Computes the Daylight Factor of the selected zones, draws a heatmap in each and exports to Excel or CSV. Uses Radiance, which installs with the script.
 - [Room Acoustics (RT60, C50, D50)](https://archicad-api.com/scripts/?s=room-acoustics) Reverberation time by Sabine, Eyring and a pyroomacoustics simulation, and C50 and D50, per room from the surfaces around each zone.
 - [Room Heat Load (EN 12831-1)](https://archicad-api.com/scripts/?s=room-heat-load) Works out the design heat load of every heated room from the zones and the elements around them, asking only for what the model cannot tell.
 - [Visibility Graph Analysis](https://archicad-api.com/scripts/?s=visibility-graph-analysis) Space syntax VGA of a story: connectivity, visual integration, mean depth and clustering per point, drawn as a colour map and listed per zone.
@@ -120,6 +122,8 @@ Every script shared so far, by category. Open one to see what it does, its scree
 - [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone) Gives every door and window an ID built from its zone, such as 1.04-D1, numbered clockwise within each zone, in the Element ID or a property.
 - [Door and Window Numbering by Zone and Position](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone-and-position) Numbers doors and windows from the zone they open into, separately or together, filtered by Position and layers; repeats get a letter.
 - [Electrical and Plumbing Symbol Numbering](https://archicad-api.com/scripts/?s=symbol-numbering-by-circuit-and-zone) Numbers electrical and plumbing symbols by board, circuit and zone, such as DB1.3-04, writes the numbers to the Element ID or a parameter and can label them.
+- [Hydraulic Balancing](https://archicad-api.com/scripts/?s=hydraulic-balancing) Flow temperature, radiator flows, valve presettings and pump head of an existing heating system, from the room heat loads and the radiators in the model.
+- [Pen Mapping](https://archicad-api.com/scripts/?s=pen-mapping) Replaces one pen number with another in objects, doors, windows, model and 2D elements, and optionally in building materials and composites.
 - [Pen Standard](https://archicad-api.com/scripts/?s=pen-standard) Sets the pens of the model to one standard (cut lines, fills, view lines) by rules per element type, with a preview before anything changes.
 
 ### Modeling and geometry
@@ -164,7 +168,7 @@ Install
 
 ### [Install a script](https://archicad-api.com/start/#marketplace)
 
-In Archicad, choose *Tapir > Script Manager...*: its *Get scripts* tab lists the scripts of this page, and *Install* puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.
+In Archicad, choose *Tapir > Script Manager...*: its *Marketplace* tab lists the scripts of this page, and *Install* puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.
 
 Looking for a macro recorder? [Macros in Archicad](https://archicad-api.com/macros-in-archicad/) explains why a script does that job instead.
 

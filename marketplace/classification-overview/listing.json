@@ -9,6 +9,12 @@
     "entry": "ClassificationOverview.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "The counts no longer include parts of railings and curtain walls that Archicad keeps but that are not in the project: with one wall, stair, railing and curtain wall it counted 184 classified elements in a project of 178. The classified and the unclassified elements now add up to all the elements of the project. The README says which elements are counted."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

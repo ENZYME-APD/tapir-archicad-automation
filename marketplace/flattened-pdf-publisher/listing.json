@@ -9,6 +9,12 @@
     "entry": "FlattenedPdfPublisher.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "2.0.1",
+            "changelog": "When a flattened PDF could not be written because the one from an earlier run was open in a PDF viewer, a temporary file (name.flattening.tmp) stayed in the output folder: it is deleted now. The README gives the memory an A1 and an A0 page really take while they are rendered (it said 200 MB, measured 750 MB for A1 in colour at 300 DPI)."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "2.0.1",

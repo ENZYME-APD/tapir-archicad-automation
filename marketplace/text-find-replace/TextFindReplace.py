@@ -14,7 +14,8 @@
 Find and Replace in Texts
 
 Searches the content of every Text and text Label (the selection, the current
-story or the whole project), with match case and whole word options. Every
+story or all stories; with a layout, section, detail or worksheet in front,
+those of that window), with match case and whole word options. Every
 match is listed with its story and a preview of the changed line, with a
 checkbox per match; only the checked matches are replaced. The replacement is
 written with ChangeTextContent, so the styles of the rest of the content and
@@ -199,6 +200,10 @@ class TextFindReplace:
             elements = get_elements(self.scope.get(), TEXT_TYPES)
             details = get_details_of_elements(elements, ["type", "id", "floorIndex", "details"])
             stories = get_story_names()
+            window_type = run_tapir("GetCurrentWindowType").get("currentWindowType", "FloorPlan")
+        # Archicad lists the elements of the window in front only: on a layout "All stories" is that layout
+        elsewhere = "" if self.scope.get() == "selection" or window_type == "FloorPlan" else (
+            f" Only the window in front ({window_type}) was searched, not the floor plan.")
 
         self.matches, self.checked, self.searched_texts = [], {}, {}
         searched = 0
@@ -241,9 +246,10 @@ class TextFindReplace:
         self.summary.configure(text=f"{searched} text(s) searched, {found} match(es) "
                                     + (f"(the first {MAX_LISTED} listed; search again after replacing them) " if found > len(self.matches) else "")
                                     + f"in {elements_with_matches} element(s)"
-                                    + (f", {locked} inside or after an autotext (cannot be replaced here)" if locked else ""))
+                                    + (f", {locked} inside or after an autotext (cannot be replaced here)" if locked else "")
+                                    + ("." + elsewhere if elsewhere else ""))
         if not self.matches:
-            self.window.set_status(f"“{term}” was not found.", "info")
+            self.window.set_status(f"“{term}” was not found.{elsewhere}", "warning" if elsewhere else "info")
         else:
             self.window.set_status("Uncheck the matches to keep, then press Replace checked.", "ok")
 

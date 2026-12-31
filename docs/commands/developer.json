@@ -157,13 +157,7 @@
       "description": "Esc or the Stop button stopped the count."
      },
      "cancelledBy": {
-      "type": "string",
-      "enum": [
-       "Esc",
-       "StopButton",
-       "None"
-      ],
-      "description": "What stopped it."
+      "$ref": "#/ProgressRingCancellationSource"
      },
      "paletteShown": {
       "type": "boolean",
@@ -184,6 +178,15 @@
   }
  ],
  "schemaDefinitions": {
+  "ProgressRingCancellationSource": {
+   "type": "string",
+   "enum": [
+    "Esc",
+    "StopButton",
+    "None"
+   ],
+   "description": "What stopped the progress ring, or None if it completed."
+  },
   "BuiltInScriptStartupStatistics": {
    "type": "object",
    "description": "The built-in scripts (the configured repository ENZYME-APD/tapir-archicad-automation, builtin-scripts), which the add-on carries and writes out to the Tapir temporary folder when they are listed, instead of downloading them from GitHub. Absent while they have not been listed, or when they are not in Documents/Tapir/config.json.",
@@ -230,7 +233,7 @@
   },
   "OnlineCheckStartupStatistics": {
    "type": "object",
-   "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
+   "description": "When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also set in Tapir > Settings...), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).",
    "properties": {
     "setting": {
      "$ref": "#/OnlineCheckSchedule"

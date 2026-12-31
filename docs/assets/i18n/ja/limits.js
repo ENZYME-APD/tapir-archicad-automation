@@ -69,6 +69,10 @@
         '階段の天井伏図表示で、番号付けまたは UP/DOWN テキストを表示する',
     'Set them in the stair settings in Archicad. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> answers an error that names the setting Archicad kept and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair; the break line and the floor plan display are written.':
         'Archicad の階段設定で設定してください。<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> は Archicad が保持した設定を示すエラーを返し、階段を元の状態に戻します。切断線と平面図表示は書き込まれます。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> はそのような新しい階段を拒否します。',
+    'Read or change the GDL parameters of the symbols of a placed stair (grid, break mark, walking line, numbering, UP/DOWN text, description)':
+        '配置済みの階段のシンボル(グリッド、切断記号、歩行線、番号付け、UP/DOWN テキスト、説明)の GDL パラメータを読み取る、または変更する',
+    'Change them in the stair settings in Archicad. For new stairs, set them in the Stair tool defaults with <a href="../archicad-addon/#SetStairSymbolParametersOfDefaults">SetStairSymbolParametersOfDefaults</a> before <a href="../archicad-addon/#CreateStairs">CreateStairs</a>; <a href="../archicad-addon/#GetStairSymbolParametersOfDefaults">GetStairSymbolParametersOfDefaults</a> reads those defaults.':
+        'Archicad の階段設定で変更してください。新しい階段には、<a href="../archicad-addon/#CreateStairs">CreateStairs</a> の前に <a href="../archicad-addon/#SetStairSymbolParametersOfDefaults">SetStairSymbolParametersOfDefaults</a> で階段ツールのデフォルトに設定します。<a href="../archicad-addon/#GetStairSymbolParametersOfDefaults">GetStairSymbolParametersOfDefaults</a> はそのデフォルトを読み取ります。',
     'Turn off the finishes of a stair (finishVisible false)': '階段の仕上げをオフにする（finishVisible false）',
     'Hide the treads and risers of each part with visible false in treads and risers of <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the stair keeps finishVisible true. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> with finishVisible false answers an error and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair.':
         '<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> の treads と risers で各部分の踏面と蹴上を visible false にして非表示にしてください。階段は finishVisible true のままです。finishVisible false を指定した <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> はエラーを返し、階段を元の状態に戻します。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> はそのような新しい階段を拒否します。',
@@ -121,6 +125,10 @@
         'パネルがライブラリ部品オブジェクトであるカーテンウォールのパネルクラスに、外側・内側・エッジの表面を設定する',
     'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
         'Archicad のカーテンウォールのパネル設定で表面を設定してください。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> は Archicad が保持しなかった表面を示すエラーを返し、カーテンウォールを元の状態に戻します。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> はそのようなクラスを <code>hasLibraryPart</code> で示します。',
+    'Make a curtain wall panel class whose panels are generic panels, without a library part':
+        'ライブラリ部品を使わない汎用パネルのカーテンウォールパネルクラスを作る',
+    'Keep the library part the panel classes of a new curtain wall have: it is Archicad\'s plain panel. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> sets its thickness, or gives the class another library part; for a Generic class it answers an error and puts the curtain wall back as it was.':
+        '新しいカーテンウォールのパネルクラスが持つライブラリ部品をそのまま使います。これが Archicad の単純なパネルです。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> で厚さを設定したり、クラスに別のライブラリ部品を割り当てたりできます。Generic のクラスにはエラーを返し、カーテンウォールを元に戻します。',
     'Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge':
         '円弧、円、曲面壁、またはスラブの曲線エッジに半径寸法を作成する',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
@@ -137,6 +145,10 @@
     'Turn an automatic zone into a manual one': '自動ゾーンを手動ゾーンに変える',
     'Delete the zone and create it again as a manual zone, from its polygon, with <a href="../archicad-addon/#CreateZones">CreateZones</a>.':
         'ゾーンを削除し、<a href="../archicad-addon/#CreateZones">CreateZones</a> でそのポリゴンから手動ゾーンとして作成し直してください。',
+    'Test whether an automatic zone would find a closed boundary at a point, without placing one':
+        'ゾーンを配置せずに、ある点で自動ゾーンが閉じた境界を見つけられるかを調べる',
+    'Place the zone with <a href="../archicad-addon/#CreateZones">CreateZones</a> (<code>geometry.referencePosition</code>), see whether Archicad accepts it, and delete it again. A script can estimate gaps beforehand from the walls and columns of <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and their <code>zoneRel</code>, but that is its own guess, not Archicad\'s answer.':
+        '<a href="../archicad-addon/#CreateZones">CreateZones</a>（<code>geometry.referencePosition</code>）でゾーンを配置し、Archicad が受け付けるかを確認してから削除します。スクリプトは <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> の壁と柱、およびその <code>zoneRel</code> から隙間を事前に推定できますが、それはスクリプト自身の推測であり、Archicad の答えではありません。',
     'Change the height of a slanted curtain wall': '傾斜したカーテンウォールの高さを変更する',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         '<a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> で、<code>angle</code> と新しい <code>height</code> を指定して作成し直してください。',
@@ -203,6 +215,10 @@
     'Hide the arrowhead of the leader line of a dimension text or a label': '寸法テキストまたはラベルの引出線の矢印を非表示にする',
     'Switch the arrowhead off in the settings dialog in Archicad, or make it small with <code>arrowSize</code> of <a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> or <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. Both fail an item that gives <code>arrowVisible</code> <code>false</code> and Archicad does not keep it, naming it.':
         'Archicad の設定ダイアログで矢印をオフにするか、<a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> または <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> の <code>arrowSize</code> で小さくしてください。Archicad が <code>arrowVisible</code> の <code>false</code> を保持しない場合、どちらもその名前を示して項目を失敗させます。',
+    'Set the GDL parameters of a railing\'s posts, for example after changing their library part':
+        '手すりの支柱の GDL パラメータを設定する（ライブラリパーツを変更した後など）',
+    'Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.':
+        'Archicad で 1 つの手すり、または手すりのお気に入りに支柱を設定し、そこから <a href="../archicad-addon/#CreateRailings">CreateRailings</a>（<code>favoriteName</code> または <code>templateElementId</code>）で手すりを作成します。<a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> は配置済みの支柱のパラメータを読み取ります。',
     'Give one edge of a shell its own surface': 'シェルの1つのエッジに独自の表面を付ける',
     'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep, with the rest of the item written.':
         'シェル全体の側面の表面は <a href="../archicad-addon/#ModifyShells">ModifyShells</a> の sideMaterial で指定してください。Archicad が保持しなかった edgeMaterials には <a href="../archicad-addon/#ModifyShells">ModifyShells</a> がエラーを返し、指定された他の設定は書き込みます。',
@@ -273,6 +289,9 @@
 
     // Navigator and views
     'Navigator and views': 'ナビゲータとビュー',
+    'Rely on the 3D window keeping exactly the size that was set': '3D ウィンドウが設定したサイズを正確に保つことを前提にする',
+    'Read the size again with <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> in a call of its own after <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a>, and use the size you read. It can be one pixel off, most often after the first resize.':
+        '<a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a> の後、別の呼び出しで <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> を使ってサイズを読み直し、読み取ったサイズを使用します。特に最初のサイズ変更の後は、1 ピクセルずれることがあります。',
     'Tell whether an element is cut by the 3D window\'s cutaway or a section plane': '要素が3Dウィンドウの3D切断や断面平面で切られているかを知る',
     '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
         '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> は要素が3Dモデルにボディを持つかどうかを返します。切断されてもボディが残る要素は「存在する」と示されます。',
@@ -405,6 +424,10 @@
         '呼び出しごとにパブリッシャーセットの出力形式（PDF、DWG、DXF …）を選ぶ',
     'Make one publisher set per format in Archicad’s Organizer once, then publish the one you need with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>; its answer lists the files written (<code>writtenFiles</code>).':
         'Archicad の Organizer で形式ごとにパブリッシャーセットを一度作っておき、必要なものを <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> でパブリッシュしてください。その応答に、書き出されたファイルの一覧（<code>writtenFiles</code>）が含まれます。',
+    'Know which files a Publisher Set will write, or overwrite, before publishing it':
+        '発行する前に、発行セットが書き出す（または上書きする）ファイルを知る',
+    '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> gives the set\'s folder and <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> its items in their order, so a script can find missing and duplicate items and look for files whose name contains an item\'s name or ID. To be sure nothing is overwritten, publish into an empty folder. <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> lists the files it wrote.':
+        '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> はセットのフォルダを、<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> はその項目を順番に返します。スクリプトは、欠けている項目や重複した項目を見つけ、項目の名前または ID を含む名前のファイルを探せます。確実に上書きを避けるには、空のフォルダに発行してください。<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> は書き出したファイルの一覧を返します。',
     'Create a revision Change without placing a Change Marker, or change the ID or description of an existing Change':
         'Change Marker を配置せずにリビジョンの Change を作成する、または既存の Change の ID や説明を変更する',
     'Create the Change together with its first marker with <a href="../archicad-addon/#CreateChangeMarkers">CreateChangeMarkers</a> (createChange). To change an existing Change, use Archicad’s Change Manager.':
@@ -466,4 +489,8 @@
         'Archicad の実行中に、アドオンやスクリプトから新しいアドオン（.apx または .bundle）を読み込む',
     'Add it in Archicad\'s Add-On Manager (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). An add-on that is already loaded is replaced only after Archicad quits, as the Tapir Installer does when it updates Tapir.':
         'Archicad の Add-On Manager で追加してください（Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add）。すでに読み込まれているアドオンは、Archicad を終了した後でなければ置き換えられません。Tapir Installer も Tapir を更新するときにそうしています。',
+    'Let a script list the texts and buttons of the dialog Archicad is waiting in':
+        'Archicad が待機しているダイアログのテキストとボタンをスクリプトで一覧にする',
+    'While such a dialog is open, commands are refused with error 4001, whose message names the dialog (<code>there is an open modal dialog: Work Environment</code>): show that to the user. With <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> turned on beforehand, Archicad closes its dialogs with their default button instead of waiting.':
+        'そのようなダイアログが開いている間、コマンドはエラー 4001 で拒否され、そのメッセージにダイアログの名前が含まれます（<code>there is an open modal dialog: Work Environment</code>）。これをユーザーに表示してください。事前に <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> をオンにしておくと、Archicad は待機せずに既定のボタンでダイアログを閉じます。',
 });

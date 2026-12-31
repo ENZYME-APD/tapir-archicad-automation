@@ -18,7 +18,9 @@ without building an interactive schedule first.
 
 The file has the columns *GUID*, *Element ID*, *Type* and *Story*, then one column per property,
 headed `<group>: <name>`. Rows are sorted by type, story from the bottom up and Element ID. A
-property an element does not have gives an empty cell.
+property an element does not have gives an empty cell; a value that is not set gives `<Undefined>`,
+as the importer reads it. Lengths, areas, volumes and angles are in the project's calculation units.
+*Current story* takes the elements whose home story is the current one.
 
 ## Settings
 

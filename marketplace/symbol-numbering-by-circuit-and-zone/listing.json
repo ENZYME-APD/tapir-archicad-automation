@@ -9,6 +9,12 @@
     "entry": "SymbolNumbering.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "Fixes numbers reported as written that Archicad had not kept: Archicad 30 does not change the Element ID of an electrical device, so the script now reads every number back and says which were not written (a GDL parameter works). A symbol on the edge of a zone, as a socket on the wall, is now in that zone instead of outside every zone. With Whole project, symbols of different stories are no longer mixed in one row but numbered story by story, and a symbol exactly at the row tolerance joins the row. Current story now takes the symbols that stand on the story; it left out symbols not shown on its floor plan and added those of other stories that are shown there. With a worksheet, section or layout in front it now asks for the floor plan instead of finding no symbols."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

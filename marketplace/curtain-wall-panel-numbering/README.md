@@ -27,7 +27,8 @@ always follow the current facade.
 
 The settings are kept for the next run, in `Documents/Tapir/CurtainWallPanelNumbering.json`.
 
-- *Curtain walls*: *Selected curtain walls* (default), *Current story* or *Whole project*.
+- *Curtain walls*: *Selected curtain walls* (default), *Current story* (the curtain walls whose home story
+  it is, not those of another story that only show on it) or *Whole project*.
 - *ID pattern*: `{wall}-{row}{column}` (default). `{wall}` is the curtain wall's Element ID (`CW1`, ...
   in the order read when it has none), `{row}` and `{column}` the panel's row and column, `{segment}`
   the number of the curtain wall segment the panel is on (1 for the first). Anything else is kept as
@@ -87,7 +88,10 @@ dialog (default name `Curtain wall panels <date> <time>.xlsx`). The settings are
   which they are, so they can be filtered out of the schedule.
 - A panel twice as wide as its neighbours gets a column of its own when its centre falls between theirs
   by more than the tolerance; a bigger tolerance joins it to one of them.
-- Curved segments are measured along the chord of the segment.
+- Curved segments are measured along the chord of the segment, so one that curves through more than half a
+  circle is not numbered in order: split it into shorter segments.
+- Rows go by height, so the panels of a horizontal curtain wall (a ceiling) all share row A; the status line
+  warns of the repeated IDs.
 - Two curtain walls with the same Element ID give their panels the same IDs: the status line warns of
   repeated IDs.
 - Needs Tapir 3.0.0 or later (the panel's `centroid`), in Archicad 25 to 30.

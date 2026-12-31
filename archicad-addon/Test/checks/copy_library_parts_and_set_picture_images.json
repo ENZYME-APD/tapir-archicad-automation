@@ -1,6 +1,6 @@
 {
   "title": "CopyLibraryParts copies a library part into the embedded library and SetLibraryPartPictureImages sets the pictures of the copy (#1950)",
-  "minTapir": "1.8.1",
+  "minTapir": "3.2.1",
   "minArchicad": "28",
   "requiresEmpty": [ "Circle" ],
   "steps": [
@@ -72,6 +72,28 @@
       "expect": [
         { "path": "success", "eq": true },
         { "path": "boundingBox3D.zMax", "approx": 0.5, "tol": 0.001 }
+      ]
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "params": {"folderTypes": ["Temporary"]},
+      "save": {"tmp": "folderPaths[0].path"}
+    },
+    {
+      "id": "copy to a folder outside the libraries",
+      "command": "CopyLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "libraryPartName": "${originalFile}", "newName": "TapirCheck Copy 4649 ${circle}.gsm", "targetFolder": "${tmp}" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].path", "contains": "TapirCheck Copy 4649", "name": "copied to the folder" },
+        { "path": "libraryParts[0].unID", "exists": true, "name": "the copy is a library part" },
+        { "path": "librariesReloaded", "eq": false, "name": "no reload, which would make Archicad ask to save the project (#4649)" }
       ]
     },
     {
